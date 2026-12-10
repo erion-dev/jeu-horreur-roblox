@@ -62,6 +62,15 @@ REPÈRES TECHNIQUES
   `default.project.json`).
 - Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
   Studio : Game Settings, Places, Max Players.
+- Figma (connecteur Figma de la session) : à utiliser pour la conception
+  visuelle avant de coder. Maquettes d'UI (HUD, jauges d'endurance et de
+  souffle, écrans de salle d'attente, de victoire et de défaite) dans
+  Figma Design, plans de la carte de l'internat et schémas (IA de Moui
+  Barley, déroulement d'une partie) dans FigJam. Charger d'abord la skill
+  Figma correspondante (`figma-use`, `figma-use-figjam`,
+  `figma-generate-diagram`, `figma-design-to-code`) avant d'appeler ses
+  outils. Si je donne un lien figma.com, s'en servir comme référence pour
+  construire l'UI en Luau.
 
 VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
 Avant de considérer une tâche comme terminée, vérifie toujours, à la main :
