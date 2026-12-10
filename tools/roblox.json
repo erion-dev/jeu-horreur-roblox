@@ -1,0 +1,7 @@
+{
+  "_aide": "Identifiants Roblox du jeu (pas secrets). La clé API n'est jamais ici : ROBLOX_API_KEY dans .env (non versionné) ou secret réseau de l'environnement cloud.",
+  "CreatorUserId": "",
+  "CreatorGroupId": "",
+  "UniverseId": "",
+  "PlaceId": ""
+}

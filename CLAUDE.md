@@ -79,6 +79,15 @@ REPÈRES TECHNIQUES
   injectée par le proxy), media.sketchfab.com et sketchfab-prod-media.s3.amazonaws.com.
   Ne prendre que des modèles CC0 ou CC-BY (jamais NC ni ND), garder l'original dans
   `assets/source/` et créditer l'auteur dans `CREDITS.md`.
+- Envoi direct dans Roblox (Open Cloud) : `python3 tools/upload_assets.py [--only Clé]`
+  envoie les modèles de `assets/` dans l'inventaire et écrit leurs ids dans
+  `src/shared/Assets.luau` ; `python3 tools/publish_place.py` construit le jeu avec Rojo et
+  l'envoie en version ENREGISTRÉE (`--publish` = en ligne pour les joueurs : jamais sans
+  mon accord). Ids non secrets dans `tools/roblox.json`. La clé API n'est jamais dans le
+  dépôt ni dans la conversation : secret réseau « Clé API Roblox Open Cloud » de
+  l'environnement « Jeux Roblox » (apis.roblox.com, en-tête `x-api-key`), ou
+  `ROBLOX_API_KEY` dans `.env` en local. Rojo hors Rokit : binaire de la page des versions
+  GitHub de rojo-rbx/rojo (même version que `rokit.toml`).
 
 VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
 Avant de considérer une tâche comme terminée, vérifie toujours, à la main :
