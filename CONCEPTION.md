@@ -1,0 +1,35 @@
+# Moui Barley — Document de conception
+
+> Ce document regroupe les idées principales du jeu. Il sert de référence pour tout le développement.
+
+## Histoire
+
+Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler jusqu'à la chambre froide, voler de la nourriture et t'échapper avant que Moui Barley ne te trouve. Ce surveillant monstrueux rôde dans les couloirs sombres... Cache-toi, retiens ton souffle et ne fais aucun bruit. S'il te voit, cours !
+
+## Le principe
+
+- **Lieu :** un internat sombre, avec des couloirs, des dortoirs, une cuisine et une chambre froide.
+- **Objectif :** atteindre la chambre froide, voler de la nourriture, puis s'échapper.
+- **Le monstre :** Moui Barley, le surveillant, patrouille dans les couloirs. Il entend les bruits et poursuit le joueur s'il le voit.
+- **Ce que fait le joueur :** il se faufile, se cache (dans des placards ou sous des lits), retient son souffle et court quand il est repéré.
+- **Joueurs :** de 1 à 4, en coopération.
+
+## Les systèmes à coder
+
+1. **L'IA de Moui Barley :** patrouille, puis alerte au bruit, puis poursuite s'il voit un joueur, puis capture.
+2. **Le bruit :** marcher fait un peu de bruit, courir beaucoup, s'accroupir presque pas.
+3. **Les cachettes :** entrer et sortir d'une cachette. Retenir son souffle quand le monstre est proche, avec une jauge limitée.
+4. **L'endurance :** pour le sprint.
+5. **La partie :** salle d'attente pour 1 à 4 joueurs, puis lancement de la partie, puis victoire (tout le monde est sorti avec la nourriture) ou défaite.
+6. **L'ambiance :** lampe torche, lumières qui clignotent, sons.
+
+## Décisions prises
+
+- **Joueur attrapé :** il n'est pas éliminé. Il est enfermé et peut être libéré par les autres joueurs. Si tous les joueurs sont attrapés, c'est la défaite.
+  - *Détails à confirmer : où il est enfermé, comment on le libère.*
+- **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
+- **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
+
+## Idées et ajustements à venir
+
+*(À compléter au fil des échanges.)*
