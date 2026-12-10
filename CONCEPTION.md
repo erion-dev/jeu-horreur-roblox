@@ -39,9 +39,10 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 ## Moui Barley (apparence)
 
 - Inspiré de l'ambiance des brutes de jeux d'horreur comme Outlast, mais **design original**.
-- Brute immense et voûtée (~8 studs, un joueur en fait 5), bras trop longs, mains énormes aux doigts crochus.
-- Vieille blouse grise de surveillant déchirée, manches retroussées, pantalon sombre, grosses bottes.
-- Crâne chauve cabossé avec une cicatrice recousue, bouche démesurée recousue.
-- Lunettes rondes : un verre fendu devant un œil laiteux et mort, un verre manquant devant un petit œil luisant.
-- Sifflet au cou, badge sur la poitrine, trousseau de clés à la ceinture (les clés des cages).
-- Modèle généré par `tools/gen_moui_barley.py` (Blender) → `assets/models/MouiBarley.fbx`, découpé en parties façon R15 pour l'animer.
+- Brute immense et voûtée (~8 studs, un joueur en fait 5), **torse nu, gras et mou** plutôt que musclé : gros ventre qui pend par-dessus la ceinture, seins tombants, bras flasques, nuque grasse et double menton.
+- Peau pâle, marbrée et crasseuse : veines, plaques irritées, taches séchées, vieilles cicatrices recousues sur le torse.
+- Pantalon de travail large et taché, chiffons sales enroulés aux poignets et au-dessus des grosses bottes.
+- Crâne chauve cabossé avec une cicatrice recousue, bouche démesurée recousue en sourire figé.
+- Lunettes rondes : un verre fendu devant un œil laiteux et mort, un verre manquant devant un petit œil luisant (on le repère dans le noir).
+- Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
+- Modèle généré par `tools/gen_moui_barley.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées), découpé en parties façon R15 pour l'animer.

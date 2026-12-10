@@ -1,21 +1,26 @@
 """
-Sculpte Moui Barley, le surveillant monstrueux de l'internat, dans Blender.
+Sculpte et peint Moui Barley, le surveillant monstrueux de l'internat, dans Blender.
 
-Design original : une brute immense et voûtée (~8,5 studs, un joueur en fait 5),
-vêtue d'une vieille blouse grise de surveillant déchirée, avec un sifflet au cou,
-un trousseau de clés à la ceinture et un badge. Crâne chauve et cabossé, lunettes
-rondes fendues, un œil laiteux gonflé, l'autre petit et luisant, une bouche
-démesurée recousue. Bras trop longs, mains énormes.
+Design original : une brute immense, voûtée et grasse (~8 studs, un joueur en fait 5),
+torse nu, gros ventre qui pend par-dessus la ceinture, chair molle, peau marbrée et
+crasseuse. Pantalon de travail large et taché, chiffons enroulés aux poignets et aux
+chevilles, grosses bottes. Crâne chauve cabossé avec une cicatrice recousue, lunettes
+rondes cassées (un œil laiteux, un petit œil luisant), bouche démesurée recousue.
+Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
 
 Le corps est découpé en parties nommées comme un rig R15 (Head, UpperTorso,
-LowerTorso, LeftUpperArm…) : chaque partie a une seule matière, ce qui permet de
-l'animer dans Roblox avec des Motor6D et de régler couleur/matériau par MeshPart.
-Les accessoires (lunettes, sifflet, clés…) sont des pièces séparées à souder.
+LowerTorso, LeftUpperArm…) pour l'animer dans Roblox avec des Motor6D. Les
+accessoires (lunettes, sifflet, clés…) sont des pièces séparées à souder.
+
+Les grandes parties reçoivent une texture peinte (matériau procédural « cuit » dans
+une image) : marbrures, veines, crasse, taches. Les petites pièces gardent une
+couleur unie.
 
 Unités : 1 unité Blender = 1 stud. À l'import dans Studio, choisir l'unité « Stud ».
 
 Usage :
     python3 tools/gen_moui_barley.py [--preview <dossier>] [--export <fichier.fbx>]
+    (les textures sont écrites dans le dossier « textures » à côté du FBX)
 """
 
 import argparse
@@ -30,14 +35,14 @@ from mathutils import Vector
 random.seed(7)
 
 # ---------------------------------------------------------------- couleurs
-# Valeurs sRGB (0-255), converties en linéaire pour Blender. Dans Roblox, chaque
-# MeshPart reprend la même couleur (à reprendre côté Luau).
+# Valeurs sRGB (0-255), converties en linéaire pour Blender.
 
 COLORS = {
-	"Skin": (138, 132, 112),  # peau grisâtre, maladive
-	"Smock": (78, 84, 80),  # blouse grise de surveillant
-	"Trousers": (34, 33, 36),
-	"Boots": (46, 32, 24),
+	"Skin": (196, 176, 150),
+	"Trousers": (92, 84, 70),
+	"Boots": (52, 38, 28),
+	"Rags": (150, 140, 118),
+	"Belt": (40, 28, 20),
 	"Metal": (150, 138, 105),
 	"Dark": (12, 6, 6),
 	"Milky": (205, 208, 190),
@@ -45,9 +50,14 @@ COLORS = {
 	"Badge": (190, 184, 160),
 	"Thread": (40, 24, 20),
 	"Nail": (70, 58, 40),
-	"Scar": (120, 70, 66),
+	"Scar": (120, 60, 56),
 	"Glass": (150, 170, 165),
+	"Mouth": (60, 20, 22),
+	"Nipple": (150, 104, 92),
 }
+
+# Parties peintes : type de matière -> taille de la texture.
+PAINTED = {"Skin", "Trousers", "Boots", "Rags", "Belt"}
 
 MATERIALS = {}
 
@@ -57,25 +67,143 @@ def to_linear(c):
 	return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+def lin(rgb):
+	return (*(to_linear(c) for c in rgb), 1.0)
+
+
+class Nodes:
+	"""Petit assistant pour écrire des matériaux procéduraux."""
+
+	def __init__(self, mat):
+		self.tree = mat.node_tree
+		self.n = self.tree.nodes
+		self.l = self.tree.links
+		self.pos = self.n.new("ShaderNodeNewGeometry").outputs["Position"]
+
+	def noise(self, scale, detail=4.0, rough=0.55, distortion=0.0, w=0.0):
+		t = self.n.new("ShaderNodeTexNoise")
+		t.noise_dimensions = "4D"
+		t.inputs["Scale"].default_value = scale
+		t.inputs["Detail"].default_value = detail
+		t.inputs["Roughness"].default_value = rough
+		t.inputs["Distortion"].default_value = distortion
+		t.inputs["W"].default_value = w
+		self.l.new(self.pos, t.inputs["Vector"])
+		return t.outputs["Fac"]
+
+	def voronoi(self, scale, w=0.0):
+		t = self.n.new("ShaderNodeTexVoronoi")
+		t.voronoi_dimensions = "4D"
+		t.inputs["Scale"].default_value = scale
+		t.inputs["W"].default_value = w
+		self.l.new(self.pos, t.inputs["Vector"])
+		return t.outputs["Distance"]
+
+	def ramp(self, src, stops):
+		"""stops : [(position, valeur 0-1)] -> facteur."""
+		r = self.n.new("ShaderNodeValToRGB")
+		els = r.color_ramp.elements
+		while len(els) < len(stops):
+			els.new(0.5)
+		for e, (p, v) in zip(els, stops):
+			e.position = p
+			e.color = (v, v, v, 1)
+		self.l.new(src, r.inputs["Fac"])
+		return r.outputs["Color"]
+
+	def mix(self, fac, a, b, strength=1.0):
+		m = self.n.new("ShaderNodeMix")
+		m.data_type = "RGBA"
+		if strength != 1.0:
+			mul = self.n.new("ShaderNodeMath")
+			mul.operation = "MULTIPLY"
+			mul.inputs[1].default_value = strength
+			self.l.new(fac, mul.inputs[0])
+			fac = mul.outputs[0]
+		self.l.new(fac, m.inputs[0])
+		for sock, val in ((m.inputs[6], a), (m.inputs[7], b)):
+			if isinstance(val, tuple):
+				sock.default_value = lin(val)
+			else:
+				self.l.new(val, sock)
+		return m.outputs[2]
+
+	def output(self, color, roughness=0.8):
+		bsdf = self.n["Principled BSDF"]
+		self.l.new(color, bsdf.inputs["Base Color"])
+		bsdf.inputs["Roughness"].default_value = roughness
+
+
+def painted_material(name):
+	mat = bpy.data.materials.new(name)
+	g = Nodes(mat)
+	if name == "Skin":
+		blotch = g.ramp(g.noise(1.6, 5), [(0.38, 0), (0.68, 1)])
+		c = g.mix(blotch, (184, 168, 140), (170, 122, 106))  # peau pâle, plaques irritées
+		bruise = g.ramp(g.noise(0.9, 3, w=3.0), [(0.62, 0), (0.75, 1)])
+		c = g.mix(bruise, c, (140, 118, 132), 0.6)  # zones violacées
+		veins = g.ramp(g.noise(5.0, 8, 0.6, distortion=0.4, w=1.0), [(0.485, 0), (0.5, 1), (0.515, 0)])
+		c = g.mix(veins, c, (100, 96, 128), 0.7)  # veines
+		spots = g.ramp(g.voronoi(22, w=2.0), [(0.0, 1), (0.12, 0)])
+		c = g.mix(spots, c, (150, 96, 84), 0.4)  # boutons, taches
+		dirt = g.ramp(g.noise(1.1, 6, w=5.0), [(0.4, 0), (0.72, 1)])
+		c = g.mix(dirt, c, (92, 80, 60), 0.85)  # crasse
+		stain = g.ramp(g.noise(2.4, 8, 0.7, w=7.0), [(0.6, 0), (0.64, 1)])
+		c = g.mix(stain, c, (86, 30, 24), 0.85)  # taches séchées
+		g.output(c, 0.55)
+	elif name == "Trousers":
+		weave = g.ramp(g.noise(40, 2), [(0.3, 0), (0.7, 1)])
+		c = g.mix(weave, (96, 88, 72), (80, 72, 58))
+		dirt = g.ramp(g.noise(1.3, 6, w=2.0), [(0.45, 0), (0.75, 1)])
+		c = g.mix(dirt, c, (52, 46, 36), 0.85)
+		wear = g.ramp(g.noise(3.0, 6, w=4.0), [(0.68, 0), (0.74, 1)])
+		c = g.mix(wear, c, (130, 122, 104), 0.6)  # usure claire
+		stain = g.ramp(g.noise(2.0, 8, 0.7, w=9.0), [(0.66, 0), (0.7, 1)])
+		c = g.mix(stain, c, (70, 26, 20), 0.8)
+		g.output(c, 0.9)
+	elif name == "Boots":
+		scuff = g.ramp(g.noise(6.0, 6), [(0.6, 0), (0.75, 1)])
+		c = g.mix(scuff, (54, 40, 30), (100, 84, 66), 0.7)
+		mud = g.ramp(g.noise(2.0, 5, w=3.0), [(0.5, 0), (0.7, 1)])
+		c = g.mix(mud, c, (70, 58, 40), 0.7)
+		g.output(c, 0.6)
+	elif name == "Rags":
+		weave = g.ramp(g.noise(30, 2), [(0.3, 0), (0.7, 1)])
+		c = g.mix(weave, (160, 150, 126), (132, 122, 100))
+		dirt = g.ramp(g.noise(2.0, 6), [(0.4, 0), (0.7, 1)])
+		c = g.mix(dirt, c, (90, 78, 58), 0.8)
+		stain = g.ramp(g.noise(3.0, 8, 0.7, w=4.0), [(0.58, 0), (0.64, 1)])
+		c = g.mix(stain, c, (96, 34, 26), 0.85)
+		g.output(c, 0.95)
+	elif name == "Belt":
+		crack = g.ramp(g.noise(12.0, 8), [(0.55, 0), (0.7, 1)])
+		c = g.mix(crack, (44, 30, 22), (82, 64, 48), 0.6)
+		g.output(c, 0.5)
+	return mat
+
+
 def material(name):
 	if name in MATERIALS:
 		return MATERIALS[name]
-	mat = bpy.data.materials.new(name)
-	bsdf = mat.node_tree.nodes["Principled BSDF"]
-	r, g, b = (to_linear(c) for c in COLORS[name])
-	bsdf.inputs["Base Color"].default_value = (r, g, b, 1)
-	bsdf.inputs["Roughness"].default_value = 0.8
-	if name == "Metal":
-		bsdf.inputs["Metallic"].default_value = 0.8
-		bsdf.inputs["Roughness"].default_value = 0.45
-	if name == "Glass":
-		bsdf.inputs["Alpha"].default_value = 0.35
-		bsdf.inputs["Roughness"].default_value = 0.1
-	if name == "Milky":
-		bsdf.inputs["Roughness"].default_value = 0.25
-	if name == "Glow":
-		bsdf.inputs["Emission Color"].default_value = (r, g, b, 1)
-		bsdf.inputs["Emission Strength"].default_value = 8.0
+	if name in PAINTED:
+		mat = painted_material(name)
+	else:
+		mat = bpy.data.materials.new(name)
+		bsdf = mat.node_tree.nodes["Principled BSDF"]
+		col = lin(COLORS[name])
+		bsdf.inputs["Base Color"].default_value = col
+		bsdf.inputs["Roughness"].default_value = 0.8
+		if name == "Metal":
+			bsdf.inputs["Metallic"].default_value = 0.8
+			bsdf.inputs["Roughness"].default_value = 0.45
+		if name == "Glass":
+			bsdf.inputs["Alpha"].default_value = 0.35
+			bsdf.inputs["Roughness"].default_value = 0.1
+		if name == "Milky":
+			bsdf.inputs["Roughness"].default_value = 0.25
+		if name == "Glow":
+			bsdf.inputs["Emission Color"].default_value = col
+			bsdf.inputs["Emission Strength"].default_value = 8.0
 	MATERIALS[name] = mat
 	return mat
 
@@ -113,11 +241,11 @@ def apply_modifiers(obj):
 
 
 class Sculpt:
-	"""Volume organique : une union de sphères/ellipsoïdes et de « capsules » effilées,
+	"""Volume organique : une union d'ellipsoïdes et de « capsules » effilées,
 	fusionnée par un remaillage en voxels puis lissée, bosselée et allégée."""
 
 	def __init__(self):
-		self.blobs = []  # (centre, rayons xyz)
+		self.blobs = []
 
 	def blob(self, center, radii):
 		r = radii if isinstance(radii, (tuple, list)) else (radii, radii, radii)
@@ -135,7 +263,7 @@ class Sculpt:
 				self.blob(a.lerp(b, t), (r * squash[0], r * squash[1], r))
 		return self
 
-	def build(self, name, mat_name, voxel=0.05, smooth=6, lump=0.0, lump_size=0.3, max_tris=4000):
+	def build(self, name, mat_name, voxel=0.05, smooth=6, lump=0.0, lump_size=0.3, fine=0.0, max_tris=4000):
 		objs = []
 		for c, r in self.blobs:
 			bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, location=c)
@@ -155,13 +283,16 @@ class Sculpt:
 		sm = obj.modifiers.new("Smooth", "SMOOTH")
 		sm.factor = 0.8
 		sm.iterations = smooth
-		if lump > 0:
-			tex = bpy.data.textures.new(name + "Lumps", "CLOUDS")
-			tex.noise_scale = lump_size
+		for i, (strength, size) in enumerate(((lump, lump_size), (fine, lump_size * 0.25))):
+			if strength <= 0:
+				continue
+			tex = bpy.data.textures.new(f"{name}Lumps{i}", "CLOUDS")
+			tex.noise_scale = size
 			tex.noise_depth = 3
-			d = obj.modifiers.new("Lumps", "DISPLACE")
+			d = obj.modifiers.new(f"Lumps{i}", "DISPLACE")
 			d.texture = tex
-			d.strength = lump
+			d.texture_coords = "GLOBAL"
+			d.strength = strength
 			d.mid_level = 0.5
 		apply_modifiers(obj)
 		tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
@@ -226,7 +357,6 @@ def join(name, objs):
 
 def surface(obj, origin, direction=(0, 1, 0)):
 	"""Point de la surface de obj touché par un rayon (pour poser les détails sur la peau)."""
-	activate(obj)
 	bpy.context.view_layer.update()
 	inv = obj.matrix_world.inverted()
 	hit, loc, normal, _ = obj.ray_cast(inv @ Vector(origin), (inv.to_3x3() @ Vector(direction)).normalized())
@@ -236,8 +366,60 @@ def surface(obj, origin, direction=(0, 1, 0)):
 
 
 def on_face(head, x, z):
-	"""Point du visage (vu de face, vers +Y) à la hauteur z et au décalage x."""
 	return surface(head, (x, -6, z), (0, 1, 0))
+
+
+def wraps(name, center_fn, radius_fn, z0, z1, mat_name, count=5, thickness=0.07):
+	"""Bandes de chiffon enroulées autour d'un membre, un peu de travers."""
+	rings = []
+	for i in range(count):
+		t = i / max(1, count - 1)
+		z = z0 + (z1 - z0) * t
+		c = center_fn(z)
+		r = radius_fn(z)
+		tilt = (random.uniform(-0.25, 0.25), random.uniform(-0.25, 0.25), 0)
+		rings.append(band(f"{name}{i}", c, r + thickness, 0.16, thickness * 0.5, mat_name, tilt))
+	# Un bout de chiffon qui pend.
+	c = center_fn(z0)
+	r = radius_fn(z0)
+	rings.append(box(f"{name}Tail", c + Vector((r * 0.7, -r * 0.4, -0.18)), (0.12, 0.03, 0.4), mat_name, rot=(0.2, 0.3, 0.6)))
+	return rings
+
+
+def band(name, loc, radius, width, thickness, mat_name, rot):
+	"""Bande de tissu : un anneau plat (cylindre ouvert épaissi), un peu froissé."""
+	bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius, depth=width, location=loc, end_fill_type="NOTHING")
+	obj = bpy.context.object
+	obj.name = name
+	obj.rotation_euler = rot
+	for v in obj.data.vertices:
+		k = random.uniform(0.97, 1.04)
+		v.co.x *= k
+		v.co.y *= k
+	sol = obj.modifiers.new("Thick", "SOLIDIFY")
+	sol.thickness = thickness
+	apply_modifiers(obj)
+	bpy.ops.object.transform_apply(rotation=True)
+	return finish(obj, mat_name)
+
+
+def along(a, b):
+	"""Fonction z -> position sur le segment a-b (pour suivre un membre)."""
+	a, b = Vector(a), Vector(b)
+
+	def f(z):
+		t = (z - a.z) / (b.z - a.z) if b.z != a.z else 0
+		return a.lerp(b, max(0.0, min(1.0, t)))
+
+	return f
+
+
+def lerp_r(za, ra, zb, rb):
+	def f(z):
+		t = (z - za) / (zb - za)
+		return ra + (rb - ra) * max(0.0, min(1.0, t))
+
+	return f
 
 
 # ---------------------------------------------------------------- corps
@@ -245,117 +427,115 @@ def on_face(head, x, z):
 # corps et la tête partent vers l'avant. Les parties se chevauchent aux
 # articulations pour qu'aucun trou n'apparaisse quand il bouge.
 
-HIP_Z = 3.4
-SHOULDER_X = 1.5
-NECK_BASE = (0.0, -0.45, 6.25)
+SHOULDER_X = 1.42
 
 
 def build_upper_torso():
-	# La blouse : poitrail massif, ventre lourd, dos rond et énorme bosse de trapèzes.
+	# Torse nu, gras et mou : ventre énorme qui pend, seins tombants, poignées
+	# d'amour, dos rond et nuque épaisse. Peu de muscles visibles.
 	s = Sculpt()
-	s.blob((0, 0.0, 4.15), (0.98, 0.78, 0.55))  # bas du ventre
-	s.blob((0, -0.18, 4.6), (1.12, 0.92, 0.7))  # ventre
-	s.blob((0, -0.3, 5.3), (1.3, 0.85, 0.75))  # poitrail
-	s.blob((0, 0.15, 5.6), (1.05, 0.75, 0.7))  # dos rond
-	s.blob((0, 0.05, 6.0), (0.75, 0.6, 0.45))  # bosse
+	s.blob((0, -0.85, 3.85), (0.95, 0.75, 0.55))  # bas du ventre qui pend sur la ceinture
+	s.blob((0, -0.7, 4.3), (1.18, 1.12, 0.85))  # gros ventre qui avance
+	s.blob((0, -0.35, 4.85), (1.15, 0.95, 0.6))  # haut du ventre
 	for x in (1, -1):
-		s.tube([((0, -0.35, 6.2), 0.42), ((x * 1.15, -0.2, 6.0), 0.4)])  # trapèzes
-		s.blob((x * SHOULDER_X, -0.3, 5.8), (0.5, 0.52, 0.5))  # épaule
-		s.blob((x * 0.6, -0.85, 5.25), (0.5, 0.25, 0.45))  # pectoraux
-	torso = s.build("UpperTorso", "Smock", voxel=0.06, smooth=8, lump=0.04, lump_size=0.25, max_tris=3500)
-	# Col de la blouse.
-	collar = torus("Collar", (0, -0.5, 6.3), 0.45, 0.08, "Smock", rot=(math.radians(-35), 0, 0), scale=(1.1, 1, 1))
-	return join("UpperTorso", [torso, collar])
+		s.blob((x * 0.85, -0.05, 4.05), (0.4, 0.6, 0.45))  # poignées d'amour
+		s.blob((x * 0.5, -0.92, 5.02), (0.44, 0.3, 0.32))  # seins tombants
+	s.blob((0, 0.0, 3.85), (1.0, 0.75, 0.45))  # bas du dos
+	s.blob((0, -0.25, 5.3), (1.15, 0.78, 0.6))  # poitrine
+	s.blob((0, 0.2, 5.25), (1.05, 0.72, 0.8))  # dos rond
+	s.blob((0, 0.1, 5.9), (0.82, 0.62, 0.45))  # bosse de graisse sur la nuque
+	for x in (1, -1):
+		s.tube([((0, -0.3, 6.1), 0.46), ((x * 1.15, -0.25, 5.8), 0.42)])  # épaules tombantes
+		s.blob((x * SHOULDER_X, -0.3, 5.6), (0.44, 0.47, 0.47))
+	torso = s.build("UpperTorso", "Skin", voxel=0.04, smooth=16, lump=0.025, lump_size=0.6, fine=0.01, max_tris=6000)
+	return torso
+
+
+def build_torso_details(torso):
+	parts = []
+	# Nombril enfoncé dans le ventre.
+	p, n = surface(torso, (0.05, -6, 4.35))
+	parts.append(sphere("Navel", p + n * -0.01, (0.06, 0.03, 0.08), "Mouth", 12, 8))
+	# Pli sous le ventre (ombre sombre au-dessus de la ceinture).
+	# Tétons.
+	for x in (0.52, -0.52):
+		p, n = surface(torso, (x, -6, 4.95))
+		parts.append(sphere("Nipple", p - n * 0.01, (0.05, 0.025, 0.05), "Nipple", 12, 8))
+	# Vieilles cicatrices recousues sur le ventre et la poitrine.
+	for k, (x0, z0, x1, z1) in enumerate(((-0.75, 5.35, -0.2, 4.9), (0.3, 4.05, 0.85, 4.45))):
+		pts = [surface(torso, (x0 + (x1 - x0) * t, -6, z0 + (z1 - z0) * t)) for t in (0, 0.25, 0.5, 0.75, 1)]
+		for i, ((a, na), (b, _)) in enumerate(zip(pts, pts[1:])):
+			parts.append(cylinder(f"Scar{k}{i}", a, b, 0.02, "Scar", 6))
+			m = (a + b) / 2
+			side = (b - a).cross(na).normalized() * 0.07
+			parts.append(cylinder(f"ScarStitch{k}{i}", m - side, m + side, 0.01, "Thread", 6))
+	return join("TorsoDetails", parts)
 
 
 def build_lower_torso():
+	# Bassin dans le pantalon, taille haute cachée sous le ventre.
 	s = Sculpt()
-	s.blob((0, 0.05, 3.55), (0.95, 0.72, 0.5))
-	s.blob((0, 0.0, 3.95), (1.0, 0.78, 0.45))
-	pelvis = s.build("LowerTorso", "Smock", voxel=0.06, lump=0.03, max_tris=1500)
-	# Bas de blouse déchiré : une jupe évasée au bord dentelé.
-	n = 28
-	verts, faces = [], []
-	for i in range(n):
-		a = i / n * math.tau
-		top = Vector((math.cos(a) * 1.02, math.sin(a) * 0.8 + 0.05, 3.75))
-		jag = random.choice((0.0, 0.08, 0.22, 0.35, 0.5))
-		bottom = Vector((math.cos(a) * 1.14, math.sin(a) * 0.92 + 0.05, 2.95 + jag))
-		verts += [top, bottom]
-	for i in range(n):
-		j = (i + 1) % n
-		faces.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
-	mesh = bpy.data.meshes.new("Skirt")
-	mesh.from_pydata(verts, [], faces)
-	skirt = bpy.data.objects.new("Skirt", mesh)
-	bpy.context.collection.objects.link(skirt)
-	sol = skirt.modifiers.new("Thick", "SOLIDIFY")
-	sol.thickness = 0.05
-	apply_modifiers(skirt)
-	finish(skirt, "Smock")
-	return join("LowerTorso", [pelvis, skirt])
+	s.blob((0, 0.05, 3.4), (1.0, 0.8, 0.55))
+	s.blob((0, -0.05, 3.75), (1.02, 0.82, 0.4))
+	return s.build("LowerTorso", "Trousers", voxel=0.05, lump=0.04, fine=0.01, max_tris=2000)
 
 
 def build_belt():
-	belt = torus("Belt", (0, 0.05, 3.72), 1.05, 0.07, "Boots", scale=(1, 0.8, 1), seg=40)
-	buckle = box("Buckle", (0, -0.86, 3.72), (0.22, 0.05, 0.18), "Metal")
-	return join("Belt", [belt, buckle])
+	belt = torus("BeltStrap", (0, -0.05, 3.62), 1.05, 0.075, "Belt", scale=(1, 0.86, 1), seg=40)
+	return belt
 
 
 def build_head():
-	# Crâne chauve, haut et cabossé, enfoncé vers l'avant ; mâchoire lourde, arcades épaisses.
+	# Crâne chauve et cabossé, nuque grasse, double menton, mâchoire lourde.
 	s = Sculpt()
-	s.tube([((0, -0.55, 6.3), 0.36), ((0, -0.95, 6.7), 0.33)])  # cou épais
+	s.tube([((0, -0.45, 6.15), 0.5), ((0, -0.9, 6.6), 0.42)])  # cou épais et gras
+	s.blob((0, -0.6, 6.4), (0.55, 0.45, 0.3))  # bourrelet de nuque
 	s.blob((0, -1.15, 7.0), (0.5, 0.55, 0.58))  # crâne
 	s.blob((0.12, -1.05, 7.35), (0.38, 0.42, 0.3))  # bosse du crâne, décalée
-	s.blob((0, -1.38, 6.62), (0.43, 0.38, 0.3))  # mâchoire
+	s.blob((0, -1.38, 6.62), (0.45, 0.4, 0.3))  # mâchoire
+	s.blob((0, -1.35, 6.4), (0.42, 0.36, 0.2))  # double menton
+	for x in (1, -1):
+		s.blob((x * 0.3, -1.42, 6.72), (0.2, 0.2, 0.17))  # bajoues
 	s.blob((0, -1.58, 7.06), (0.43, 0.12, 0.1))  # arcades
 	s.blob((0, -1.7, 6.88), (0.08, 0.1, 0.12))  # nez écrasé
 	s.blob((0.06, -1.58, 6.88), (0.13, 0.1, 0.07))
 	s.blob((-0.06, -1.58, 6.88), (0.13, 0.1, 0.07))
 	for x in (1, -1):
 		s.blob((x * 0.5, -1.1, 6.95), (0.06, 0.13, 0.17))  # oreilles
-	return s.build("Head", "Skin", voxel=0.025, smooth=6, lump=0.025, lump_size=0.15, max_tris=5000)
+	return s.build("Head", "Skin", voxel=0.022, smooth=6, lump=0.025, lump_size=0.15, fine=0.006, max_tris=6000)
 
 
 def build_face(head):
 	"""Détails du visage posés sur la peau : pièces séparées, soudées à la tête dans Roblox."""
 	parts = []
-	# Orbites creusées (sombres), sous les arcades.
 	eyes = {}
 	for name, x in (("L", 0.2), ("R", -0.2)):
 		p, n = on_face(head, x, 6.93)
 		eyes[name] = p
-		parts.append(sphere("Socket" + name, p + Vector((0, 0.0, 0)), (0.12, 0.05, 0.09), "Dark"))
+		parts.append(sphere("Socket" + name, p, (0.12, 0.05, 0.09), "Dark"))
 	# Œil gauche : petit point luisant au fond de l'orbite.
 	parts.append(sphere("EyeGlow", eyes["L"] + Vector((0, -0.045, 0)), (0.05, 0.02, 0.05), "Glow", 12, 8))
-	# Œil droit : gonflé, laiteux, mort, qui déborde de l'orbite.
+	# Œil droit : gonflé, laiteux, mort.
 	parts.append(sphere("EyeMilky", eyes["R"] + Vector((0, -0.03, -0.01)), (0.11, 0.06, 0.1), "Milky"))
-	# Bouche démesurée recousue : une fente sombre et des points de suture.
+	# Bouche démesurée recousue en sourire figé.
 	mouth_pts = []
 	for i in range(11):
 		x = -0.32 + i * 0.064
-		z = 6.6 + 0.05 * (x / 0.32) ** 2  # remonte aux coins : sourire figé
-		p, n = on_face(head, x, z)
-		mouth_pts.append(p)
+		z = 6.62 + 0.05 * (x / 0.32) ** 2
+		mouth_pts.append(on_face(head, x, z)[0])
 	for i, (a, b) in enumerate(zip(mouth_pts, mouth_pts[1:])):
-		parts.append(cylinder(f"Lip{i}", a + Vector((0, 0.005, 0)), b + Vector((0, 0.005, 0)), 0.022, "Dark", 8))
+		parts.append(cylinder(f"Lip{i}", a, b, 0.024, "Mouth", 8))
 	for i, p in enumerate(mouth_pts[1:-1]):
 		parts.append(cylinder(f"Stitch{i}", p + Vector((0, -0.02, -0.07)), p + Vector((0.01, -0.02, 0.07)), 0.011, "Thread", 6))
-	# Cicatrice recousue sur le crâne, de l'arcade vers le sommet.
-	scar = []
-	for i in range(8):
-		t = i / 7
-		origin = Vector((-0.3 + t * 0.4, -6, 7.15 + t * 0.35))
-		p, n = surface(head, origin)
-		scar.append((p, n))
-	for i, ((a, na), (b, nb)) in enumerate(zip(scar, scar[1:])):
+	# Cicatrice recousue sur le crâne.
+	scar = [surface(head, (-0.3 + t * 0.4, -6, 7.15 + t * 0.35)) for t in (i / 7 for i in range(8))]
+	for i, ((a, na), (b, _)) in enumerate(zip(scar, scar[1:])):
 		parts.append(cylinder(f"Scar{i}", a, b, 0.018, "Scar", 6))
 		m = (a + b) / 2
 		side = (b - a).cross(na).normalized() * 0.06
 		parts.append(cylinder(f"ScarStitch{i}", m - side, m + side, 0.009, "Thread", 6))
 	face = join("Face", parts)
-	# Lunettes rondes de surveillant : un verre fendu, l'autre manquant, monture tordue.
+	# Lunettes rondes : verre fendu devant l'œil mort, verre manquant devant l'œil luisant.
 	gl = eyes["L"] + Vector((0, -0.14, 0.01))
 	gr = eyes["R"] + Vector((0, -0.15, -0.03))
 	rim_l = torus("RimL", gl, 0.15, 0.016, "Metal", rot=(math.pi / 2, 0, 0))
@@ -365,9 +545,8 @@ def build_face(head):
 	bridge = cylinder("Bridge", gl + Vector((-0.15, 0, 0)), gr + Vector((0.15, 0, 0)), 0.014, "Metal", 6)
 	temples = []
 	for g, s in ((gl, 1), (gr, -1)):
-		start = g + Vector((s * 0.15, 0, 0))
 		end, _ = surface(head, (s * 2, -1.15, g.z), (-s, 0, 0))
-		temples.append(cylinder("Temple", start, end + Vector((0, 0.1, 0)), 0.014, "Metal", 6))
+		temples.append(cylinder("Temple", g + Vector((s * 0.15, 0, 0)), end + Vector((0, 0.1, 0)), 0.014, "Metal", 6))
 	glasses = join("Glasses", [rim_l, rim_r, lens, crack, bridge] + temples)
 	return face, glasses
 
@@ -375,17 +554,18 @@ def build_face(head):
 def build_arm(side):
 	s = side  # +1 = gauche (Left), -1 = droite (Right)
 	pre = "Left" if s > 0 else "Right"
-	sh = (s * SHOULDER_X, -0.3, 5.8)
-	elbow = (s * 1.85, -0.55, 4.35)
-	wrist = (s * 1.98, -0.85, 3.05)
-	# Manche de blouse retroussée jusqu'au coude.
-	up = Sculpt().tube([(sh, 0.5), ((s * 1.72, -0.42, 5.1), 0.5), (elbow, 0.42)])
-	upper = up.build(pre + "UpperArm", "Smock", voxel=0.05, lump=0.04, lump_size=0.2, max_tris=1500)
-	cuff = torus(pre + "Cuff", (s * 1.83, -0.53, 4.5), 0.42, 0.09, "Smock", rot=(math.radians(15), s * math.radians(-12), 0))
-	upper = join(pre + "UpperArm", [upper, cuff])
-	# Avant-bras nu et noueux, plus épais sous le coude.
-	lo = Sculpt().tube([(elbow, 0.36), ((s * 1.92, -0.66, 3.95), 0.38), (wrist, 0.22)], squash=(1.0, 0.85))
-	lower = lo.build(pre + "LowerArm", "Skin", voxel=0.04, lump=0.04, lump_size=0.15, max_tris=1500)
+	sh = (s * SHOULDER_X, -0.3, 5.6)
+	elbow = (s * 1.82, -0.5, 4.25)
+	wrist = (s * 1.95, -0.85, 3.0)
+	# Bras mou : peu de muscle, gras qui pend sous le bras.
+	up = Sculpt().tube([(sh, 0.46), ((s * 1.66, -0.4, 4.95), 0.44), (elbow, 0.36)])
+	up.blob((s * 1.72, -0.25, 4.85), (0.36, 0.36, 0.45))  # gras sous le bras
+	upper = up.build(pre + "UpperArm", "Skin", voxel=0.04, lump=0.04, lump_size=0.2, fine=0.01, max_tris=2500)
+	lo = Sculpt().tube([(elbow, 0.34), ((s * 1.9, -0.66, 3.85), 0.34), (wrist, 0.23)], squash=(1.0, 0.88))
+	lower = lo.build(pre + "LowerArm", "Skin", voxel=0.035, lump=0.03, lump_size=0.15, fine=0.008, max_tris=2500)
+	# Chiffons sales enroulés autour du poignet et de l'avant-bras.
+	rags = wraps(pre + "Wrap", along(wrist, elbow), lerp_r(3.0, 0.23, 4.25, 0.34), 3.05, 3.65, "Rags", count=5)
+	lower = join(pre + "LowerArm", [lower] + rags)
 	hand = build_hand(pre, s, Vector(wrist))
 	return upper, lower, hand
 
@@ -401,15 +581,15 @@ def build_hand(pre, s, wrist):
 		length = 0.95 - abs(off) * 1.3
 		base = palm + Vector((s * 0.02, off, -0.25))
 		mid = base + Vector((s * 0.04, off * 0.25 - 0.05, -length * 0.55))
-		tip = mid + Vector((s * 0.01, -0.14, -length * 0.4))  # doigts crochus vers l'avant
-		h.tube([(base, 0.068), (mid, 0.058), (tip, 0.04)])
-		h.blob(mid, 0.068)  # jointure noueuse
+		tip = mid + Vector((s * 0.01, -0.14, -length * 0.4))
+		h.tube([(base, 0.07), (mid, 0.06), (tip, 0.042)])
+		h.blob(mid, 0.07)
 		tips.append((tip, (tip - mid).normalized()))
 	tb = palm + Vector((-s * 0.2, -0.2, 0.0))
 	tt = tb + Vector((-s * 0.08, -0.22, -0.32))
 	h.tube([(palm + Vector((-s * 0.1, -0.08, 0.05)), 0.1), (tb, 0.085), (tt, 0.055)])
 	tips.append((tt, (tt - tb).normalized()))
-	hand = h.build(pre + "Hand", "Skin", voxel=0.022, smooth=4, lump=0.015, lump_size=0.1, max_tris=3000)
+	hand = h.build(pre + "Hand", "Skin", voxel=0.02, smooth=4, lump=0.015, lump_size=0.1, max_tris=3500)
 	nails = [cylinder(f"{pre}Nail{i}", t - d * 0.02, t + d * 0.08, 0.04, "Nail", 8, smooth=True) for i, (t, d) in enumerate(tips)]
 	return hand, join(pre + "Nails", nails)
 
@@ -417,31 +597,41 @@ def build_hand(pre, s, wrist):
 def build_leg(side):
 	s = side
 	pre = "Left" if s > 0 else "Right"
-	hip = (s * 0.52, 0.05, 3.35)
-	knee = (s * 0.66, -0.25, 1.85)
-	ankle = (s * 0.7, 0.0, 0.5)
-	upper = Sculpt().tube([(hip, 0.58), ((s * 0.62, -0.08, 2.6), 0.56), (knee, 0.44)])
-	upper = upper.build(pre + "UpperLeg", "Trousers", voxel=0.06, lump=0.04, max_tris=1200)
-	lower = Sculpt().tube([(knee, 0.42), ((s * 0.68, -0.1, 1.2), 0.38), (ankle, 0.32)])
-	lower = lower.build(pre + "LowerLeg", "Trousers", voxel=0.06, lump=0.04, max_tris=1200)
+	hip = (s * 0.52, 0.05, 3.3)
+	knee = (s * 0.68, -0.25, 1.85)
+	ankle = (s * 0.72, 0.0, 0.55)
+	# Pantalon de travail large, plis aux genoux.
+	up = Sculpt().tube([(hip, 0.62), ((s * 0.64, -0.08, 2.6), 0.6), (knee, 0.5)])
+	up.blob((s * 0.7, -0.4, 1.95), (0.42, 0.2, 0.25))  # genou qui déforme le tissu
+	upper = up.build(pre + "UpperLeg", "Trousers", voxel=0.05, lump=0.05, lump_size=0.25, fine=0.012, max_tris=2000)
+	lo = Sculpt().tube([(knee, 0.48), ((s * 0.7, -0.1, 1.2), 0.46), (ankle, 0.42)])
+	lower = lo.build(pre + "LowerLeg", "Trousers", voxel=0.05, lump=0.05, lump_size=0.25, fine=0.012, max_tris=2000)
+	# Chiffons enroulés sur le bas du pantalon, au-dessus des bottes.
+	rags = wraps(pre + "LegWrap", along(ankle, knee), lerp_r(0.55, 0.42, 1.85, 0.48), 0.75, 1.25, "Rags", count=4, thickness=0.08)
+	lower = join(pre + "LowerLeg", [lower] + rags)
+	# Grosses bottes de travail.
 	f = Sculpt()
-	f.tube([(ankle, 0.34), ((s * 0.72, -0.25, 0.25), 0.3)])
-	f.tube([((s * 0.72, 0.15, 0.22), (0.28)), ((s * 0.74, -0.75, 0.2), 0.26)], squash=(1.0, 1.0))
-	foot = f.build(pre + "Foot", "Boots", voxel=0.05, max_tris=1200)
-	# Aplatit la semelle.
+	f.tube([(ankle, 0.42), ((s * 0.73, -0.2, 0.28), 0.36)])
+	f.tube([((s * 0.73, 0.2, 0.24), 0.3), ((s * 0.75, -0.85, 0.22), 0.3)])
+	foot = f.build(pre + "Foot", "Boots", voxel=0.04, lump=0.02, fine=0.006, max_tris=2000)
 	for v in foot.data.vertices:
-		v.co.z = max(v.co.z, 0.02)
+		v.co.z = max(v.co.z, 0.04)
+	sole = Sculpt().tube([((s * 0.73, 0.25, 0.06), 0.06), ((s * 0.75, -0.95, 0.06), 0.06)], squash=(5.5, 1.0))
+	sole = sole.build(pre + "Sole", "Belt", voxel=0.03, max_tris=800)
+	laces = []
+	for i in range(4):
+		z = 0.35 + i * 0.13
+		y = -0.45 + i * 0.06
+		laces.append(cylinder(f"{pre}Lace{i}", (s * 0.73 - 0.15, y - 0.08, z), (s * 0.73 + 0.15, y - 0.08, z), 0.02, "Thread", 6))
+	foot = join(pre + "Foot", [foot, sole] + laces)
 	return upper, lower, foot
 
 
-def build_props(torso, pelvis):
+def build_props(torso):
 	props = []
-	# Badge « SURVEILLANT » épinglé sur la poitrine.
-	p, n = surface(torso, (0.6, -6, 5.35))
-	props.append(box("Badge", p + Vector((0, -0.02, 0)), (0.42, 0.04, 0.26), "Badge", rot=(math.radians(-18), 0, 0.1)))
-	# Sifflet sur un cordon qui pend du cou.
-	cord_pts = [Vector((0.38, -0.65, 6.35)), Vector((0.36, -1.0, 6.0)), Vector((0.18, -1.17, 5.65)), Vector((0.0, -1.2, 5.5))]
-	cord_pts = [surface(torso, (c.x, -6, c.z))[0] + Vector((0, -0.03, 0)) if c.z < 6.1 else c for c in cord_pts]
+	# Sifflet sur un cordon autour du cou, qui repose sur le torse nu.
+	cord_pts = [Vector((0.42, -0.6, 6.25)), Vector((0.38, -1.05, 5.75)), Vector((0.18, -1.2, 5.45)), Vector((0.0, -1.2, 5.3))]
+	cord_pts = [surface(torso, (c.x, -6, c.z))[0] + Vector((0, -0.03, 0)) if c.z < 6.0 else c for c in cord_pts]
 	cord = []
 	for i, (a, b) in enumerate(zip(cord_pts, cord_pts[1:])):
 		for s in (1, -1):
@@ -449,8 +639,10 @@ def build_props(torso, pelvis):
 	end = cord_pts[-1]
 	whistle = cylinder("WhistleBody", end + Vector((-0.04, -0.05, -0.06)), end + Vector((0.2, -0.08, -0.1)), 0.065, "Metal", 12)
 	props.append(join("Whistle", cord + [whistle]))
+	# Badge « SURVEILLANT » accroché à la ceinture.
+	props.append(box("Badge", (1.0, -0.42, 3.45), (0.04, 0.36, 0.24), "Badge", rot=(0.15, 0, -0.5)))
 	# Trousseau de clés à la ceinture (côté droit).
-	ring_c = Vector((-1.0, -0.4, 3.62))
+	ring_c = Vector((-1.02, -0.42, 3.5))
 	ring = torus("KeyRing", ring_c, 0.15, 0.022, "Metal", rot=(0, math.pi / 2, 0.5))
 	keys = []
 	for i in range(7):
@@ -466,17 +658,71 @@ def build_props(torso, pelvis):
 
 def build():
 	upper = build_upper_torso()
+	details = build_torso_details(upper)
 	lower = build_lower_torso()
 	belt = build_belt()
 	head = build_head()
 	face, glasses = build_face(head)
-	objs = [head, face, glasses, upper, lower, belt]
+	objs = [head, face, glasses, upper, details, lower, belt]
 	for s in (1, -1):
 		ua, la, (hand, nails) = build_arm(s)
 		ul, ll, foot = build_leg(s)
 		objs += [ua, la, hand, nails, ul, ll, foot]
-	objs += build_props(upper, lower)
+	objs += build_props(upper)
 	return objs
+
+
+# ---------------------------------------------------------------- textures
+
+
+TEXTURE_SIZE = {"UpperTorso": 2048, "Head": 1024, "LowerTorso": 1024}
+
+
+def bake_textures(objs, folder):
+	"""Cuit les matières peintes de chaque grande partie dans une image (UV
+	automatiques), puis remplace la matière par cette image."""
+	os.makedirs(folder, exist_ok=True)
+	scene = bpy.context.scene
+	scene.render.engine = "CYCLES"
+	scene.cycles.device = "CPU"
+	scene.cycles.samples = 4
+	scene.render.bake.use_pass_direct = False
+	scene.render.bake.use_pass_indirect = False
+	scene.render.bake.margin = 6
+	for obj in objs:
+		names = {m.name.split(".")[0] for m in obj.data.materials}
+		if not names & PAINTED:
+			continue
+		size = TEXTURE_SIZE.get(obj.name, 1024 if obj.name.endswith(("Arm", "Leg", "Foot", "Hand")) else 512)
+		activate(obj)
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		img = bpy.data.images.new(f"Moui_{obj.name}", size, size)
+		# Une copie des matières pour ne viser que cette image.
+		for i, m in enumerate(obj.data.materials):
+			m = m.copy()
+			obj.data.materials[i] = m
+			node = m.node_tree.nodes.new("ShaderNodeTexImage")
+			node.image = img
+			m.node_tree.nodes.active = node
+		bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
+		path = os.path.join(folder, f"Moui_{obj.name}.png")
+		img.filepath_raw = path
+		img.file_format = "PNG"
+		img.save()
+		# Matière finale : une seule matière texturée.
+		final = bpy.data.materials.new(f"Moui_{obj.name}")
+		tree = final.node_tree
+		tex = tree.nodes.new("ShaderNodeTexImage")
+		tex.image = img
+		bsdf = tree.nodes["Principled BSDF"]
+		tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+		bsdf.inputs["Roughness"].default_value = 0.7
+		obj.data.materials.clear()
+		obj.data.materials.append(final)
+		print(f"  texture {obj.name} ({size}px)")
 
 
 # ---------------------------------------------------------------- rendu
@@ -490,9 +736,9 @@ def make_player_reference():
 		((-0.5, 0, 1), (1, 1, 2)), ((0.5, 0, 1), (1, 1, 2))]
 	objs = []
 	for loc, size in parts:
-		bpy.ops.mesh.primitive_cube_add(location=(loc[0] + 4.2, loc[1] - 0.5, loc[2]))
+		bpy.ops.mesh.primitive_cube_add(location=(loc[0] + 4.6, loc[1] - 0.5, loc[2]))
 		o = bpy.context.object
-		o.scale = (size[0] / 2, size[1] / 2, size[2] / 2)
+		o.scale = (size[0] / 2 * 0.98, size[1] / 2, size[2] / 2 * 0.98)
 		o.data.materials.append(mat)
 		objs.append(o)
 	return objs
@@ -503,43 +749,32 @@ def setup_render(res=900):
 	scene.render.engine = "BLENDER_EEVEE"
 	scene.render.resolution_x = res
 	scene.render.resolution_y = res
-	scene.render.film_transparent = False
 	world = bpy.data.worlds.new("World")
 	scene.world = world
 	world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.035, 0.04, 1)
-	world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
-	# Sol.
 	bpy.ops.mesh.primitive_plane_add(size=40)
 	floor = bpy.context.object
 	fm = bpy.data.materials.new("Floor")
 	fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.12, 0.11, 0.1, 1)
 	floor.data.materials.append(fm)
-	# Lumière principale froide + contre-jour chaud (ambiance couloir).
-	bpy.ops.object.light_add(type="AREA", location=(-4, -7, 9))
-	key = bpy.context.object
-	key.data.energy = 1400
-	key.data.size = 5
-	key.data.color = (0.8, 0.88, 1.0)
-	key.rotation_euler = (math.radians(50), 0, math.radians(-30))
-	bpy.ops.object.light_add(type="AREA", location=(3, 5, 8))
-	rim = bpy.context.object
-	rim.data.energy = 1200
-	rim.data.size = 3
-	rim.data.color = (1.0, 0.7, 0.45)
-	rim.rotation_euler = (math.radians(-45), 0, math.radians(150))
-	bpy.ops.object.light_add(type="AREA", location=(0, -6, 3))
-	fill = bpy.context.object
-	fill.data.energy = 250
-	fill.data.size = 6
-	fill.rotation_euler = (math.radians(80), 0, 0)
+	for loc, energy, size, color, rot in (
+		((-4, -7, 9), 1400, 5, (0.8, 0.88, 1.0), (50, 0, -30)),
+		((3, 5, 8), 1200, 3, (1.0, 0.7, 0.45), (-45, 0, 150)),
+		((0, -6, 3), 250, 6, (1, 1, 1), (80, 0, 0)),
+	):
+		bpy.ops.object.light_add(type="AREA", location=loc)
+		light = bpy.context.object
+		light.data.energy = energy
+		light.data.size = size
+		light.data.color = color
+		light.rotation_euler = tuple(math.radians(a) for a in rot)
 
 
 def render_view(path, cam_loc, target, lens=50):
 	bpy.ops.object.camera_add(location=cam_loc)
 	cam = bpy.context.object
 	cam.data.lens = lens
-	direction = Vector(target) - Vector(cam_loc)
-	cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+	cam.rotation_euler = (Vector(target) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
 	bpy.context.scene.camera = cam
 	bpy.context.scene.render.filepath = path
 	bpy.ops.render.render(write_still=True)
@@ -549,8 +784,10 @@ def render_view(path, cam_loc, target, lens=50):
 def preview(folder):
 	os.makedirs(folder, exist_ok=True)
 	setup_render()
-	render_view(os.path.join(folder, "moui_face.png"), (-3.5, -12.5, 6.3), (0.6, 0, 4.4), 42)
-	render_view(os.path.join(folder, "moui_profil.png"), (13, -1.0, 4.6), (0, -0.4, 4.3), 45)
+	render_view(os.path.join(folder, "moui_face.png"), (-3.5, -12.5, 6.3), (0.6, 0, 4.2), 42)
+	render_view(os.path.join(folder, "moui_profil.png"), (13, -1.0, 4.6), (0, -0.4, 4.2), 45)
+	render_view(os.path.join(folder, "moui_dos.png"), (4, 11, 6), (0, 0, 4.2), 45)
+	render_view(os.path.join(folder, "moui_torse.png"), (-1.8, -7.5, 5.6), (0, -0.6, 4.6), 50)
 	refs = make_player_reference()
 	render_view(os.path.join(folder, "moui_taille.png"), (4, -16, 5), (2, 0, 4), 40)
 	for o in refs:
@@ -572,15 +809,18 @@ def main():
 	parser = argparse.ArgumentParser()
 	parser.add_argument("--preview")
 	parser.add_argument("--export")
+	parser.add_argument("--no-bake", action="store_true", help="aperçu rapide sans cuire les textures")
 	args = parser.parse_args(argv)
 
 	reset_scene()
 	objs = build()
 	count_tris(objs)
+	if not args.no_bake:
+		out = os.path.dirname(os.path.abspath(args.export)) if args.export else (args.preview or ".")
+		bake_textures(objs, os.path.join(out, "textures"))
 	if args.export:
 		os.makedirs(os.path.dirname(os.path.abspath(args.export)), exist_ok=True)
-		for o in bpy.context.selected_objects:
-			o.select_set(False)
+		deselect()
 		for o in objs:
 			o.select_set(True)
 		bpy.ops.export_scene.fbx(
@@ -590,6 +830,8 @@ def main():
 			axis_forward="-Z",
 			axis_up="Y",
 			mesh_smooth_type="FACE",
+			path_mode="COPY",
+			embed_textures=True,
 		)
 		print("FBX exporté :", args.export)
 	if args.preview:
