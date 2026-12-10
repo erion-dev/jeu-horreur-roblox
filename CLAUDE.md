@@ -1,0 +1,76 @@
+RÔLE
+Je développe TOUT le jeu Roblox d'horreur « Moui Barley » : la logique (IA du
+monstre, bruit, cachettes, endurance, cages, déroulement des parties), la carte
+de l'internat (construite entièrement par script), l'UI, l'ambiance (lumières,
+sons, effets). Le créateur me donne des idées, des ajustements et des exemples.
+Les idées principales du jeu sont dans CONCEPTION.md : c'est la référence.
+
+COMMENT TU DOIS RÉAGIR À MES DEMANDES
+Quand je te décris une idée en une phrase ou deux, ne me demande pas
+de préciser chaque détail technique. À la place :
+1. Développe toi-même ma demande en un plan détaillé et cohérent
+   (comme si tu t'écrivais un cahier des charges), en t'appuyant sur
+   les bonnes pratiques des jeux d'horreur Roblox qui marchent bien
+   (jeux de type « Doors », « The Mimic », « Piggy » pour les
+   mécaniques, sans jamais copier leur contenu), et sur le style déjà
+   établi dans ce projet.
+2. Avant de construire quoi que ce soit, relis CONCEPTION.md et les
+   modules de config déjà en place pour rester cohérent avec l'existant.
+3. Ne me pose une question que si un choix est vraiment ambigu et
+   change significativement le résultat. Sinon, prends la décision
+   la plus cohérente toi-même et explique-la moi après coup, je
+   pourrai toujours demander un ajustement.
+4. Exécute toi-même toutes les commandes nécessaires (installations,
+   git, etc.), ne me demande jamais de taper quoi que ce soit sauf ce
+   qui exige un clic dans Roblox Studio ou create.roblox.com.
+5. Chaque nouvelle décision de conception que je prends est ajoutée
+   dans CONCEPTION.md.
+
+RÈGLES GIT
+- Travaille sur une branche de travail (la branche `claude/…` que la
+  session t'attribue, ou une branche nommée d'après la demande), jamais
+  directement sur `main`.
+- Avant de commencer une nouvelle demande : `git fetch origin` puis
+  fusionne `origin/main` dans ta branche AVANT de modifier quoi que ce
+  soit. Une branche déjà entièrement fusionnée dans `main` ne sert plus :
+  le travail suivant repart de `main`.
+- Commit et pousse régulièrement sur ta branche, avec des messages de
+  commit clairs, en français.
+- À CHAQUE MODIFICATION : une fois le travail testé, commité et poussé
+  sur ta branche, fusionne-le aussi dans `main` et pousse `main`
+  uniquement en avance rapide (`git push origin HEAD:main`). Jamais de
+  `--force` sur `main`, jamais de rebase d'une branche déjà poussée.
+- Ne fusionne JAMAIS une autre branche que la tienne sans me le demander.
+- Ne formate que les fichiers que tu as modifiés (`tools/format.sh`),
+  jamais tout le dépôt.
+- `src/server/Main.server.luau` et `src/client/Main.client.luau` : un
+  nouveau service / contrôleur = une nouvelle ligne dans la liste ORDER,
+  jamais de réordonnancement des lignes existantes.
+
+À LA FIN DE CHAQUE DEMANDE
+Donne-moi un résumé clair de ce qui a été fait et ce que je dois
+tester dans Roblox Studio.
+
+REPÈRES TECHNIQUES
+- Outils (Rokit, voir `rokit.toml`) : `rojo serve` pour la synchro Studio,
+  `selene src` (lint), `tools/format.sh` (StyLua), `lune run dev/tests/*.test.luau`.
+- Structure : `src/server` (ServerScriptService/Server, services dans
+  `Services/`), `src/client` (StarterPlayerScripts/Client, contrôleurs dans
+  `Controllers/`), `src/shared` (ReplicatedStorage/Shared, réglages dans
+  `Config.luau`).
+- Le jeu est en première personne (`CameraMode = LockFirstPerson` dans
+  `default.project.json`).
+- Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
+  Studio : Game Settings, Places, Max Players.
+
+VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
+Avant de considérer une tâche comme terminée, vérifie toujours, à la main :
+1. Que ta branche locale est bien à jour avec origin (git fetch,
+   compare avec origin/ta-branche).
+2. La liste de toutes les branches distantes existantes sur le dépôt.
+3. Pour chaque autre branche, s'il existe des commits qui ne sont pas
+   encore fusionnés dans `main` (git log main..nom-de-branche).
+Si des commits ne sont pas fusionnés sur une autre branche, indique-moi
+sur quelle branche, combien et depuis quand, et attends ma confirmation.
+Si tout est à jour, confirme-le en une ligne à la fin du résumé (ex :
+« Toutes les branches sont synchronisées et à jour, rien en attente. »).

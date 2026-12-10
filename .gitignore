@@ -1,0 +1,32 @@
+# Roblox places and models: the project is rebuilt from src/ by Rojo, the binary place
+# (MouiBarley.rbxlx) is not versioned.
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+# Studio lock files next to an open place (*.rbxl.lock, *.rbxlx.lock)
+*.lock
+
+# Rojo / tooling output
+build/
+dev/build/
+sourcemap.json
+roblox.yml
+
+# Secrets (Open Cloud API key...)
+.env
+.env.*
+
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
