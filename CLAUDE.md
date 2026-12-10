@@ -71,6 +71,14 @@ REPÈRES TECHNIQUES
   `figma-generate-diagram`, `figma-design-to-code`) avant d'appeler ses
   outils. Si je donne un lien figma.com, s'en servir comme référence pour
   construire l'UI en Luau.
+- Modèles 3D : Blender en module Python (`pip install bpy==5.1.0` + `libegl1
+  libegl-mesa0 libgl1-mesa-dri`, installés par le script de l'environnement cloud
+  « Jeux Roblox »). Ne jamais nommer un script Python d'après un module standard
+  (`inspect.py`…) : `import bpy` plante.
+- Sketchfab : l'environnement « Jeux Roblox » autorise api.sketchfab.com (clé API
+  injectée par le proxy), media.sketchfab.com et sketchfab-prod-media.s3.amazonaws.com.
+  Ne prendre que des modèles CC0 ou CC-BY (jamais NC ni ND), garder l'original dans
+  `assets/source/` et créditer l'auteur dans `CREDITS.md`.
 
 VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
 Avant de considérer une tâche comme terminée, vérifie toujours, à la main :

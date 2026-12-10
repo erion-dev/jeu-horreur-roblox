@@ -60,8 +60,16 @@ COLORS = {
 	"Gum": (138, 56, 54),
 }
 
-# Centre de la bouche (pour la chair à vif peinte autour).
+# Repères du visage pour la peinture de la peau (chair à vif autour de la bouche,
+# coulures jusqu'au menton, orbites sombres). Modifiables par un autre script.
 MOUTH_C = (0.0, -1.74, 6.6)
+MOUTH_R = (0.36, 0.3, 0.2)
+DRIP_C = (0.0, -1.62, 6.3)
+DRIP_R = (0.32, 0.45, 0.35)
+EYE_C = [(0.2, -1.5, 6.92), (-0.2, -1.5, 6.92)]
+EYE_R = (0.3, 0.5, 0.22)
+STREAKS = (14, 14, 1.2)
+VEINS = (5.0, 0.7)  # taille du motif, intensité
 
 # Parties peintes : type de matière -> taille de la texture.
 PAINTED = {"Skin", "Trousers", "Boots", "Rags", "Belt"}
@@ -182,22 +190,22 @@ def painted_material(name):
 		c = g.mix(blotch, (184, 168, 140), (170, 122, 106))  # peau pâle, plaques irritées
 		bruise = g.ramp(g.noise(0.9, 3, w=3.0), [(0.62, 0), (0.75, 1)])
 		c = g.mix(bruise, c, (140, 118, 132), 0.6)  # zones violacées
-		veins = g.ramp(g.noise(5.0, 8, 0.6, distortion=0.4, w=1.0), [(0.485, 0), (0.5, 1), (0.515, 0)])
-		c = g.mix(veins, c, (100, 96, 128), 0.7)  # veines
+		veins = g.ramp(g.noise(VEINS[0], 8, 0.6, distortion=0.4, w=1.0), [(0.485, 0), (0.5, 1), (0.515, 0)])
+		c = g.mix(veins, c, (100, 96, 128), VEINS[1])  # veines
 		spots = g.ramp(g.voronoi(22, w=2.0), [(0.0, 1), (0.12, 0)])
 		c = g.mix(spots, c, (150, 96, 84), 0.4)  # boutons, taches
 		dirt = g.ramp(g.noise(1.1, 6, w=5.0), [(0.4, 0), (0.72, 1)])
 		c = g.mix(dirt, c, (92, 80, 60), 0.85)  # crasse
 		stain = g.ramp(g.noise(2.4, 8, 0.7, w=7.0), [(0.6, 0), (0.64, 1)])
 		c = g.mix(stain, c, (86, 30, 24), 0.85)  # taches séchées
-		raw = g.ramp(g.ellipse(MOUTH_C, (0.36, 0.3, 0.2)), [(0.75, 1), (1.15, 0)])
+		raw = g.ramp(g.ellipse(MOUTH_C, MOUTH_R), [(0.75, 1), (1.0, 0)])
 		torn = g.ramp(g.noise(9.0, 4, w=11.0), [(0.3, 0), (0.6, 1)])
 		c = g.mix(g.multiply(raw, torn), c, (118, 42, 38))  # lèvres arrachées, chair à vif
-		for ex in (0.2, -0.2):
-			sunk = g.ramp(g.ellipse((ex, -1.5, 6.92), (0.3, 0.5, 0.22)), [(0.65, 1), (1.0, 0)])
+		for eye in EYE_C:
+			sunk = g.ramp(g.ellipse(eye, EYE_R), [(0.65, 1), (1.0, 0)])
 			c = g.mix(sunk, c, (58, 38, 34), 0.9)  # orbites creuses et sombres
-		region = g.ramp(g.ellipse((0.0, -1.62, 6.3), (0.32, 0.45, 0.35)), [(0.5, 1), (1.0, 0)])
-		drips = g.ramp(g.streaks((14, 14, 1.2)), [(0.55, 0), (0.62, 1)])
+		region = g.ramp(g.ellipse(DRIP_C, DRIP_R), [(0.5, 1), (1.0, 0)])
+		drips = g.ramp(g.streaks(STREAKS), [(0.55, 0), (0.62, 1)])
 		c = g.mix(g.multiply(region, drips), c, (80, 22, 20), 0.9)  # coulures séchées
 		g.output(c, 0.55)
 	elif name == "Trousers":

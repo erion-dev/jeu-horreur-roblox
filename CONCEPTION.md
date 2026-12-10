@@ -45,4 +45,5 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 - Crâne chauve cabossé, yeux enfoncés dans des orbites sombres : un œil laiteux et mort, un petit œil luisant (on le repère dans le noir). Pas de lunettes.
 - Bouche ouverte en grimace (coins tombants, il ne sourit pas), lèvres arrachées, chair à vif, dents jaunies, pointues et cassées (il en manque), gencives à vif, coulures séchées jusqu'au menton.
 - Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
-- Modèle généré par `tools/gen_moui_barley.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées), découpé en parties façon R15 pour l'animer.
+- Modèle actuel : basé sur le modèle libre « Zombie fat » de Wili34986 (Sketchfab, CC-BY-4.0, voir `CREDITS.md`), transformé par `tools/gen_moui_from_base.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées). Il garde la pose de base bras écartés, pour lui ajouter un squelette d'animation.
+- Ancienne version entièrement sculptée par script : `tools/gen_moui_barley.py` (conservée, ses outils de peinture sont réutilisés).
