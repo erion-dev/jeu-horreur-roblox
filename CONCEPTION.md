@@ -25,8 +25,10 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 
 ## Décisions prises
 
-- **Joueur attrapé :** il n'est pas éliminé. Il est enfermé et peut être libéré par les autres joueurs. Si tous les joueurs sont attrapés, c'est la défaite.
-  - *Détails à confirmer : où il est enfermé, comment on le libère.*
+- **Vue :** le jeu se joue en **première personne**.
+- **Joueur attrapé :** il n'est pas éliminé. Moui Barley l'emporte et l'enferme dans une **cage** (salle de retenue). Un coéquipier doit aller ouvrir la cage pour le libérer. Si tous les joueurs sont attrapés, c'est la défaite.
+  - Il y a **plusieurs cages** réparties dans l'internat.
+  - Moui Barley met les joueurs capturés dans des **cages différentes**, pour rendre les sauvetages plus difficiles.
 - **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
 - **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
 
