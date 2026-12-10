@@ -4,13 +4,13 @@ Sculpte et peint Moui Barley, le surveillant monstrueux de l'internat, dans Blen
 Design original : une brute immense, voûtée et grasse (~8 studs, un joueur en fait 5),
 torse nu, gros ventre qui pend par-dessus la ceinture, chair molle, peau marbrée et
 crasseuse. Pantalon de travail large et taché, chiffons enroulés aux poignets et aux
-chevilles, grosses bottes. Crâne chauve cabossé avec une cicatrice recousue, lunettes
-rondes cassées (un œil laiteux, un petit œil luisant), bouche démesurée recousue.
+chevilles, grosses bottes. Crâne chauve cabossé, un œil laiteux et mort, un petit œil luisant, bouche
+ouverte en grimace aux lèvres arrachées, dents jaunies et cassées.
 Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
 
 Le corps est découpé en parties nommées comme un rig R15 (Head, UpperTorso,
 LowerTorso, LeftUpperArm…) pour l'animer dans Roblox avec des Motor6D. Les
-accessoires (lunettes, sifflet, clés…) sont des pièces séparées à souder.
+accessoires (dents, sifflet, clés…) sont des pièces séparées à souder.
 
 Les grandes parties reçoivent une texture peinte (matériau procédural « cuit » dans
 une image) : marbrures, veines, crasse, taches. Les petites pièces gardent une
@@ -45,7 +45,7 @@ COLORS = {
 	"Belt": (40, 28, 20),
 	"Metal": (150, 138, 105),
 	"Dark": (12, 6, 6),
-	"Milky": (205, 208, 190),
+	"Milky": (178, 180, 158),
 	"Glow": (255, 214, 110),
 	"Badge": (190, 184, 160),
 	"Thread": (40, 24, 20),
@@ -53,8 +53,15 @@ COLORS = {
 	"Scar": (120, 60, 56),
 	"Glass": (150, 170, 165),
 	"Mouth": (60, 20, 22),
+	"Socket": (34, 20, 18),
 	"Nipple": (150, 104, 92),
+	"Teeth": (196, 180, 134),
+	"TeethDark": (128, 104, 66),
+	"Gum": (138, 56, 54),
 }
+
+# Centre de la bouche (pour la chair à vif peinte autour).
+MOUTH_C = (0.0, -1.74, 6.6)
 
 # Parties peintes : type de matière -> taille de la texture.
 PAINTED = {"Skin", "Trousers", "Boots", "Rags", "Belt"}
@@ -111,6 +118,39 @@ class Nodes:
 		self.l.new(src, r.inputs["Fac"])
 		return r.outputs["Color"]
 
+	def ellipse(self, center, radii):
+		"""Distance « normalisée » au centre d'un ellipsoïde (1 = sur son bord)."""
+		sub = self.n.new("ShaderNodeVectorMath")
+		sub.operation = "SUBTRACT"
+		self.l.new(self.pos, sub.inputs[0])
+		sub.inputs[1].default_value = center
+		mul = self.n.new("ShaderNodeVectorMath")
+		mul.operation = "MULTIPLY"
+		self.l.new(sub.outputs["Vector"], mul.inputs[0])
+		mul.inputs[1].default_value = tuple(1 / r for r in radii)
+		ln = self.n.new("ShaderNodeVectorMath")
+		ln.operation = "LENGTH"
+		self.l.new(mul.outputs["Vector"], ln.inputs[0])
+		return ln.outputs["Value"]
+
+	def streaks(self, scale_xyz, detail=4.0):
+		"""Bruit étiré (coulures verticales quand Z est peu agrandi)."""
+		mp = self.n.new("ShaderNodeMapping")
+		self.l.new(self.pos, mp.inputs["Vector"])
+		mp.inputs["Scale"].default_value = scale_xyz
+		t = self.n.new("ShaderNodeTexNoise")
+		t.inputs["Scale"].default_value = 1.0
+		t.inputs["Detail"].default_value = detail
+		self.l.new(mp.outputs["Vector"], t.inputs["Vector"])
+		return t.outputs["Fac"]
+
+	def multiply(self, a, b):
+		m = self.n.new("ShaderNodeMath")
+		m.operation = "MULTIPLY"
+		self.l.new(a, m.inputs[0])
+		self.l.new(b, m.inputs[1])
+		return m.outputs[0]
+
 	def mix(self, fac, a, b, strength=1.0):
 		m = self.n.new("ShaderNodeMix")
 		m.data_type = "RGBA"
@@ -150,6 +190,15 @@ def painted_material(name):
 		c = g.mix(dirt, c, (92, 80, 60), 0.85)  # crasse
 		stain = g.ramp(g.noise(2.4, 8, 0.7, w=7.0), [(0.6, 0), (0.64, 1)])
 		c = g.mix(stain, c, (86, 30, 24), 0.85)  # taches séchées
+		raw = g.ramp(g.ellipse(MOUTH_C, (0.36, 0.3, 0.2)), [(0.75, 1), (1.15, 0)])
+		torn = g.ramp(g.noise(9.0, 4, w=11.0), [(0.3, 0), (0.6, 1)])
+		c = g.mix(g.multiply(raw, torn), c, (118, 42, 38))  # lèvres arrachées, chair à vif
+		for ex in (0.2, -0.2):
+			sunk = g.ramp(g.ellipse((ex, -1.5, 6.92), (0.3, 0.5, 0.22)), [(0.65, 1), (1.0, 0)])
+			c = g.mix(sunk, c, (58, 38, 34), 0.9)  # orbites creuses et sombres
+		region = g.ramp(g.ellipse((0.0, -1.62, 6.3), (0.32, 0.45, 0.35)), [(0.5, 1), (1.0, 0)])
+		drips = g.ramp(g.streaks((14, 14, 1.2)), [(0.55, 0), (0.62, 1)])
+		c = g.mix(g.multiply(region, drips), c, (80, 22, 20), 0.9)  # coulures séchées
 		g.output(c, 0.55)
 	elif name == "Trousers":
 		weave = g.ramp(g.noise(40, 2), [(0.3, 0), (0.7, 1)])
@@ -456,19 +505,10 @@ def build_torso_details(torso):
 	# Nombril enfoncé dans le ventre.
 	p, n = surface(torso, (0.05, -6, 4.35))
 	parts.append(sphere("Navel", p + n * -0.01, (0.06, 0.03, 0.08), "Mouth", 12, 8))
-	# Pli sous le ventre (ombre sombre au-dessus de la ceinture).
 	# Tétons.
 	for x in (0.52, -0.52):
 		p, n = surface(torso, (x, -6, 4.95))
 		parts.append(sphere("Nipple", p - n * 0.01, (0.05, 0.025, 0.05), "Nipple", 12, 8))
-	# Vieilles cicatrices recousues sur le ventre et la poitrine.
-	for k, (x0, z0, x1, z1) in enumerate(((-0.75, 5.35, -0.2, 4.9), (0.3, 4.05, 0.85, 4.45))):
-		pts = [surface(torso, (x0 + (x1 - x0) * t, -6, z0 + (z1 - z0) * t)) for t in (0, 0.25, 0.5, 0.75, 1)]
-		for i, ((a, na), (b, _)) in enumerate(zip(pts, pts[1:])):
-			parts.append(cylinder(f"Scar{k}{i}", a, b, 0.02, "Scar", 6))
-			m = (a + b) / 2
-			side = (b - a).cross(na).normalized() * 0.07
-			parts.append(cylinder(f"ScarStitch{k}{i}", m - side, m + side, 0.01, "Thread", 6))
 	return join("TorsoDetails", parts)
 
 
@@ -492,11 +532,11 @@ def build_head():
 	s.blob((0, -0.6, 6.4), (0.55, 0.45, 0.3))  # bourrelet de nuque
 	s.blob((0, -1.15, 7.0), (0.5, 0.55, 0.58))  # crâne
 	s.blob((0.12, -1.05, 7.35), (0.38, 0.42, 0.3))  # bosse du crâne, décalée
-	s.blob((0, -1.38, 6.62), (0.45, 0.4, 0.3))  # mâchoire
+	s.blob((0, -1.38, 6.58), (0.45, 0.4, 0.33))  # mâchoire lourde, un peu tombante
 	s.blob((0, -1.35, 6.4), (0.42, 0.36, 0.2))  # double menton
 	for x in (1, -1):
 		s.blob((x * 0.3, -1.42, 6.72), (0.2, 0.2, 0.17))  # bajoues
-	s.blob((0, -1.58, 7.06), (0.43, 0.12, 0.1))  # arcades
+	s.blob((0, -1.56, 7.06), (0.36, 0.12, 0.1))  # arcades
 	s.blob((0, -1.7, 6.88), (0.08, 0.1, 0.12))  # nez écrasé
 	s.blob((0.06, -1.58, 6.88), (0.13, 0.1, 0.07))
 	s.blob((-0.06, -1.58, 6.88), (0.13, 0.1, 0.07))
@@ -505,50 +545,94 @@ def build_head():
 	return s.build("Head", "Skin", voxel=0.022, smooth=6, lump=0.025, lump_size=0.15, fine=0.006, max_tris=6000)
 
 
+def carve(obj, cutter):
+	"""Creuse cutter dans obj ; les faces creusées prennent la matière de cutter."""
+	mod = obj.modifiers.new("Carve", "BOOLEAN")
+	mod.operation = "DIFFERENCE"
+	mod.object = cutter
+	mod.solver = "EXACT"
+	mod.material_mode = "TRANSFER"
+	apply_modifiers(obj)
+	bpy.data.objects.remove(cutter)
+
+
+def mouth_top(x):
+	"""Bord haut et bas de l'ouverture de la bouche à l'abscisse x (coins tombants)."""
+	k = math.sqrt(max(0.0, 1 - (x / 0.27) ** 2))
+	drop = 0.06 * (x / 0.27) ** 2  # les coins descendent : grimace, pas sourire
+	return MOUTH_C[2] + 0.1 * k - drop, MOUTH_C[2] - 0.11 * k - drop
+
+
 def build_face(head):
-	"""Détails du visage posés sur la peau : pièces séparées, soudées à la tête dans Roblox."""
+	"""Yeux et bouche. La bouche est creusée dans la tête ; dents et gencives sont
+	des pièces séparées, soudées à la tête dans Roblox."""
 	parts = []
 	eyes = {}
 	for name, x in (("L", 0.2), ("R", -0.2)):
 		p, n = on_face(head, x, 6.93)
 		eyes[name] = p
-		parts.append(sphere("Socket" + name, p, (0.12, 0.05, 0.09), "Dark"))
+		parts.append(sphere("Socket" + name, p + Vector((0, 0.02, 0)), (0.1, 0.04, 0.075), "Socket"))
 	# Œil gauche : petit point luisant au fond de l'orbite.
-	parts.append(sphere("EyeGlow", eyes["L"] + Vector((0, -0.045, 0)), (0.05, 0.02, 0.05), "Glow", 12, 8))
+	parts.append(sphere("EyeGlow", eyes["L"] + Vector((0, -0.01, 0)), (0.04, 0.02, 0.04), "Glow", 12, 8))
 	# Œil droit : gonflé, laiteux, mort.
-	parts.append(sphere("EyeMilky", eyes["R"] + Vector((0, -0.03, -0.01)), (0.11, 0.06, 0.1), "Milky"))
-	# Bouche démesurée recousue en sourire figé.
-	mouth_pts = []
-	for i in range(11):
-		x = -0.32 + i * 0.064
-		z = 6.62 + 0.05 * (x / 0.32) ** 2
-		mouth_pts.append(on_face(head, x, z)[0])
-	for i, (a, b) in enumerate(zip(mouth_pts, mouth_pts[1:])):
-		parts.append(cylinder(f"Lip{i}", a, b, 0.024, "Mouth", 8))
-	for i, p in enumerate(mouth_pts[1:-1]):
-		parts.append(cylinder(f"Stitch{i}", p + Vector((0, -0.02, -0.07)), p + Vector((0.01, -0.02, 0.07)), 0.011, "Thread", 6))
-	# Cicatrice recousue sur le crâne.
-	scar = [surface(head, (-0.3 + t * 0.4, -6, 7.15 + t * 0.35)) for t in (i / 7 for i in range(8))]
-	for i, ((a, na), (b, _)) in enumerate(zip(scar, scar[1:])):
-		parts.append(cylinder(f"Scar{i}", a, b, 0.018, "Scar", 6))
-		m = (a + b) / 2
-		side = (b - a).cross(na).normalized() * 0.06
-		parts.append(cylinder(f"ScarStitch{i}", m - side, m + side, 0.009, "Thread", 6))
-	face = join("Face", parts)
-	# Lunettes rondes : verre fendu devant l'œil mort, verre manquant devant l'œil luisant.
-	gl = eyes["L"] + Vector((0, -0.14, 0.01))
-	gr = eyes["R"] + Vector((0, -0.15, -0.03))
-	rim_l = torus("RimL", gl, 0.15, 0.016, "Metal", rot=(math.pi / 2, 0, 0))
-	rim_r = torus("RimR", gr, 0.15, 0.016, "Metal", rot=(math.pi / 2, 0.15, 0))
-	lens = sphere("Lens", gr + Vector((0, 0.005, 0)), (0.14, 0.008, 0.14), "Glass", 16, 8)
-	crack = cylinder("Crack", gr + Vector((-0.1, -0.01, 0.08)), gr + Vector((0.08, -0.01, -0.1)), 0.006, "Milky", 4)
-	bridge = cylinder("Bridge", gl + Vector((-0.15, 0, 0)), gr + Vector((0.15, 0, 0)), 0.014, "Metal", 6)
-	temples = []
-	for g, s in ((gl, 1), (gr, -1)):
-		end, _ = surface(head, (s * 2, -1.15, g.z), (-s, 0, 0))
-		temples.append(cylinder("Temple", g + Vector((s * 0.15, 0, 0)), end + Vector((0, 0.1, 0)), 0.014, "Metal", 6))
-	glasses = join("Glasses", [rim_l, rim_r, lens, crack, bridge] + temples)
-	return face, glasses
+	parts.append(sphere("EyeMilky", eyes["R"] + Vector((0, 0.0, -0.01)), (0.085, 0.045, 0.075), "Milky"))
+
+	# Ligne de la bouche sur le visage intact (avant de creuser) : sert à poser les dents.
+	front = {}
+	for i in range(-10, 11):
+		x = i * 0.02
+		front[i] = on_face(head, x, MOUTH_C[2])[0].y
+
+	# Bouche ouverte : une cavité grimaçante aux coins tombants et aux bords déchirés.
+	cut = Sculpt()
+	y0 = MOUTH_C[1]
+	cut.blob((0, y0 + 0.14, MOUTH_C[2]), (0.25, 0.24, 0.11))
+	for x in (1, -1):
+		cut.blob((x * 0.19, y0 + 0.14, MOUTH_C[2] - 0.05), (0.1, 0.2, 0.065))
+	for _ in range(7):  # lèvres arrachées : bord irrégulier
+		x = random.uniform(-0.22, 0.22)
+		top, bottom = mouth_top(x)
+		z = random.choice((top, bottom)) + random.uniform(-0.01, 0.01)
+		cut.blob((x, y0 - 0.01, z), (random.uniform(0.03, 0.06), 0.08, random.uniform(0.025, 0.045)))
+	cutter = cut.build("MouthCut", "Mouth", voxel=0.012, smooth=3, max_tris=4000)
+	carve(head, cutter)
+
+	# Gencives à vif et dents jaunies, cassées, pointues ; il en manque.
+	def arc(x, inset):
+		i = max(-10, min(10, round(x / 0.02)))
+		return front[i] + inset
+
+	for row in ("Up", "Down"):
+		pts = []
+		for i in range(13):
+			x = -0.21 + i * 0.035
+			top, bottom = mouth_top(x)
+			z = top + 0.005 if row == "Up" else bottom - 0.005
+			pts.append(Vector((x, arc(x, 0.1), z)))
+		for i, (a, b) in enumerate(zip(pts, pts[1:])):
+			parts.append(cylinder(f"Gum{row}{i}", a, b, 0.035, "Gum", 8, smooth=True))
+	for row, sign in (("Up", -1), ("Down", 1)):
+		for i in range(10):
+			x = -0.19 + i * 0.042 + random.uniform(-0.006, 0.006)
+			if random.random() < 0.18:
+				continue  # dent manquante
+			top, bottom = mouth_top(x)
+			root_z = (top - 0.005) if row == "Up" else (bottom + 0.005)
+			length = random.uniform(0.07, 0.12) * (0.55 if random.random() < 0.15 else 1.0)  # parfois cassée
+			if abs(x) > 0.1 and abs(x) < 0.16:
+				length *= 1.3  # crocs
+			root = Vector((x, arc(x, 0.075), root_z))
+			tip = root + Vector((random.uniform(-0.012, 0.012), random.uniform(-0.015, 0.005), sign * length))
+			bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.024, radius2=0.008, depth=(tip - root).length, location=(root + tip) / 2)
+			tooth = bpy.context.object
+			tooth.name = f"Tooth{row}{i}"
+			tooth.rotation_mode = "QUATERNION"
+			tooth.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((tip - root).normalized())
+			tooth.scale = (1.0, 0.7, 1.0)
+			bpy.ops.object.transform_apply(rotation=True, scale=True)
+			finish(tooth, "TeethDark" if random.random() < 0.25 else "Teeth", smooth=True)
+			parts.append(tooth)
+	return join("Face", parts)
 
 
 def build_arm(side):
@@ -662,8 +746,8 @@ def build():
 	lower = build_lower_torso()
 	belt = build_belt()
 	head = build_head()
-	face, glasses = build_face(head)
-	objs = [head, face, glasses, upper, details, lower, belt]
+	face = build_face(head)
+	objs = [head, face, upper, details, lower, belt]
 	for s in (1, -1):
 		ua, la, (hand, nails) = build_arm(s)
 		ul, ll, foot = build_leg(s)

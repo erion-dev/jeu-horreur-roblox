@@ -40,9 +40,9 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 
 - Inspiré de l'ambiance des brutes de jeux d'horreur comme Outlast, mais **design original**.
 - Brute immense et voûtée (~8 studs, un joueur en fait 5), **torse nu, gras et mou** plutôt que musclé : gros ventre qui pend par-dessus la ceinture, seins tombants, bras flasques, nuque grasse et double menton.
-- Peau pâle, marbrée et crasseuse : veines, plaques irritées, taches séchées, vieilles cicatrices recousues sur le torse.
+- Peau pâle, marbrée et crasseuse : veines, plaques irritées, taches séchées. Aucun point de suture.
 - Pantalon de travail large et taché, chiffons sales enroulés aux poignets et au-dessus des grosses bottes.
-- Crâne chauve cabossé avec une cicatrice recousue, bouche démesurée recousue en sourire figé.
-- Lunettes rondes : un verre fendu devant un œil laiteux et mort, un verre manquant devant un petit œil luisant (on le repère dans le noir).
+- Crâne chauve cabossé, yeux enfoncés dans des orbites sombres : un œil laiteux et mort, un petit œil luisant (on le repère dans le noir). Pas de lunettes.
+- Bouche ouverte en grimace (coins tombants, il ne sourit pas), lèvres arrachées, chair à vif, dents jaunies, pointues et cassées (il en manque), gencives à vif, coulures séchées jusqu'au menton.
 - Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
 - Modèle généré par `tools/gen_moui_barley.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées), découpé en parties façon R15 pour l'animer.
