@@ -32,13 +32,18 @@ local function apply()
 	end
 end
 
+-- Allume ou éteint (touche F, ou bouton « Lampe » de TouchController).
+function FlashlightController.Toggle()
+	on = not on
+	apply()
+	if remote then
+		remote:FireServer(on)
+	end
+end
+
 local function onToggle(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
-		on = not on
-		apply()
-		if remote then
-			remote:FireServer(on)
-		end
+		FlashlightController.Toggle()
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -54,8 +59,7 @@ function FlashlightController.Start()
 		on = false
 	end)
 
-	ContextActionService:BindAction("Lampe", onToggle, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
-	ContextActionService:SetTitle("Lampe", "Lampe")
+	ContextActionService:BindAction("Lampe", onToggle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
 
 	-- La lampe suit le regard (un peu à droite et sous les yeux, comme tenue en main).
 	RunService:BindToRenderStep("ViserLampe", Enum.RenderPriority.Camera.Value + 1, function()

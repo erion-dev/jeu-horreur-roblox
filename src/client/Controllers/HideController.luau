@@ -7,9 +7,11 @@
 	  (attribut VueCachette) et on peut tourner un peu la tête. Un cache noir dessine ce
 	  qu'on voit : les fentes d'aération du casier, la porte entrouverte du placard, ou le
 	  dessous du lit.
-	  E (bouton « Sortir ») : sortir. Espace maintenu (bouton « Souffle ») : retenir son
-	  souffle (RemoteEvent Remotes.Cachette). Une jauge « Souffle » au-dessus de celle de
-	  l'endurance ; « RETIENS TON SOUFFLE » quand Moui approche et qu'on respire encore.
+	  E : sortir. Espace maintenu : retenir son souffle (RemoteEvent Remotes.Cachette).
+	  Sur mobile, les boutons « Sortir » et « Souffle » sont ceux de TouchController
+	  (Exit, SetHolding).
+	  Jauge de souffle et rappel des touches : HudController. L'alerte « RETIENS TON
+	  SOUFFLE » (quand Moui approche et qu'on respire encore) : HideController.Warning().
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,20 +29,11 @@ local player = Players.LocalPlayer
 local C = Config.Cachette
 
 local BLACK = Color3.new(0, 0, 0)
-local CREAM = Color3.fromRGB(232, 226, 208)
-local AIR = Color3.fromRGB(176, 204, 222)
-local RED = Color3.fromRGB(184, 58, 46)
-local ALERT = Color3.fromRGB(220, 56, 46)
 local SENSITIVITY = 0.25 -- degrés par pixel de souris
 
 local remote: RemoteEvent
 local gui: ScreenGui
 local masks: { [string]: Frame } = {}
-local hud: Frame
-local breathBack: Frame
-local breathFill: Frame
-local warning: TextLabel
-local keys: TextLabel
 local hidden = false
 local yaw, pitch = 0, 0
 local holding = false
@@ -112,81 +105,6 @@ local function buildMasks()
 	masks.Lit = lit
 end
 
-local function buildHud(parent: Instance)
-	local front = make(
-		"ScreenGui",
-		{ Name = "CachetteHud", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5 },
-		parent
-	)
-	hud = make(
-		"Frame",
-		{ Name = "Cache", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false },
-		front
-	)
-	make("TextLabel", {
-		Name = "Titre",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0.5, -120, 1, -66),
-		Size = UDim2.fromOffset(240, 14),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 11,
-		TextColor3 = AIR,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "SOUFFLE",
-	}, hud)
-	breathBack = make("Frame", {
-		Name = "Souffle",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -58),
-		Size = UDim2.fromOffset(240, 6),
-		BackgroundColor3 = BLACK,
-		BackgroundTransparency = 0.5,
-		BorderSizePixel = 0,
-	}, hud)
-	make("UICorner", { CornerRadius = UDim.new(0, 3) }, breathBack)
-	breathFill = make("Frame", {
-		Name = "Remplissage",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = AIR,
-		BorderSizePixel = 0,
-	}, breathBack)
-	make("UICorner", { CornerRadius = UDim.new(0, 3) }, breathFill)
-	warning = make("TextLabel", {
-		Name = "Alerte",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.72),
-		Size = UDim2.new(0.9, 0, 0, 28),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 22,
-		TextColor3 = ALERT,
-		TextTransparency = 1,
-		Text = "",
-	}, hud)
-	keys = make("TextLabel", {
-		Name = "Touches",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.new(0.9, 0, 0, 16),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 13,
-		TextColor3 = CREAM,
-		TextTransparency = 0.3,
-		Text = "",
-	}, hud)
-end
-
-local function keysText(): string
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		return "Boutons à droite : Sortir · Souffle (maintenu)"
-	elseif UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then
-		return "X sortir   ·   A (maintenu) retenir son souffle"
-	end
-	return "E sortir   ·   ESPACE (maintenu) retenir son souffle"
-end
-
 -- Invite « Se cacher » : joueur libre, pas déjà caché, cachette libre.
 local function refreshPrompt(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") then
@@ -214,18 +132,36 @@ local function setHolding(on: boolean)
 	end
 end
 
+function HideController.IsHidden(): boolean
+	return hidden
+end
+
+-- Sortir de la cachette (E, ou bouton « Sortir »).
+function HideController.Exit()
+	if hidden then
+		remote:FireServer("Sortir")
+	end
+end
+
+-- Retenir son souffle tant que on est vrai (Espace, ou bouton « Souffle » maintenu).
+function HideController.SetHolding(on: boolean)
+	if hidden or not on then
+		setHolding(on)
+	end
+end
+
 local function onExit(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
-		remote:FireServer("Sortir")
+		HideController.Exit()
 	end
 	return Enum.ContextActionResult.Sink
 end
 
 local function onHold(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
-		setHolding(true)
+		HideController.SetHolding(true)
 	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
-		setHolding(false)
+		HideController.SetHolding(false)
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -238,13 +174,11 @@ local function enter(kind: string)
 	for name, mask in masks do
 		mask.Visible = name == kind
 	end
-	hud.Visible = true
-	keys.Text = keysText()
 	local priority = Enum.ContextActionPriority.High.Value + 10
 	ContextActionService:BindActionAtPriority(
 		"SortirCachette",
 		onExit,
-		true,
+		false,
 		priority,
 		Enum.KeyCode.E,
 		Enum.KeyCode.ButtonX
@@ -252,15 +186,11 @@ local function enter(kind: string)
 	ContextActionService:BindActionAtPriority(
 		"RetenirSouffle",
 		onHold,
-		true,
+		false,
 		priority,
 		Enum.KeyCode.Space,
 		Enum.KeyCode.ButtonA
 	)
-	ContextActionService:SetTitle("SortirCachette", "Sortir")
-	ContextActionService:SetTitle("RetenirSouffle", "Souffle")
-	ContextActionService:SetPosition("SortirCachette", UDim2.new(1, -170, 1, -150))
-	ContextActionService:SetPosition("RetenirSouffle", UDim2.new(1, -100, 1, -190))
 	refreshPrompts()
 end
 
@@ -272,7 +202,6 @@ local function leave()
 	for _, mask in masks do
 		mask.Visible = false
 	end
-	hud.Visible = false
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
 	local character = player.Character
@@ -332,21 +261,20 @@ local function update(dt: number)
 		* CFrame.new(shake.X, bob + shake.Y, 0)
 		* CFrame.Angles(0, math.rad(yaw), 0)
 		* CFrame.Angles(math.rad(pitch), 0, 0)
+end
 
-	-- Jauge et alerte.
-	local value = player:GetAttribute("Souffle")
-	local ratio = if typeof(value) == "number" then math.clamp(value / C.BreathMax, 0, 1) else 1
-	breathFill.Size = UDim2.fromScale(ratio, 1)
-	breathFill.BackgroundColor3 = if mode == "Halete" then RED elseif mode == "Retient" then CREAM else AIR
-	local near = mouiDistance() <= C.WarnRange
-	local text, alpha = "", 1
-	if mode == "Halete" then
-		text, alpha = "TU HALÈTES… IL VA T’ENTENDRE", 0
-	elseif near and mode ~= "Retient" then
-		text, alpha = "RETIENS TON SOUFFLE", 0.15 + 0.35 * (0.5 + 0.5 * math.sin(os.clock() * 8))
+-- Alerte de cachette (affichée par HudController) : texte et opacité (0 à 1).
+function HideController.Warning(): (string, number)
+	if not hidden then
+		return "", 0
 	end
-	warning.Text = text
-	warning.TextTransparency = alpha
+	local mode = player:GetAttribute("Respiration")
+	if mode == "Halete" then
+		return "TU HALÈTES… IL VA T’ENTENDRE", 1
+	elseif mode ~= "Retient" and mouiDistance() <= C.WarnRange then
+		return "RETIENS TON SOUFFLE", 0.55 + 0.4 * (0.5 + 0.5 * math.sin(os.clock() * 8))
+	end
+	return "", 0
 end
 
 -- Sur mobile, on tourne la tête en glissant le doigt sur l'écran.
@@ -366,7 +294,6 @@ function HideController.Start()
 		playerGui
 	)
 	buildMasks()
-	buildHud(playerGui)
 
 	player:GetAttributeChangedSignal("Cache"):Connect(onCache)
 	player:GetAttributeChangedSignal("Etat"):Connect(refreshPrompts)

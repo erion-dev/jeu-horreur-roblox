@@ -94,14 +94,15 @@ REPÈRES TECHNIQUES
   personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :
   `MouiAnimationController` (os animés par `Shared/MouiPose.luau`, pur, testé par
   `dev/tests/mouipose.test.luau` ; Bone.Transform n'est pas répliqué) et
-  `DangerController` (vignette, messages, écran de défaite).
+  `DangerController` (vignette, « COURS ! », événements de la partie, via
+  `MessageController`).
 - Cachettes : `HideService` (invite « Se cacher » étiquetée `EntreeCachette`, attribut
   `Occupe` ; caché, le personnage est ancré dans le meuble et invisible ; attributs du Player
   `Cache`, `VueCachette`, `Souffle`, `Respiration` ; RemoteEvent `Remotes.Cachette` :
   « Sortir », « Souffle » + booléen ; souffle calculé par `Shared/Breath.luau`, pur, testé
   par `dev/tests/breath.test.luau`). Moui ouvre une cachette s'il a vu le joueur y entrer
   ou s'il y entend respirer (`MouiService.checkHiding`). Client : `HideController` (caméra,
-  caches noirs, jauge de souffle).
+  caches noirs ; la jauge de souffle est dans le HUD).
 - Objectifs : `ObjectiveService` (clé étiquetée `Cle`, sac de provisions sur la caisse
   `Nourriture`, cadenas de la `Sortie` (invite étiquetée `Cadenas`), perron « Dehors »,
   attributs du Player `Cle` / `Nourriture`, Etat « Sorti » ; attributs de workspace
@@ -155,6 +156,23 @@ REPÈRES TECHNIQUES
       dans le fichier du jeu. Rojo ne connaît pas `MaterialVariant.Pattern`.
   - Calques d'écran : `RenduController` (images de `Assets.Images`, réglages
     `Config.Rendu`).
+- Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
+  - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto
+    Condensed via `Font.new`), éléments communs (touche, étiquette, anneau de progression,
+    fondus). Pas d'espacement des lettres dans Roblox : `Kit.track` glisse des espaces
+    fines (jamais en Special Elite, qui ne les a pas).
+  - Vues pures `Ui/*View.luau` (`build(Kit, parent)` + fonctions `set*`, aucun require) :
+    Hud, Objectives, Team, Prompt, Messages, Touch. `Ui/Scale` (UIScale « Echelle » de
+    chaque écran), `Ui/Fade` (fondus) : modules du jeu.
+  - Contrôleurs : `HudController` (jauge, bruit, touches, alerte de cachette donnée par
+    `HideController.Warning()`), `ObjectiveController`, `TeamController`,
+    `MessageController` (alertes, bandeau d'état, notes, écran de fin, intro ; appelé par
+    les autres), `PromptController` (les ProximityPrompt sont en `Style = Custom`, posé
+    par les services du serveur ; attribut local `Bloque` = invite en rouge),
+    `TouchController` (boutons tactiles ; CAS sans bouton tactile).
+  - Aperçu sans Studio : `lune run dev/tests/ui.test.luau dossier` exporte des scènes,
+    puis `python3 tools/apercu_ui.py dossier/scenes.json dossier --fond image.png` les
+    dessine en PNG (polices téléchargées depuis Google Fonts).
 
 VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
 Avant de considérer une tâche comme terminée, vérifie toujours, à la main :

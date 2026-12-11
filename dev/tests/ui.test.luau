@@ -1,0 +1,477 @@
+--[[
+	Interface « Registre de l'internat » (src/client/Ui) : construit toutes les vues avec
+	Lune et vérifie quelques règles (polices, anneau, boutons tactiles…).
+	Lancer : lune run dev/tests/ui.test.luau [dossier]
+	Avec un dossier, exporte aussi des scènes en JSON (scenes.json) pour l'aperçu :
+	  python3 tools/apercu_ui.py dossier/scenes.json dossier [--fond image.png]
+]]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Check = require("./lib/check")
+local load = require("./lib/load")
+
+local check, near = Check.check, Check.near
+local Instance, Vector2 = roblox.Instance, roblox.Vector2
+
+local Kit = load("src/client/Ui/Kit.luau")
+local HudView = load("src/client/Ui/HudView.luau")
+local ObjectivesView = load("src/client/Ui/ObjectivesView.luau")
+local TeamView = load("src/client/Ui/TeamView.luau")
+local PromptView = load("src/client/Ui/PromptView.luau")
+local MessagesView = load("src/client/Ui/MessagesView.luau")
+local TouchView = load("src/client/Ui/TouchView.luau")
+local C = Kit.Colors
+
+-- Kit ---------------------------------------------------------------------------------
+check("espacement des lettres", Kit.track("AB") == "A" .. Kit.Thin .. "B")
+check("espacement fin", Kit.track("ÉT", Kit.Hair) == "É" .. Kit.Hair .. "T")
+check("échappement RichText", Kit.escape("a<b&c>") == "a&lt;b&amp;c&gt;")
+near("échelle téléphone (390 px de haut)", Kit.scaleFor(Vector2.new(844, 390)), Kit.MinScale)
+near("échelle de référence", Kit.scaleFor(Vector2.new(1280, 720)), 1)
+near("échelle grand écran", Kit.scaleFor(Vector2.new(3840, 2160)), Kit.MaxScale)
+
+local ring = Kit.ring(44, 2, nil)
+Kit.setRing(ring, 0.25)
+near("anneau 25 % : moitié droite", ring.Right.Rotation, 90)
+near("anneau 25 % : moitié gauche vide", ring.Left.Rotation, 180)
+Kit.setRing(ring, 0.75)
+near("anneau 75 % : moitié droite pleine", ring.Right.Rotation, 180)
+near("anneau 75 % : moitié gauche", ring.Left.Rotation, 270)
+Kit.setRing(ring, 0)
+check("anneau vide : traits cachés", not ring.Strokes[1].Enabled and not ring.Strokes[2].Enabled)
+
+local parts = {}
+local cap = Kit.keycap("ESPACE", nil, parts)
+check("touche : 3 éléments à faire disparaître", #parts == 3)
+Kit.fade(parts, 0)
+check("touche effacée", (cap:FindFirstChild("Lettre") :: any).TextTransparency == 1)
+Kit.fade(parts, 1)
+near("touche revenue", (cap:FindFirstChild("Lettre") :: any).TextTransparency, 0)
+
+-- Vues --------------------------------------------------------------------------------
+local root = Instance.new("Folder")
+local hud = HudView.build(Kit, root)
+local objectives = ObjectivesView.build(Kit, root)
+local team = TeamView.build(Kit, root)
+local prompt = PromptView.build(Kit, root)
+local messages = MessagesView.build(Kit, root)
+local touch = TouchView.build(Kit, root)
+
+HudView.setNoise(Kit, hud, 3, "MARCHE", false, 1)
+local lit = 0
+for _, bar in hud.Bars do
+	if bar.BackgroundTransparency < 0.5 then
+		lit += 1
+	end
+end
+check("bruit : 3 barres allumées", lit == 3)
+HudView.setGauge(Kit, hud, "ENDURANCE", 0.2, C.Sang, "À BOUT DE SOUFFLE", C.Sang, 0.3, 1)
+check("jauge : seuil visible", hud.GaugeTick.Visible)
+near("jauge : remplissage", hud.GaugeFill.Size.X.Scale, 0.2)
+HudView.setGauge(Kit, hud, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+check("jauge pleine cachée", not hud.Gauge.Visible)
+HudView.setHints(Kit, hud, "move", { { "MAJ", "Courir" }, { "C", "S’accroupir" } })
+check("rappel : 2 touches", #hud.Hints:GetChildren() == 3) -- + UIListLayout
+
+ObjectivesView.set(Kit, objectives, {
+	{ Text = "Voler la nourriture", Where = "chambre froide", State = "fait" },
+	{ Text = "Trouver la clé", Where = "bureau", State = "actuel" },
+	{ Text = "Ouvrir", State = "afaire" },
+}, { "NOURRITURE" })
+check("objectifs : compte", objectives.Count.Text == Kit.track("1/3", Kit.Hair))
+check("objectifs : fait = barré", objectives.Lines[1].Text == "<s>Voler la nourriture</s>")
+check("objectifs : lieu de l'objectif en cours", objectives.Lines[2].Text == "Trouver la clé — bureau")
+check("objectifs : objet porté", objectives.Carried.Visible and #objectives.Carried:GetChildren() == 2)
+ObjectivesView.set(Kit, objectives, { { Text = "Voler", State = "actuel" } }, {})
+check("objectifs : plus d'objet porté", not objectives.Carried.Visible)
+
+check("équipe cachée seul", not team.Root.Visible)
+TeamView.setRow(Kit, team, "1", 1, "Lucas", "LIBRE", C.OsPale, "")
+check("équipe visible à deux", team.Root.Visible)
+TeamView.removeRow(team, "1")
+check("équipe recachée", not team.Root.Visible)
+
+PromptView.set(Kit, prompt, "Grande porte", "Il faut la clé", "E", nil, false, true)
+check("invite bloquée en rouge", prompt.Action.TextColor3 == C.SangVif)
+check("invite : touche au clavier", prompt.Key.Visible and not prompt.Tap.Visible)
+PromptView.set(Kit, prompt, "", "Se cacher", "E", nil, true, false)
+check("invite tactile : point", prompt.Tap.Visible and not prompt.Key.Visible)
+check("invite : sans objet", not prompt.Object.Visible)
+
+MessagesView.note(Kit, messages, "C’est cadenassé.", nil)
+check("note ajoutée", messages.NoteCount == 1)
+
+for _, name in { "Courir", "Accroupi", "Lampe" } do
+	TouchView.button(Kit, touch, name, string.upper(name))
+end
+local jump = Vector2.new(844 - 60, 390 - 55)
+TouchView.place(touch, jump, 70, { "Courir", "Accroupi", "Lampe" })
+local placed = {}
+for _, name in { "Courir", "Accroupi", "Lampe" } do
+	local b = touch.Buttons[name]
+	table.insert(placed, Vector2.new(b.Position.X.Offset, b.Position.Y.Offset))
+	local half = b.Size.X.Offset / 2
+	check(
+		`bouton {name} dans l'écran`,
+		b.Position.X.Offset + half <= 844 and b.Position.Y.Offset - half >= 0 and b.Position.Y.Offset + half <= 390
+	)
+	check(
+		`bouton {name} hors du saut`,
+		(Vector2.new(b.Position.X.Offset, b.Position.Y.Offset) - jump).Magnitude >= 35 + half + 8
+	)
+end
+for i = 1, #placed do
+	for j = i + 1, #placed do
+		check(`boutons {i} et {j} séparés`, (placed[i] - placed[j]).Magnitude >= TouchView.sizeFor(70) + 8)
+	end
+end
+TouchView.place(touch, jump, 70, { "Courir" })
+check("boutons non demandés cachés", not touch.Buttons.Lampe.Visible)
+
+-- Polices : seulement les trois familles, jamais d'espace fine en Special Elite.
+local families = {
+	["rbxasset://fonts/families/Merriweather.json"] = true,
+	["rbxasset://fonts/families/SpecialElite.json"] = true,
+	["rbxasset://fonts/families/RobotoCondensed.json"] = true,
+}
+local texts, badFont, badSpace = 0, 0, 0
+for _, d in root:GetDescendants() do
+	-- (les boutons sans texte gardent la police par défaut : on ne les compte pas)
+	if d:IsA("TextLabel") or (d:IsA("TextButton") and (d :: any).Text ~= "") then
+		texts += 1
+		local family = (d :: any).FontFace.Family
+		if not families[family] then
+			badFont += 1
+		end
+		local t = (d :: any).Text
+		if
+			family == "rbxasset://fonts/families/SpecialElite.json"
+			and (string.find(t, Kit.Thin, 1, true) or string.find(t, Kit.Hair, 1, true))
+		then
+			badSpace += 1
+		end
+	end
+end
+check("des textes ont été construits", texts > 30, tostring(texts))
+check("polices de la charte seulement", badFont == 0, `{badFont} textes`)
+check("pas d'espace fine en Special Elite", badSpace == 0, `{badSpace} textes`)
+
+-- Export des scènes pour l'aperçu ------------------------------------------------------
+local out = process.args[1]
+if out then
+	local PROPS = {
+		"Name",
+		"Visible",
+		"Position",
+		"Size",
+		"AnchorPoint",
+		"AutomaticSize",
+		"ZIndex",
+		"LayoutOrder",
+		"BackgroundColor3",
+		"BackgroundTransparency",
+		"ClipsDescendants",
+		"Rotation",
+		"Text",
+		"TextSize",
+		"TextScaled",
+		"MaxTextSize",
+		"MinTextSize",
+		"TextColor3",
+		"TextTransparency",
+		"TextXAlignment",
+		"TextYAlignment",
+		"TextWrapped",
+		"RichText",
+		"TextStrokeColor3",
+		"TextStrokeTransparency",
+		"FontFace",
+		"Image",
+		"ImageTransparency",
+		"IgnoreGuiInset",
+		"DisplayOrder",
+		"Enabled",
+		"SizeOffset",
+		"Scale",
+		"CornerRadius",
+		"Color",
+		"Thickness",
+		"Transparency",
+		"FillDirection",
+		"Padding",
+		"HorizontalAlignment",
+		"VerticalAlignment",
+		"SortOrder",
+		"PaddingLeft",
+		"PaddingRight",
+		"PaddingTop",
+		"PaddingBottom",
+		"MinSize",
+		"MaxSize",
+	}
+	local function encode(v: any): any
+		local t = typeof(v)
+		if t == "UDim2" then
+			return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset }
+		elseif t == "UDim" then
+			return { v.Scale, v.Offset }
+		elseif t == "Vector2" then
+			return { v.X, v.Y }
+		elseif t == "Color3" then
+			return { v.R, v.G, v.B }
+		elseif t == "EnumItem" then
+			return v.Name
+		elseif t == "Font" then
+			return { v.Family, v.Weight.Name }
+		elseif t == "NumberSequence" then
+			local keys = {}
+			for _, k in v.Keypoints do
+				table.insert(keys, { k.Time, k.Value })
+			end
+			return keys
+		elseif t == "ColorSequence" then
+			return nil
+		end
+		return v
+	end
+	local function dump(instance: Instance): any
+		local node = { Class = instance.ClassName, Children = {} } :: any
+		for _, prop in PROPS do
+			local ok, value = pcall(function()
+				return (instance :: any)[prop]
+			end)
+			if ok and value ~= nil and typeof(value) ~= "Instance" then
+				node[prop] = encode(value)
+			end
+		end
+		for _, child in instance:GetChildren() do
+			table.insert(node.Children, dump(child))
+		end
+		return node
+	end
+
+	local scenes = {}
+	local function scene(name: string, w: number, h: number, build: (Instance) -> { any }?)
+		local holder = Instance.new("Folder")
+		local billboards = build(holder) or {}
+		local scale = Kit.scaleFor(Vector2.new(w, h))
+		for _, d in holder:GetDescendants() do
+			if d:IsA("UIScale") and d.Name == "Echelle" then
+				d.Scale = scale
+			end
+		end
+		local guis = {}
+		for _, gui in holder:GetChildren() do
+			table.insert(guis, dump(gui))
+		end
+		local boards = {}
+		for _, b in billboards do
+			table.insert(boards, { At = { b.At.X, b.At.Y }, Gui = dump(b.Gui) })
+		end
+		table.insert(scenes, { Name = name, Width = w, Height = h, Inset = 58, Guis = guis, Billboards = boards })
+	end
+
+	local MOVE = { { "MAJ", "Courir" }, { "C", "S’accroupir" }, { "F", "Lampe torche" } }
+	local HIDE = { { "E", "Sortir" }, { "ESPACE", "Retenir son souffle (maintenu)" } }
+	local STEPS = {
+		{ Text = "Voler la nourriture", Where = "chambre froide" },
+		{ Text = "Trouver la clé du cadenas", Where = "bureau du surveillant" },
+		{ Text = "Ouvrir la grande porte du hall" },
+		{ Text = "S’enfuir avec la nourriture" },
+	}
+	local function steps(done: number)
+		local list = {}
+		for i, s in STEPS do
+			list[i] = {
+				Text = s.Text,
+				Where = s.Where,
+				State = if i <= done then "fait" elseif i == done + 1 then "actuel" else "afaire",
+			}
+		end
+		return list
+	end
+	local function teamRows(view, rows)
+		for i, r in rows do
+			TeamView.setRow(Kit, view, tostring(i), i, r[1], r[2], r[3], r[4] or "")
+		end
+	end
+	local function promptAt(holder, object, action, progress, blocked)
+		local v = PromptView.build(Kit, nil)
+		PromptView.set(Kit, v, object, action, "E", nil, false, blocked)
+		PromptView.setProgress(Kit, v, progress)
+		v.Gui.Parent = holder -- dans la scène, mais exporté à part
+		return v
+	end
+
+	scene("pc_exploration", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 3, "MARCHE", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 1, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" })
+		teamRows(TeamView.build(Kit, holder), {
+			{ "Lucas", "LIBRE", C.OsPale },
+			{ "Inès", "EN CACHETTE", C.Souffle },
+			{ "Tom", "EN CAGE", C.Sang },
+		})
+		return nil
+	end)
+
+	scene("pc_invite", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 1, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 0.22, C.Sang, "À BOUT DE SOUFFLE", C.Sang, 0.3, 1)
+		HudView.setNoise(Kit, h, 1, "DISCRET", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 1)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(2), { "NOURRITURE", "CLÉ DU CADENAS" })
+		teamRows(
+			TeamView.build(Kit, holder),
+			{ { "Lucas", "EN CAGE", C.Sang }, { "Inès", "LIBRE", C.OsPale, "CLÉ" } }
+		)
+		local p = promptAt(holder, "Cage", "Libérer", 0.62, false)
+		p.Gui.Parent = nil
+		return { { At = Vector2.new(690, 372), Gui = p.Gui } }
+	end)
+
+	scene("pc_cadenas", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 1, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 0, "SILENCE", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" })
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.note(Kit, m, "Inès est dehors — avec la nourriture ! Sortez vite.", C.Laiton)
+		MessagesView.note(Kit, m, "C’est cadenassé. Il faut la clé du cadenas.", nil)
+		local p = promptAt(holder, "Grande porte", "Il faut la clé", 0, true)
+		p.Gui.Parent = nil
+		return { { At = Vector2.new(660, 330), Gui = p.Gui } }
+	end)
+
+	scene("pc_poursuite", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 0.64, C.Os, "", C.Os, nil, 1)
+		HudView.setNoise(Kit, h, 5, "COURSE", true, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 1)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(0), {})
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setAlert(Kit, m, "COURS" .. Kit.Thin .. "!", "", C.SangVif, true)
+		m.Alert.Visible = true
+		return nil
+	end)
+
+	scene("pc_cachette", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "SOUFFLE", 0.7, C.Souffle, "", C.OsPale, nil, 1)
+		HudView.setNoise(Kit, h, 1, "RESPIRATION", false, 1)
+		HudView.setHints(Kit, h, "hide", HIDE)
+		HudView.setHintsAlpha(Kit, h, 0.9, 1)
+		HudView.setWarning(Kit, h, "RETIENS TON SOUFFLE", 0.85)
+		return nil
+	end)
+
+	scene("pc_cage", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 0, "SILENCE", false, 0)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		teamRows(
+			TeamView.build(Kit, holder),
+			{ { "Lucas", "LIBRE", C.OsPale }, { "Inès", "SUR SON ÉPAULE", C.Sang } }
+		)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		MessagesView.note(Kit, m, "Moui emporte Inès !", C.SangVif)
+		return nil
+	end)
+
+	scene("fin_defaite", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setEnd(Kit, m, false, "Moui Barley garde l’internat.", "Tout le monde a été attrapé.", 6)
+		m.End.Visible = true
+		return nil
+	end)
+
+	scene("fin_victoire", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setEnd(
+			Kit,
+			m,
+			true,
+			"Vous avez quitté l’internat.",
+			"Avec la nourriture… mais 1 joueur est resté dans les cages.",
+			8
+		)
+		m.End.Visible = true
+		return nil
+	end)
+
+	scene("intro", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		m.Intro.Visible = true
+		return nil
+	end)
+
+	scene("mobile_exploration", 844, 390, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 0.48, C.Os, "", C.Os, nil, 1)
+		HudView.setNoise(Kit, h, 5, "COURSE", true, 1)
+		HudView.setHints(Kit, h, "touch", {})
+		HudView.setHintsAlpha(Kit, h, 0, 1)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" }, true)
+		teamRows(TeamView.build(Kit, holder), { { "Lucas", "LIBRE", C.OsPale } })
+		local t = TouchView.build(Kit, holder)
+		for _, name in { "Courir", "Accroupi", "Lampe" } do
+			TouchView.button(Kit, t, name, string.upper(name))
+		end
+		TouchView.place(t, Vector2.new(844 - 60, 390 - 55), 70, { "Courir", "Accroupi", "Lampe" })
+		TouchView.setActive(Kit, t.Buttons.Courir, true)
+		local p = promptAt(holder, "Casier", "Se cacher", 0, false)
+		PromptView.set(Kit, p, "Casier", "Se cacher", "E", nil, true, false)
+		p.Gui.Parent = nil
+		return { { At = Vector2.new(470, 190), Gui = p.Gui } }
+	end)
+
+	scene("mobile_cachette", 844, 390, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "SOUFFLE", 0.12, C.Sang, "TU HALÈTES", C.Sang, 0.35, 1)
+		HudView.setNoise(Kit, h, 4, "HALÈTEMENT", true, 1)
+		HudView.setHints(Kit, h, "touch", {})
+		HudView.setHintsAlpha(Kit, h, 0, 1)
+		HudView.setWarning(Kit, h, "TU HALÈTES… IL VA T’ENTENDRE", 1)
+		local t = TouchView.build(Kit, holder)
+		TouchView.button(Kit, t, "Souffle", "SOUFFLE")
+		TouchView.button(Kit, t, "Sortir", "SORTIR")
+		TouchView.place(t, Vector2.new(844 - 60, 390 - 55), 70, { "Souffle", "Sortir" })
+		return nil
+	end)
+
+	if not fs.isDir(out) then
+		fs.writeDir(out)
+	end
+	fs.writeFile(out .. "/scenes.json", serde.encode("json", scenes, true))
+	print(`{#scenes} scènes exportées dans {out}/scenes.json`)
+end
+
+Check.finish("Interface")

@@ -132,6 +132,7 @@ local function makeItem(key: string, model: Model, action: string, object: strin
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.HoldDuration = 0.3
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par PromptController
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
@@ -329,6 +330,7 @@ local function setupExit(door: Model)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.HoldDuration = O.UnlockTime
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par PromptController
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = padlock

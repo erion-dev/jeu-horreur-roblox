@@ -7,6 +7,7 @@
 
 	La tête se balance un peu en marchant, le champ de vision s'élargit en courant.
 	HudController lit l'état avec GetStamina(), IsCrouching() et IsSprinting().
+	Les boutons tactiles sont dessinés par TouchController (SetSprint, ToggleCrouch).
 	Le serveur est prévenu quand on s'accroupit (RemoteEvent Remotes.Accroupi) : Moui voit
 	moins loin un joueur accroupi.
 ]]
@@ -45,22 +46,32 @@ function MovementController.IsSprinting(): boolean
 	return sprinting
 end
 
+function MovementController.SetSprint(on: boolean)
+	wantsSprint = on
+	if on then
+		crouching = false
+	end
+end
+
+function MovementController.ToggleCrouch()
+	crouching = not crouching
+	if crouching then
+		wantsSprint = false
+	end
+end
+
 local function onSprint(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
-		wantsSprint = true
-		crouching = false
+		MovementController.SetSprint(true)
 	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
-		wantsSprint = false
+		MovementController.SetSprint(false)
 	end
 	return Enum.ContextActionResult.Pass
 end
 
 local function onCrouch(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
-		crouching = not crouching
-		if crouching then
-			wantsSprint = false
-		end
+		MovementController.ToggleCrouch()
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -116,17 +127,15 @@ function MovementController.Start()
 		task.spawn(onCharacter, player.Character)
 	end
 
-	ContextActionService:BindAction("Courir", onSprint, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
-	ContextActionService:SetTitle("Courir", "Courir")
+	ContextActionService:BindAction("Courir", onSprint, false, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
 	ContextActionService:BindAction(
 		"Accroupi",
 		onCrouch,
-		true,
+		false,
 		Enum.KeyCode.C,
 		Enum.KeyCode.LeftControl,
 		Enum.KeyCode.ButtonB
 	)
-	ContextActionService:SetTitle("Accroupi", "Accroupi")
 
 	RunService.RenderStepped:Connect(update)
 	task.spawn(function()

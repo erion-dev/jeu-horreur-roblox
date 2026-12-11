@@ -1,12 +1,13 @@
 --[[
-	Signaux de danger (maquette Figma « Moui Barley – HUD », écrans Danger et Défaite) :
+	Signaux de danger et messages de la partie (maquettes Figma « UI v2 — Registre ») :
 	  - vignette sur les 4 bords de l'écran : noire quand Moui est proche, rouge sombre qui
 	    pulse quand il te poursuit ou t'emporte (sous le HUD) ;
-	  - messages au tiers haut : « COURS ! » (et rien d'autre) quand il te repère,
-	    « Il t'emporte », « Tu es dans une cage », « Libéré », et ceux des objectifs (clé,
-	    sortie ouverte, un joueur qui s'enfuit) ;
-	  - écran de fin quand plus personne n'est libre dans l'internat : défaite ou victoire
-	    (RemoteEvent Remotes.Partie, avec un détail) ;
+	  - « COURS ! » (et rien d'autre) quand il te repère : grand, rouge, il tremble ;
+	  - bandeau d'état tant qu'on est emporté, en cage ou dehors ;
+	  - les événements de la partie (RemoteEvent Remotes.Partie) : libéré, cadenas, sortie
+	    ouverte, un joueur dehors, objet lâché, puis l'écran de fin (défaite ou victoire)
+	    et la carte d'introduction à la partie suivante.
+	  L'affichage est fait par MessageController.
 	  - l'invite « Libérer » des cages n'apparaît que pour un joueur libre, devant une cage
 	    occupée (le serveur vérifie aussi).
 ]]
@@ -15,29 +16,24 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Kit = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Kit"))
+local MessageController = require(script.Parent.MessageController)
 
 local DangerController = {}
 
 local player = Players.LocalPlayer
 
-local CREAM = Color3.fromRGB(232, 226, 208)
-local ALERT = Color3.fromRGB(220, 56, 46)
+local C = Kit.Colors
 local DARK_RED = Color3.fromRGB(107, 5, 5)
 local BLACK = Color3.new(0, 0, 0)
-local WHITE = Color3.new(1, 1, 1)
 local NEAR_START = 50 -- studs : la vignette noire commence à apparaître
 local NEAR_FULL = 12 -- studs : vignette noire au maximum
 
 local edges: { Frame } = {}
-local title: TextLabel
-local subtitle: TextLabel
-local defeat: Frame
-local defeatTexts: { TextLabel } = {}
 local intensity = 0
 local redness = 0
-local messageToken = 0
-local persistent = false -- le message affiché reste tant que l'état dure
 local lastMouiState: string? = nil
 
 local function make(className: string, props: { [string]: any }, parent: Instance): any
@@ -78,133 +74,6 @@ local function build(parent: Instance)
 		}, edge)
 		table.insert(edges, edge)
 	end
-
-	-- Messages et écran de défaite : au-dessus du HUD.
-	local front = make("ScreenGui", {
-		Name = "Messages",
-		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
-		DisplayOrder = 10,
-	}, parent)
-	title = make("TextLabel", {
-		Name = "Titre",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.27),
-		Size = UDim2.new(0.9, 0, 0, 34),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 26,
-		TextColor3 = CREAM,
-		TextTransparency = 1,
-		Text = "",
-	}, front)
-	subtitle = make("TextLabel", {
-		Name = "Detail",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.27, 20),
-		Size = UDim2.new(0.9, 0, 0, 22),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 16,
-		TextColor3 = WHITE,
-		TextTransparency = 1,
-		TextWrapped = true,
-		Text = "",
-	}, front)
-
-	defeat = make("Frame", {
-		Name = "Defaite",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = BLACK,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 5,
-	}, front)
-	defeatTexts = {
-		make("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0.5, 4),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			TextSize = 34,
-			TextColor3 = CREAM,
-			TextTransparency = 1,
-			TextScaled = false,
-			Text = "",
-			ZIndex = 6,
-		}, defeat),
-		make("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.5, 14),
-			Size = UDim2.new(0.9, 0, 0, 22),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamMedium,
-			TextSize = 16,
-			TextColor3 = WHITE,
-			TextTransparency = 1,
-			Text = "",
-			ZIndex = 6,
-		}, defeat),
-	}
-end
-
--- Affiche un message ; duration nil = reste jusqu'au prochain message.
-local function show(text: string, detail: string, color: Color3, duration: number?)
-	messageToken += 1
-	local token = messageToken
-	persistent = duration == nil
-	title.Text = text
-	title.TextColor3 = color
-	subtitle.Text = detail
-	TweenService:Create(title, TweenInfo.new(0.25), { TextTransparency = 0 }):Play()
-	TweenService:Create(subtitle, TweenInfo.new(0.25), { TextTransparency = 0.25 }):Play()
-	if duration then
-		task.delay(duration, function()
-			if token == messageToken then
-				TweenService:Create(title, TweenInfo.new(1), { TextTransparency = 1 }):Play()
-				TweenService:Create(subtitle, TweenInfo.new(1), { TextTransparency = 1 }):Play()
-			end
-		end)
-	end
-end
-
-local function hide()
-	persistent = false
-	messageToken += 1
-	TweenService:Create(title, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-	TweenService:Create(subtitle, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-end
-
-local function showDefeat(on: boolean)
-	local info = TweenInfo.new(if on then 1.2 else 0.8)
-	if on then
-		defeat.Visible = true
-		hide()
-	end
-	TweenService:Create(defeat, info, { BackgroundTransparency = if on then 0.12 else 1 }):Play()
-	for i, label in defeatTexts do
-		TweenService:Create(label, info, { TextTransparency = if on then (if i == 1 then 0 else 0.3) else 1 }):Play()
-	end
-	if not on then
-		task.delay(0.8, function()
-			if defeat.BackgroundTransparency >= 0.99 then
-				defeat.Visible = false
-			end
-		end)
-	end
-end
-
-local function showEnd(on: boolean, kind: string?, detail: string?)
-	if on then
-		local victory = kind == "Victoire"
-		defeatTexts[1].Text = if victory then "VOUS VOUS ÊTES ÉCHAPPÉS" else "TOUT LE MONDE A ÉTÉ ATTRAPÉ"
-		defeatTexts[1].TextColor3 = if victory then Color3.fromRGB(214, 196, 120) else CREAM
-		local default = if victory then "Avec la nourriture." else "Moui Barley garde l’internat…"
-		defeatTexts[2].Text = `{detail or default} La partie recommence.`
-	end
-	showDefeat(on)
 end
 
 local function getMoui(): (Model?, BasePart?)
@@ -229,16 +98,21 @@ local function refreshPrompts()
 	end
 end
 
+-- Bandeau d'état : il reste tant que l'état dure.
 local function onState()
 	local state = player:GetAttribute("Etat")
 	if state == "Emporte" then
-		show("IL T’EMPORTE…", "Il t’enferme dans une cage. Tes coéquipiers peuvent te libérer.", ALERT, nil)
+		MessageController.Band(
+			"IL T’EMPORTE",
+			"Il t’emmène vers une cage. Tes coéquipiers pourront te libérer.",
+			C.SangVif
+		)
 	elseif state == "Prisonnier" then
-		show("TU ES DANS UNE CAGE", "Un coéquipier peut t’ouvrir en maintenant E devant la porte.", CREAM, nil)
+		MessageController.Band("DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
 	elseif state == "Sorti" then
-		show("TU T’ES ÉCHAPPÉ", "Attends tes coéquipiers dehors…", CREAM, nil)
-	elseif persistent then
-		hide() -- sans effacer « Libéré ! », qui peut arriver juste avant
+		MessageController.Band("DEHORS", "Tu as quitté l’internat. Attends tes coéquipiers…", C.Laiton)
+	else
+		MessageController.ClearBand()
 	end
 	refreshPrompts()
 end
@@ -252,7 +126,7 @@ local function update(dt: number)
 	-- Il vient de te repérer : message court.
 	if mouiState ~= lastMouiState then
 		if mouiState == "Repere" and targetsMe and state == nil then
-			show("COURS !", "", ALERT, 2.5)
+			MessageController.Alert("COURS" .. Kit.Thin .. "!", "", C.SangVif, 2.5, true)
 		end
 		lastMouiState = mouiState
 	end
@@ -303,22 +177,42 @@ function DangerController.Start()
 
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Partie") :: RemoteEvent
 	remote.OnClientEvent:Connect(function(event: string, a: any, b: any)
-		if event == "Defaite" or event == "Victoire" then
-			showEnd(true, event, if typeof(a) == "string" then a else nil)
+		local detail = if typeof(a) == "string" then a else nil
+		if event == "Victoire" then
+			MessageController.ShowEnd(
+				true,
+				"Vous avez quitté l’internat.",
+				detail or "Avec la nourriture.",
+				Config.VictoryDelay
+			)
+		elseif event == "Defaite" then
+			MessageController.ShowEnd(
+				false,
+				"Moui Barley garde l’internat.",
+				detail or "Tout le monde a été attrapé.",
+				Config.DefeatDelay
+			)
 		elseif event == "Recommence" then
-			showEnd(false)
+			MessageController.HideEnd()
+			MessageController.Intro()
 		elseif event == "Libere" then
-			show("LIBÉRÉ !", "Fuis avant qu’il revienne.", CREAM, 3)
+			MessageController.Alert("LIBRE" .. Kit.Thin .. "!", "Fuis avant qu’il revienne.", C.Os, 3)
 		elseif event == "PasDeCle" then
-			show("C’EST CADENASSÉ", "Il faut la clé du cadenas.", CREAM, 3)
+			MessageController.Note("C’est cadenassé. Il faut la clé du cadenas.")
 		elseif event == "SortieOuverte" then
-			show("LA SORTIE EST OUVERTE", "La grande porte du hall.", CREAM, 4)
+			MessageController.Alert("LA SORTIE EST OUVERTE", "La grande porte du hall.", C.Laiton, 4)
 		elseif event == "Sorti" and player:GetAttribute("Etat") == nil then
-			show(
-				`{string.upper(tostring(a))} S’EST ÉCHAPPÉ`,
-				if b then "Avec la nourriture ! Sortez vite." else "Sans la nourriture…",
-				CREAM,
-				4
+			MessageController.Note(
+				if b
+					then `{tostring(a)} est dehors — avec la nourriture ! Sortez vite.`
+					else `{tostring(a)} est dehors, sans la nourriture…`,
+				if b then C.Laiton else nil
+			)
+		elseif event == "Lache" then
+			MessageController.Note(
+				if a == "Cle"
+					then "La clé du cadenas est tombée par terre."
+					else "La nourriture est tombée par terre."
 			)
 		end
 	end)

@@ -19,7 +19,9 @@ local env = setmetatable({
 	UDim2 = roblox.UDim2,
 	NumberRange = roblox.NumberRange,
 	NumberSequence = roblox.NumberSequence,
+	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence,
+	Font = roblox.Font,
 	Enum = roblox.Enum,
 }, { __index = getfenv() })
 

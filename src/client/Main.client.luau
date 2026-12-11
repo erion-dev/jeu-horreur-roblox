@@ -15,6 +15,10 @@ local ORDER = {
 	"RenduController",
 	"HideController",
 	"ObjectiveController",
+	"MessageController",
+	"PromptController",
+	"TeamController",
+	"TouchController",
 }
 
 local loaded = {}

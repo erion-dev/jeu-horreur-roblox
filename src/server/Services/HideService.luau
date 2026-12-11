@@ -102,6 +102,7 @@ local function setup(model: Model)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.HoldDuration = 0
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par PromptController
 	prompt.MaxActivationDistance = C.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("Occupe", false)

@@ -129,6 +129,7 @@ local function setup(model: Model)
 	prompt.ActionText = "Libérer"
 	prompt.ObjectText = "Cage"
 	prompt.HoldDuration = Config.Cage.HoldDuration
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par PromptController
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("Active", false)

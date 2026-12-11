@@ -33,7 +33,7 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
   - **Choix de la cage :** la plus éloignée des autres prisonniers ; pour le premier, la plus proche.
   - **Libérer :** un joueur libre **maintient E** (1,2 s) devant la porte. La porte s'ouvre vers l'extérieur et se referme toute seule 5 s plus tard. Un prisonnier ne peut pas s'ouvrir lui-même. S'il se réinitialise, il réapparaît dans sa cage.
   - Après avoir enfermé quelqu'un, Moui ignore tout le monde pendant 4 s (le temps de fuir).
-  - **Défaite :** quand tous les joueurs sont en cage, écran noir « Tout le monde a été attrapé » pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui dans la salle de retenue.
+  - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui dans la salle de retenue.
 - **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
 - **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
 
@@ -68,13 +68,14 @@ Schéma de référence : section « IA de Moui Barley » du tableau FigJam du pl
 
 ## Signaux de danger
 
-Maquette Figma « Moui Barley – HUD » (écrans Danger et Défaite).
+Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas).
 
 - **Vignette :** les bords de l'écran s'assombrissent quand Moui est proche ; ils deviennent rouge sombre et pulsent comme un cœur quand il te poursuit ou t'emporte.
 - **Messages :**
-  - quand il te repère : **« COURS ! » et rien d'autre** (décision du créateur) ;
-  - « Il t'emporte… », « Tu es dans une cage » (avec la consigne), « Libéré ! » ;
-  - objectifs : « C'est cadenassé », « La sortie est ouverte », « X s'est échappé », « Tu t'es échappé ».
+  - quand il te repère : **« COURS ! » et rien d'autre** (décision du créateur), en grand, rouge vif, qui surgit et tremble ;
+  - bandeau d'état en haut, tant que ça dure : « IL T'EMPORTE », « DANS UNE CAGE » (un coéquipier peut ouvrir ta cage), « DEHORS » (attends tes coéquipiers) ;
+  - grands titres : « LIBRE ! », « LA SORTIE EST OUVERTE » ;
+  - petites notes en bas : « C'est cadenassé », « X est dehors — avec la nourriture ! », « Moui emporte X ! », « X est libre », « La clé est tombée par terre », objet ramassé.
 - Les sons viendront plus tard.
 
 ## Le joueur
@@ -86,13 +87,7 @@ Maquette Figma « Moui Barley – HUD » (écrans Danger et Défaite).
   - accroupi à 6 (C) : la vue descend et on ne saute plus.
 - **Lampe torche (F) :** un faisceau tenu en main qui suit le regard. Tous les joueurs voient la lampe des autres. Moui voit de plus loin un joueur dont la lampe est allumée.
 - **Bruit :** Moui entend un joueur dans un rayon de 6 studs accroupi, 20 en marchant et 48 en courant (moitié moins à travers un mur). Immobile, on ne fait aucun bruit.
-- **HUD (maquette Figma « Moui Barley – HUD ») :**
-  - un point de visée ;
-  - la jauge d'endurance en bas, qui disparaît quand elle est pleine ;
-  - l'indicateur de bruit en bas à gauche (4 barres + Silence, Discret, Marche, Course) ;
-  - le rappel des touches, qui s'efface après 12 s.
-
-  Sur mobile, les boutons Courir, Accroupi et Lampe sont à côté du bouton de saut.
+- **HUD :** voir « L'interface » plus bas (point de visée, jauge d'endurance, bruit, rappel des touches).
 
 ## Rendu (« shaders »)
 
@@ -147,7 +142,27 @@ Une petite liste en haut à gauche se coche au fur et à mesure. Réglages dans 
 - **Fin de partie :** quand plus personne n'est libre dans l'internat :
   - **victoire** si le porteur de la nourriture s'est enfui (même si des joueurs sont restés en cage, l'écran le dit) ;
   - **défaite** sinon (tout le monde attrapé, ou des joueurs sortis sans la nourriture).
-- **Écran de victoire** « VOUS VOUS ÊTES ÉCHAPPÉS » pendant 8 s, puis la partie recommence comme après une défaite (objets à leur place, porte refermée).
+- **Écran de victoire** « ÉCHAPPÉS » pendant 8 s, puis la partie recommence comme après une défaite (objets à leur place, porte refermée).
+
+## L'interface (« Registre de l'internat »)
+
+Refaite en s'inspirant des grands jeux d'horreur, sans les copier : très peu d'interface et seulement quand elle sert (Amnesia, Outlast), des touches « dans l'univers » comme des notes tapées à la machine et un registre (dossiers de Resident Evil, journal de Phasmophobia), un seul rouge réservé au danger (Lethal Company, Signalis), des invites compactes avec un anneau qui se remplit (Doors) et des écrans de fin très sobres (titres de chapitre d'Outlast). Maquettes : Figma, page « UI v2 — Registre » (PC, mobile, cage, fin, intro).
+
+- **Couleurs :** os (textes), encre (fonds), **sang (danger uniquement)**, bleu souffle (cachettes), laiton (objets portés, victoire).
+- **Polices :** Merriweather très gras (titres), Special Elite (notes et objectifs, comme à la machine à écrire), Roboto Condensed (petites étiquettes, touches, jauges). Les petites étiquettes sont en capitales espacées.
+- **Taille :** pensée pour 1280 × 720, elle suit la hauteur de l'écran (de 80 % sur téléphone à 150 % sur grand écran).
+- **En haut à gauche, les objectifs :** une page de cahier avec une marge rouge : « OBJECTIFS 1/4 », les étapes faites barrées, l'étape en cours avec son lieu, les objets portés dans des étiquettes laiton. Sur téléphone, seule l'étape en cours. Cachés quand on est emporté, en cage ou dehors.
+- **En haut à droite, l'équipe** (remplace la liste des joueurs de Roblox) : chaque coéquipier, ce qu'il porte et son état : LIBRE, EN CACHETTE, SUR SON ÉPAULE (rouge qui bat), EN CAGE, DEHORS. Caché quand on joue seul.
+- **Au centre :** un point de visée, entouré d'un petit cercle devant un objet utilisable.
+- **En bas au centre, « le corps » :**
+  - la jauge d'endurance (fine, avec « À BOUT DE SOUFFLE » et le repère des 30 % en rouge), qui s'efface quand elle est pleine ; dans une cachette, elle devient la jauge de souffle (RETENU, TU HALÈTES) ;
+  - le bruit en 5 barres : Silence, Discret, Marche, Course (en rouge) ; dans une cachette : Silence, Respiration, Halètement ;
+  - le rappel des touches en touches dessinées ([MAJ] Courir…), 12 s après l'apparition et tant qu'on est caché.
+- **Invites (E) :** un anneau avec la touche au centre, posé sur l'objet, qui se remplit quand on maintient ; à côté, le nom de l'objet et l'action. En rouge quand c'est impossible (« Il faut la clé »). Sur téléphone, on touche l'invite.
+- **Boutons tactiles :** des ronds d'encre cerclés autour du bouton de saut, pleins quand l'action est en cours : COURIR, ACCROUPI, LAMPE ; dans une cachette : SOUFFLE, SORTIR.
+- **Écran de fin :** « REGISTRE DE L'INTERNAT », puis **ATTRAPÉS** (rouge) ou **ÉCHAPPÉS** (laiton), une phrase, le détail et « LA PARTIE RECOMMENCE DANS 8 ».
+- **Carte d'introduction** au début de chaque partie : « MOUI BARLEY — L'internat, 23 h 47. Tu meurs de faim. »
+- L'interface de Roblox inutile ici est cachée (liste des joueurs, sac, vie, emotes) ; le chat reste.
 
 ## Idées et ajustements à venir
 
