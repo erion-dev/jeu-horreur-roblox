@@ -5,7 +5,7 @@
 
 return {
 	Models = {
-		MouiBarley = 0,
+		MouiBarley = 74855426682340,
 	},
 	Images = {},
 }
