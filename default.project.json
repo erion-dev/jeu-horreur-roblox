@@ -28,6 +28,39 @@
       "$properties": {
         "Technology": "Future"
       }
+    },
+    "Workspace": {
+      "Sol": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [200, 2, 200],
+          "CFrame": {
+            "CFrame": {
+              "position": [0, -1, 0],
+              "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+            }
+          },
+          "Material": "Concrete",
+          "Color": [0.17, 0.16, 0.15]
+        }
+      },
+      "Apparition": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [6, 1, 6],
+          "CFrame": {
+            "CFrame": {
+              "position": [0, 0.5, 0],
+              "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+            }
+          },
+          "Duration": 0,
+          "Neutral": true
+        }
+      }
     }
   }
 }

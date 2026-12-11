@@ -6,7 +6,9 @@
 
 local Services = script.Parent:WaitForChild("Services")
 
-local ORDER = {}
+local ORDER = {
+	"ModelService",
+}
 
 local loaded = {}
 for _, name in ORDER do

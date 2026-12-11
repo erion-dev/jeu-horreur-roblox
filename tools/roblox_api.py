@@ -4,8 +4,7 @@ Petits outils partagés par upload_assets.py et publish_place.py (Roblox Open Cl
 Identifiants (pas secrets) : tools/roblox.json, ou variables d'environnement
 ROBLOX_CREATOR_USER_ID, ROBLOX_CREATOR_GROUP_ID, ROBLOX_UNIVERSE_ID, ROBLOX_PLACE_ID.
 Clé API : ROBLOX_API_KEY (variable d'environnement, sinon .env à la racine, non versionné).
-Dans une session cloud, la clé est un secret réseau ajouté par le proxy : sans clé locale,
-on envoie un texte de remplacement que le proxy remplace par la vraie clé.
+Sans clé, on envoie un texte de remplacement, au cas où un proxy ajoute lui-même la clé.
 La clé n'est jamais affichée, journalisée ni écrite par ces scripts.
 """
 
@@ -79,6 +78,7 @@ def request(method, url, body=None, headers=None, timeout=120):
 
 AUTH_HINT = (
     "clé API refusée : vérifier qu'elle existe encore, qu'elle a la bonne permission "
-    "(asset lecture + écriture, universe-places écriture) et qu'aucune restriction d'IP ne bloque. "
-    "Dans une session cloud, la clé enregistrée n'est prise en compte que dans une nouvelle session."
+    "(asset lecture + écriture, universe-places écriture) et qu'aucune restriction d'IP ne bloque "
+    "(0.0.0.0/0). Dans une session cloud : variable ROBLOX_API_KEY de l'environnement, prise en "
+    "compte au démarrage de la session."
 )
