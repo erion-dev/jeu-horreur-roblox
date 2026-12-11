@@ -30,7 +30,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_moui_barley as m  # noqa: E402  (outils de sculpture, matières peintes, rendu)
@@ -452,6 +452,29 @@ def custom_materials():
 	c = g.mix(g.ramp(g.voronoi(220), [(0.0, 1), (0.15, 0)]), c, (150, 90, 90), 0.3)  # papilles
 	g.output(c, 0.4)
 
+	# Accessoires : Roblox ignore la simple couleur d'une matière à l'import du FBX
+	# (ils sortaient gris clair), ils sont donc peints puis cuits en texture eux aussi.
+	g = new("Metal")  # vieux fer terni, rouille et crasse
+	c = g.mix(g.ramp(g.noise(30, 4), [(0.3, 0), (0.7, 1)]), (78, 74, 66), (112, 106, 90))
+	c = g.mix(g.ramp(g.noise(60, 6, w=2.0), [(0.55, 0), (0.7, 1)]), c, (122, 66, 34), 0.85)  # rouille
+	c = g.mix(g.ramp(g.noise(18, 3, w=4.0), [(0.5, 0), (0.75, 1)]), c, (40, 32, 24), 0.75)  # crasse
+	c = g.mix(g.ramp(g.streaks((400, 400, 8)), [(0.62, 0), (0.7, 1)]), c, (150, 144, 124), 0.45)  # rayures
+	g.output(c, 0.45)
+
+	g = new("Cord")  # cordon tressé rouge sombre, graisseux
+	c = g.mix(g.ramp(g.streaks((5, 5, 300)), [(0.35, 0), (0.65, 1)]), (98, 22, 22), (138, 36, 30))
+	c = g.mix(g.ramp(g.noise(25, 4, w=3.0), [(0.5, 0), (0.75, 1)]), c, (46, 16, 14), 0.75)  # crasse
+	g.output(c, 0.9)
+
+	g = new("Badge")  # carte plastifiée jaunie et tachée
+	c = g.mix(g.ramp(g.noise(40, 4), [(0.3, 0), (0.7, 1)]), (204, 196, 166), (176, 162, 122))
+	c = g.mix(g.ramp(g.noise(12, 5, w=5.0), [(0.55, 0), (0.7, 1)]), c, (96, 30, 24), 0.8)  # sang séché
+	g.output(c, 0.35)
+
+	g = new("Dark")  # fente du sifflet, photo du badge : presque noir mais pas uni
+	c = g.mix(g.ramp(g.noise(40, 3), [(0.3, 0), (0.7, 1)]), (20, 14, 12), (44, 36, 30))
+	g.output(c, 0.6)
+
 
 # ---------------------------------------------------------------- construction
 
@@ -863,13 +886,33 @@ def build_whistle(body, to_studs):
 	return m.join("Whistle", [cord, ring, barrel, mouthpiece, slot])
 
 
+def build_badge(center):
+	"""Badge de surveillant pincé à la ceinture : carte jaunie, bande rouge en haut,
+	photo sombre, lignes de texte et pince en métal (lisible même de loin)."""
+	rot = (0.1, 0, 0.2)
+	mat = Euler(rot).to_matrix()
+
+	def at(dy, dz, dx=0.0):  # position sur la carte (dy : largeur, dz : hauteur, dx : vers l'extérieur)
+		return center + mat @ Vector((dx, dy, dz))
+
+	parts = [
+		m.box("BadgeCard", center, (0.04, 0.3, 0.2), "Badge", rot=rot),
+		m.box("BadgeStripe", at(0, 0.075, 0.012), (0.024, 0.302, 0.05), "Cord", rot=rot),
+		m.box("BadgePhoto", at(0.08, -0.02, 0.012), (0.024, 0.09, 0.1), "Dark", rot=rot),
+		m.box("BadgeClip", at(0, 0.115, -0.01), (0.05, 0.07, 0.06), "Metal", rot=rot),
+	]
+	for i, (dz, width) in enumerate(((0.01, 0.12), (-0.03, 0.1), (-0.065, 0.13))):
+		parts.append(m.box(f"BadgeLine{i}", at(-0.04, dz, 0.012), (0.022, width, 0.014), "Dark", rot=rot))
+	return m.join("Badge", parts)
+
+
 def build_props(body, belt, waist, to_studs):
 	props = [build_whistle(body, to_studs)]
 	# Badge et trousseau de clés accrochés à la ceinture, sur les côtés.
 	bv = world_verts(belt)
 	right = Vector(bv[bv[:, 0].argmin()])
 	left = Vector(bv[bv[:, 0].argmax()])
-	props.append(m.box("Badge", left + Vector((0.03, -0.05, -0.15)), (0.04, 0.3, 0.2), "Badge", rot=(0.1, 0, 0.2)))
+	props.append(build_badge(left + Vector((0.03, -0.05, -0.15))))
 	ring_c = right + Vector((-0.04, -0.05, -0.1))
 	ring = m.torus("KeyRing", ring_c, 0.12, 0.02, "Metal", rot=(0, math.pi / 2, 0.5))
 	keys = []
@@ -927,6 +970,10 @@ def preview(folder):
 	m.render_view(os.path.join(folder, "moui_yeux.png"), tuple(eyes + Vector((-0.1, -1.2, 0.04))), tuple(eyes), 70)
 	m.render_view(os.path.join(folder, "moui_bouche.png"), tuple(mc + Vector((-0.12, -0.9, 0.05))), tuple(mc + Vector((0, 0.03, 0))), 70)
 	m.render_view(os.path.join(folder, "moui_collier.png"), tuple(mc + Vector((-0.8, -2.8, -0.7))), tuple(mc + Vector((0, 0.3, -0.55))), 50)
+	belt = [o for o in bpy.data.objects if o.name in ("Badge", "Keys")]
+	if belt:
+		mid = sum((Vector(o.matrix_world.translation) + o.data.vertices[0].co for o in belt), Vector()) / len(belt)
+		m.render_view(os.path.join(folder, "moui_ceinture.png"), tuple(mid + Vector((-0.6, -5.5, 0.5))), tuple(mid), 45)
 	refs = m.make_player_reference()
 	m.render_view(os.path.join(folder, "moui_taille.png"), (4, -17, 5), (2, 0, 4), 38)
 	for o in refs:
