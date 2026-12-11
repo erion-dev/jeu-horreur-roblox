@@ -84,7 +84,9 @@ REPÈRES TECHNIQUES
   `HudController`, `AmbianceController` (néons qui clignotent).
 - Moui : `src/server/Moui/Brain.luau` (machine à états pure, sans require, testée par
   `dev/tests/brain.test.luau`), `MouiService` (PNJ Humanoid : modèle soudé à une
-  HumanoidRootPart invisible, sens, PathfindingService, capture sur l'épaule ; modèle
+  HumanoidRootPart invisible, sens, PathfindingService, capture sur l'épaule : le joueur
+  emporté est soudé à Moui (Weld « PriseDeMoui », sans masse, PlatformStand), jamais ancré
+  et déplacé par CFrame (saccades chez les clients, chemins bloqués) ; modèle
   `workspace.MouiBarley`, étiquette « Moui », attributs `Etat` et `Cible`), `CageService`
   (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie). Attribut
   `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de

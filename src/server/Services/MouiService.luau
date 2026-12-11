@@ -9,7 +9,9 @@
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
 	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne.
 	  Capture : à portée pendant une poursuite, il prend le joueur sur l'épaule
-	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService).
+	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService). Le joueur
+	  est soudé à Moui (sans masse, sans collision) : un seul assemblage, piloté par le
+	  serveur, qui se déplace sans à-coups chez tout le monde.
 
 	Attributs du modèle workspace.MouiBarley (étiquette « Moui ») : Etat (état du cerveau,
 	ou « Attente » au début) et Cible (UserId du joueur poursuivi ou emporté).
@@ -58,11 +60,21 @@ local pathGoal: Vector3? = nil
 local computing = false
 local lastCompute = 0
 local stuck = false
+local directUntil = 0 -- chemin introuvable : tout droit vers le but pendant un moment
 local progressAt = Vector3.zero
 local progressTime = 0
 
 -- Joueur emporté.
-type Carry = { player: Player, character: Model, root: BasePart, cage: any, started: number }
+type Carry = {
+	player: Player,
+	character: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	weld: Weld,
+	massless: { [BasePart]: boolean },
+	cage: any,
+	started: number,
+}
 local carry: Carry? = nil
 
 local function groundOf(position: Vector3, height: number): Vector3
@@ -71,14 +83,6 @@ end
 
 local function mouiGround(): Vector3
 	return groundOf(root.Position, GROUND)
-end
-
-local function setGroup(character: Model, group: string)
-	for _, part in character:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CollisionGroup = group
-		end
-	end
 end
 
 -- Personnage d'un joueur libre et vivant : (personnage, racine, humanoïde) ou nil.
@@ -213,6 +217,7 @@ local function rigBody(m: Model): Model
 	hrp.CanTouch = false
 	hrp.CanQuery = false
 	hrp.CollisionGroup = "Moui"
+	hrp.RootPriority = 127 -- reste la racine quand un joueur emporté lui est soudé
 	hrp.CFrame = CFrame.lookAt(base + Vector3.new(0, GROUND, 0), base + Vector3.new(0, GROUND, 0) + forward)
 	hrp.Parent = m
 
@@ -386,6 +391,7 @@ local function computePath(from: Vector3, goal: Vector3)
 		else
 			stop()
 			stuck = true -- but inaccessible : le cerveau en choisira un autre
+			directUntil = os.clock() + 1.5 -- en attendant, il essaie tout droit
 		end
 	end)
 end
@@ -397,7 +403,7 @@ local function move(position: Vector3, goal: Vector3?, speed: number)
 		progressAt, progressTime = position, os.clock() -- à l'arrêt, il n'est pas coincé
 		return
 	end
-	if directClear(position, goal) then
+	if os.clock() < directUntil or directClear(position, goal) then
 		table.clear(waypoints)
 		pathGoal = nil
 		humanoid:MoveTo(goal)
@@ -441,16 +447,26 @@ local function releaseCarry(imprison: boolean)
 		return
 	end
 	carry = nil
+	c.weld:Destroy()
 	if c.character.Parent and c.player.Character == c.character then
-		setGroup(c.character, "Default")
+		for part, massless in c.massless do
+			if part.Parent then
+				part.Massless = massless
+				part.CollisionGroup = "Default"
+			end
+		end
+		c.humanoid.PlatformStand = false
 		if imprison and c.player.Parent then
 			CageService.Imprison(c.player, c.cage)
 		else
-			c.root.Anchored = false
 			CageService.Cancel(c.cage)
 			if c.player.Parent then
 				c.player:SetAttribute("Etat", nil)
 			end
+		end
+		-- Le joueur reprend la main sur son personnage.
+		if c.player.Parent and c.root.Parent then
+			pcall(c.root.SetNetworkOwner, c.root, c.player)
 		end
 	else
 		CageService.Cancel(c.cage)
@@ -459,8 +475,8 @@ local function releaseCarry(imprison: boolean)
 end
 
 local function capture(player: Player)
-	local character, hrp = freeCharacter(player)
-	if not (character and hrp) then
+	local character, hrp, hum = freeCharacter(player)
+	if not (character and hrp and hum) then
 		return
 	end
 	local cage = CageService.Reserve(player, mouiGround())
@@ -468,10 +484,34 @@ local function capture(player: Player)
 		return -- pas de cage sur la carte
 	end
 	player:SetAttribute("Etat", "Emporte")
-	setGroup(character, "Emporte")
-	hrp.Anchored = true
+	-- Sur l'épaule : sans masse ni collision, soudé à Moui, son humanoïde ne lutte plus.
+	local massless = {}
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			massless[part] = part.Massless
+			part.Massless = true
+			part.CollisionGroup = "Emporte"
+		end
+	end
+	hum.PlatformStand = true
 	hrp.CFrame = root.CFrame * CARRY
-	carry = { player = player, character = character, root = hrp, cage = cage, started = os.clock() }
+	local weld = Instance.new("Weld")
+	weld.Name = "PriseDeMoui"
+	weld.Part0 = root
+	weld.Part1 = hrp
+	weld.C0 = CARRY
+	weld.Parent = root
+	pcall(root.SetNetworkOwner, root, nil) -- tout l'assemblage reste au serveur
+	carry = {
+		player = player,
+		character = character,
+		root = hrp,
+		humanoid = hum,
+		weld = weld,
+		massless = massless,
+		cage = cage,
+		started = os.clock(),
+	}
 	brain:startCapture(player, cage.Drop)
 	stop()
 end
@@ -509,7 +549,7 @@ local function think(dt: number)
 
 	if carry then
 		local c = carry
-		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent) then
+		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent and c.weld.Parent) then
 			releaseCarry(false)
 		elseif Brain.flat(position, c.cage.Drop) < 3 or os.clock() - c.started > CARRY_TIMEOUT then
 			releaseCarry(true)
@@ -550,11 +590,6 @@ local function think(dt: number)
 end
 
 local function onHeartbeat(dt: number)
-	-- Joueur emporté : tenu sur l'épaule.
-	local c = carry
-	if c and c.root.Parent then
-		c.root.CFrame = root.CFrame * CARRY
-	end
 	-- Repéré : il se tourne vers le joueur pour crier.
 	local face = decision.face
 	if face and active then
@@ -572,7 +607,10 @@ local function begin()
 	generation += 1
 	local gen = generation
 	active = false
-	carry = nil
+	if carry then
+		carry.weld:Destroy() -- les personnages sont rechargés par la nouvelle partie
+		carry = nil
+	end
 	brain:reset()
 	stop()
 	stuck = false
