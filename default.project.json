@@ -49,7 +49,7 @@
         "GlobalShadows": true,
         "EnvironmentDiffuseScale": 0.1,
         "EnvironmentSpecularScale": 0.4,
-        "ExposureCompensation": 0.05
+        "ExposureCompensation": 0.1
       },
       "Brume": {
         "$className": "Atmosphere",
@@ -66,8 +66,8 @@
         "$className": "ColorCorrectionEffect",
         "$properties": {
           "Saturation": -0.38,
-          "Contrast": 0.18,
-          "Brightness": -0.02,
+          "Contrast": 0.16,
+          "Brightness": -0.01,
           "TintColor": [0.95, 0.98, 0.92]
         }
       },

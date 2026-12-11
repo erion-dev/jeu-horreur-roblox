@@ -7,5 +7,9 @@ return {
 	Models = {
 		MouiBarley = 134337114717965,
 	},
-	Images = {},
+	Images = {
+		Grain = 0,
+		Trame = 0,
+		Vignette = 0,
+	},
 }
