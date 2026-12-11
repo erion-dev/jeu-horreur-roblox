@@ -70,6 +70,7 @@ EYE_C = [(0.2, -1.5, 6.92), (-0.2, -1.5, 6.92)]
 EYE_R = (0.3, 0.5, 0.22)
 STREAKS = (14, 14, 1.2)
 VEINS = (5.0, 0.7)  # taille du motif, intensité
+EYE_RIMS = []  # [(centre, rayons)] : paupières rougies autour des yeux
 
 # Parties peintes : type de matière -> taille de la texture.
 PAINTED = {"Skin", "Trousers", "Boots", "Rags", "Belt"}
@@ -204,6 +205,9 @@ def painted_material(name):
 		for eye in EYE_C:
 			sunk = g.ramp(g.ellipse(eye, EYE_R), [(0.65, 1), (1.0, 0)])
 			c = g.mix(sunk, c, (58, 38, 34), 0.9)  # orbites creuses et sombres
+		for center, radii in EYE_RIMS:
+			rim = g.ramp(g.ellipse(center, radii), [(0.0, 1), (1.0, 0)])
+			c = g.mix(rim, c, (150, 64, 60), 0.75)  # paupières rouges et irritées
 		region = g.ramp(g.ellipse(DRIP_C, DRIP_R), [(0.5, 1), (1.0, 0)])
 		drips = g.ramp(g.streaks(STREAKS), [(0.55, 0), (0.62, 1)])
 		c = g.mix(g.multiply(region, drips), c, (80, 22, 20), 0.9)  # coulures séchées
@@ -770,6 +774,38 @@ def build():
 TEXTURE_SIZE = {"UpperTorso": 2048, "Head": 1024, "LowerTorso": 1024}
 
 
+def fill_unbaked(img, steps=32):
+	"""La cuisson laisse en noir pur les pixels hors des faces ; une face minuscule,
+	sans pixel à elle, tombe dedans et sort en éclat noir. On étale donc la couleur
+	des pixels cuits sur leurs voisins noirs, puis la moyenne sur ce qui reste."""
+	import numpy as np
+
+	size = img.size[0], img.size[1]
+	px = np.empty(len(img.pixels), dtype=np.float32)
+	img.pixels.foreach_get(px)
+	px = px.reshape(size[1], size[0], 4)
+	rgb = px[:, :, :3]
+	empty = rgb.max(axis=2) <= 1.5 / 255
+	if empty.all() or not empty.any():
+		return
+	for _ in range(steps):
+		total = np.zeros_like(rgb)
+		count = np.zeros(empty.shape, dtype=np.float32)
+		for axis, shift in ((0, 1), (0, -1), (1, 1), (1, -1)):
+			full = ~np.roll(empty, shift, axis)
+			total += np.roll(rgb, shift, axis) * full[:, :, None]
+			count += full
+		grow = empty & (count > 0)
+		if not grow.any():
+			break
+		rgb[grow] = total[grow] / count[grow][:, None]
+		empty &= ~grow
+	rgb[empty] = rgb[~empty].mean(axis=0)
+	px[:, :, 3] = 1
+	img.pixels.foreach_set(px.ravel())
+	img.update()
+
+
 def bake_textures(objs, folder):
 	"""Cuit les matières peintes de chaque grande partie dans une image (UV
 	automatiques), puis remplace la matière par cette image."""
@@ -780,7 +816,7 @@ def bake_textures(objs, folder):
 	scene.cycles.samples = 4
 	scene.render.bake.use_pass_direct = False
 	scene.render.bake.use_pass_indirect = False
-	scene.render.bake.margin = 6
+	scene.render.bake.margin = 16
 	for obj in objs:
 		names = {m.name.split(".")[0] for m in obj.data.materials}
 		if not names & PAINTED:
@@ -788,6 +824,10 @@ def bake_textures(objs, folder):
 		size = TEXTURE_SIZE.get(obj.name, 1024 if obj.name.endswith(("Arm", "Leg", "Foot", "Hand")) else 512)
 		activate(obj)
 		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		# Faces écrasées (laissées par les creusements) : sans surface, elles cuisent en noir.
+		bpy.ops.mesh.remove_doubles(threshold=0.0001)
+		bpy.ops.mesh.dissolve_degenerate(threshold=0.0001)
 		bpy.ops.mesh.select_all(action="SELECT")
 		bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01)
 		bpy.ops.object.mode_set(mode="OBJECT")
@@ -800,6 +840,7 @@ def bake_textures(objs, folder):
 			node.image = img
 			m.node_tree.nodes.active = node
 		bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
+		fill_unbaked(img)
 		path = os.path.join(folder, f"Moui_{obj.name}.png")
 		img.filepath_raw = path
 		img.file_format = "PNG"

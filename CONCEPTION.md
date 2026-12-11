@@ -43,7 +43,9 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 - Peau pâle, marbrée et crasseuse : veines, plaques irritées, taches séchées. Aucun point de suture.
 - Pantalon de travail large et taché, chiffons sales enroulés aux poignets et au-dessus des grosses bottes.
 - Crâne chauve cabossé, yeux enfoncés dans des orbites sombres : un œil laiteux et mort, un petit œil luisant (on le repère dans le noir). Pas de lunettes.
+- Les yeux sont de vrais globes peints (pas de simples disques) : son œil droit est mort, voilé de cataracte blanc-gris ; le gauche est ambre, injecté de sang, fibres de l'iris, cercle sombre autour, pupille réduite à une tête d'épingle. Blanc jauni, veinules rouges, paupières rougies. Ils regardent un peu de travers, chacun de son côté.
 - Bouche ouverte en grimace (coins tombants, il ne sourit pas), lèvres arrachées, chair à vif, dents jaunies, pointues et cassées (il en manque), gencives à vif, coulures séchées jusqu'au menton.
-- Sifflet au cou, badge et trousseau de clés (celles des cages) à la ceinture.
+- Dentition sculptée dent par dent (incisives, canines en crocs, prémolaires), de travers, jaunies à la racine, caries, tartre et sang ; deux dents manquantes, deux cassées. Gencives gonflées sombres, langue chargée, fond de bouche très sombre.
+- Sifflet au cou sur un cordon rouge : le cordon fait le tour de la base du cou et descend en V sur la poitrine, le sifflet en métal pend sur le haut du torse. Badge et trousseau de clés (celles des cages) à la ceinture.
 - Modèle actuel : basé sur le modèle libre « Zombie fat » de Wili34986 (Sketchfab, CC-BY-4.0, voir `CREDITS.md`), transformé par `tools/gen_moui_from_base.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées). Il garde la pose de base bras écartés, pour lui ajouter un squelette d'animation.
 - Ancienne version entièrement sculptée par script : `tools/gen_moui_barley.py` (conservée, ses outils de peinture sont réutilisés).
