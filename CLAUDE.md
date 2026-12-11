@@ -84,15 +84,21 @@ REPÈRES TECHNIQUES
   `HudController`, `AmbianceController` (néons qui clignotent).
 - Moui : `src/server/Moui/Brain.luau` (machine à états pure, sans require, testée par
   `dev/tests/brain.test.luau`), `MouiService` (PNJ Humanoid : modèle soudé à une
-  HumanoidRootPart invisible, sens, PathfindingService, capture sur l'épaule : le joueur
+  HumanoidRootPart invisible, sens, déplacements, capture sur l'épaule : le joueur
   emporté est soudé à Moui (Weld « PriseDeMoui », sans masse, PlatformStand), jamais ancré
   et déplacé par CFrame (saccades chez les clients, chemins bloqués) ; modèle
   `workspace.MouiBarley`, étiquette « Moui », attributs `Etat` et `Cible`), `CageService`
   (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie ; point de
   dépôt = attachement `Depot` du socle, posé par `Builder:cage`, que `map.test.luau` vérifie
-  accessible avec le rayon de chemin de Moui). En portant un joueur, Moui suit le chemin
-  calculé ; bloqué, il se décale (`openSpot`) puis enferme le joueur directement
-  (`Config.Moui.Carry*`). Attribut
+  accessible avec le rayon de chemin de Moui). En portant un joueur, bloqué, Moui se décale
+  (`openSpot`) puis enferme le joueur directement (`Config.Moui.Carry*`).
+  Déplacements de Moui : `src/server/Moui/NavGrid.luau` (pur, sans require, testé par
+  `dev/tests/nav.test.luau`), une grille construite d'après les vraies pièces de
+  `workspace.Internat` (son centre reste à `Config.Moui.NavRadius` des murs et meubles) :
+  ligne droite si elle est libre, sinon A* (cartes des distances précalculées pour les
+  dépôts des cages et la ronde), suivi à chaque image par `NavGrid.advance`. Plus de
+  PathfindingService (ses chemins frôlaient les murs). Le test simule la marche de Moui et
+  mesure sa vraie distance aux pièces. Attribut
   `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de
   `ReplicatedStorage.Remotes` : `LampeTorche`, `Accroupi` (attribut `Accroupi` du
   personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :

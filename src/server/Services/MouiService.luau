@@ -7,24 +7,26 @@
 	  Sens (toutes les Config.Moui.ThinkInterval s) : vue (cône, portée plus grande si ta
 	  lampe est allumée, plus courte si tu es accroupi, murs), il sent un joueur tout
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
-	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne sur toute sa
-	  largeur. Coincé, il se décolle de l'obstacle (openSpot) puis recalcule son chemin.
+	  Déplacements : carte de navigation Moui/NavGrid, construite d'après les vraies pièces
+	  de l'internat (son centre reste à NavRadius des murs et des meubles) : tout droit si
+	  la ligne est libre, sinon un chemin (A*, ou carte des distances pour les dépôts des
+	  cages et la ronde), suivi à chaque image. Coincé contre un obstacle que la carte ne
+	  connaît pas, il se décale (openSpot) puis recalcule.
 	  Cachettes (HideService) : il ne voit pas un joueur caché. Il ouvre la cachette et
 	  l'en tire s'il l'a vu y entrer (il suit sa piste jusqu'au meuble), ou s'il passe
 	  tout près (CheckRange) alors qu'il vient d'y entendre respirer.
 	  Capture : à portée pendant une poursuite, il prend le joueur sur l'épaule
 	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService). Le joueur
 	  est soudé à Moui (sans masse, sans collision) : un seul assemblage, piloté par le
-	  serveur, qui se déplace sans à-coups chez tout le monde. Il suit le chemin calculé
-	  jusqu'au point de dépôt de la cage (posé par la carte) ; bloqué en route, il enferme le
-	  joueur directement plutôt que de rester coincé (Config.Moui.Carry*).
+	  serveur, qui se déplace sans à-coups chez tout le monde. Il va jusqu'au point de dépôt
+	  de la cage (posé par la carte) ; bloqué en route, il enferme le joueur directement
+	  plutôt que de rester coincé (Config.Moui.Carry*).
 
 	Attributs du modèle workspace.MouiBarley (étiquette « Moui ») : Etat (état du cerveau,
 	ou « Attente » au début) et Cible (UserId du joueur poursuivi ou emporté).
 ]]
 
 local Players = game:GetService("Players")
-local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,6 +36,7 @@ local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Br
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
+local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
 local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -46,13 +49,16 @@ local HIP = 2 * SCALE
 local GROUND = HIP + ROOT_SIZE.Y / 2 -- du sol au centre de la HumanoidRootPart
 -- Joueur emporté : couché en travers de l'épaule gauche, tête dans le dos.
 local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
-local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule) pour aller tout droit
+local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule)
+local REACHED = 1 -- studs : point du chemin atteint, on passe au suivant
+local PLAN_INTERVAL = 0.4 -- secondes minimum entre deux calculs de chemin
 
 local model: Model
 local root: BasePart
 local humanoid: Humanoid
 local brain: any
-local path: Path
+local nav: NavGrid.Grid
+local fields: { [string]: NavGrid.Field } = {} -- cartes des distances (dépôts des cages, ronde)
 local sightParams = RaycastParams.new()
 local overlapParams = OverlapParams.new()
 local rng = Random.new()
@@ -61,15 +67,16 @@ local active = false
 local generation = 0
 local decision: any = { state = "Attente", speed = 0 }
 
--- Chemin en cours.
-local waypoints: { PathWaypoint } = {}
-local waypointIndex = 0
-local pathGoal: Vector3? = nil
-local computing = false
-local lastCompute = 0
+-- Chemin en cours (NavGrid) : points à suivre, suivis à chaque image.
+local route: { Vector3 }? = nil
+local routeIndex = 0
+local routeGoal: Vector3? = nil
+local lastPlan = 0
+local failedGoal: Vector3? = nil -- but sans chemin : on ne le recalcule pas tout de suite
+local failedUntil = 0
+local moveTarget: Vector3? = nil
+local moveTime = 0
 local stuck = false
-local directUntil = 0 -- chemin introuvable : tout droit vers le but pendant un moment
-local pathOnlyUntil = 0 -- il vient d'être coincé : plus de raccourci tout droit pendant un moment
 local progressAt = Vector3.zero
 local progressTime = 0
 
@@ -358,38 +365,26 @@ end
 ---------------------------------------------------------------------------------------
 -- Déplacements
 
+local function keyOf(point: Vector3): string
+	return string.format("%.1f %.1f", point.X, point.Z)
+end
+
 local function stop()
-	table.clear(waypoints)
-	waypointIndex = 0
-	pathGoal = nil
+	route, routeIndex, routeGoal, moveTarget = nil, 0, nil, nil
 	humanoid:Move(Vector3.zero)
 end
 
--- Rien entre Moui et `goal` sur toute sa largeur, à hauteur de jambes et de tête : il y va
--- tout droit. Un Spherecast ne voit pas ce qu'il touche déjà au départ : s'il frôle un mur
--- ou un meuble, on passe par le calcul de chemin (sinon il foncerait dedans).
-local function directClear(position: Vector3, goal: Vector3): boolean
-	local offset = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
-	if offset.Magnitude > 60 then
-		return false
+-- MoveTo vers `target` (renouvelé chaque seconde : un MoveTo s'arrête seul au bout de 8 s).
+local function goTo(target: Vector3)
+	local now = os.clock()
+	if moveTarget ~= target or now - moveTime > 1 then
+		moveTarget, moveTime = target, now
+		humanoid:MoveTo(target)
 	end
-	if offset.Magnitude < 0.5 then
-		return true
-	end
-	for _, height in { 2.5, 7 } do
-		local origin = position + Vector3.new(0, height * SCALE, 0)
-		if #workspace:GetPartBoundsInRadius(origin, CLEAR_RADIUS, overlapParams) > 0 then
-			return false
-		end
-		if workspace:Spherecast(origin, CLEAR_RADIUS, offset, sightParams) then
-			return false
-		end
-	end
-	return true
 end
 
 -- Un endroit dégagé à quelques pas, le plus possible du côté du but : pour se décoller
--- d'un mur ou d'un meuble avant de recalculer son chemin.
+-- d'un obstacle que la carte de navigation ne connaît pas (porte de cage ouverte, joueur).
 local function openSpot(position: Vector3, goal: Vector3): Vector3?
 	local toGoal = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
 	local forward = if toGoal.Magnitude > 0.1 then toGoal.Unit else Vector3.xAxis
@@ -398,15 +393,17 @@ local function openSpot(position: Vector3, goal: Vector3): Vector3?
 		local dir = CFrame.Angles(0, i * math.pi / 4, 0):VectorToWorldSpace(forward)
 		for _, distance in { 4, 2.5 } do
 			local spot = position + dir * distance * SCALE
-			local free = true
+			local free = NavGrid.isFree(nav, spot)
 			for _, height in { 2.5, 7 } do
+				if not free then
+					break
+				end
 				local up = Vector3.new(0, height * SCALE, 0)
 				if
 					#workspace:GetPartBoundsInRadius(spot + up, CLEAR_RADIUS, overlapParams) > 0
 					or workspace:Spherecast(position + up, 1.2 * SCALE, spot - position, sightParams)
 				then
 					free = false
-					break
 				end
 			end
 			if free then
@@ -429,90 +426,72 @@ local function escape(position: Vector3, goal: Vector3)
 	escapeUntil = os.clock() + 1.2
 end
 
-local function computePath(from: Vector3, goal: Vector3)
-	if computing then
-		return
+-- Calcule le chemin vers `goal` : carte des distances si c'est un but fixe (dépôt de cage,
+-- point de ronde), sinon A*. Faux s'il n'y en a pas.
+local function plan(position: Vector3, goal: Vector3): boolean
+	lastPlan = os.clock()
+	local field = fields[keyOf(goal)]
+	local points = if field then NavGrid.followField(nav, field, position) else NavGrid.findPath(nav, position, goal)
+	if not points then
+		route, routeGoal = nil, nil
+		failedGoal, failedUntil = goal, os.clock() + 2
+		return false
 	end
-	computing = true
-	lastCompute = os.clock()
-	local gen = generation
-	task.spawn(function()
-		local ok = pcall(path.ComputeAsync, path, from + Vector3.new(0, 1, 0), goal + Vector3.new(0, 1, 0))
-		computing = false
-		if gen ~= generation then
-			return
-		end
-		if ok and path.Status == Enum.PathStatus.Success then
-			waypoints = path:GetWaypoints()
-			waypointIndex = math.min(2, #waypoints)
-			pathGoal = goal
-		else
-			stop()
-			stuck = true -- but inaccessible : le cerveau en choisira un autre
-			if carry then
-				escape(from, goal) -- il porte un joueur : il se décolle du mur et réessaie
-			else
-				directUntil = os.clock() + 1.5 -- en attendant, il essaie tout droit
-			end
-		end
-	end)
+	route, routeIndex, routeGoal = points, 1, goal
+	return true
 end
 
--- `carrying` : il porte un joueur. Il suit alors le chemin calculé (loin des murs) et ne va
--- tout droit que pour les derniers pas, jamais au hasard quand le chemin est introuvable.
-local function move(position: Vector3, goal: Vector3?, speed: number, carrying: boolean)
+-- À chaque image : avance le long du chemin, et coupe au point suivant dès que la ligne
+-- droite est libre (jamais en frôlant un coin : la carte garde Moui loin des murs).
+local function follow()
+	local points = route
+	if not points then
+		return
+	end
+	local target
+	target, routeIndex = NavGrid.advance(nav, points, routeIndex, mouiGround(), REACHED)
+	if target then
+		goTo(target)
+	else
+		route = nil
+	end
+end
+
+local function move(position: Vector3, goal: Vector3?, speed: number)
 	humanoid.WalkSpeed = speed
 	if not goal or speed <= 0 or Brain.flat(position, goal) < 1.5 then
 		stop()
 		progressAt, progressTime = position, os.clock() -- à l'arrêt, il n'est pas coincé
 		return
 	end
-	local direct = false
-	if os.clock() >= pathOnlyUntil then
-		if carrying then
-			direct = Brain.flat(position, goal) < C.CarryDirect and directClear(position, goal)
-		else
-			direct = os.clock() < directUntil or directClear(position, goal)
-		end
-	end
+	local now = os.clock()
 	local spot = escapeSpot
-	if spot and os.clock() < escapeUntil and Brain.flat(position, spot) > 1 then
+	if spot and now < escapeUntil and Brain.flat(position, spot) > REACHED then
 		-- Il se décolle d'un obstacle avant de reprendre son chemin.
-		table.clear(waypoints)
-		pathGoal = nil
-		humanoid:MoveTo(spot)
-	elseif direct then
-		table.clear(waypoints)
-		pathGoal = nil
-		humanoid:MoveTo(goal)
+		route = nil
+		goTo(spot)
 	else
-		local moved = pathGoal == nil or Brain.flat(pathGoal, goal) > 3
-		if (moved or waypointIndex == 0) and os.clock() - lastCompute > 0.5 then
-			computePath(position, goal)
-		end
-		local waypoint = waypoints[waypointIndex]
-		if waypoint then
-			if Brain.flat(position, waypoint.Position) < 2.5 * SCALE then
-				waypointIndex += 1
-				waypoint = waypoints[waypointIndex]
-				if not waypoint then
-					waypointIndex = 0
-				end
-			end
-			if waypoint then
-				humanoid:MoveTo(waypoint.Position)
+		-- Le but rattaché hors des murs (un joueur collé à un mur, le devant d'un meuble).
+		local target = NavGrid.snap(nav, goal, 6) or goal
+		if NavGrid.lineFree(nav, position, target) then
+			route, routeIndex, routeGoal = { target }, 1, goal -- tout droit, rien ne gêne
+		elseif route == nil or routeGoal == nil or Brain.flat(routeGoal, goal) > 3 then
+			local failed = failedGoal ~= nil and now < failedUntil and Brain.flat(failedGoal, goal) < 3
+			if failed then
+				stuck = true
+			elseif now - lastPlan > PLAN_INTERVAL and not plan(position, goal) then
+				stuck = true -- but inaccessible : le cerveau en choisira un autre
 			end
 		end
+		follow()
 	end
 
 	-- Coincé : presque pas bougé en 2,5 s alors qu'il devrait avancer.
-	local now = os.clock()
 	if (position - progressAt).Magnitude > 1.5 then
 		progressAt, progressTime = position, now
 	elseif now - progressTime > 2.5 then
 		progressAt, progressTime = position, now
 		stuck = true
-		pathOnlyUntil = now + 3
 		stop()
 		escape(position, goal)
 	end
@@ -708,7 +687,7 @@ local function think(dt: number)
 	end
 
 	humanoid.AutoRotate = decision.face == nil
-	move(position, decision.goal, decision.speed, carry ~= nil)
+	move(position, decision.goal, decision.speed)
 
 	model:SetAttribute("Etat", decision.state)
 	local cible = decision.target
@@ -716,6 +695,9 @@ local function think(dt: number)
 end
 
 local function onHeartbeat(dt: number)
+	if active and route then
+		follow()
+	end
 	-- Repéré : il se tourne vers le joueur pour crier.
 	local face = decision.face
 	if face and active then
@@ -741,7 +723,7 @@ local function begin()
 	table.clear(seenAt)
 	stop()
 	stuck = false
-	pathOnlyUntil = 0
+	failedGoal = nil
 	escapeSpot, escapeUntil = nil, 0
 	placeAtStart()
 	decision = { state = "Attente", speed = 0 }
@@ -771,16 +753,31 @@ function MouiService.Start()
 	model.Parent = workspace
 	root:SetNetworkOwner(nil)
 
-	path = PathfindingService:CreatePath({
-		AgentRadius = C.AgentRadius,
-		AgentHeight = C.AgentHeight,
-		AgentCanJump = false,
-		AgentCanClimb = false,
-		WaypointSpacing = 4,
+	-- Carte de navigation d'après les vraies pièces de l'internat.
+	local started = os.clock()
+	nav = NavGrid.build(workspace:WaitForChild("Internat"):GetDescendants(), {
+		bounds = MapService.GetBounds(),
+		cell = C.NavCell,
+		radius = C.NavRadius,
+		height = C.NavHeight,
 	})
-	path.Blocked:Connect(function(index)
-		if index >= waypointIndex then
-			pathGoal = nil -- un obstacle est apparu : on recalcule
+	print(
+		`[MouiService] Carte de navigation : {nav.nx} × {nav.nz} cases en {math.round((os.clock() - started) * 1000)} ms.`
+	)
+	-- Cartes des distances des buts fixes, une par image : d'abord les cages, puis la ronde.
+	task.spawn(function()
+		local goals = CageService.GetDrops()
+		for _, point in MapService.GetPatrolPoints() do
+			table.insert(goals, point)
+		end
+		for _, goal in goals do
+			local field = NavGrid.field(nav, goal)
+			if field then
+				fields[keyOf(goal)] = field
+			else
+				warn(`[MouiService] Aucun accès au but ({goal.X}, {goal.Z}).`)
+			end
+			task.wait()
 		end
 	end)
 	sightParams.FilterType = Enum.RaycastFilterType.Exclude

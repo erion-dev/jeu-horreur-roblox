@@ -358,9 +358,8 @@ end
 check("Moui : devant de toutes les cachettes", #closed == 0, table.concat(closed, " ; "))
 
 -- Point de dépôt de chaque cage (attachement « Depot », CageService) : Moui doit pouvoir s'y
--- rendre avec le rayon de son calcul de chemin, sinon il n'y a pas de chemin et il fonce
--- dans les murs avec le joueur sur l'épaule.
-local agentGrid = blockedGrid(Config.Moui.AgentRadius, MOUI_HEIGHT)
+-- rendre avec la marge de sa carte de navigation (voir aussi nav.test.luau).
+local agentGrid = blockedGrid(Config.Moui.NavRadius, MOUI_HEIGHT)
 flood(agentGrid, p1[1], p1[2])
 for _, cage in tagged("Cage") do
 	local socle = cage:FindFirstChild("Socle")

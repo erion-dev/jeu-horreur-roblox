@@ -5,6 +5,7 @@
 	Pour la suite (IA de Moui, cachettes, cages) :
 	  MapService.GetPatrolPoints() → { Vector3 } points de la ronde de Moui
 	  MapService.GetRoomAt(position) → nom de la pièce (Plan.Rooms) ou nil
+	  MapService.GetBounds() → { x1, z1, x2, z2 } limites du bâtiment
 	Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
 ]]
 
@@ -27,6 +28,10 @@ function MapService.GetPatrolPoints(): { Vector3 }
 		table.insert(points, Vector3.new(p[1], 0, p[2]))
 	end
 	return points
+end
+
+function MapService.GetBounds(): { number }
+	return table.clone(Plan.Bounds)
 end
 
 function MapService.GetRoomAt(position: Vector3): string?

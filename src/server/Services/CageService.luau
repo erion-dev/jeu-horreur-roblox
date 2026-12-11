@@ -244,6 +244,15 @@ function CageService.Reserve(player: Player, from: Vector3): Cage?
 	return best
 end
 
+-- Points de dépôt de toutes les cages (MouiService y prépare ses chemins).
+function CageService.GetDrops(): { Vector3 }
+	local drops = {}
+	for _, cage in cages do
+		table.insert(drops, cage.Drop)
+	end
+	return drops
+end
+
 function CageService.Cancel(cage: Cage?)
 	if cage then
 		cage.Reserved = nil

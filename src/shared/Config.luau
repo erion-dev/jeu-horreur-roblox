@@ -33,16 +33,19 @@ Config.Moui = {
 	SearchRadius = 14, -- rayon de la fouille autour du dernier endroit
 	CatchRange = 5, -- distance pour t'attraper
 	IgnoreAfterCapture = 4, -- secondes sans voir personne après avoir enfermé un joueur
-	-- Joueur sur l'épaule : il suit le chemin calculé jusqu'à la cage (tout droit seulement
-	-- à moins de CarryDirect studs). Bloqué à moins de CarryNear studs de la cage, ou
-	-- CarryStuckLimit fois, ou après CarryTimeout secondes : il enferme le joueur directement.
-	CarryDirect = 12,
+	-- Joueur sur l'épaule : bloqué à moins de CarryNear studs de la cage, ou CarryStuckLimit
+	-- fois, ou après CarryTimeout secondes, il enferme le joueur directement.
 	CarryNear = 10,
 	CarryStuckLimit = 3,
 	CarryTimeout = 30,
 	ThinkInterval = 0.1, -- secondes entre deux décisions
-	AgentRadius = 2.5, -- pour le calcul des chemins (portes de 7)
-	AgentHeight = 8.5,
+	-- Carte de navigation (Moui/NavGrid) : cases de NavCell studs ; son centre reste à
+	-- NavRadius studs des murs et des meubles (son corps fait 2 de demi-largeur, les portes
+	-- 6 entre les chambranles) ; on enjambe ce qui fait moins de 0,6 de haut, on ignore ce
+	-- qui est au-dessus de NavHeight.
+	NavCell = 0.5,
+	NavRadius = 2.5,
+	NavHeight = 8.5,
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
