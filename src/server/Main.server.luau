@@ -11,6 +11,8 @@ local ORDER = {
 	"MapService",
 	"PlayerService",
 	"NoiseService",
+	"CageService",
+	"MouiService",
 }
 
 local loaded = {}

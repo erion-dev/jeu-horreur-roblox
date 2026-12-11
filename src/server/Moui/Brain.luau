@@ -1,0 +1,222 @@
+--[[
+	Cerveau de Moui Barley : machine à états (logique pure, testée par dev/tests/brain.test.luau).
+	Schéma de référence : FigJam « IA de Moui Barley ».
+
+	  Ronde      marche d'un point de ronde à l'autre (au hasard parmi les plus proches)
+	  Alerte     va voir l'endroit d'un bruit
+	  Repere     vient de voir un joueur : s'arrête et crie (RoarTime)
+	  Poursuite  fonce sur le joueur ; s'il le perd de vue, suit encore sa piste (TrackTime)
+	  Fouille    cherche autour du dernier endroit (SearchTime), puis reprend sa ronde
+	  Capture    emporte un joueur jusqu'à une cage (piloté par MouiService)
+
+	MouiService lui donne à chaque instant ce que Moui perçoit (update) et applique la
+	décision : état, but à atteindre, vitesse, cible, point à regarder.
+	Aucun require : les positions sont des Vector3 au niveau du sol.
+]]
+
+export type Seen = { id: any, position: Vector3 }
+export type Input = {
+	position: Vector3, -- position de Moui (au sol)
+	seen: { Seen }, -- joueurs qu'il voit (ou sent tout près) en ce moment
+	heard: Vector3?, -- bruit le plus fort qu'il entend
+	targetPosition: Vector3?, -- vraie position de sa cible (pour suivre sa piste), nil si partie
+	stuck: boolean?, -- le but est inaccessible : en choisir un autre
+}
+export type Decision = {
+	state: string,
+	goal: Vector3?,
+	speed: number,
+	target: any?,
+	face: Vector3?,
+}
+
+local Brain = {}
+Brain.__index = Brain
+
+local function flat(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+Brain.flat = flat
+
+-- Portée de la vue selon la lampe et la posture du joueur.
+function Brain.sightRange(config: any, lampOn: boolean, crouched: boolean): number
+	local range = if lampOn then config.SightRangeLamp else config.SightRange
+	return if crouched then range * config.CrouchSight else range
+end
+
+-- Vrai si target est dans le cône de vue (angle total en degrés) devant look, à plat.
+function Brain.inCone(eye: Vector3, look: Vector3, target: Vector3, angle: number): boolean
+	local to = Vector3.new(target.X - eye.X, 0, target.Z - eye.Z)
+	local forward = Vector3.new(look.X, 0, look.Z)
+	if to.Magnitude < 1e-3 then
+		return true
+	end
+	if forward.Magnitude < 1e-3 then
+		return false
+	end
+	return to.Unit:Dot(forward.Unit) >= math.cos(math.rad(angle / 2))
+end
+
+-- rand() renvoie un nombre entre 0 et 1 (Random:NextNumber en jeu, math.random en test).
+function Brain.new(config: any, patrol: { Vector3 }, rand: (() -> number)?)
+	local self = setmetatable({}, Brain)
+	self.config = config
+	self.patrol = patrol
+	self.rand = rand or math.random
+	self:reset()
+	return self
+end
+
+function Brain:reset()
+	self.state = "Ronde"
+	self.timer = 0
+	self.target = nil
+	self.lastSeen = nil :: Vector3?
+	self.lost = 0
+	self.center = nil :: Vector3?
+	self.goal = nil :: Vector3?
+	self.ignore = 0
+	self.recent = {}
+end
+
+function Brain:enter(state: string)
+	self.state = state
+	self.timer = 0
+end
+
+-- Prochain point de ronde : au hasard parmi les 3 plus proches pas visités récemment.
+function Brain:nextPatrol(position: Vector3): Vector3?
+	local list = {}
+	for i, p in self.patrol do
+		if not table.find(self.recent, i) and flat(p, position) > 3 then
+			table.insert(list, { i = i, d = flat(p, position) })
+		end
+	end
+	if #list == 0 then
+		if #self.recent == 0 then
+			return nil
+		end
+		table.clear(self.recent)
+		return self:nextPatrol(position)
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	local pick = list[1 + math.floor(self.rand() * math.min(3, #list))]
+	table.insert(self.recent, pick.i)
+	while #self.recent > math.min(8, #self.patrol - 1) do
+		table.remove(self.recent, 1)
+	end
+	return self.patrol[pick.i]
+end
+
+function Brain:searchPoint(): Vector3
+	local c = self.center or Vector3.zero
+	local angle = self.rand() * 2 * math.pi
+	local r = self.config.SearchRadius * (0.3 + 0.7 * self.rand())
+	return c + Vector3.new(math.cos(angle) * r, 0, math.sin(angle) * r)
+end
+
+function Brain:startSearch(center: Vector3)
+	self.center = center
+	self.target = nil
+	self:enter("Fouille")
+	self.goal = self:searchPoint()
+end
+
+-- MouiService : Moui vient d'attraper `target` et l'emporte vers `drop` (devant une cage).
+function Brain:startCapture(target: any, drop: Vector3)
+	self.target = target
+	self:enter("Capture")
+	self.goal = drop
+end
+
+-- MouiService : le joueur est dans sa cage (ou la capture est annulée).
+function Brain:endCapture(position: Vector3)
+	self.target = nil
+	self.ignore = self.config.IgnoreAfterCapture
+	self:enter("Ronde")
+	self.goal = self:nextPatrol(position)
+end
+
+function Brain:decide(): Decision
+	local chasing = self.state == "Poursuite" or self.state == "Repere" or self.state == "Capture"
+	return {
+		state = self.state,
+		goal = self.goal,
+		speed = self.config.Speeds[self.state] or 0,
+		target = if chasing then self.target else nil,
+		face = if self.state == "Repere" then self.lastSeen else nil,
+	}
+end
+
+function Brain:update(dt: number, input: Input): Decision
+	local c = self.config
+	local pos = input.position
+	self.timer += dt
+	self.ignore = math.max(0, self.ignore - dt)
+	if self.state == "Capture" then
+		return self:decide()
+	end
+
+	-- Un joueur en vue : on le repère (ou on continue de le poursuivre).
+	local seen = if self.ignore > 0 then {} else input.seen
+	if #seen > 0 then
+		local best = seen[1]
+		for _, s in seen do
+			if s.id == self.target then
+				best = s
+				break
+			elseif flat(s.position, pos) < flat(best.position, pos) then
+				best = s
+			end
+		end
+		self.target = best.id
+		self.lastSeen = best.position
+		self.lost = 0
+		if self.state ~= "Poursuite" and self.state ~= "Repere" then
+			self:enter("Repere")
+		end
+	end
+
+	local state = self.state
+	if state == "Repere" then
+		if self.timer >= c.RoarTime then
+			self:enter("Poursuite")
+		end
+	elseif state == "Poursuite" then
+		if #seen == 0 then
+			self.lost += dt
+			if self.lost < c.TrackTime and input.targetPosition then
+				self.lastSeen = input.targetPosition -- il sent encore sa piste
+			elseif not self.lastSeen or flat(pos, self.lastSeen) < 3 or input.stuck or self.lost > c.TrackTime + 8 then
+				self:startSearch(self.lastSeen or pos)
+			end
+		end
+	elseif input.heard and (state ~= "Alerte" or not self.goal or flat(input.heard, self.goal) > 4) then
+		self:enter("Alerte")
+		self.goal = input.heard
+	elseif state == "Alerte" then
+		if not self.goal or flat(pos, self.goal) < 3 or input.stuck or self.timer > 25 then
+			self:startSearch(self.goal or pos)
+		end
+	elseif state == "Fouille" then
+		if self.timer >= c.SearchTime then
+			self:enter("Ronde")
+			self.goal = self:nextPatrol(pos)
+		elseif not self.goal or flat(pos, self.goal) < 2.5 or input.stuck then
+			self.goal = self:searchPoint()
+		end
+	else
+		if not self.goal or flat(pos, self.goal) < 3 or input.stuck then
+			self.goal = self:nextPatrol(pos)
+		end
+	end
+
+	if self.state == "Poursuite" or self.state == "Repere" then
+		self.goal = self.lastSeen
+	end
+	return self:decide()
+end
+
+return Brain

@@ -8,6 +8,9 @@
 	Lampe torche : un SpotLight dans la tête de chaque personnage, allumé ou éteint par le
 	RemoteEvent ReplicatedStorage.Remotes.LampeTorche (true / false). Tout le monde voit la
 	lampe des autres ; le propriétaire la vise lui-même avec la caméra (FlashlightController).
+
+	Accroupi : le RemoteEvent Remotes.Accroupi (true / false) donne au personnage l'attribut
+	« Accroupi », que Moui lit pour voir de moins loin (MouiService).
 ]]
 
 local Players = game:GetService("Players")
@@ -19,6 +22,7 @@ local PlayerService = {}
 
 local remotes: Folder
 local lastToggle: { [Player]: number } = {}
+local lastCrouch: { [Player]: number } = {}
 
 local function addFlashlight(character: Model)
 	local head = character:WaitForChild("Head", 10)
@@ -85,6 +89,20 @@ local function onFlashlight(player: Player, on: unknown)
 	end
 end
 
+local function onCrouch(player: Player, on: unknown)
+	if typeof(on) ~= "boolean" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastCrouch[player] or 0) < 0.05 then
+		return
+	end
+	lastCrouch[player] = now
+	if player.Character then
+		player.Character:SetAttribute("Accroupi", on)
+	end
+end
+
 function PlayerService.Init()
 	Players.CharacterAutoLoads = false
 	local existing = ReplicatedStorage:FindFirstChild("Remotes")
@@ -99,12 +117,17 @@ function PlayerService.Init()
 	flashlight.Name = "LampeTorche"
 	flashlight.Parent = remotes
 	flashlight.OnServerEvent:Connect(onFlashlight)
+	local crouch = Instance.new("RemoteEvent")
+	crouch.Name = "Accroupi"
+	crouch.Parent = remotes
+	crouch.OnServerEvent:Connect(onCrouch)
 end
 
 function PlayerService.Start()
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil
+		lastCrouch[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayer, player)

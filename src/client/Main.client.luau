@@ -10,6 +10,8 @@ local ORDER = {
 	"FlashlightController",
 	"HudController",
 	"AmbianceController",
+	"MouiAnimationController",
+	"DangerController",
 }
 
 local loaded = {}

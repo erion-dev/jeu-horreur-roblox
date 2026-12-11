@@ -1,0 +1,305 @@
+--[[
+	Cages (étiquette « Cage » posée par la carte) : prisonniers, libération et défaite.
+
+	  CageService.Reserve(player, from) → cage libre pour ce joueur (loin des autres
+	    prisonniers, sinon la plus proche de `from`), réservée pendant que Moui l'emporte
+	  CageService.Imprison(player, cage) → met le personnage dans la cage, porte fermée
+	  CageService.Cancel(cage) → annule une réservation
+	  CageService.OnDefeat(callback) → appelé quand la partie recommence après une défaite
+
+	État d'un joueur (attribut « Etat » du Player) : nil (libre), « Emporte » (sur l'épaule
+	de Moui) ou « Prisonnier ». Un joueur libre maintient E devant la porte pour l'ouvrir
+	(ProximityPrompt étiqueté « PorteCage » ; attribut « Active » quand la cage est occupée,
+	le client cache l'invite aux prisonniers). Tout le monde attrapé : défaite, puis tout
+	recommence (RemoteEvent Remotes.Partie : « Defaite », « Recommence », « Libere »).
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+export type Cage = {
+	Model: Model,
+	Door: Model,
+	DoorRest: CFrame,
+	Hinge: CFrame,
+	Inside: Vector3,
+	Facing: Vector3,
+	Drop: Vector3,
+	Prompt: ProximityPrompt,
+	Prisoner: Player?,
+	Reserved: Player?,
+	Angle: number,
+	Token: number,
+}
+
+local CageService = {}
+
+local OPEN_ANGLE = 100 -- degrés
+local cages: { Cage } = {}
+local defeatCallbacks: { () -> () } = {}
+local remote: RemoteEvent
+local defeated = false
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- Fait pivoter la porte autour de sa charnière jusqu'à `target` degrés.
+local function swing(cage: Cage, target: number, instant: boolean?)
+	cage.Token += 1
+	local token = cage.Token
+	cage.Door:SetAttribute("Ouverte", target > 0)
+	local function set(angle: number)
+		cage.Angle = angle
+		cage.Door:PivotTo(cage.Hinge * CFrame.Angles(0, math.rad(angle), 0) * cage.Hinge:Inverse() * cage.DoorRest)
+	end
+	if instant then
+		set(target)
+		return
+	end
+	task.spawn(function()
+		local start, started = cage.Angle, os.clock()
+		while token == cage.Token do
+			local t = math.min(1, (os.clock() - started) / 0.5)
+			set(start + (target - start) * (t * t * (3 - 2 * t)))
+			if t >= 1 then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+local function setPrisoner(cage: Cage, player: Player?)
+	cage.Prisoner = player
+	cage.Prompt:SetAttribute("Active", player ~= nil)
+end
+
+local function release(cage: Cage, rescuer: Player)
+	local prisoner = cage.Prisoner
+	if not prisoner or rescuer:GetAttribute("Etat") ~= nil then
+		return -- personne à libérer, ou c'est un prisonnier qui essaie
+	end
+	local root = rootOf(rescuer)
+	local prompt = cage.Prompt.Parent :: Attachment
+	if not root or (root.Position - prompt.WorldPosition).Magnitude > cage.Prompt.MaxActivationDistance + 4 then
+		return
+	end
+	setPrisoner(cage, nil)
+	if prisoner.Parent then
+		prisoner:SetAttribute("Etat", nil)
+		remote:FireClient(prisoner, "Libere")
+	end
+	swing(cage, OPEN_ANGLE)
+	local token = cage.Token
+	task.delay(Config.Cage.CloseDelay, function()
+		if cage.Token == token and not cage.Prisoner then
+			swing(cage, 0)
+		end
+	end)
+end
+
+local function setup(model: Model)
+	local socle = model:FindFirstChild("Socle")
+	local door = model:FindFirstChild("Porte")
+	if not (socle and socle:IsA("BasePart") and door and door:IsA("Model")) then
+		warn(`[CageService] Cage incomplète : {model:GetFullName()}`)
+		return
+	end
+	-- Repère de la cage au sol : devant (porte) vers -Z, charnière à gauche (voir Builder:cage).
+	local cf = socle.CFrame * CFrame.new(0, -socle.Size.Y / 2, 0)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "PorteCage"
+	attachment.Parent = socle
+	attachment.WorldPosition = (cf * CFrame.new(1.3, 3.5, -3.3)).Position
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "LibererCage"
+	prompt.ActionText = "Libérer"
+	prompt.ObjectText = "Cage"
+	prompt.HoldDuration = Config.Cage.HoldDuration
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Active", false)
+	prompt:AddTag("PorteCage")
+	prompt.Parent = attachment
+
+	local cage: Cage = {
+		Model = model,
+		Door = door,
+		DoorRest = door:GetPivot(),
+		Hinge = cf * CFrame.new(-0.25, 0, -3),
+		Inside = (cf * CFrame.new(0, 0.3, 0.5)).Position,
+		Facing = cf.LookVector,
+		Drop = (cf * CFrame.new(1.3, 0, -6.5)).Position,
+		Prompt = prompt,
+		Prisoner = nil,
+		Reserved = nil,
+		Angle = 0,
+		Token = 0,
+	}
+	prompt.Triggered:Connect(function(player)
+		release(cage, player)
+	end)
+	table.insert(cages, cage)
+end
+
+local function forget(player: Player)
+	for _, cage in cages do
+		if cage.Prisoner == player then
+			setPrisoner(cage, nil)
+		end
+		if cage.Reserved == player then
+			cage.Reserved = nil
+		end
+	end
+end
+
+local function checkDefeat()
+	if defeated then
+		return
+	end
+	local list = Players:GetPlayers()
+	if #list == 0 then
+		return
+	end
+	for _, player in list do
+		local state = player:GetAttribute("Etat")
+		if state ~= "Prisonnier" and state ~= "Emporte" then
+			return
+		end
+	end
+	defeated = true
+	remote:FireAllClients("Defaite")
+	task.delay(Config.DefeatDelay, function()
+		for _, cage in cages do
+			setPrisoner(cage, nil)
+			cage.Reserved = nil
+			swing(cage, 0, true)
+		end
+		for _, callback in defeatCallbacks do
+			task.spawn(callback)
+		end
+		for _, player in Players:GetPlayers() do
+			player:SetAttribute("Etat", nil)
+			task.spawn(player.LoadCharacterAsync, player)
+		end
+		remote:FireAllClients("Recommence")
+		defeated = false
+	end)
+end
+
+function CageService.Reserve(player: Player, from: Vector3): Cage?
+	local taken = {}
+	for _, cage in cages do
+		if cage.Prisoner or cage.Reserved then
+			table.insert(taken, cage.Inside)
+		end
+	end
+	local best, bestScore = nil, -math.huge
+	for _, cage in cages do
+		local free = not cage.Prisoner and not cage.Reserved
+		local score
+		if #taken == 0 then
+			score = -(cage.Inside - from).Magnitude -- la plus proche
+		else
+			score = math.huge
+			for _, other in taken do
+				score = math.min(score, (cage.Inside - other).Magnitude) -- loin des autres
+			end
+		end
+		if not free then
+			score -= 10000 -- cage déjà prise : seulement s'il n'y a plus rien
+		end
+		if score > bestScore then
+			best, bestScore = cage, score
+		end
+	end
+	if best then
+		best.Reserved = player
+	end
+	return best
+end
+
+function CageService.Cancel(cage: Cage?)
+	if cage then
+		cage.Reserved = nil
+	end
+end
+
+function CageService.Imprison(player: Player, cage: Cage)
+	cage.Reserved = nil
+	swing(cage, 0, true)
+	local root = rootOf(player)
+	if root then
+		local at = cage.Inside + Vector3.new(0, 3, 0)
+		root.CFrame = CFrame.lookAt(at, at + cage.Facing)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.Anchored = false
+	end
+	setPrisoner(cage, player)
+	player:SetAttribute("Etat", "Prisonnier")
+	checkDefeat()
+end
+
+function CageService.OnDefeat(callback: () -> ())
+	table.insert(defeatCallbacks, callback)
+end
+
+function CageService.IsDefeated(): boolean
+	return defeated
+end
+
+function CageService.Init()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Partie"
+	remote.Parent = remotes
+end
+
+function CageService.Start()
+	for _, model in CollectionService:GetTagged("Cage") do
+		if model:IsA("Model") then
+			setup(model)
+		end
+	end
+	print(`[CageService] {#cages} cages prêtes.`)
+
+	local function onPlayer(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			for _, cage in cages do
+				if cage.Prisoner == player then
+					-- Un prisonnier qui réapparaît (bouton Réinitialiser) retourne dans sa cage.
+					if not character.Parent then
+						character.AncestryChanged:Wait()
+					end
+					task.wait(0.2)
+					local root = rootOf(player)
+					if root and cage.Prisoner == player then
+						local at = cage.Inside + Vector3.new(0, 3, 0)
+						root.CFrame = CFrame.lookAt(at, at + cage.Facing)
+					end
+					return
+				end
+			end
+			-- Nouveau personnage (apparition, nouvelle partie) : il repart libre.
+			forget(player)
+			player:SetAttribute("Etat", nil)
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		forget(player)
+		task.defer(checkDefeat)
+	end)
+end
+
+return CageService

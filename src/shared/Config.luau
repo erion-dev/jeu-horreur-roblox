@@ -9,9 +9,41 @@ Config.MaxPlayers = 4
 
 -- Moui Barley
 Config.MouiHeight = 8.2 -- hauteur en studs (le modèle est remis à cette taille au chargement)
--- Statue temporaire de Moui (allée centrale du réfectoire), pour vérifier le modèle en jeu.
-Config.MouiPreview = true
+-- Statue immobile de Moui (allée du réfectoire), pour vérifier le modèle : remplacée par
+-- le vrai Moui (MouiService). Mettre true pour la revoir.
+Config.MouiPreview = false
 Config.MouiPreviewPosition = Vector3.new(-24, 0, 0)
+
+-- IA de Moui (schéma FigJam « IA de Moui Barley ») : ronde, alerte, repéré, poursuite,
+-- fouille, capture. Vitesses en studs par seconde (joueur : marche 12, course 21).
+Config.Moui = {
+	StartPosition = Vector3.new(56, 0, 0), -- salle de retenue, loin des dortoirs
+	StartDelay = 15, -- secondes de calme au début de la partie avant sa première ronde
+	Speeds = { Ronde = 7, Alerte = 10, Repere = 0, Poursuite = 16, Fouille = 8, Capture = 11 },
+	SightRange = 60, -- vue (studs), dans un cône devant lui
+	SightRangeLamp = 90, -- quand ta lampe est allumée
+	CrouchSight = 0.6, -- accroupi : il te voit de moins loin
+	SightAngle = 120, -- largeur du cône de vue (degrés)
+	SenseRange = 7, -- il sent un joueur tout proche, même dans son dos (sans mur entre)
+	EyeHeight = 7.6, -- hauteur de ses yeux au-dessus du sol
+	WallHearing = 0.5, -- à travers un mur, il entend deux fois moins loin
+	RoarTime = 0.8, -- il crie avant de foncer : le temps de réagir
+	TrackTime = 2.5, -- il suit encore ta piste quand il ne te voit plus
+	SearchTime = 8, -- fouille avant de reprendre sa ronde
+	SearchRadius = 14, -- rayon de la fouille autour du dernier endroit
+	CatchRange = 5, -- distance pour t'attraper
+	IgnoreAfterCapture = 4, -- secondes sans voir personne après avoir enfermé un joueur
+	ThinkInterval = 0.1, -- secondes entre deux décisions
+	AgentRadius = 2.5, -- pour le calcul des chemins (portes de 7)
+	AgentHeight = 8.5,
+}
+
+-- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
+Config.Cage = {
+	HoldDuration = 1.2, -- secondes à maintenir la touche
+	CloseDelay = 5, -- la porte se referme toute seule après ce délai
+}
+Config.DefeatDelay = 6 -- secondes d'écran de défaite avant que la partie recommence
 
 -- Joueur : vitesses en studs par seconde (Roblox par défaut : 16).
 Config.WalkSpeed = 12

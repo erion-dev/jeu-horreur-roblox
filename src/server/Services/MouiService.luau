@@ -1,0 +1,639 @@
+--[[
+	Moui Barley en jeu : un PNJ Humanoid piloté par le cerveau Moui/Brain.
+
+	  Corps : le modèle 3D (ModelService) soudé à une HumanoidRootPart invisible ; sans
+	  modèle, une silhouette de remplacement. Ses os sont animés côté client
+	  (MouiAnimationController) d'après ses attributs et sa vitesse.
+	  Sens (toutes les Config.Moui.ThinkInterval s) : vue (cône, portée plus grande si ta
+	  lampe est allumée, plus courte si tu es accroupi, murs), il sent un joueur tout
+	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
+	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne.
+	  Capture : à portée pendant une poursuite, il prend le joueur sur l'épaule
+	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService).
+
+	Attributs du modèle workspace.MouiBarley (étiquette « Moui ») : Etat (état du cerveau,
+	ou « Attente » au début) et Cible (UserId du joueur poursuivi ou emporté).
+]]
+
+local Players = game:GetService("Players")
+local PathfindingService = game:GetService("PathfindingService")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
+local CageService = require(script.Parent:WaitForChild("CageService"))
+local MapService = require(script.Parent:WaitForChild("MapService"))
+local ModelService = require(script.Parent:WaitForChild("ModelService"))
+local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
+
+local MouiService = {}
+
+local C = Config.Moui
+local SCALE = Config.MouiHeight / 8.2 -- le modèle a été construit pour 8,2 studs
+local ROOT_SIZE = Vector3.new(3, 5, 2.6) * SCALE
+local HIP = 2 * SCALE
+local GROUND = HIP + ROOT_SIZE.Y / 2 -- du sol au centre de la HumanoidRootPart
+-- Joueur emporté : couché en travers de l'épaule gauche, tête dans le dos.
+local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
+local CARRY_TIMEOUT = 25
+
+local model: Model
+local root: BasePart
+local humanoid: Humanoid
+local brain: any
+local path: Path
+local sightParams = RaycastParams.new()
+local rng = Random.new()
+
+local active = false
+local generation = 0
+local decision: any = { state = "Attente", speed = 0 }
+
+-- Chemin en cours.
+local waypoints: { PathWaypoint } = {}
+local waypointIndex = 0
+local pathGoal: Vector3? = nil
+local computing = false
+local lastCompute = 0
+local stuck = false
+local progressAt = Vector3.zero
+local progressTime = 0
+
+-- Joueur emporté.
+type Carry = { player: Player, character: Model, root: BasePart, cage: any, started: number }
+local carry: Carry? = nil
+
+local function groundOf(position: Vector3, height: number): Vector3
+	return Vector3.new(position.X, position.Y - height, position.Z)
+end
+
+local function mouiGround(): Vector3
+	return groundOf(root.Position, GROUND)
+end
+
+local function setGroup(character: Model, group: string)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = group
+		end
+	end
+end
+
+-- Personnage d'un joueur libre et vivant : (personnage, racine, humanoïde) ou nil.
+local function freeCharacter(player: Player): (Model?, BasePart?, Humanoid?)
+	if player:GetAttribute("Etat") ~= nil then
+		return nil, nil, nil
+	end
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not (character and hrp and hrp:IsA("BasePart") and hum and hum.Health > 0) then
+		return nil, nil, nil
+	end
+	return character, hrp, hum
+end
+
+local function playerGround(hrp: BasePart, hum: Humanoid): Vector3
+	return groundOf(hrp.Position, hum.HipHeight + hrp.Size.Y / 2)
+end
+
+local function refreshFilter()
+	local list: { Instance } = { model }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(list, player.Character)
+		end
+	end
+	sightParams.FilterDescendantsInstances = list
+end
+
+local function clear(from: Vector3, to: Vector3): boolean
+	return workspace:Raycast(from, to - from, sightParams) == nil
+end
+
+---------------------------------------------------------------------------------------
+-- Corps
+
+local function registerGroups()
+	for _, name in { "Moui", "Emporte" } do
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	-- Un joueur emporté ne touche plus rien (il est tenu par Moui).
+	for _, other in { "Default", "Moui", "Emporte" } do
+		PhysicsService:CollisionGroupSetCollidable("Emporte", other, false)
+	end
+end
+
+-- Silhouette de remplacement si le modèle 3D n'est pas disponible.
+local function placeholder(): Model
+	local m = Instance.new("Model")
+	local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size * SCALE
+		p.CFrame = cf
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.Parent = m
+		return p
+	end
+	local dark = Color3.fromRGB(28, 24, 22)
+	part("Corps", Vector3.new(2.6, 5.2, 1.6), CFrame.new(0, 4.2 * SCALE, 0), dark)
+	part("Tete", Vector3.new(1.6, 1.8, 1.6), CFrame.new(0, 7.3 * SCALE, 0), dark)
+	for _, x in { -0.35, 0.35 } do
+		part(
+			"Oeil",
+			Vector3.new(0.25, 0.18, 0.1),
+			CFrame.new(x * SCALE, 7.5 * SCALE, -0.82 * SCALE),
+			Color3.fromRGB(255, 40, 30),
+			Enum.Material.Neon
+		)
+	end
+	return m
+end
+
+-- Repère de Moui d'après ses os (bras gauche → bras droit), sinon celui du modèle.
+local function forwardOf(m: Model): Vector3
+	local left = m:FindFirstChild("BrasG", true)
+	local right = m:FindFirstChild("BrasD", true)
+	if left and right and left:IsA("Bone") and right:IsA("Bone") then
+		local side = right.WorldPosition - left.WorldPosition
+		side = Vector3.new(side.X, 0, side.Z)
+		if side.Magnitude > 0.5 then
+			return Vector3.yAxis:Cross(side.Unit)
+		end
+	end
+	local look = m:GetPivot().LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	return if look.Magnitude > 0.1 then look.Unit else -Vector3.zAxis
+end
+
+local function loadBody(): Model
+	local m = ModelService.Get("MouiBarley")
+	if m then
+		-- On garde notre propre Humanoid : on retire ce que l'import aurait pu ajouter.
+		for _, d in m:GetDescendants() do
+			if d:IsA("Humanoid") or d:IsA("AnimationController") then
+				d:Destroy()
+			elseif d.Name == "HumanoidRootPart" and d:IsA("BasePart") then
+				d.Name = "RacineImport"
+			end
+		end
+		if not m:FindFirstChildWhichIsA("Bone", true) then
+			warn("[MouiService] Le modèle de Moui n'a pas d'os : il se déplacera sans animation.")
+		end
+	else
+		warn("[MouiService] Modèle de Moui indisponible : silhouette de remplacement.")
+		m = placeholder()
+	end
+	return m :: Model
+end
+
+local function rigBody(m: Model): Model
+	-- Pieds au sol, racine centrée sur le bassin.
+	local cframe, size = m:GetBoundingBox()
+	local bottom = cframe.Position.Y - size.Y / 2
+	local center = cframe.Position
+	local pelvis = m:FindFirstChild("Bassin", true)
+	if pelvis and pelvis:IsA("Bone") then
+		center = pelvis.WorldPosition
+	end
+	local base = Vector3.new(center.X, bottom, center.Z)
+	local forward = forwardOf(m)
+
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Size = ROOT_SIZE
+	hrp.Transparency = 1
+	hrp.CanCollide = true
+	hrp.CanTouch = false
+	hrp.CanQuery = false
+	hrp.CollisionGroup = "Moui"
+	hrp.CFrame = CFrame.lookAt(base + Vector3.new(0, GROUND, 0), base + Vector3.new(0, GROUND, 0) + forward)
+	hrp.Parent = m
+
+	for _, part in m:GetDescendants() do
+		if part:IsA("BasePart") and part ~= hrp then
+			part.Anchored = false
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.Massless = true
+			part.CollisionGroup = "Moui"
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = hrp
+			weld.Part1 = part
+			weld.Parent = hrp
+		end
+	end
+	m.PrimaryPart = hrp
+
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.HipHeight = HIP
+	hum.RequiresNeck = false
+	hum.BreakJointsOnDeath = false
+	hum.AutomaticScalingEnabled = false
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.MaxHealth = math.huge
+	hum.Health = math.huge
+	hum.UseJumpPower = true
+	hum.JumpPower = 0
+	hum.WalkSpeed = 0
+	for _, state in
+		{
+			Enum.HumanoidStateType.FallingDown,
+			Enum.HumanoidStateType.Ragdoll,
+			Enum.HumanoidStateType.Climbing,
+			Enum.HumanoidStateType.Swimming,
+			Enum.HumanoidStateType.Seated,
+			Enum.HumanoidStateType.Jumping,
+			Enum.HumanoidStateType.Flying,
+			Enum.HumanoidStateType.PlatformStanding,
+			Enum.HumanoidStateType.Dead,
+		}
+	do
+		hum:SetStateEnabled(state, false)
+	end
+	hum.Parent = m
+
+	m.Name = "MouiBarley"
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours chargé chez les clients
+	m:AddTag("Moui")
+	return m
+end
+
+local function placeAtStart()
+	local start = C.StartPosition + Vector3.new(0, GROUND, 0)
+	root.AssemblyLinearVelocity = Vector3.zero
+	model:PivotTo(CFrame.lookAt(start, start - Vector3.xAxis))
+	humanoid:Move(Vector3.zero)
+end
+
+---------------------------------------------------------------------------------------
+-- Sens
+
+local function sense(position: Vector3): ({ any }, Vector3?)
+	local eye = position + Vector3.new(0, C.EyeHeight * SCALE, 0)
+	local look = root.CFrame.LookVector
+	local seen = {}
+	for _, player in Players:GetPlayers() do
+		local character, hrp, hum = freeCharacter(player)
+		if not (character and hrp and hum) then
+			continue
+		end
+		local head = character:FindFirstChild("Head")
+		local targets = { hrp.Position }
+		if head and head:IsA("BasePart") then
+			table.insert(targets, head.Position)
+		end
+		local distance = (hrp.Position - eye).Magnitude
+		local visible = false
+		if Brain.flat(hrp.Position, position) <= C.SenseRange then
+			-- Tout proche : il le sent, même dans son dos, s'il n'y a pas de mur entre eux.
+			visible = clear(position + Vector3.new(0, GROUND, 0), hrp.Position)
+		else
+			local attachment = head and head:FindFirstChild("LampeTorche")
+			local light = attachment and attachment:FindFirstChild("Faisceau")
+			local lampOn = light ~= nil and light:IsA("SpotLight") and light.Enabled
+			local range = Brain.sightRange(C, lampOn, character:GetAttribute("Accroupi") == true)
+			if distance <= range and Brain.inCone(eye, look, hrp.Position, C.SightAngle) then
+				for _, target in targets do
+					if clear(eye, target) then
+						visible = true
+						break
+					end
+				end
+			end
+		end
+		if visible then
+			table.insert(seen, { id = player, position = playerGround(hrp, hum) })
+		end
+	end
+
+	-- Ouïe : le bruit qui dépasse le plus de son rayon (réduit par les murs).
+	local ear = position + Vector3.new(0, 5 * SCALE, 0)
+	local heard, best = nil, 0
+	for _, source in NoiseService.GetSources() do
+		if source.Player and source.Player:GetAttribute("Etat") ~= nil then
+			continue -- un prisonnier qui s'agite ne l'attire pas
+		end
+		local distance = Brain.flat(source.Position, position)
+		local radius = source.Radius
+		if distance > radius then
+			continue
+		end
+		if not clear(ear, source.Position) then
+			radius *= C.WallHearing
+		end
+		if distance <= radius and radius - distance > best then
+			heard, best = Vector3.new(source.Position.X, position.Y, source.Position.Z), radius - distance
+		end
+	end
+	return seen, heard
+end
+
+---------------------------------------------------------------------------------------
+-- Déplacements
+
+local function stop()
+	table.clear(waypoints)
+	waypointIndex = 0
+	pathGoal = nil
+	humanoid:Move(Vector3.zero)
+end
+
+-- Rien entre Moui et `goal` à hauteur de jambes et de tête : il y va tout droit.
+local function directClear(position: Vector3, goal: Vector3): boolean
+	local offset = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
+	if offset.Magnitude > 60 then
+		return false
+	end
+	if offset.Magnitude < 0.5 then
+		return true
+	end
+	for _, height in { 2.5, 7 } do
+		local origin = position + Vector3.new(0, height * SCALE, 0)
+		if workspace:Spherecast(origin, 1.6 * SCALE, offset, sightParams) then
+			return false
+		end
+	end
+	return true
+end
+
+local function computePath(from: Vector3, goal: Vector3)
+	if computing then
+		return
+	end
+	computing = true
+	lastCompute = os.clock()
+	local gen = generation
+	task.spawn(function()
+		local ok = pcall(path.ComputeAsync, path, from + Vector3.new(0, 1, 0), goal + Vector3.new(0, 1, 0))
+		computing = false
+		if gen ~= generation then
+			return
+		end
+		if ok and path.Status == Enum.PathStatus.Success then
+			waypoints = path:GetWaypoints()
+			waypointIndex = math.min(2, #waypoints)
+			pathGoal = goal
+		else
+			stop()
+			stuck = true -- but inaccessible : le cerveau en choisira un autre
+		end
+	end)
+end
+
+local function move(position: Vector3, goal: Vector3?, speed: number)
+	humanoid.WalkSpeed = speed
+	if not goal or speed <= 0 or Brain.flat(position, goal) < 1.5 then
+		stop()
+		progressAt, progressTime = position, os.clock() -- à l'arrêt, il n'est pas coincé
+		return
+	end
+	if directClear(position, goal) then
+		table.clear(waypoints)
+		pathGoal = nil
+		humanoid:MoveTo(goal)
+	else
+		local moved = pathGoal == nil or Brain.flat(pathGoal, goal) > 3
+		if (moved or waypointIndex == 0) and os.clock() - lastCompute > 0.5 then
+			computePath(position, goal)
+		end
+		local waypoint = waypoints[waypointIndex]
+		if waypoint then
+			if Brain.flat(position, waypoint.Position) < 2.5 * SCALE then
+				waypointIndex += 1
+				waypoint = waypoints[waypointIndex]
+				if not waypoint then
+					waypointIndex = 0
+				end
+			end
+			if waypoint then
+				humanoid:MoveTo(waypoint.Position)
+			end
+		end
+	end
+
+	-- Coincé : presque pas bougé en 2,5 s alors qu'il devrait avancer.
+	local now = os.clock()
+	if (position - progressAt).Magnitude > 1.5 then
+		progressAt, progressTime = position, now
+	elseif now - progressTime > 2.5 then
+		progressAt, progressTime = position, now
+		stuck = true
+		stop()
+	end
+end
+
+---------------------------------------------------------------------------------------
+-- Capture
+
+local function releaseCarry(imprison: boolean)
+	local c = carry
+	if not c then
+		return
+	end
+	carry = nil
+	if c.character.Parent and c.player.Character == c.character then
+		setGroup(c.character, "Default")
+		if imprison and c.player.Parent then
+			CageService.Imprison(c.player, c.cage)
+		else
+			c.root.Anchored = false
+			CageService.Cancel(c.cage)
+			if c.player.Parent then
+				c.player:SetAttribute("Etat", nil)
+			end
+		end
+	else
+		CageService.Cancel(c.cage)
+	end
+	brain:endCapture(mouiGround())
+end
+
+local function capture(player: Player)
+	local character, hrp = freeCharacter(player)
+	if not (character and hrp) then
+		return
+	end
+	local cage = CageService.Reserve(player, mouiGround())
+	if not cage then
+		return -- pas de cage sur la carte
+	end
+	player:SetAttribute("Etat", "Emporte")
+	setGroup(character, "Emporte")
+	hrp.Anchored = true
+	hrp.CFrame = root.CFrame * CARRY
+	carry = { player = player, character = character, root = hrp, cage = cage, started = os.clock() }
+	brain:startCapture(player, cage.Drop)
+	stop()
+end
+
+-- Pendant une poursuite : le joueur libre le plus proche à portée de bras.
+local function tryCatch(position: Vector3, seen: { any })
+	local best, bestDistance = nil, C.CatchRange
+	for _, s in seen do
+		local _, hrp = freeCharacter(s.id)
+		if hrp and math.abs(hrp.Position.Y - (position.Y + GROUND)) < 6 then
+			local distance = Brain.flat(position, hrp.Position)
+			if distance <= bestDistance then
+				best, bestDistance = s.id, distance
+			end
+		end
+	end
+	if best then
+		capture(best)
+	end
+end
+
+---------------------------------------------------------------------------------------
+-- Boucle
+
+local function think(dt: number)
+	if not active or CageService.IsDefeated() then
+		if humanoid.WalkSpeed ~= 0 then
+			humanoid.WalkSpeed = 0
+			stop()
+		end
+		return
+	end
+	refreshFilter()
+	local position = mouiGround()
+
+	if carry then
+		local c = carry
+		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent) then
+			releaseCarry(false)
+		elseif Brain.flat(position, c.cage.Drop) < 3 or os.clock() - c.started > CARRY_TIMEOUT then
+			releaseCarry(true)
+		end
+	end
+
+	local seen, heard = sense(position)
+	local targetPosition = nil
+	local target = brain.target
+	if typeof(target) == "Instance" and target:IsA("Player") then
+		local _, hrp, hum = freeCharacter(target)
+		if hrp and hum then
+			targetPosition = playerGround(hrp, hum)
+		end
+	end
+	decision = brain:update(dt, {
+		position = position,
+		seen = if carry then {} else seen,
+		heard = heard,
+		targetPosition = targetPosition,
+		stuck = stuck,
+	})
+	stuck = false
+
+	if decision.state == "Poursuite" and not carry then
+		tryCatch(position, seen)
+	end
+	if carry then
+		decision.goal = carry.cage.Drop
+	end
+
+	humanoid.AutoRotate = decision.face == nil
+	move(position, decision.goal, decision.speed)
+
+	model:SetAttribute("Etat", decision.state)
+	local cible = decision.target
+	model:SetAttribute("Cible", if typeof(cible) == "Instance" and cible:IsA("Player") then cible.UserId else nil)
+end
+
+local function onHeartbeat(dt: number)
+	-- Joueur emporté : tenu sur l'épaule.
+	local c = carry
+	if c and c.root.Parent then
+		c.root.CFrame = root.CFrame * CARRY
+	end
+	-- Repéré : il se tourne vers le joueur pour crier.
+	local face = decision.face
+	if face and active then
+		local pos = root.Position
+		local to = Vector3.new(face.X - pos.X, 0, face.Z - pos.Z)
+		if to.Magnitude > 0.5 then
+			local goal = CFrame.lookAt(pos, pos + to)
+			root.CFrame = root.CFrame:Lerp(goal, math.min(1, dt * 8))
+		end
+	end
+end
+
+-- Début de partie (ou après une défaite) : calme pendant StartDelay, puis la ronde.
+local function begin()
+	generation += 1
+	local gen = generation
+	active = false
+	carry = nil
+	brain:reset()
+	stop()
+	stuck = false
+	placeAtStart()
+	decision = { state = "Attente", speed = 0 }
+	model:SetAttribute("Etat", "Attente")
+	model:SetAttribute("Cible", nil)
+	task.spawn(function()
+		while #Players:GetPlayers() == 0 do
+			Players.PlayerAdded:Wait()
+		end
+		task.wait(C.StartDelay)
+		if gen == generation then
+			progressAt, progressTime = mouiGround(), os.clock()
+			active = true
+		end
+	end)
+end
+
+function MouiService.Init()
+	registerGroups()
+end
+
+function MouiService.Start()
+	model = rigBody(loadBody())
+	root = model.PrimaryPart :: BasePart
+	humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	placeAtStart()
+	model.Parent = workspace
+	root:SetNetworkOwner(nil)
+
+	path = PathfindingService:CreatePath({
+		AgentRadius = C.AgentRadius,
+		AgentHeight = C.AgentHeight,
+		AgentCanJump = false,
+		AgentCanClimb = false,
+		WaypointSpacing = 4,
+	})
+	path.Blocked:Connect(function(index)
+		if index >= waypointIndex then
+			pathGoal = nil -- un obstacle est apparu : on recalcule
+		end
+	end)
+	sightParams.FilterType = Enum.RaycastFilterType.Exclude
+	sightParams.RespectCanCollide = true
+
+	brain = Brain.new(C, MapService.GetPatrolPoints(), function()
+		return rng:NextNumber()
+	end)
+	CageService.OnDefeat(begin)
+	begin()
+
+	RunService.Heartbeat:Connect(onHeartbeat)
+	print("[MouiService] Moui Barley est dans l'internat.")
+	while true do
+		local dt = task.wait(C.ThinkInterval)
+		local ok, err = pcall(think, dt)
+		if not ok then
+			warn(`[MouiService] {err}`)
+		end
+	end
+end
+
+return MouiService

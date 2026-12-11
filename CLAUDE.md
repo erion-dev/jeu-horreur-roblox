@@ -82,6 +82,20 @@ REPÈRES TECHNIQUES
   chaque joueur (attributs `NiveauBruit` et `Bruit` du personnage). Client :
   `MovementController` (course, endurance, accroupi), `FlashlightController`,
   `HudController`, `AmbianceController` (néons qui clignotent).
+- Moui : `src/server/Moui/Brain.luau` (machine à états pure, sans require, testée par
+  `dev/tests/brain.test.luau`), `MouiService` (PNJ Humanoid : modèle soudé à une
+  HumanoidRootPart invisible, sens, PathfindingService, capture sur l'épaule ; modèle
+  `workspace.MouiBarley`, étiquette « Moui », attributs `Etat` et `Cible`), `CageService`
+  (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie). Attribut
+  `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de
+  `ReplicatedStorage.Remotes` : `LampeTorche`, `Accroupi` (attribut `Accroupi` du
+  personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :
+  `MouiAnimationController` (os animés par `Shared/MouiPose.luau`, pur, testé par
+  `dev/tests/mouipose.test.luau` ; Bone.Transform n'est pas répliqué) et
+  `DangerController` (vignette, messages, écran de défaite).
+- Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
+  (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
+  ces poses quand on lui passe un chemin).
 - Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
   Studio : Game Settings, Places, Max Players.
 - Figma (connecteur Figma de la session) : à utiliser pour la conception

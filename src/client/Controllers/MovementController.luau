@@ -7,6 +7,8 @@
 
 	La tête se balance un peu en marchant, le champ de vision s'élargit en courant.
 	HudController lit l'état avec GetStamina(), IsCrouching() et IsSprinting().
+	Le serveur est prévenu quand on s'accroupit (RemoteEvent Remotes.Accroupi) : Moui voit
+	moins loin un joueur accroupi.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -28,6 +30,8 @@ local sprinting = false
 local drop = 0 -- descente actuelle de l'œil (accroupi)
 local bobTime = 0
 local bobAmount = 0
+local crouchRemote: RemoteEvent? = nil
+local sentCrouch = false
 
 function MovementController.GetStamina(): (number, boolean)
 	return Stamina.ratio(stamina), stamina.exhausted
@@ -65,6 +69,7 @@ local function onCharacter(character: Model)
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	crouching = false
 	wantsSprint = false
+	sentCrouch = false
 	stamina = Stamina.new(Config.Stamina)
 end
 
@@ -75,6 +80,10 @@ local function update(dt: number)
 	end
 	local moving = h.MoveDirection.Magnitude > 0.1
 	sprinting = Stamina.step(stamina, dt, wantsSprint and not crouching, moving)
+	if crouching ~= sentCrouch and crouchRemote then
+		sentCrouch = crouching
+		crouchRemote:FireServer(crouching)
+	end
 	h.WalkSpeed = if crouching then Config.CrouchSpeed elseif sprinting then Config.SprintSpeed else Config.WalkSpeed
 	h.UseJumpPower = false
 	h.JumpHeight = if crouching then 0 else Config.JumpHeight
@@ -120,6 +129,9 @@ function MovementController.Start()
 	ContextActionService:SetTitle("Accroupi", "Accroupi")
 
 	RunService.RenderStepped:Connect(update)
+	task.spawn(function()
+		crouchRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Accroupi") :: RemoteEvent
+	end)
 end
 
 return MovementController
