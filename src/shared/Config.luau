@@ -84,4 +84,19 @@ Config.Flashlight = {
 	Color = Color3.fromRGB(255, 236, 205),
 }
 
+-- Rendu « pellicule » (RenduController) : calques posés sur l'image 3D, sous le HUD. Les
+-- transparences vont de 0 (opaque) à 1 (invisible) ; les images sont dans Assets.Images.
+Config.Rendu = {
+	Actif = true,
+	Grain = 0.82, -- grain de pellicule animé
+	GrainDanger = 0.62, -- plus fort quand Moui te poursuit ou t'emporte
+	GrainTaille = 192, -- taille d'une tuile de grain (pixels d'écran)
+	GrainFps = 24, -- le grain change autant de fois par seconde
+	Trame = 0.55, -- lignes de balayage et trame fine
+	TrameTaille = 48,
+	Vignette = 0.3, -- coins assombris
+	-- Pendant une poursuite, l'image se durcit (ajouté à l'étalonnage de Lighting).
+	Danger = { Contrast = 0.12, Saturation = -0.2, TintColor = Color3.fromRGB(255, 226, 220) },
+}
+
 return Config

@@ -90,6 +90,33 @@ Maquette Figma « Moui Barley – HUD » (écrans Danger et Défaite).
 
   Sur mobile, les boutons Courir, Accroupi et Lampe sont à côté du bouton de saut.
 
+## Rendu (« shaders »)
+
+Objectif : un rendu crade et granuleux de jeu d'horreur rétro (dans l'esprit de Buckshot Roulette, sans le copier), et du relief partout sans modèles 3D lourds. Roblox n'a pas de vrais shaders : pas de pixelisation de l'image ni d'aberration chromatique. On combine donc trois choses.
+
+- **Étalonnage plus dur :**
+  - contraste fort, couleurs ternes et teinte vert-de-gris de néon d'hôpital ;
+  - halo (bloom) plus marqué autour des néons et de la lampe ;
+  - léger flou au loin (au-delà de ~55 studs), qui se fond dans la brume.
+- **Matériaux en relief :**
+  - le plâtre, le carrelage, le parquet, le bois, le métal, le béton et le tissu ont leurs propres textures :
+    - couleur claire (la couleur de chaque pièce reste visible, multipliée par la texture) ;
+    - relief (normal map) ;
+    - brillance (rugosité, et métal pour le métal).
+  - Ce qu'on voit :
+    - fissures, coulures et taches d'eau sur le plâtre ;
+    - joints et carreaux ébréchés ;
+    - lattes et veines du bois ;
+    - métal brossé avec des plaques de rouille ;
+    - pores du béton, trame du tissu.
+  - Les textures sont générées par un script (aucun modèle de plus) : le relief ne coûte rien en performances.
+- **Calques « pellicule » sur l'écran (sous le HUD) :**
+  - des lignes de balayage et une trame fine ;
+  - un grain qui bouge 24 fois par seconde ;
+  - des coins assombris.
+- **En poursuite :** le grain s'épaissit, l'image se durcit et rougit un peu, en plus de la vignette rouge.
+- Tous les réglages sont dans `Config.Rendu`.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*

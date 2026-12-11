@@ -48,8 +48,8 @@
         "ClockTime": 0,
         "GlobalShadows": true,
         "EnvironmentDiffuseScale": 0.1,
-        "EnvironmentSpecularScale": 0.25,
-        "ExposureCompensation": -0.15
+        "EnvironmentSpecularScale": 0.4,
+        "ExposureCompensation": 0.05
       },
       "Brume": {
         "$className": "Atmosphere",
@@ -65,19 +65,33 @@
       "Etalonnage": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": -0.3,
-          "Contrast": 0.12,
+          "Saturation": -0.38,
+          "Contrast": 0.18,
           "Brightness": -0.02,
-          "TintColor": [0.93, 0.95, 1.0]
+          "TintColor": [0.95, 0.98, 0.92]
         }
       },
       "Halo": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.6,
-          "Size": 24,
-          "Threshold": 1.6
+          "Intensity": 0.9,
+          "Size": 32,
+          "Threshold": 1.25
         }
+      },
+      "Flou": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.18,
+          "FocusDistance": 10,
+          "InFocusRadius": 45,
+          "NearIntensity": 0
+        }
+      }
+    },
+    "MaterialService": {
+      "$properties": {
+        "Use2022Materials": true
       }
     }
   }

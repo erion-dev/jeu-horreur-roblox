@@ -1,11 +1,15 @@
 """
-Envoie les modèles 3D du jeu dans l'inventaire Roblox (Open Cloud, Assets API) et écrit
-src/shared/Assets.luau avec leurs ids.
+Envoie les modèles 3D, les images et les textures du jeu dans l'inventaire Roblox (Open
+Cloud, Assets API), puis écrit leurs ids :
+  - src/shared/Assets.luau : modèles et images utilisés par les scripts ;
+  - default.project.json, nœud MaterialService : les matériaux en relief (MaterialVariant).
+    Leurs textures ne se règlent pas par script (propriétés réservées aux plugins) : elles
+    doivent être dans le fichier du jeu, que Rojo construit à partir de ce nœud.
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/upload_assets.py                   envoie les fichiers nouveaux ou modifiés
   python3 tools/upload_assets.py --only MouiBarley envoie seulement ces clés
-  python3 tools/upload_assets.py --offline         réécrit seulement Assets.luau
+  python3 tools/upload_assets.py --offline         réécrit seulement Assets.luau et les matériaux
   python3 tools/upload_assets.py --set MouiBarley=123
       enregistre l'id d'un fichier importé à la main (Studio / create.roblox.com)
 
@@ -28,16 +32,46 @@ ROOT = roblox_api.ROOT
 ASSETS = os.path.join(ROOT, "assets")
 MANIFEST = os.path.join(ASSETS, "manifest.json")
 OUTPUT = os.path.join(ROOT, "src", "shared", "Assets.luau")
+PROJECT = os.path.join(ROOT, "default.project.json")
 API = "https://apis.roblox.com/assets/v1"
 
-# clé dans Assets.luau -> (fichier dans assets/, type, description sur Roblox)
+# clé -> (fichier dans assets/, type, description sur Roblox). Types : « model » et « image »
+# vont dans Assets.luau, « texture » (image d'un matériau) seulement dans MaterialService.
 FILES = {
     "MouiBarley": (
         "models/MouiBarley.fbx",
         "model",
         'Moui Barley. Basé sur "Zombie fat" de Wili34986 (Sketchfab), licence CC-BY-4.0.',
     ),
+    "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
+    "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
+    "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),
 }
+
+# Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un
+# matériau de base dans tout le jeu (propriété <Matériau>Name de MaterialService).
+# nom -> (matériau de base, préfixe des fichiers, studs par motif, avec carte de métal)
+MATERIALS = {
+    "PlatreSale": ("Plaster", "Platre", 10, False),
+    "CarrelageUse": ("CeramicTiles", "Carrelage", 8, False),
+    "ParquetUse": ("WoodPlanks", "Parquet", 8, False),
+    "BoisVieux": ("Wood", "Bois", 5, False),
+    "MetalRouille": ("Metal", "Metal", 4, True),
+    "BetonTache": ("Concrete", "Beton", 10, False),
+    "TissuSale": ("Fabric", "Tissu", 2, False),
+}
+MAPS = {"ColorMap": "Couleur", "NormalMap": "Relief", "RoughnessMap": "Rugosite", "MetalnessMap": "Metal"}
+
+
+def material_maps(prefix, metal):
+    """Propriété du MaterialVariant -> clé du fichier dans FILES."""
+    return {prop: prefix + suffix for prop, suffix in MAPS.items() if metal or prop != "MetalnessMap"}
+
+
+for _name, (_base, _prefix, _studs, _metal) in MATERIALS.items():
+    for _key in material_maps(_prefix, _metal).values():
+        _suffix = _key[len(_prefix) :]
+        FILES[_key] = (f"textures/{_prefix}_{_suffix}.png", "texture", f"Moui Barley : texture {_prefix} ({_suffix}).")
 
 
 def sha256(path):
@@ -142,6 +176,46 @@ def write_luau(manifest):
     print("écrit", os.path.relpath(OUTPUT, ROOT))
 
 
+def dump_json(value, indent=0):
+    """JSON lisible comme default.project.json : listes courtes de nombres sur une ligne."""
+    pad = "  " * indent
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        items = [f'{pad}  {json.dumps(key, ensure_ascii=False)}: {dump_json(item, indent + 1)}' for key, item in value.items()]
+        return "{\n" + ",\n".join(items) + f"\n{pad}}}"
+    if isinstance(value, list):
+        if all(not isinstance(item, (dict, list)) for item in value):
+            return "[" + ", ".join(json.dumps(item, ensure_ascii=False) for item in value) + "]"
+        items = [f"{pad}  {dump_json(item, indent + 1)}" for item in value]
+        return "[\n" + ",\n".join(items) + f"\n{pad}]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def write_materials(manifest):
+    """Écrit le nœud MaterialService de default.project.json : un MaterialVariant par matériau
+    dont toutes les textures sont envoyées, et le remplacement du matériau de base."""
+    with open(PROJECT, encoding="utf-8") as file:
+        project = json.load(file)
+    properties = {"Use2022Materials": True}
+    node = {"$properties": properties}
+    for name, (base, prefix, studs, metal) in MATERIALS.items():
+        maps = material_maps(prefix, metal)
+        ids = {prop: (manifest.get(key) or {}).get("id") for prop, key in maps.items()}
+        if not all(ids.values()):
+            continue
+        variant = {"BaseMaterial": base, "StudsPerTile": studs}
+        variant.update({prop: f"rbxassetid://{asset_id}" for prop, asset_id in ids.items()})
+        node[name] = {"$className": "MaterialVariant", "$properties": variant}
+        properties[f"{base}Name"] = name
+    if project["tree"].get("MaterialService") == node:
+        return
+    project["tree"]["MaterialService"] = node
+    with open(PROJECT, "w", encoding="utf-8", newline="\n") as file:
+        file.write(dump_json(project) + "\n")
+    print("écrit", os.path.relpath(PROJECT, ROOT), f"({len(node) - 1} matériaux)")
+
+
 def main():
     manifest = load_manifest()
     args = sys.argv[1:]
@@ -178,6 +252,7 @@ def main():
             save_manifest(manifest)
             print(f"  -> id {asset_id}")
     write_luau(manifest)
+    write_materials(manifest)
 
 
 if __name__ == "__main__":

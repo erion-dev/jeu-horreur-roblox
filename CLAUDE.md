@@ -129,6 +129,19 @@ REPÈRES TECHNIQUES
   que `rokit.toml`). En jeu, `ModelService` charge les modèles par leur id
   (`InsertService:LoadAsset`, ils doivent appartenir au créateur du jeu) dans
   `ServerStorage.Models` ; `ModelService.Get(nom)` en donne une copie.
+- Rendu : étalonnage, halo et flou lointain dans `default.project.json` (Lighting).
+  - Matériaux en relief :
+    - `python3 tools/gen_textures.py` (numpy + Pillow) génère dans `assets/textures/` les
+      textures raccordables : couleur claire (multipliée par Part.Color, PNG RGB sans
+      alpha), relief (normal map OpenGL), rugosité et métal. Il génère aussi les calques
+      Grain, Trame et Vignette.
+    - `upload_assets.py` les envoie (type Image) et écrit les MaterialVariant dans le nœud
+      `MaterialService` de `default.project.json`. Ce nœud est généré : ne pas le modifier
+      à la main.
+    - Les textures d'un MaterialVariant ne se règlent pas par script : elles doivent être
+      dans le fichier du jeu. Rojo ne connaît pas `MaterialVariant.Pattern`.
+  - Calques d'écran : `RenduController` (images de `Assets.Images`, réglages
+    `Config.Rendu`).
 
 VÉRIFICATION DE FIN DE TÂCHE — OBLIGATOIRE
 Avant de considérer une tâche comme terminée, vérifie toujours, à la main :
