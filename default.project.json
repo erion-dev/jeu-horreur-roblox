@@ -13,6 +13,11 @@
       },
       "$ignoreUnknownInstances": false
     },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
@@ -21,44 +26,57 @@
         "$ignoreUnknownInstances": false
       },
       "$properties": {
-        "CameraMode": "LockFirstPerson"
+        "CameraMode": "LockFirstPerson",
+        "EnableMouseLockOption": false,
+        "AutoJumpEnabled": false,
+        "CharacterWalkSpeed": 12,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 5
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "AmbientReverb": "StoneCorridor"
       }
     },
     "Lighting": {
       "$properties": {
-        "Technology": "Future"
-      }
-    },
-    "Workspace": {
-      "Sol": {
-        "$className": "Part",
+        "Technology": "Future",
+        "Ambient": [0.045, 0.045, 0.05],
+        "OutdoorAmbient": [0.03, 0.03, 0.045],
+        "Brightness": 0,
+        "ClockTime": 0,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.1,
+        "EnvironmentSpecularScale": 0.25,
+        "ExposureCompensation": -0.15
+      },
+      "Brume": {
+        "$className": "Atmosphere",
         "$properties": {
-          "Anchored": true,
-          "Locked": true,
-          "Size": [200, 2, 200],
-          "CFrame": {
-            "CFrame": {
-              "position": [0, -1, 0],
-              "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-            }
-          },
-          "Material": "Concrete",
-          "Color": [0.17, 0.16, 0.15]
+          "Density": 0.38,
+          "Offset": 0.1,
+          "Color": [0.08, 0.08, 0.09],
+          "Decay": [0.03, 0.03, 0.04],
+          "Glare": 0,
+          "Haze": 0
         }
       },
-      "Apparition": {
-        "$className": "SpawnLocation",
+      "Etalonnage": {
+        "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Anchored": true,
-          "Size": [6, 1, 6],
-          "CFrame": {
-            "CFrame": {
-              "position": [0, 0.5, 0],
-              "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-            }
-          },
-          "Duration": 0,
-          "Neutral": true
+          "Saturation": -0.3,
+          "Contrast": 0.12,
+          "Brightness": -0.02,
+          "TintColor": [0.93, 0.95, 1.0]
+        }
+      },
+      "Halo": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.6,
+          "Size": 24,
+          "Threshold": 1.6
         }
       }
     }

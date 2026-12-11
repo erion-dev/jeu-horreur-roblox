@@ -58,7 +58,7 @@ function ModelService.Get(name: string): Model?
 	return if model then model:Clone() else nil
 end
 
--- Statue temporaire de Moui près de l'apparition, pour vérifier le modèle en jeu.
+-- Statue temporaire de Moui (allée du réfectoire, voir Config), pour vérifier le modèle en jeu.
 local function showPreview()
 	local moui = ModelService.Get("MouiBarley")
 	if not moui then

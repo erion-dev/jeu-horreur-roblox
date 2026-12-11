@@ -8,6 +8,9 @@ local Services = script.Parent:WaitForChild("Services")
 
 local ORDER = {
 	"ModelService",
+	"MapService",
+	"PlayerService",
+	"NoiseService",
 }
 
 local loaded = {}

@@ -53,13 +53,35 @@ tester dans Roblox Studio.
 
 REPÈRES TECHNIQUES
 - Outils (Rokit, voir `rokit.toml`) : `rojo serve` pour la synchro Studio,
-  `selene src` (lint), `tools/format.sh` (StyLua), `lune run dev/tests/*.test.luau`.
+  `selene src` (lint), `tools/format.sh` (StyLua), `tools/test.sh` (tous les tests
+  Lune de `dev/tests`). Vérification des types : `rojo sourcemap default.project.json
+  -o sourcemap.json` puis `luau-lsp analyze --definitions=globalTypes.d.luau
+  --sourcemap=sourcemap.json src` (binaire GitHub JohnnyMorganz/luau-lsp, définitions
+  `scripts/globalTypes.d.luau` du même dépôt).
+- Tests Lune : un module sans require se charge avec les types Roblox via
+  `dev/tests/lib/load.luau` (Instance, CFrame... de `@lune/roblox`). `map.test.luau`
+  construit toute la carte, vérifie étiquettes et murs, et calcule les chemins du joueur
+  et de Moui sur une grille ; avec un chemin en argument, il exporte la carte en JSON
+  (pour un plan vu du dessus ou un rendu Blender).
 - Structure : `src/server` (ServerScriptService/Server, services dans
   `Services/`), `src/client` (StarterPlayerScripts/Client, contrôleurs dans
   `Controllers/`), `src/shared` (ReplicatedStorage/Shared, réglages dans
   `Config.luau`).
 - Le jeu est en première personne (`CameraMode = LockFirstPerson` dans
-  `default.project.json`).
+  `default.project.json`, qui règle aussi l'éclairage de nuit : Lighting, Atmosphere,
+  ColorCorrection, Bloom).
+- Carte : `src/server/Map/Plan.luau` (pièces, murs, portes, lumières, ronde, apparitions,
+  meubles ; `Plan.build(Builder, root)`) et `Map/Builder.luau` (fonctions de
+  construction). Aucun require dans ces deux modules : le jeu (`MapService`) et les tests
+  Lune les utilisent tels quels. Repère : X vers l'est, Z vers le sud, sol à Y = 0.
+  Étiquettes CollectionService : Cachette (attribut Type), Cage, Nourriture, Sortie,
+  PointDeRonde, Clignote.
+- Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
+  apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
+  (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
+  chaque joueur (attributs `NiveauBruit` et `Bruit` du personnage). Client :
+  `MovementController` (course, endurance, accroupi), `FlashlightController`,
+  `HudController`, `AmbianceController` (néons qui clignotent).
 - Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
   Studio : Game Settings, Places, Max Players.
 - Figma (connecteur Figma de la session) : à utiliser pour la conception

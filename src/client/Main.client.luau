@@ -5,7 +5,12 @@
 
 local Controllers = script.Parent:WaitForChild("Controllers")
 
-local ORDER = {}
+local ORDER = {
+	"MovementController",
+	"FlashlightController",
+	"HudController",
+	"AmbianceController",
+}
 
 local loaded = {}
 for _, name in ORDER do

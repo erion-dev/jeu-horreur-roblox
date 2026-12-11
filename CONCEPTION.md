@@ -32,6 +32,39 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 - **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
 - **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
 
+## L'internat : rez-de-chaussée
+
+Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-de-chaussée) ». La carte est construite au lancement de la partie par `src/server/Map` (Plan = données, Builder = construction).
+
+- **Bâtiment :** 168 × 124 studs, plafond à 12 (Moui fait 8,2). Les portes font 7 de large et 10 de haut, et restent ouvertes. Les couloirs font 12 de large et forment une boucle autour du réfectoire et de la salle de retenue, pour qu'on puisse semer Moui en tournant.
+- **Pièces :**
+  - au nord : dortoir A (apparition des joueurs), sanitaires, dortoir B ;
+  - au centre : le réfectoire (8 grandes tables), puis la salle de retenue ;
+  - au sud : le hall d'entrée (porte de sortie), le bureau du surveillant, la cuisine, puis la chambre froide.
+- **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont condamnées par des planches, avec un filet de clair de lune.
+- **Cages (4) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`).
+- **Cachettes :** placards des dortoirs, casiers des couloirs, lits (on se cachera dessous). Le système pour y entrer viendra plus tard.
+- **Nourriture :** au fond de la chambre froide. On y entre par un rideau de lanières en plastique depuis la cuisine.
+- **Sortie :** la grande porte du hall, condamnée par des planches, une chaîne et un cadenas. Il faudra trouver comment l'ouvrir.
+- **Ronde de Moui :** 27 points au sol, dans les couloirs et dans toutes les pièces.
+
+## Le joueur
+
+- **Déplacements :**
+  - marche à 12 ;
+  - course à 21 (Maj), avec environ 5 s d'endurance ;
+  - à bout de souffle (jauge rouge), il faut récupérer jusqu'à 30 % avant de recourir ;
+  - accroupi à 6 (C) : la vue descend et on ne saute plus.
+- **Lampe torche (F) :** un faisceau tenu en main qui suit le regard. Tous les joueurs voient la lampe des autres (et Moui la verra plus tard).
+- **Bruit :** Moui entendra un joueur dans un rayon de 6 studs accroupi, 20 en marchant et 48 en courant. Immobile, on ne fait aucun bruit.
+- **HUD (maquette Figma « Moui Barley – HUD ») :**
+  - un point de visée ;
+  - la jauge d'endurance en bas, qui disparaît quand elle est pleine ;
+  - l'indicateur de bruit en bas à gauche (4 barres + Silence, Discret, Marche, Course) ;
+  - le rappel des touches, qui s'efface après 12 s.
+
+  Sur mobile, les boutons Courir, Accroupi et Lampe sont à côté du bouton de saut.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*
