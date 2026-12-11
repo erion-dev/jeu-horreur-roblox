@@ -45,6 +45,36 @@ Config.Cage = {
 }
 Config.DefeatDelay = 6 -- secondes d'écran de défaite avant que la partie recommence
 
+-- Cachettes (placards, casiers, lits) : E pour entrer et sortir, Espace maintenu pour
+-- retenir son souffle. Moui ne voit pas un joueur caché, mais il ouvre la cachette s'il
+-- l'a vu y entrer, ou s'il y entend respirer en passant tout près.
+Config.Cachette = {
+	PromptDistance = 6, -- distance pour l'invite « Se cacher »
+	Cooldown = 0.8, -- secondes entre deux entrées / sorties
+	BreathMax = 100,
+	HoldDrain = 22, -- par seconde de souffle retenu (environ 4,5 s d'apnée)
+	BreathRegen = 14, -- regagné par seconde quand on respire
+	BreathRecover = 35, -- après avoir haleté : il faut remonter jusqu'ici pour retenir
+	GaspTime = 1.5, -- secondes à reprendre son souffle bruyamment
+	BreathNoise = 9, -- rayon (studs) d'une respiration normale dans une cachette
+	GaspNoise = 26, -- rayon quand on halète
+	WarnRange = 22, -- Moui plus près que ça : « Retiens ton souffle ! »
+	CheckRange = 5, -- Moui ouvre la cachette à cette distance de son devant...
+	BreathMemory = 1.5, -- ...s'il y a entendu respirer il y a moins de tant de secondes
+	SeenGrace = 0.6, -- il t'a vu (moins de tant de secondes avant) y entrer : il vient te sortir
+	LookYaw = 40, -- on peut tourner la tête de tant de degrés dans la cachette
+	LookPitch = 22,
+}
+
+-- Objectifs : la nourriture (chambre froide), la clé du cadenas (tableau à clés du bureau
+-- du surveillant), puis la sortie du hall.
+Config.Objectifs = {
+	UnlockTime = 3, -- secondes à maintenir E sur le cadenas
+	UnlockNoise = 36, -- la chaîne qui cliquette s'entend de loin pendant l'ouverture
+	EscapeZ = 63.5, -- au-delà de cette ligne (au sud de la façade), on est sorti
+}
+Config.VictoryDelay = 8 -- secondes d'écran de victoire avant que la partie recommence
+
 -- Joueur : vitesses en studs par seconde (Roblox par défaut : 16).
 Config.WalkSpeed = 12
 Config.SprintSpeed = 21

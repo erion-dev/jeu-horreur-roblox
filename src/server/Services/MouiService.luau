@@ -8,6 +8,9 @@
 	  lampe est allumée, plus courte si tu es accroupi, murs), il sent un joueur tout
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
 	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne.
+	  Cachettes (HideService) : il ne voit pas un joueur caché. Il ouvre la cachette et
+	  l'en tire s'il l'a vu y entrer (il suit sa piste jusqu'au meuble), ou s'il passe
+	  tout près (CheckRange) alors qu'il vient d'y entendre respirer.
 	  Capture : à portée pendant une poursuite, il prend le joueur sur l'épaule
 	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService). Le joueur
 	  est soudé à Moui (sans masse, sans collision) : un seul assemblage, piloté par le
@@ -26,6 +29,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
+local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
@@ -76,6 +80,7 @@ type Carry = {
 	started: number,
 }
 local carry: Carry? = nil
+local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
 
 local function groundOf(position: Vector3, height: number): Vector3
 	return Vector3.new(position.X, position.Y - height, position.Z)
@@ -289,7 +294,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 	local seen = {}
 	for _, player in Players:GetPlayers() do
 		local character, hrp, hum = freeCharacter(player)
-		if not (character and hrp and hum) then
+		if not (character and hrp and hum) or HideService.IsHidden(player) then
 			continue
 		end
 		local head = character:FindFirstChild("Head")
@@ -325,7 +330,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 	local ear = position + Vector3.new(0, 5 * SCALE, 0)
 	local heard, best = nil, 0
 	for _, source in NoiseService.GetSources() do
-		if source.Player and source.Player:GetAttribute("Etat") ~= nil then
+		if source.Player and (source.Player:GetAttribute("Etat") ~= nil or HideService.IsHidden(source.Player)) then
 			continue -- un prisonnier qui s'agite ne l'attire pas
 		end
 		local distance = Brain.flat(source.Position, position)
@@ -516,6 +521,27 @@ local function capture(player: Player)
 	stop()
 end
 
+-- Vrai si Moui voyait ce joueur juste au moment où il est entré dans sa cachette.
+local function sawHiding(player: Player, h: any): boolean
+	return (seenAt[player] or -math.huge) >= h.EnteredAt - Config.Cachette.SeenGrace
+end
+
+-- Ouvre une cachette devant laquelle il se trouve, s'il a une raison de la fouiller.
+local function checkHiding(position: Vector3)
+	local now = os.clock()
+	for player, h in HideService.GetHidden() do
+		if Brain.flat(position, h.Spot.Front) > Config.Cachette.CheckRange then
+			continue
+		end
+		local heard = now - h.LastBreath <= Config.Cachette.BreathMemory
+		if heard or sawHiding(player, h) then
+			HideService.ForceOut(player)
+			capture(player)
+			return
+		end
+	end
+end
+
 -- Pendant une poursuite : le joueur libre le plus proche à portée de bras.
 local function tryCatch(position: Vector3, seen: { any })
 	local best, bestDistance = nil, C.CatchRange
@@ -557,12 +583,24 @@ local function think(dt: number)
 	end
 
 	local seen, heard = sense(position)
+	local now = os.clock()
+	for _, s in seen do
+		seenAt[s.id] = now
+	end
 	local targetPosition = nil
 	local target = brain.target
 	if typeof(target) == "Instance" and target:IsA("Player") then
-		local _, hrp, hum = freeCharacter(target)
-		if hrp and hum then
-			targetPosition = playerGround(hrp, hum)
+		local h = HideService.Get(target)
+		if h then
+			-- Il l'a vu se cacher : sa piste mène droit au meuble.
+			if sawHiding(target, h) then
+				targetPosition = h.Spot.Front
+			end
+		else
+			local _, hrp, hum = freeCharacter(target)
+			if hrp and hum then
+				targetPosition = playerGround(hrp, hum)
+			end
 		end
 	end
 	decision = brain:update(dt, {
@@ -576,6 +614,9 @@ local function think(dt: number)
 
 	if decision.state == "Poursuite" and not carry then
 		tryCatch(position, seen)
+	end
+	if not carry then
+		checkHiding(position)
 	end
 	if carry then
 		decision.goal = carry.cage.Drop
@@ -612,6 +653,7 @@ local function begin()
 		carry = nil
 	end
 	brain:reset()
+	table.clear(seenAt)
 	stop()
 	stuck = false
 	placeAtStart()
@@ -664,6 +706,9 @@ function MouiService.Start()
 	begin()
 
 	RunService.Heartbeat:Connect(onHeartbeat)
+	Players.PlayerRemoving:Connect(function(player)
+		seenAt[player] = nil
+	end)
 	print("[MouiService] Moui Barley est dans l'internat.")
 	while true do
 		local dt = task.wait(C.ThinkInterval)

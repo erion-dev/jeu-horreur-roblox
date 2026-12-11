@@ -5,13 +5,18 @@
 	    prisonniers, sinon la plus proche de `from`), réservée pendant que Moui l'emporte
 	  CageService.Imprison(player, cage) → met le personnage dans la cage, porte fermée
 	  CageService.Cancel(cage) → annule une réservation
-	  CageService.OnDefeat(callback) → appelé quand la partie recommence après une défaite
+	  CageService.OnDefeat(callback) → appelé quand la partie recommence (après une défaite
+	    ou une victoire)
+	  CageService.SetResult(fn) → fn() donne le résultat quand plus aucun joueur n'est libre
+	    dans l'internat : « Victoire » (la nourriture est sortie) ou « Defaite », + un détail
+	  CageService.CheckEnd() → à appeler quand un joueur sort de l'internat
 
 	État d'un joueur (attribut « Etat » du Player) : nil (libre), « Emporte » (sur l'épaule
-	de Moui) ou « Prisonnier ». Un joueur libre maintient E devant la porte pour l'ouvrir
+	de Moui), « Prisonnier » ou « Sorti » (échappé de l'internat, ObjectiveService). Un joueur libre maintient E devant la porte pour l'ouvrir
 	(ProximityPrompt étiqueté « PorteCage » ; attribut « Active » quand la cage est occupée,
-	le client cache l'invite aux prisonniers). Tout le monde attrapé : défaite, puis tout
-	recommence (RemoteEvent Remotes.Partie : « Defaite », « Recommence », « Libere »).
+	le client cache l'invite aux prisonniers). Plus personne de libre : défaite ou victoire,
+	puis tout recommence (RemoteEvent Remotes.Partie : « Defaite » / « Victoire » + détail,
+	« Recommence », « Libere »).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -43,6 +48,7 @@ local cages: { Cage } = {}
 local defeatCallbacks: { () -> () } = {}
 local remote: RemoteEvent
 local defeated = false
+local resultProvider: (() -> (string?, string?))? = nil
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -169,14 +175,20 @@ local function checkDefeat()
 		return
 	end
 	for _, player in list do
-		local state = player:GetAttribute("Etat")
-		if state ~= "Prisonnier" and state ~= "Emporte" then
-			return
+		if player:GetAttribute("Etat") == nil then
+			return -- quelqu'un est encore libre dans l'internat
+		end
+	end
+	local kind, detail = "Defaite", nil
+	if resultProvider then
+		local k, d = resultProvider()
+		if k then
+			kind, detail = k, d
 		end
 	end
 	defeated = true
-	remote:FireAllClients("Defaite")
-	task.delay(Config.DefeatDelay, function()
+	remote:FireAllClients(kind, detail)
+	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, function()
 		for _, cage in cages do
 			setPrisoner(cage, nil)
 			cage.Reserved = nil
@@ -249,6 +261,14 @@ end
 
 function CageService.OnDefeat(callback: () -> ())
 	table.insert(defeatCallbacks, callback)
+end
+
+function CageService.SetResult(fn: () -> (string?, string?))
+	resultProvider = fn
+end
+
+function CageService.CheckEnd()
+	checkDefeat()
 end
 
 function CageService.IsDefeated(): boolean

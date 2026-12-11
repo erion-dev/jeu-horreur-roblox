@@ -48,9 +48,10 @@ Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-
   - au sud : le hall d'entrée (porte de sortie), le bureau du surveillant, la cuisine, puis la chambre froide.
 - **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont condamnées par des planches, avec un filet de clair de lune.
 - **Cages (4) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`).
-- **Cachettes :** placards des dortoirs, casiers des couloirs, lits (on se cachera dessous). Le système pour y entrer viendra plus tard.
+- **Cachettes :** placards des dortoirs, casiers des couloirs, lits (on se cache dessous). Voir « Les cachettes ».
 - **Nourriture :** au fond de la chambre froide. On y entre par un rideau de lanières en plastique depuis la cuisine.
-- **Sortie :** la grande porte du hall, condamnée par des planches, une chaîne et un cadenas. Il faudra trouver comment l'ouvrir.
+- **Sortie :** la grande porte du hall, condamnée par des planches, une chaîne et un cadenas. Elle s'ouvre avec la clé du cadenas (voir « Les objectifs »). Derrière : un perron au clair de lune.
+- **Clé du cadenas :** une grosse clé en laiton à étiquette rouge, accrochée au tableau à clés du bureau du surveillant.
 - **Ronde de Moui :** 27 points au sol, dans les couloirs et dans toutes les pièces.
 
 ## L'IA de Moui Barley
@@ -70,7 +71,10 @@ Schéma de référence : section « IA de Moui Barley » du tableau FigJam du pl
 Maquette Figma « Moui Barley – HUD » (écrans Danger et Défaite).
 
 - **Vignette :** les bords de l'écran s'assombrissent quand Moui est proche ; ils deviennent rouge sombre et pulsent comme un cœur quand il te poursuit ou t'emporte.
-- **Messages :** « Il t'a vu – Cours ! », « Il t'emporte… », « Tu es dans une cage » (avec la consigne), « Libéré ! ».
+- **Messages :**
+  - quand il te repère : **« COURS ! » et rien d'autre** (décision du créateur) ;
+  - « Il t'emporte… », « Tu es dans une cage » (avec la consigne), « Libéré ! » ;
+  - objectifs : « C'est cadenassé », « La sortie est ouverte », « X s'est échappé », « Tu t'es échappé ».
 - Les sons viendront plus tard.
 
 ## Le joueur
@@ -116,6 +120,34 @@ Objectif : un rendu crade et granuleux de jeu d'horreur rétro (dans l'esprit de
   - des coins assombris.
 - **En poursuite :** le grain s'épaissit, l'image se durcit et rougit un peu, en plus de la vignette rouge.
 - Tous les réglages sont dans `Config.Rendu`.
+
+## Les cachettes
+
+Mécanique inspirée des jeux d'horreur qui marchent (se cacher, retenir son souffle), sans copier leur contenu. Réglages dans `Config.Cachette`.
+
+- **Entrer / sortir :** E devant un placard, un casier ou un lit (« Se cacher », « Se glisser dessous »). Une seule personne par cachette. On ressort devant le meuble.
+- **Vue :** on voit à travers les fentes d'aération du casier, par la porte entrouverte du placard, ou au ras du sol sous le lit. On peut tourner un peu la tête (40° à gauche et à droite).
+- **Lampe :** elle s'éteint en entrant et ne se rallume pas dans une cachette.
+- **Moui ne voit pas** un joueur caché. Mais :
+  - **s'il t'a vu entrer**, il suit ta piste jusqu'au meuble, l'ouvre et t'emporte ;
+  - **caché, tu respires** : un petit bruit (9 studs) devant la cachette. S'il passe tout près (5 studs) et vient de t'entendre, il ouvre la cachette.
+- **Retenir son souffle :** Espace maintenu (bouton « Souffle » sur mobile). Jauge « Souffle » d'environ 4,5 s. Si elle se vide, tu **halètes** 1,5 s (gros bruit de 26 studs : il t'entend de loin), puis il faut récupérer jusqu'à 35 % avant de pouvoir retenir à nouveau.
+- **Alertes :** « RETIENS TON SOUFFLE » clignote quand Moui est à moins de 22 studs et que tu respires encore, « TU HALÈTES… » quand la jauge est vide.
+
+## Les objectifs
+
+Une petite liste en haut à gauche se coche au fur et à mesure. Réglages dans `Config.Objectifs`.
+
+1. **Voler la nourriture :** un sac de provisions posé sur la caisse de la chambre froide (E, « Voler »).
+2. **Trouver la clé du cadenas :** au tableau à clés du bureau du surveillant (E, « Prendre »).
+3. **Ouvrir la grande porte du hall :** maintenir E 3 s sur le cadenas avec la clé. **La chaîne cliquette** pendant l'ouverture : Moui l'entend dans un rayon de 36 studs. Les planches tombent et les battants s'ouvrent.
+4. **S'enfuir :** passer la porte. Un joueur sorti attend sur le perron, Moui ne peut plus rien contre lui.
+
+- **Objets portés :** n'importe quel joueur peut porter la clé ou la nourriture (ou les deux). S'il se fait attraper, il **lâche ce qu'il portait là où il a été pris** : un coéquipier peut aller le ramasser.
+- **Fin de partie :** quand plus personne n'est libre dans l'internat :
+  - **victoire** si le porteur de la nourriture s'est enfui (même si des joueurs sont restés en cage, l'écran le dit) ;
+  - **défaite** sinon (tout le monde attrapé, ou des joueurs sortis sans la nourriture).
+- **Écran de victoire** « VOUS VOUS ÊTES ÉCHAPPÉS » pendant 8 s, puis la partie recommence comme après une défaite (objets à leur place, porte refermée).
 
 ## Idées et ajustements à venir
 

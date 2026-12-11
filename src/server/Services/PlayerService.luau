@@ -85,7 +85,7 @@ local function onFlashlight(player: Player, on: unknown)
 	local attachment = head and head:FindFirstChild("LampeTorche")
 	local light = attachment and attachment:FindFirstChild("Faisceau")
 	if light and light:IsA("SpotLight") then
-		light.Enabled = on
+		light.Enabled = on and player:GetAttribute("Cache") == nil -- pas de lampe dans une cachette
 	end
 end
 

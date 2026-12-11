@@ -2,9 +2,11 @@
 	Signaux de danger (maquette Figma « Moui Barley – HUD », écrans Danger et Défaite) :
 	  - vignette sur les 4 bords de l'écran : noire quand Moui est proche, rouge sombre qui
 	    pulse quand il te poursuit ou t'emporte (sous le HUD) ;
-	  - messages au tiers haut : « Il t'a vu », « Il t'emporte », « Tu es dans une cage »,
-	    « Libéré » ;
-	  - écran de défaite quand tout le monde est attrapé (RemoteEvent Remotes.Partie) ;
+	  - messages au tiers haut : « COURS ! » (et rien d'autre) quand il te repère,
+	    « Il t'emporte », « Tu es dans une cage », « Libéré », et ceux des objectifs (clé,
+	    sortie ouverte, un joueur qui s'enfuit) ;
+	  - écran de fin quand plus personne n'est libre dans l'internat : défaite ou victoire
+	    (RemoteEvent Remotes.Partie, avec un détail) ;
 	  - l'invite « Libérer » des cages n'apparaît que pour un joueur libre, devant une cage
 	    occupée (le serveur vérifie aussi).
 ]]
@@ -130,7 +132,7 @@ local function build(parent: Instance)
 			TextColor3 = CREAM,
 			TextTransparency = 1,
 			TextScaled = false,
-			Text = "TOUT LE MONDE A ÉTÉ ATTRAPÉ",
+			Text = "",
 			ZIndex = 6,
 		}, defeat),
 		make("TextLabel", {
@@ -142,7 +144,7 @@ local function build(parent: Instance)
 			TextSize = 16,
 			TextColor3 = WHITE,
 			TextTransparency = 1,
-			Text = "Moui Barley garde l’internat… La partie recommence.",
+			Text = "",
 			ZIndex = 6,
 		}, defeat),
 	}
@@ -194,6 +196,17 @@ local function showDefeat(on: boolean)
 	end
 end
 
+local function showEnd(on: boolean, kind: string?, detail: string?)
+	if on then
+		local victory = kind == "Victoire"
+		defeatTexts[1].Text = if victory then "VOUS VOUS ÊTES ÉCHAPPÉS" else "TOUT LE MONDE A ÉTÉ ATTRAPÉ"
+		defeatTexts[1].TextColor3 = if victory then Color3.fromRGB(214, 196, 120) else CREAM
+		local default = if victory then "Avec la nourriture." else "Moui Barley garde l’internat…"
+		defeatTexts[2].Text = `{detail or default} La partie recommence.`
+	end
+	showDefeat(on)
+end
+
 local function getMoui(): (Model?, BasePart?)
 	local model = CollectionService:GetTagged("Moui")[1]
 	if not (model and model:IsA("Model")) then
@@ -222,6 +235,8 @@ local function onState()
 		show("IL T’EMPORTE…", "Il t’enferme dans une cage. Tes coéquipiers peuvent te libérer.", ALERT, nil)
 	elseif state == "Prisonnier" then
 		show("TU ES DANS UNE CAGE", "Un coéquipier peut t’ouvrir en maintenant E devant la porte.", CREAM, nil)
+	elseif state == "Sorti" then
+		show("TU T’ES ÉCHAPPÉ", "Attends tes coéquipiers dehors…", CREAM, nil)
 	elseif persistent then
 		hide() -- sans effacer « Libéré ! », qui peut arriver juste avant
 	end
@@ -237,7 +252,7 @@ local function update(dt: number)
 	-- Il vient de te repérer : message court.
 	if mouiState ~= lastMouiState then
 		if mouiState == "Repere" and targetsMe and state == nil then
-			show("IL T’A VU", "Cours !", ALERT, 2.5)
+			show("COURS !", "", ALERT, 2.5)
 		end
 		lastMouiState = mouiState
 	end
@@ -287,13 +302,24 @@ function DangerController.Start()
 	RunService.RenderStepped:Connect(update)
 
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Partie") :: RemoteEvent
-	remote.OnClientEvent:Connect(function(event: string)
-		if event == "Defaite" then
-			showDefeat(true)
+	remote.OnClientEvent:Connect(function(event: string, a: any, b: any)
+		if event == "Defaite" or event == "Victoire" then
+			showEnd(true, event, if typeof(a) == "string" then a else nil)
 		elseif event == "Recommence" then
-			showDefeat(false)
+			showEnd(false)
 		elseif event == "Libere" then
 			show("LIBÉRÉ !", "Fuis avant qu’il revienne.", CREAM, 3)
+		elseif event == "PasDeCle" then
+			show("C’EST CADENASSÉ", "Il faut la clé du cadenas.", CREAM, 3)
+		elseif event == "SortieOuverte" then
+			show("LA SORTIE EST OUVERTE", "La grande porte du hall.", CREAM, 4)
+		elseif event == "Sorti" and player:GetAttribute("Etat") == nil then
+			show(
+				`{string.upper(tostring(a))} S’EST ÉCHAPPÉ`,
+				if b then "Avec la nourriture ! Sortez vite." else "Sans la nourriture…",
+				CREAM,
+				4
+			)
 		end
 	end)
 end

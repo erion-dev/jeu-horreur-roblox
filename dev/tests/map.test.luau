@@ -20,6 +20,7 @@ local Check = require("./lib/check")
 local load = require("./lib/load")
 
 local Instance = roblox.Instance
+local CFrame = roblox.CFrame
 local check = Check.check
 
 local Builder = load("src/server/Map/Builder.luau")
@@ -61,6 +62,9 @@ check("4 apparitions", spawns == #Plan.Spawns and spawns == 4, tostring(spawns))
 check("4 cages", #tagged("Cage") == 4, tostring(#tagged("Cage")))
 check("1 nourriture", #tagged("Nourriture") == 1, tostring(#tagged("Nourriture")))
 check("1 sortie", #tagged("Sortie") == 1, tostring(#tagged("Sortie")))
+check("1 clé du cadenas", #tagged("Cle") == 1, tostring(#tagged("Cle")))
+local exitDoor = tagged("Sortie")[1]
+check("cadenas sur la sortie", exitDoor ~= nil and exitDoor:FindFirstChild("Cadenas") ~= nil)
 check("points de ronde", #tagged("PointDeRonde") == #Plan.Patrol, tostring(#tagged("PointDeRonde")))
 check("au moins 12 cachettes", #tagged("Cachette") >= 12, tostring(#tagged("Cachette")))
 check("des néons qui clignotent", #tagged("Clignote") >= 3, tostring(#tagged("Clignote")))
@@ -304,6 +308,33 @@ for _, spot in tagged("Cachette") do
 	end
 end
 check("joueur : toutes les cachettes", #unreachable == 0, table.concat(unreachable, " ; "))
+local key = tagged("Cle")[1]
+if key then
+	local kx, kz = center(key)
+	check("joueur : clé du cadenas", reaches(playerGrid, kx, kz, 3), `({kx}, {kz})`)
+end
+
+-- Cachettes (HideService) : le meuble a sa pièce de référence, et le joueur ressort
+-- devant lui sur une case libre (pas dans un mur ni dans un autre meuble).
+local badExit = {}
+local spotFronts = {}
+for _, spot in tagged("Cachette") do
+	local kind = spot:GetAttribute("Type")
+	local part = spot:FindFirstChild(if kind == "Lit" then "Sommier" else "Caisson")
+	if not part then
+		table.insert(badExit, `{kind} sans pièce de référence`)
+		continue
+	end
+	local ground = part.CFrame * CFrame.new(0, -part.CFrame.Position.Y, 0)
+	local depth = part.Size.Z / 2
+	local out = (ground * CFrame.new(0, 0, -(depth + 2.2))).Position
+	local front = (ground * CFrame.new(0, 0, -(depth + 2.5))).Position
+	table.insert(spotFronts, { kind = kind, x = front.X, z = front.Z })
+	if not reaches(playerGrid, out.X, out.Z, 0.75) then
+		table.insert(badExit, `{kind} ({math.round(out.X)}, {math.round(out.Z)})`)
+	end
+end
+check("cachettes : sortie dégagée", #badExit == 0, table.concat(badExit, " ; "))
 
 local mouiGrid = blockedGrid(MOUI_RADIUS, MOUI_HEIGHT)
 local p1 = Plan.Patrol[1]
@@ -316,6 +347,15 @@ for _, cage in tagged("Cage") do
 	local cx, cz = center(door or cage)
 	check(`Moui : cage ({math.round(cx)}, {math.round(cz)})`, reaches(mouiGrid, cx, cz, 3.5))
 end
+-- Moui doit pouvoir venir ouvrir chaque cachette (à Config.Cachette.CheckRange de son devant).
+local Config = load("src/shared/Config.luau")
+local closed = {}
+for _, f in spotFronts do
+	if not reaches(mouiGrid, f.x, f.z, Config.Cachette.CheckRange - 0.5) then
+		table.insert(closed, `{f.kind} ({math.round(f.x)}, {math.round(f.z)})`)
+	end
+end
+check("Moui : devant de toutes les cachettes", #closed == 0, table.concat(closed, " ; "))
 
 local function share(grid: buffer): number
 	local free, reached = 0, 0

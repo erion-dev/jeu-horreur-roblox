@@ -95,6 +95,19 @@ REPÈRES TECHNIQUES
   `MouiAnimationController` (os animés par `Shared/MouiPose.luau`, pur, testé par
   `dev/tests/mouipose.test.luau` ; Bone.Transform n'est pas répliqué) et
   `DangerController` (vignette, messages, écran de défaite).
+- Cachettes : `HideService` (invite « Se cacher » étiquetée `EntreeCachette`, attribut
+  `Occupe` ; caché, le personnage est ancré dans le meuble et invisible ; attributs du Player
+  `Cache`, `VueCachette`, `Souffle`, `Respiration` ; RemoteEvent `Remotes.Cachette` :
+  « Sortir », « Souffle » + booléen ; souffle calculé par `Shared/Breath.luau`, pur, testé
+  par `dev/tests/breath.test.luau`). Moui ouvre une cachette s'il a vu le joueur y entrer
+  ou s'il y entend respirer (`MouiService.checkHiding`). Client : `HideController` (caméra,
+  caches noirs, jauge de souffle).
+- Objectifs : `ObjectiveService` (clé étiquetée `Cle`, sac de provisions sur la caisse
+  `Nourriture`, cadenas de la `Sortie` (invite étiquetée `Cadenas`), perron « Dehors »,
+  attributs du Player `Cle` / `Nourriture`, Etat « Sorti » ; attributs de workspace
+  `NourritureVolee`, `CleTrouvee`, `SortieOuverte`, `NourritureSortie`). Fin de partie :
+  `CageService.SetResult` (victoire si la nourriture est sortie), `CageService.CheckEnd`.
+  Client : `ObjectiveController` (liste des objectifs, objets portés).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).

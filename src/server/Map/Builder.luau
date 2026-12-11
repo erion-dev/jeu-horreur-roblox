@@ -947,6 +947,20 @@ function Builder:keyBoard(cf: CFrame)
 			self:box(m, "Cle", cf, Vector3.new(0.14, 0.6, 0.05), x, 5.55, -0.28, M.Metal, C.Rouille)
 		end
 	end
+	-- Au 5e crochet : la grosse clé en laiton du cadenas de la sortie (objectif, étiquette
+	-- « Cle »), avec une étiquette rouge et un léger reflet pour la repérer à la lampe.
+	local key = self:furniture("CleDuCadenas", "Cle")
+	local x = -1.25 + 4 * 0.5
+	local brass = Color3.fromRGB(176, 140, 64)
+	local stem = self:box(key, "Tige", cf, Vector3.new(0.12, 0.8, 0.08), x, 5.4, -0.3, M.Metal, brass)
+	self:box(key, "Anneau", cf, Vector3.new(0.34, 0.3, 0.08), x, 5.9, -0.3, M.Metal, brass)
+	self:box(key, "Panneton", cf, Vector3.new(0.24, 0.16, 0.08), x + 0.12, 5.1, -0.3, M.Metal, brass)
+	self:box(key, "EtiquetteRouge", cf, Vector3.new(0.3, 0.4, 0.03), x - 0.22, 5.65, -0.32, M.Fabric, C.Sang)
+	local glint = Instance.new("PointLight")
+	glint.Color = Color3.fromRGB(255, 214, 140)
+	glint.Range = 4
+	glint.Brightness = 0.5
+	glint.Parent = stem
 	return m
 end
 

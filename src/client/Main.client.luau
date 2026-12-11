@@ -13,6 +13,8 @@ local ORDER = {
 	"MouiAnimationController",
 	"DangerController",
 	"RenduController",
+	"HideController",
+	"ObjectiveController",
 }
 
 local loaded = {}
