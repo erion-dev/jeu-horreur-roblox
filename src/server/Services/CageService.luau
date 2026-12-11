@@ -136,6 +136,11 @@ local function setup(model: Model)
 	prompt:AddTag("PorteCage")
 	prompt.Parent = attachment
 
+	-- Point de dépôt posé par la carte (Builder:cage), sinon devant la porte.
+	local depot = socle:FindFirstChild("Depot")
+	local drop = if depot and depot:IsA("Attachment")
+		then depot.WorldPosition
+		else (cf * CFrame.new(1.3, 0, -6.5)).Position
 	local cage: Cage = {
 		Model = model,
 		Door = door,
@@ -143,7 +148,7 @@ local function setup(model: Model)
 		Hinge = cf * CFrame.new(-0.25, 0, -3),
 		Inside = (cf * CFrame.new(0, 0.3, 0.5)).Position,
 		Facing = cf.LookVector,
-		Drop = (cf * CFrame.new(1.3, 0, -6.5)).Position,
+		Drop = drop,
 		Prompt = prompt,
 		Prisoner = nil,
 		Reserved = nil,

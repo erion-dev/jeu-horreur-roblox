@@ -33,6 +33,13 @@ Config.Moui = {
 	SearchRadius = 14, -- rayon de la fouille autour du dernier endroit
 	CatchRange = 5, -- distance pour t'attraper
 	IgnoreAfterCapture = 4, -- secondes sans voir personne après avoir enfermé un joueur
+	-- Joueur sur l'épaule : il suit le chemin calculé jusqu'à la cage (tout droit seulement
+	-- à moins de CarryDirect studs). Bloqué à moins de CarryNear studs de la cage, ou
+	-- CarryStuckLimit fois, ou après CarryTimeout secondes : il enferme le joueur directement.
+	CarryDirect = 12,
+	CarryNear = 10,
+	CarryStuckLimit = 3,
+	CarryTimeout = 30,
 	ThinkInterval = 0.1, -- secondes entre deux décisions
 	AgentRadius = 2.5, -- pour le calcul des chemins (portes de 7)
 	AgentHeight = 8.5,

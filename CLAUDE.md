@@ -88,7 +88,11 @@ REPÈRES TECHNIQUES
   emporté est soudé à Moui (Weld « PriseDeMoui », sans masse, PlatformStand), jamais ancré
   et déplacé par CFrame (saccades chez les clients, chemins bloqués) ; modèle
   `workspace.MouiBarley`, étiquette « Moui », attributs `Etat` et `Cible`), `CageService`
-  (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie). Attribut
+  (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie ; point de
+  dépôt = attachement `Depot` du socle, posé par `Builder:cage`, que `map.test.luau` vérifie
+  accessible avec le rayon de chemin de Moui). En portant un joueur, Moui suit le chemin
+  calculé ; bloqué, il se décale (`openSpot`) puis enferme le joueur directement
+  (`Config.Moui.Carry*`). Attribut
   `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de
   `ReplicatedStorage.Remotes` : `LampeTorche`, `Accroupi` (attribut `Accroupi` du
   personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :

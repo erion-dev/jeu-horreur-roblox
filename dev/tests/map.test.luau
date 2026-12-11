@@ -357,6 +357,23 @@ for _, f in spotFronts do
 end
 check("Moui : devant de toutes les cachettes", #closed == 0, table.concat(closed, " ; "))
 
+-- Point de dépôt de chaque cage (attachement « Depot », CageService) : Moui doit pouvoir s'y
+-- rendre avec le rayon de son calcul de chemin, sinon il n'y a pas de chemin et il fonce
+-- dans les murs avec le joueur sur l'épaule.
+local agentGrid = blockedGrid(Config.Moui.AgentRadius, MOUI_HEIGHT)
+flood(agentGrid, p1[1], p1[2])
+for _, cage in tagged("Cage") do
+	local socle = cage:FindFirstChild("Socle")
+	local depot = socle and socle:FindFirstChild("Depot")
+	local x, z, ok = 0, 0, false
+	if socle and depot and depot:IsA("Attachment") then
+		local p = (socle.CFrame * depot.CFrame).Position
+		x, z = p.X, p.Z
+		ok = reaches(agentGrid, x, z, 0.5)
+	end
+	check(`Moui : dépôt de la cage ({math.round(x)}, {math.round(z)})`, ok)
+end
+
 local function share(grid: buffer): number
 	local free, reached = 0, 0
 	for k = 0, NX * NZ - 1 do

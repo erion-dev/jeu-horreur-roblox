@@ -9,7 +9,8 @@
 	    et la carte d'introduction à la partie suivante.
 	  L'affichage est fait par MessageController.
 	  - l'invite « Libérer » des cages n'apparaît que pour un joueur libre, devant une cage
-	    occupée (le serveur vérifie aussi).
+	    occupée (le serveur vérifie aussi) ;
+	  - emporté sur l'épaule de Moui, ta caméra ne passe pas à travers les murs.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -32,6 +33,9 @@ local NEAR_START = 50 -- studs : la vignette noire commence à apparaître
 local NEAR_FULL = 12 -- studs : vignette noire au maximum
 
 local edges: { Frame } = {}
+local cameraParams = RaycastParams.new()
+cameraParams.FilterType = Enum.RaycastFilterType.Exclude
+cameraParams.RespectCanCollide = true
 local intensity = 0
 local redness = 0
 local lastMouiState: string? = nil
@@ -83,6 +87,38 @@ local function getMoui(): (Model?, BasePart?)
 	end
 	local root = model:FindFirstChild("HumanoidRootPart")
 	return model, if root and root:IsA("BasePart") then root else nil
+end
+
+-- Sur l'épaule de Moui, ta tête dépasse dans son dos : si elle passe dans un mur, la caméra
+-- reste de ce côté-ci (rayon depuis le torse de Moui jusqu'à ta tête).
+local function keepCameraOut()
+	if player:GetAttribute("Etat") ~= "Emporte" then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local model, mouiRoot = getMoui()
+	if not (camera and model and mouiRoot) then
+		return
+	end
+	local ignore: { Instance } = { model }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	cameraParams.FilterDescendantsInstances = ignore
+	local view = camera.CFrame
+	local from = mouiRoot.Position + Vector3.new(0, 2, 0)
+	local offset = view.Position - from
+	if offset.Magnitude < 0.05 then
+		return
+	end
+	local margin = 0.6 -- pour que le bord de l'image ne morde pas dans le mur
+	local hit = workspace:Raycast(from, offset + offset.Unit * margin, cameraParams)
+	if hit then
+		local safe = from + offset.Unit * math.max(0, hit.Distance - margin)
+		camera.CFrame = view.Rotation + safe
+	end
 end
 
 -- L'invite « Libérer » : seulement pour un joueur libre, devant une cage occupée.
@@ -174,6 +210,7 @@ function DangerController.Start()
 	end
 
 	RunService.RenderStepped:Connect(update)
+	RunService:BindToRenderStep("CameraEmporte", Enum.RenderPriority.Camera.Value + 1, keepCameraOut)
 
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Partie") :: RemoteEvent
 	remote.OnClientEvent:Connect(function(event: string, a: any, b: any)

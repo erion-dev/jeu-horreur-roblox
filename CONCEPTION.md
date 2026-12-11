@@ -31,6 +31,7 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
   - Moui Barley met les joueurs capturés dans des **cages différentes**, pour rendre les sauvetages plus difficiles.
   - **Capture :** s'il arrive à portée de bras (5 studs) pendant une poursuite, il prend le joueur **sur son épaule** et marche jusqu'à une cage. Pendant ce temps, il ne voit et n'entend plus personne.
   - **Choix de la cage :** la plus éloignée des autres prisonniers ; pour le premier, la plus proche.
+  - **Trajet jusqu'à la cage :** il suit un chemin calculé loin des murs jusqu'à un **point de dépôt** devant la porte (toujours dégagé des meubles, vérifié par les tests de la carte). Jamais de raccourci en frôlant un mur. S'il se coince quand même, il se décale puis réessaie ; bloqué près de la cage ou plusieurs fois, il **enferme le joueur directement** : la partie ne reste jamais bloquée. La caméra du joueur emporté ne passe pas à travers les murs.
   - **Libérer :** un joueur libre **maintient E** (1,2 s) devant la porte. La porte s'ouvre vers l'extérieur et se referme toute seule 5 s plus tard. Un prisonnier ne peut pas s'ouvrir lui-même. S'il se réinitialise, il réapparaît dans sa cage.
   - Après avoir enfermé quelqu'un, Moui ignore tout le monde pendant 4 s (le temps de fuir).
   - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui dans la salle de retenue.

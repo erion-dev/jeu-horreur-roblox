@@ -7,14 +7,17 @@
 	  Sens (toutes les Config.Moui.ThinkInterval s) : vue (cône, portée plus grande si ta
 	  lampe est allumée, plus courte si tu es accroupi, murs), il sent un joueur tout
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
-	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne.
+	  Déplacements : PathfindingService, ou tout droit quand rien ne gêne sur toute sa
+	  largeur. Coincé, il se décolle de l'obstacle (openSpot) puis recalcule son chemin.
 	  Cachettes (HideService) : il ne voit pas un joueur caché. Il ouvre la cachette et
 	  l'en tire s'il l'a vu y entrer (il suit sa piste jusqu'au meuble), ou s'il passe
 	  tout près (CheckRange) alors qu'il vient d'y entendre respirer.
 	  Capture : à portée pendant une poursuite, il prend le joueur sur l'épaule
 	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService). Le joueur
 	  est soudé à Moui (sans masse, sans collision) : un seul assemblage, piloté par le
-	  serveur, qui se déplace sans à-coups chez tout le monde.
+	  serveur, qui se déplace sans à-coups chez tout le monde. Il suit le chemin calculé
+	  jusqu'au point de dépôt de la cage (posé par la carte) ; bloqué en route, il enferme le
+	  joueur directement plutôt que de rester coincé (Config.Moui.Carry*).
 
 	Attributs du modèle workspace.MouiBarley (étiquette « Moui ») : Etat (état du cerveau,
 	ou « Attente » au début) et Cible (UserId du joueur poursuivi ou emporté).
@@ -43,7 +46,7 @@ local HIP = 2 * SCALE
 local GROUND = HIP + ROOT_SIZE.Y / 2 -- du sol au centre de la HumanoidRootPart
 -- Joueur emporté : couché en travers de l'épaule gauche, tête dans le dos.
 local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
-local CARRY_TIMEOUT = 25
+local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule) pour aller tout droit
 
 local model: Model
 local root: BasePart
@@ -51,6 +54,7 @@ local humanoid: Humanoid
 local brain: any
 local path: Path
 local sightParams = RaycastParams.new()
+local overlapParams = OverlapParams.new()
 local rng = Random.new()
 
 local active = false
@@ -65,6 +69,7 @@ local computing = false
 local lastCompute = 0
 local stuck = false
 local directUntil = 0 -- chemin introuvable : tout droit vers le but pendant un moment
+local pathOnlyUntil = 0 -- il vient d'être coincé : plus de raccourci tout droit pendant un moment
 local progressAt = Vector3.zero
 local progressTime = 0
 
@@ -78,6 +83,7 @@ type Carry = {
 	massless: { [BasePart]: boolean },
 	cage: any,
 	started: number,
+	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
 }
 local carry: Carry? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
@@ -116,6 +122,7 @@ local function refreshFilter()
 		end
 	end
 	sightParams.FilterDescendantsInstances = list
+	overlapParams.FilterDescendantsInstances = list
 end
 
 local function clear(from: Vector3, to: Vector3): boolean
@@ -358,7 +365,9 @@ local function stop()
 	humanoid:Move(Vector3.zero)
 end
 
--- Rien entre Moui et `goal` à hauteur de jambes et de tête : il y va tout droit.
+-- Rien entre Moui et `goal` sur toute sa largeur, à hauteur de jambes et de tête : il y va
+-- tout droit. Un Spherecast ne voit pas ce qu'il touche déjà au départ : s'il frôle un mur
+-- ou un meuble, on passe par le calcul de chemin (sinon il foncerait dedans).
 local function directClear(position: Vector3, goal: Vector3): boolean
 	local offset = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
 	if offset.Magnitude > 60 then
@@ -369,11 +378,55 @@ local function directClear(position: Vector3, goal: Vector3): boolean
 	end
 	for _, height in { 2.5, 7 } do
 		local origin = position + Vector3.new(0, height * SCALE, 0)
-		if workspace:Spherecast(origin, 1.6 * SCALE, offset, sightParams) then
+		if #workspace:GetPartBoundsInRadius(origin, CLEAR_RADIUS, overlapParams) > 0 then
+			return false
+		end
+		if workspace:Spherecast(origin, CLEAR_RADIUS, offset, sightParams) then
 			return false
 		end
 	end
 	return true
+end
+
+-- Un endroit dégagé à quelques pas, le plus possible du côté du but : pour se décoller
+-- d'un mur ou d'un meuble avant de recalculer son chemin.
+local function openSpot(position: Vector3, goal: Vector3): Vector3?
+	local toGoal = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
+	local forward = if toGoal.Magnitude > 0.1 then toGoal.Unit else Vector3.xAxis
+	local best, bestScore = nil, -math.huge
+	for i = 0, 7 do
+		local dir = CFrame.Angles(0, i * math.pi / 4, 0):VectorToWorldSpace(forward)
+		for _, distance in { 4, 2.5 } do
+			local spot = position + dir * distance * SCALE
+			local free = true
+			for _, height in { 2.5, 7 } do
+				local up = Vector3.new(0, height * SCALE, 0)
+				if
+					#workspace:GetPartBoundsInRadius(spot + up, CLEAR_RADIUS, overlapParams) > 0
+					or workspace:Spherecast(position + up, 1.2 * SCALE, spot - position, sightParams)
+				then
+					free = false
+					break
+				end
+			end
+			if free then
+				local score = dir:Dot(forward) + distance * 0.1
+				if score > bestScore then
+					best, bestScore = spot, score
+				end
+				break
+			end
+		end
+	end
+	return best
+end
+
+local escapeSpot: Vector3? = nil
+local escapeUntil = 0
+
+local function escape(position: Vector3, goal: Vector3)
+	escapeSpot = openSpot(position, goal)
+	escapeUntil = os.clock() + 1.2
 end
 
 local function computePath(from: Vector3, goal: Vector3)
@@ -396,19 +449,39 @@ local function computePath(from: Vector3, goal: Vector3)
 		else
 			stop()
 			stuck = true -- but inaccessible : le cerveau en choisira un autre
-			directUntil = os.clock() + 1.5 -- en attendant, il essaie tout droit
+			if carry then
+				escape(from, goal) -- il porte un joueur : il se décolle du mur et réessaie
+			else
+				directUntil = os.clock() + 1.5 -- en attendant, il essaie tout droit
+			end
 		end
 	end)
 end
 
-local function move(position: Vector3, goal: Vector3?, speed: number)
+-- `carrying` : il porte un joueur. Il suit alors le chemin calculé (loin des murs) et ne va
+-- tout droit que pour les derniers pas, jamais au hasard quand le chemin est introuvable.
+local function move(position: Vector3, goal: Vector3?, speed: number, carrying: boolean)
 	humanoid.WalkSpeed = speed
 	if not goal or speed <= 0 or Brain.flat(position, goal) < 1.5 then
 		stop()
 		progressAt, progressTime = position, os.clock() -- à l'arrêt, il n'est pas coincé
 		return
 	end
-	if os.clock() < directUntil or directClear(position, goal) then
+	local direct = false
+	if os.clock() >= pathOnlyUntil then
+		if carrying then
+			direct = Brain.flat(position, goal) < C.CarryDirect and directClear(position, goal)
+		else
+			direct = os.clock() < directUntil or directClear(position, goal)
+		end
+	end
+	local spot = escapeSpot
+	if spot and os.clock() < escapeUntil and Brain.flat(position, spot) > 1 then
+		-- Il se décolle d'un obstacle avant de reprendre son chemin.
+		table.clear(waypoints)
+		pathGoal = nil
+		humanoid:MoveTo(spot)
+	elseif direct then
 		table.clear(waypoints)
 		pathGoal = nil
 		humanoid:MoveTo(goal)
@@ -439,7 +512,9 @@ local function move(position: Vector3, goal: Vector3?, speed: number)
 	elseif now - progressTime > 2.5 then
 		progressAt, progressTime = position, now
 		stuck = true
+		pathOnlyUntil = now + 3
 		stop()
+		escape(position, goal)
 	end
 end
 
@@ -516,6 +591,7 @@ local function capture(player: Player)
 		massless = massless,
 		cage = cage,
 		started = os.clock(),
+		stuck = 0,
 	}
 	brain:startCapture(player, cage.Drop)
 	stop()
@@ -577,8 +653,17 @@ local function think(dt: number)
 		local c = carry
 		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent and c.weld.Parent) then
 			releaseCarry(false)
-		elseif Brain.flat(position, c.cage.Drop) < 3 or os.clock() - c.started > CARRY_TIMEOUT then
-			releaseCarry(true)
+		else
+			-- Arrivé devant la cage, ou bloqué en chemin (tout près de la cage, ou plusieurs
+			-- fois) : il enferme le joueur plutôt que de rester coincé avec lui.
+			local distance = Brain.flat(position, c.cage.Drop)
+			if stuck then
+				c.stuck += 1
+			end
+			local blocked = stuck and (distance < C.CarryNear or c.stuck >= C.CarryStuckLimit)
+			if distance < 3 or blocked or os.clock() - c.started > C.CarryTimeout then
+				releaseCarry(true)
+			end
 		end
 	end
 
@@ -623,7 +708,7 @@ local function think(dt: number)
 	end
 
 	humanoid.AutoRotate = decision.face == nil
-	move(position, decision.goal, decision.speed)
+	move(position, decision.goal, decision.speed, carry ~= nil)
 
 	model:SetAttribute("Etat", decision.state)
 	local cible = decision.target
@@ -656,6 +741,8 @@ local function begin()
 	table.clear(seenAt)
 	stop()
 	stuck = false
+	pathOnlyUntil = 0
+	escapeSpot, escapeUntil = nil, 0
 	placeAtStart()
 	decision = { state = "Attente", speed = 0 }
 	model:SetAttribute("Etat", "Attente")
@@ -698,6 +785,8 @@ function MouiService.Start()
 	end)
 	sightParams.FilterType = Enum.RaycastFilterType.Exclude
 	sightParams.RespectCanCollide = true
+	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+	overlapParams.RespectCanCollide = true
 
 	brain = Brain.new(C, MapService.GetPatrolPoints(), function()
 		return rng:NextNumber()

@@ -174,7 +174,15 @@ end
 -- Distance du centre d'un meuble au mur, pour qu'il soit plaqué contre (face intérieure).
 local IN = 0.5 -- demi-épaisseur de mur
 
-local function dormitory(b: any, x1: number, x2: number, doorX: number, cageX: number, beds: { [string]: { number } })
+local function dormitory(
+	b: any,
+	x1: number,
+	x2: number,
+	doorX: number,
+	cageX: number,
+	beds: { [string]: { number } },
+	cageSide: number?
+)
 	local at = b.at
 	local zN, zS = -62 + IN, -30 - IN
 	for _, x in beds.North do
@@ -187,7 +195,7 @@ local function dormitory(b: any, x1: number, x2: number, doorX: number, cageX: n
 		b:nightstand(at(x, zN + 0.9, "S"))
 		b:window(at(x, zN, "S"))
 	end
-	b:cage(at(cageX, zN + 3.3, "S"))
+	b:cage(at(cageX, zN + 3.3, "S"), cageSide)
 	-- Placards contre les murs ouest et est, entre les deux rangées de lits.
 	b:wardrobe(at(x1 + IN + 1.55, -49, "E"))
 	b:wardrobe(at(x1 + IN + 1.55, -43, "E"))
@@ -209,7 +217,7 @@ function Plan.furnish(b: any)
 		North = { 35, 42, 49, 56, 63, 70, 77 },
 		South = { 25, 32, 39, 60, 67, 74, 81 },
 		Stands = { 38.5, 52.5, 66.5 },
-	})
+	}, -2) -- dépôt de la cage côté est : les placards sont contre le mur ouest
 
 	-- Sanitaires : cabinets au nord, lavabos à l'ouest et à l'est.
 	b:stalls(at(-4, -62 + IN + 2.5, "S"), 6)

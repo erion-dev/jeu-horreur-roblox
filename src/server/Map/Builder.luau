@@ -568,10 +568,18 @@ function Builder:lockers(cf: CFrame, count: number)
 end
 
 -- Cage de retenue : on y enfermera les joueurs attrapés. Porte sur le devant.
-function Builder:cage(cf: CFrame)
+-- `side` : décalage latéral du point de dépôt devant la porte (côté cadenas si positif,
+-- côté charnière si négatif), à choisir du côté dégagé de la pièce.
+function Builder:cage(cf: CFrame, side: number?)
 	local m = self:furniture("Cage", "Cage")
 	local half, h = 3, 7.6
-	self:box(m, "Socle", cf, Vector3.new(6.2, 0.3, 6.2), 0, 0.15, 0, M.DiamondPlate, C.MetalSombre)
+	local socle = self:box(m, "Socle", cf, Vector3.new(6.2, 0.3, 6.2), 0, 0.15, 0, M.DiamondPlate, C.MetalSombre)
+	-- Point de dépôt (au sol, devant la porte) : Moui y emporte le joueur avant de
+	-- l'enfermer (CageService). Il doit être loin des meubles (map.test.luau le vérifie).
+	local depot = Instance.new("Attachment")
+	depot.Name = "Depot"
+	depot.CFrame = CFrame.new(side or 1.3, -0.15, -6.5)
+	depot.Parent = socle
 	self:box(m, "Toit", cf, Vector3.new(6.2, 0.3, 6.2), 0, h + 0.15, 0, M.DiamondPlate, C.MetalSombre)
 	for _, x in { -half, half } do
 		for _, z in { -half, half } do
