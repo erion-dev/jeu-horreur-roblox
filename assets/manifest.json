@@ -3,5 +3,130 @@
     "id": "134337114717965",
     "sha256": "0e1e45cab0ce3d14c8d7d0561f548d1fc02fcf0f2cea443f2a024e3a2099f0c6",
     "file": "models/MouiBarley.fbx"
+  },
+  "Grain": {
+    "id": "80477222682707",
+    "sha256": "5b368c8026b3305e91d05a1f09932105c714fdedb56b8744126a380d16c426fc",
+    "file": "textures/Grain.png"
+  },
+  "Trame": {
+    "id": "111574368429160",
+    "sha256": "23115155aa0b31a1c4287bca27fd1e3b58625001e88bede73e9703397f769d7a",
+    "file": "textures/Trame.png"
+  },
+  "Vignette": {
+    "id": "92694609407081",
+    "sha256": "41b38900b57565c8b9c00d8b5bbaf9787f958072d4667bc89719d5efc614fdd3",
+    "file": "textures/Vignette.png"
+  },
+  "PlatreCouleur": {
+    "id": "88867801392732",
+    "sha256": "f529a861355346fd4c002983c8dc277254c16b5aff2d70dc1c506a2335d314a5",
+    "file": "textures/Platre_Couleur.png"
+  },
+  "PlatreRelief": {
+    "id": "93207900814954",
+    "sha256": "ad78cf7da94d27dce4ad904c909739222f34189ac226a7d48f70b8c16a475eff",
+    "file": "textures/Platre_Relief.png"
+  },
+  "PlatreRugosite": {
+    "id": "117363019791231",
+    "sha256": "df3cc443a1c4a4cc75aec3148b79ca2efc720b18b66ff7ead68ec039c9d5c803",
+    "file": "textures/Platre_Rugosite.png"
+  },
+  "CarrelageCouleur": {
+    "id": "106275732000994",
+    "sha256": "c3a10ee95a4949197ab11612489bacb8cef3452d84a20978a30b1effe14c601c",
+    "file": "textures/Carrelage_Couleur.png"
+  },
+  "CarrelageRelief": {
+    "id": "122692143669531",
+    "sha256": "b5b1d230a929fe1d90ae1c411ea29193f0c9a7cc56fca760e3a9380df6ae2932",
+    "file": "textures/Carrelage_Relief.png"
+  },
+  "CarrelageRugosite": {
+    "id": "84936429931658",
+    "sha256": "29f7b00101c60c2bf6bb39690fa52a1889c7a1d3c8be828aa952e48abaa2da97",
+    "file": "textures/Carrelage_Rugosite.png"
+  },
+  "ParquetCouleur": {
+    "id": "94817286794307",
+    "sha256": "eb9af66a353de7f310a69cf08e56ce3796c63ce5c58591ad1a7d291060a6703a",
+    "file": "textures/Parquet_Couleur.png"
+  },
+  "ParquetRelief": {
+    "id": "71915591784480",
+    "sha256": "f4e6cc0483bf91ffad7b5d13ee2595d562a8da45f27e524327e528355c02593e",
+    "file": "textures/Parquet_Relief.png"
+  },
+  "ParquetRugosite": {
+    "id": "125909773848965",
+    "sha256": "4ff01fa702edfa3748b7eb4957bd489eeaab0c240675e409e61a18da80baa5f1",
+    "file": "textures/Parquet_Rugosite.png"
+  },
+  "BoisCouleur": {
+    "id": "118611518627209",
+    "sha256": "7c429bbf531793e05dcde0fcc0ce68b5cac33468d5c60ed0eecbe298c2bde089",
+    "file": "textures/Bois_Couleur.png"
+  },
+  "BoisRelief": {
+    "id": "117729158127628",
+    "sha256": "595d19e2c4dbf7a197b1fba37e4e03df4080b90aee2c83e468f8fc3cf5190a20",
+    "file": "textures/Bois_Relief.png"
+  },
+  "BoisRugosite": {
+    "id": "104979490952895",
+    "sha256": "72d685277d810e791b7cbc8dcbdc77d004da6a0a9911df56aa4d93d09ceac8b5",
+    "file": "textures/Bois_Rugosite.png"
+  },
+  "MetalCouleur": {
+    "id": "115645591286614",
+    "sha256": "2d9f5e2a47632f051e7cb7cc50ea9774f39a351f801d8e06c547436f073acd2f",
+    "file": "textures/Metal_Couleur.png"
+  },
+  "MetalRelief": {
+    "id": "127697569314237",
+    "sha256": "13e204a98c5ed9e5040ffd9b0103a962f58419efb0c5e72488ea45bbd14d6511",
+    "file": "textures/Metal_Relief.png"
+  },
+  "MetalRugosite": {
+    "id": "77733138112399",
+    "sha256": "b57ea09b332d0bde85ed58dde5b0d2e7aca6da6c39d84e7ca5fce16675d6ff14",
+    "file": "textures/Metal_Rugosite.png"
+  },
+  "MetalMetal": {
+    "id": "103268595946869",
+    "sha256": "9680a7c5632119d648e5570110327e02110f02459a7f4998c876494544bba791",
+    "file": "textures/Metal_Metal.png"
+  },
+  "BetonCouleur": {
+    "id": "127202383357568",
+    "sha256": "95f80bda6c103b08e50ceb46d58d25282dfea8e48e3823f89bf32a3747b6c398",
+    "file": "textures/Beton_Couleur.png"
+  },
+  "BetonRelief": {
+    "id": "89689509935522",
+    "sha256": "126f16023c1fba50129ee341d4b6ae5cae386ecd29ef5ff7d2099924b554d36b",
+    "file": "textures/Beton_Relief.png"
+  },
+  "BetonRugosite": {
+    "id": "132478939544879",
+    "sha256": "02e72d7ed5c07b31c43d9a4c3206f2fa53fecf150555353553f444d0f3a8092a",
+    "file": "textures/Beton_Rugosite.png"
+  },
+  "TissuCouleur": {
+    "id": "84682055979132",
+    "sha256": "9890a3da385d37d7ed186c5c3e95f81d55a4b736e318c1f7acf53a8e0b0d2a3f",
+    "file": "textures/Tissu_Couleur.png"
+  },
+  "TissuRelief": {
+    "id": "109936949741448",
+    "sha256": "3d29f8d216ea048c4de65e6a73a617bc5c40fef891c9c04b682296402949664b",
+    "file": "textures/Tissu_Relief.png"
+  },
+  "TissuRugosite": {
+    "id": "89850102725565",
+    "sha256": "4060a058fbb41101132c023f786cc3023ff966daf938f4b1daba203f9d0c2eb9",
+    "file": "textures/Tissu_Rugosite.png"
   }
 }

@@ -8,8 +8,8 @@ return {
 		MouiBarley = 134337114717965,
 	},
 	Images = {
-		Grain = 0,
-		Trame = 0,
-		Vignette = 0,
+		Grain = 80477222682707,
+		Trame = 111574368429160,
+		Vignette = 92694609407081,
 	},
 }

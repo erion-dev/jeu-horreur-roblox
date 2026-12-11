@@ -91,7 +91,85 @@
     },
     "MaterialService": {
       "$properties": {
-        "Use2022Materials": true
+        "Use2022Materials": true,
+        "PlasterName": "PlatreSale",
+        "CeramicTilesName": "CarrelageUse",
+        "WoodPlanksName": "ParquetUse",
+        "WoodName": "BoisVieux",
+        "MetalName": "MetalRouille",
+        "ConcreteName": "BetonTache",
+        "FabricName": "TissuSale"
+      },
+      "PlatreSale": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://88867801392732",
+          "NormalMap": "rbxassetid://93207900814954",
+          "RoughnessMap": "rbxassetid://117363019791231"
+        }
+      },
+      "CarrelageUse": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CeramicTiles",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://106275732000994",
+          "NormalMap": "rbxassetid://122692143669531",
+          "RoughnessMap": "rbxassetid://84936429931658"
+        }
+      },
+      "ParquetUse": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://94817286794307",
+          "NormalMap": "rbxassetid://71915591784480",
+          "RoughnessMap": "rbxassetid://125909773848965"
+        }
+      },
+      "BoisVieux": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 5,
+          "ColorMap": "rbxassetid://118611518627209",
+          "NormalMap": "rbxassetid://117729158127628",
+          "RoughnessMap": "rbxassetid://104979490952895"
+        }
+      },
+      "MetalRouille": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 4,
+          "ColorMap": "rbxassetid://115645591286614",
+          "NormalMap": "rbxassetid://127697569314237",
+          "RoughnessMap": "rbxassetid://77733138112399",
+          "MetalnessMap": "rbxassetid://103268595946869"
+        }
+      },
+      "BetonTache": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://127202383357568",
+          "NormalMap": "rbxassetid://89689509935522",
+          "RoughnessMap": "rbxassetid://132478939544879"
+        }
+      },
+      "TissuSale": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Fabric",
+          "StudsPerTile": 2,
+          "ColorMap": "rbxassetid://84682055979132",
+          "NormalMap": "rbxassetid://109936949741448",
+          "RoughnessMap": "rbxassetid://89850102725565"
+        }
       }
     }
   }
