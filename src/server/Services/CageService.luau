@@ -224,7 +224,8 @@ function CageService.Reserve(player: Player, from: Vector3): Cage?
 		local free = not cage.Prisoner and not cage.Reserved
 		local score
 		if #taken == 0 then
-			score = -(cage.Inside - from).Magnitude -- la plus proche
+			local d = cage.Inside - from
+			score = -(Vector3.new(d.X, 0, d.Z).Magnitude + math.abs(d.Y) * 3) -- la plus proche (même étage)
 		else
 			score = math.huge
 			for _, other in taken do

@@ -20,6 +20,10 @@
 	  NavGrid.advance(grille, points, n, position, rayon) → le point à viser (suivi du chemin).
 
 	Les positions sont des Vector3 ; seuls X et Z comptent (Y est recopié).
+	Une grille par étage (Moui/NavMap les relie par les escaliers) : `floor` est la hauteur
+	du sol de l'étage (step et height se comptent depuis ce sol), `voids` les trous du sol
+	(le vide au-dessus d'un escalier), bloqués comme un obstacle mais pas « solides » : un
+	point au bord du vide se rattache au palier.
 ]]
 
 export type Options = {
@@ -28,6 +32,8 @@ export type Options = {
 	radius: number, -- distance minimale entre le centre de Moui et un obstacle
 	height: number, -- au-dessus, un obstacle ne gêne pas (plafonnier, linteau)
 	step: number?, -- en dessous, il l'enjambe
+	floor: number?, -- hauteur du sol de l'étage (0 par défaut)
+	voids: { { number } }?, -- trous du sol : { x1, z1, x2, z2 }
 }
 
 export type Grid = {
@@ -64,8 +70,9 @@ function NavGrid.build(parts: { Instance }, options: Options): Grid
 	local radius = options.radius
 	local r2 = radius * radius
 	local s2 = (cell * 0.5) ^ 2
-	local step = options.step or 0.6
-	local height = options.height
+	local floor = options.floor or 0
+	local step = floor + (options.step or 0.6)
+	local height = floor + options.height
 
 	for _, inst in parts do
 		if not inst:IsA("BasePart") then
@@ -111,6 +118,26 @@ function NavGrid.build(parts: { Instance }, options: Options): Grid
 					if d2 < s2 then
 						buffer.writeu8(solid, k, 1)
 					end
+				end
+			end
+		end
+	end
+
+	-- Trous du sol : on n'y marche pas (ni à moins de `radius` du bord).
+	local voids: { { number } } = options.voids or {}
+	for _, v in voids do
+		local i0 = math.max(0, math.floor((v[1] - radius - x1) / cell))
+		local i1 = math.min(nx - 1, math.floor((v[3] + radius - x1) / cell))
+		local j0 = math.max(0, math.floor((v[2] - radius - z1) / cell))
+		local j1 = math.min(nz - 1, math.floor((v[4] + radius - z1) / cell))
+		for j = j0, j1 do
+			local cz = z1 + (j + 0.5) * cell
+			local v2 = math.max(v[2] - cz, cz - v[4], 0)
+			for i = i0, i1 do
+				local cx = x1 + (i + 0.5) * cell
+				local u = math.max(v[1] - cx, cx - v[3], 0)
+				if u * u + v2 * v2 < r2 then
+					buffer.writeu8(blocked, j * nx + i, 1)
 				end
 			end
 		end
@@ -482,6 +509,21 @@ function NavGrid.field(grid: Grid, to: Vector3): Field?
 		end
 	end
 	return { goal = goal, cell = gk, dist = dist }
+end
+
+-- Longueur (studs) du chemin de `from` au but d'une carte des distances, ou math.huge.
+function NavGrid.fieldDistance(grid: Grid, field: Field, from: Vector3): number
+	local start = NavGrid.snap(grid, from, 4)
+	if not start then
+		return math.huge
+	end
+	local k = index(grid, start.X, start.Z) :: number
+	local d = buffer.readf32(field.dist, k * 4)
+	if d > FAR then
+		return math.huge
+	end
+	local dx, dz = start.X - from.X, start.Z - from.Z
+	return d * grid.cell + math.sqrt(dx * dx + dz * dz)
 end
 
 -- Chemin depuis `from` vers le but d'une carte des distances : on descend la pente.

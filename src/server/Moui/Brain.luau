@@ -11,7 +11,7 @@
 
 	MouiService lui donne à chaque instant ce que Moui perçoit (update) et applique la
 	décision : état, but à atteindre, vitesse, cible, point à regarder.
-	Aucun require : les positions sont des Vector3 au niveau du sol.
+	Aucun require : les positions sont des Vector3 au niveau du sol (Y = sol de l'étage).
 ]]
 
 export type Seen = { id: any, position: Vector3 }
@@ -33,8 +33,12 @@ export type Decision = {
 local Brain = {}
 Brain.__index = Brain
 
+-- Distance à plat ; d'un étage à l'autre (plus de 4 studs de haut), on compte en plus deux
+-- fois la hauteur (il faut trouver l'escalier) : un point juste au-dessus n'est pas « là ».
 local function flat(a: Vector3, b: Vector3): number
-	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	local d = Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	local dy = math.abs(a.Y - b.Y)
+	return if dy > 4 then d + dy * 2 else d
 end
 Brain.flat = flat
 

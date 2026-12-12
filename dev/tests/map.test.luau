@@ -2,13 +2,16 @@
 	Vérifie la carte de l'internat sans Roblox Studio : lune run dev/tests/map.test.luau [export.json]
 
 	  - construction sans erreur, pièces ancrées, aucune valeur NaN ;
-	  - étiquettes attendues : 4 cages, la nourriture, la sortie, les cachettes, la ronde ;
-	  - aucun meuble ne traverse un mur (il se verrait de l'autre côté) ;
-	  - chemins sur une grille de 0,5 stud : depuis l'apparition, un joueur atteint la
-	    nourriture, la sortie, les cages, les cachettes et toute la ronde ; Moui (plus large
-	    et plus grand) fait toute sa ronde et atteint les cages.
+	  - étiquettes attendues : 5 cages, la nourriture, la sortie, la clé et ses places, les
+	    cachettes, la ronde ;
+	  - aucun meuble ne traverse un mur de son étage (il se verrait de l'autre côté) ;
+	  - escaliers : marches régulières, rampe par les nez de marche, hauteur libre au-dessus ;
+	  - chemins sur une grille de 0,5 stud par étage (les trémies sont du vide), reliées par
+	    les escaliers : depuis l'apparition, un joueur atteint la nourriture, la sortie, les
+	    cages, les cachettes, les places de la clé et toute la ronde, aux trois étages ; Moui
+	    (plus large et plus grand) fait toute sa ronde et atteint les cages.
 
-	Avec un chemin de fichier en argument, exporte aussi les pièces et la grille en JSON
+	Avec un chemin de fichier en argument, exporte aussi les pièces et les grilles en JSON
 	(pour dessiner un plan vu du dessus).
 ]]
 
@@ -21,6 +24,7 @@ local load = require("./lib/load")
 
 local Instance = roblox.Instance
 local CFrame = roblox.CFrame
+local Vector3 = roblox.Vector3
 local check = Check.check
 
 local Builder = load("src/server/Map/Builder.luau")
@@ -59,10 +63,11 @@ end
 
 check("compte des éléments", result == #parts, `{result} comptés, {#parts} pièces`)
 check("4 apparitions", spawns == #Plan.Spawns and spawns == 4, tostring(spawns))
-check("4 cages", #tagged("Cage") == 4, tostring(#tagged("Cage")))
+check("5 cages", #tagged("Cage") == 5, tostring(#tagged("Cage")))
 check("1 nourriture", #tagged("Nourriture") == 1, tostring(#tagged("Nourriture")))
 check("1 sortie", #tagged("Sortie") == 1, tostring(#tagged("Sortie")))
 check("1 clé du cadenas", #tagged("Cle") == 1, tostring(#tagged("Cle")))
+check("2 autres places pour la clé", #tagged("PlaceCle") == 2, tostring(#tagged("PlaceCle")))
 local exitDoor = tagged("Sortie")[1]
 check("cadenas sur la sortie", exitDoor ~= nil and exitDoor:FindFirstChild("Cadenas") ~= nil)
 check("points de ronde", #tagged("PointDeRonde") == #Plan.Patrol, tostring(#tagged("PointDeRonde")))
@@ -110,7 +115,14 @@ for _, p in parts do
 	end
 	local b = aabb(p)
 	boxes[p] = b
-	if b[1] < x1 - 1 or b[4] > x2 + 1 or b[3] < z1 - 1 or b[6] > z2 + 1 or b[2] < -2 or b[5] > Plan.Height + 1.5 then
+	if
+		b[1] < x1 - 1.5
+		or b[4] > x2 + 1.5
+		or b[3] < z1 - 1.5
+		or b[6] > z2 + 1.5
+		or b[2] < -2
+		or b[5] > Plan.top() + 1
+	then
 		outside += 1
 		print(`  hors du bâtiment : {p:GetFullName()}`)
 	end
@@ -119,7 +131,13 @@ check("aucune valeur NaN ni taille nulle", bad == 0, tostring(bad))
 check("tout est ancré", loose == 0, tostring(loose))
 check("rien ne dépasse du bâtiment", outside == 0, tostring(outside))
 
--- Meubles qui traversent un mur (dépassent des deux faces sur une partie pleine du mur).
+-- Étage d'une pièce : celui où elle repose (bas de sa boîte).
+local function levelOfBox(b: { number }): number
+	return Plan.levelAt(b[2] + 0.05)
+end
+
+-- Meubles qui traversent un mur de leur étage (dépassent des deux faces sur une partie
+-- pleine du mur).
 local half = Plan.Wall / 2
 local crossings = {}
 local mobilier = root:FindFirstChild("Mobilier")
@@ -128,7 +146,11 @@ for _, p in (if mobilier then mobilier:GetDescendants() else {}) do
 		continue
 	end
 	local b = boxes[p]
+	local level = levelOfBox(b)
 	for _, w in Plan.Walls do
+		if w.Level ~= level then
+			continue
+		end
 		local alongX = w.From[2] == w.To[2]
 		local c = if alongX then w.From[2] else w.From[1]
 		local nMin, nMax = if alongX then b[3] else b[1], if alongX then b[6] else b[4]
@@ -144,8 +166,9 @@ for _, p in (if mobilier then mobilier:GetDescendants() else {}) do
 		end
 		-- Partie du meuble dans une porte (sous le linteau) : pas un problème.
 		local inDoor = false
+		local y0 = Plan.Levels[level].Y
 		for _, d in w.Doors or {} do
-			if s >= d.At - d.Width / 2 - 0.01 and e <= d.At + d.Width / 2 + 0.01 and b[5] <= d.Height then
+			if s >= d.At - d.Width / 2 - 0.01 and e <= d.At + d.Width / 2 + 0.01 and b[5] <= y0 + d.Height then
 				inDoor = true
 			end
 		end
@@ -161,6 +184,49 @@ for _, p in (if mobilier then mobilier:GetDescendants() else {}) do
 end
 check("aucun meuble ne traverse un mur", #crossings == 0, table.concat(crossings, " ; "))
 
+-- ------------------------------------------------------------------ escaliers
+
+for _, st in Plan.Stairs do
+	local model = nil
+	for _, m in root.Structure:GetChildren() do
+		if m.Name == "Escalier" then
+			local ramp = m:FindFirstChild("Rampe")
+			local foot = Vector3.new(st.X, Plan.Levels[st.From].Y, st.Z)
+			if ramp and (ramp.CFrame.Position - foot).Magnitude < Plan.Steps * st.Depth then
+				model = m
+			end
+		end
+	end
+	check(`escalier {st.Name} construit`, model ~= nil)
+	if not model then
+		continue
+	end
+	local y0, y1 = Plan.Levels[st.From].Y, Plan.Levels[st.To].Y
+	check(`escalier {st.Name} : 20 marches de sol à sol`, math.abs(Plan.Steps * Plan.Rise - (y1 - y0)) < 1e-6)
+	-- Chaque nez de marche est sur la rampe (dessus de la rampe à la hauteur de la marche).
+	local ramp = model:FindFirstChild("Rampe") :: BasePart
+	local worst = 0
+	local yaw = ({ N = 0, S = 180, E = -90, W = 90 })[st.Dir]
+	local cf = CFrame.new(st.X, y0, st.Z) * CFrame.Angles(0, math.rad(yaw), 0)
+	for i = 1, Plan.Steps - 1 do
+		local nose = (cf * CFrame.new(0, i * Plan.Rise, -(i - 1) * st.Depth)).Position
+		local localNose = ramp.CFrame:PointToObjectSpace(nose)
+		worst = math.max(worst, math.abs(localNose.Y - ramp.Size.Y / 2))
+	end
+	check(`escalier {st.Name} : rampe par les nez de marche`, worst < 0.02, tostring(worst))
+	check(`escalier {st.Name} : pente montable`, math.deg(math.atan(Plan.Rise / st.Depth)) < 45)
+	-- Trémie : au-dessus de toute la volée, on a la hauteur de Moui sous le plafond.
+	local hole = Plan.stairHole(st)
+	local headroom = math.huge
+	for i = 1, Plan.Steps do
+		local z = if st.Dir == "N" then st.Z - (i - 0.5) * st.Depth else st.Z + (i - 0.5) * st.Depth
+		local inside = z > hole[2] and z < hole[4]
+		local ceiling = if inside then y1 + Plan.Levels[st.To].Height else y0 + Plan.Levels[st.From].Height
+		headroom = math.min(headroom, ceiling - (y0 + i * Plan.Rise))
+	end
+	check(`escalier {st.Name} : hauteur libre au-dessus des marches`, headroom >= 8.5, tostring(headroom))
+end
+
 -- ------------------------------------------------------------------ chemins
 
 local CELL = 0.5
@@ -174,17 +240,35 @@ local function centerOf(i: number, j: number): (number, number)
 	return x1 + (i + 0.5) * CELL, z1 + (j + 0.5) * CELL
 end
 
--- Grille des cases bloquées pour un personnage de rayon `radius` et de hauteur `height`
--- (on enjambe ce qui fait moins de 0,6 de haut).
-local function blockedGrid(radius: number, height: number): buffer
+-- Marque bloquées les cases à moins de `radius` du rectangle { x1, z1, x2, z2 }
+-- (`outside` : celles hors du rectangle).
+local function blockRect(grid: buffer, r: { number }, radius: number, outside: boolean?)
+	local r2 = (radius - 0.01) ^ 2
+	for i = 0, NX - 1 do
+		for j = 0, NZ - 1 do
+			local cx, cz = centerOf(i, j)
+			local u = math.max(r[1] - cx, cx - r[3], 0)
+			local v = math.max(r[2] - cz, cz - r[4], 0)
+			local hit = if outside then u > 0 or v > 0 else u * u + v * v < r2
+			if hit then
+				buffer.writeu8(grid, j * NX + i, 1)
+			end
+		end
+	end
+end
+
+-- Grille des cases bloquées à l'étage `level` pour un personnage de rayon `radius` et de
+-- hauteur `height` (on enjambe ce qui fait moins de 0,6 de haut ; trémies = vide).
+local function blockedGrid(radius: number, height: number, level: number): buffer
 	local grid = buffer.create(NX * NZ)
 	local r2 = (radius - 0.01) ^ 2
+	local floor = Plan.Levels[level].Y
 	for _, p in parts do
 		if not p.CanCollide then
 			continue
 		end
 		local b = boxes[p]
-		if b[5] <= 0.6 or b[2] >= height then
+		if b[5] <= floor + 0.6 or b[2] >= floor + height then
 			continue
 		end
 		local cf, size = p.CFrame, p.Size
@@ -213,6 +297,13 @@ local function blockedGrid(radius: number, height: number): buffer
 			end
 		end
 	end
+	for _, hole in Plan.holes(level) do
+		blockRect(grid, hole, radius)
+	end
+	local bounds = Plan.Levels[level].Bounds
+	if bounds then
+		blockRect(grid, bounds, 0, true)
+	end
 	return grid
 end
 
@@ -221,7 +312,7 @@ local function flood(grid: buffer, x: number, z: number): boolean
 	local si, sj = cellOf(x, z)
 	local start = sj * NX + si
 	if buffer.readu8(grid, start) ~= 0 then
-		return false
+		return buffer.readu8(grid, start) == 2
 	end
 	local queue, head = { start }, 1
 	buffer.writeu8(grid, start, 2)
@@ -261,132 +352,215 @@ local function reaches(grid: buffer, x: number, z: number, distance: number): bo
 	return false
 end
 
-local function center(model: Instance): (number, number)
+-- Grilles des trois étages ; parcours depuis (x, z) à l'étage `level`, puis d'un étage à
+-- l'autre par les escaliers (un bout atteint : on repart de l'autre).
+local function gridsFor(radius: number, height: number): { buffer }
+	local grids = {}
+	for i in Plan.Levels do
+		grids[i] = blockedGrid(radius, height, i)
+	end
+	return grids
+end
+local function floodAll(grids: { buffer }, level: number, x: number, z: number): boolean
+	if not flood(grids[level], x, z) then
+		return false
+	end
+	local changed = true
+	while changed do
+		changed = false
+		for _, st in Plan.Stairs do
+			local a, b = st.Bottom, st.Top
+			local ga, gb = grids[st.From], grids[st.To]
+			local ia, ja = cellOf(a[1], a[2])
+			local ib, jb = cellOf(b[1], b[2])
+			local va, vb = buffer.readu8(ga, ja * NX + ia), buffer.readu8(gb, jb * NX + ib)
+			if va == 2 and vb == 0 then
+				flood(gb, b[1], b[2])
+				changed = true
+			elseif vb == 2 and va == 0 then
+				flood(ga, a[1], a[2])
+				changed = true
+			end
+		end
+	end
+	return true
+end
+
+-- Centre au sol d'un modèle et son étage (celui où il repose).
+local function center(model: Instance): (number, number, number)
 	local sx, sz, n = 0, 0, 0
+	local low = math.huge
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			sx += p.CFrame.Position.X
 			sz += p.CFrame.Position.Z
+			low = math.min(low, if boxes[p] then boxes[p][2] else p.CFrame.Position.Y)
 			n += 1
 		end
 	end
-	return sx / math.max(n, 1), sz / math.max(n, 1)
+	return sx / math.max(n, 1), sz / math.max(n, 1), Plan.levelAt(low + 0.05)
 end
 
 local PLAYER_RADIUS, PLAYER_HEIGHT = 1, 5
 local MOUI_RADIUS, MOUI_HEIGHT = 2, 8.2
 
-local playerGrid = blockedGrid(PLAYER_RADIUS, PLAYER_HEIGHT)
+-- Les bouts de chaque escalier sont libres (pour Moui, avec la marge de sa navigation).
+local Config = load("src/shared/Config.luau")
+local navGrids = gridsFor(Config.Moui.NavRadius, Config.Moui.NavHeight)
+for _, st in Plan.Stairs do
+	for _, e in { { st.From, st.Bottom, "pied" }, { st.To, st.Top, "haut" } } do
+		local i, j = cellOf(e[2][1], e[2][2])
+		check(`escalier {st.Name} : {e[3]} libre pour Moui`, buffer.readu8(navGrids[e[1]], j * NX + i) == 0)
+	end
+end
+
+local playerGrids = gridsFor(PLAYER_RADIUS, PLAYER_HEIGHT)
 local s0 = Plan.Spawns[1]
-check("apparition libre", flood(playerGrid, s0[1], s0[2]))
+check("apparition libre", floodAll(playerGrids, 1, s0[1], s0[2]))
 for i, s in Plan.Spawns do
-	check(`joueur : apparition {i}`, reaches(playerGrid, s[1], s[2], 0.5))
+	check(`joueur : apparition {i}`, reaches(playerGrids[1], s[1], s[2], 0.5))
 end
 for i, p in Plan.Patrol do
-	check(`joueur : ronde {i} ({p[1]}, {p[2]})`, reaches(playerGrid, p[1], p[2], 0.5))
+	check(`joueur : ronde {i} ({p[1]}, {p[2]}, étage {p[3] or 1})`, reaches(playerGrids[p[3] or 1], p[1], p[2], 0.5))
 end
 local food = tagged("Nourriture")[1]
 if food then
-	local fx, fz = center(food)
-	check("joueur : nourriture", reaches(playerGrid, fx, fz, 3.5), `({fx}, {fz})`)
+	local fx, fz, fl = center(food)
+	check("joueur : nourriture", reaches(playerGrids[fl], fx, fz, 3.5), `({fx}, {fz})`)
 end
 local exit = tagged("Sortie")[1]
 if exit then
-	local ex, ez = center(exit)
-	check("joueur : porte de sortie", reaches(playerGrid, ex, ez, 3), `({ex}, {ez})`)
+	local ex, ez, el = center(exit)
+	check("joueur : porte de sortie", reaches(playerGrids[el], ex, ez, 3), `({ex}, {ez})`)
 end
 for _, cage in tagged("Cage") do
 	local door = cage:FindFirstChild("Porte")
-	local cx, cz = center(door or cage)
-	check(`joueur : cage ({math.round(cx)}, {math.round(cz)})`, reaches(playerGrid, cx, cz, 2.5))
+	local cx, cz, cl = center(door or cage)
+	check(`joueur : cage ({math.round(cx)}, {math.round(cz)}, étage {cl})`, reaches(playerGrids[cl], cx, cz, 2.5))
 end
+-- Vrai si une case atteinte est à moins de `margin` de la boîte (à plat) d'un modèle.
+local function nearModel(grid: buffer, model: Instance, margin: number): boolean
+	local lo, hi = { math.huge, math.huge }, { -math.huge, -math.huge }
+	for _, p in model:GetDescendants() do
+		local b = if p:IsA("BasePart") then boxes[p] else nil
+		if b then
+			lo = { math.min(lo[1], b[1]), math.min(lo[2], b[3]) }
+			hi = { math.max(hi[1], b[4]), math.max(hi[2], b[6]) }
+		end
+	end
+	local i0, j0 = cellOf(lo[1] - margin, lo[2] - margin)
+	local i1, j1 = cellOf(hi[1] + margin, hi[2] + margin)
+	for i = math.max(0, i0), math.min(NX - 1, i1) do
+		for j = math.max(0, j0), math.min(NZ - 1, j1) do
+			local cx, cz = centerOf(i, j)
+			local u = math.max(lo[1] - cx, cx - hi[1], 0)
+			local v = math.max(lo[2] - cz, cz - hi[2], 0)
+			if u * u + v * v <= margin * margin and buffer.readu8(grid, j * NX + i) == 2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local unreachable = {}
 for _, spot in tagged("Cachette") do
-	local cx, cz = center(spot)
-	if not reaches(playerGrid, cx, cz, 3.5) then
-		table.insert(unreachable, `{spot:GetAttribute("Type")} ({math.round(cx)}, {math.round(cz)})`)
+	local cx, cz, cl = center(spot)
+	if not nearModel(playerGrids[cl], spot, 1.6) then
+		table.insert(unreachable, `{spot:GetAttribute("Type")} ({math.round(cx)}, {math.round(cz)}, étage {cl})`)
 	end
 end
 check("joueur : toutes les cachettes", #unreachable == 0, table.concat(unreachable, " ; "))
 local key = tagged("Cle")[1]
 if key then
-	local kx, kz = center(key)
-	check("joueur : clé du cadenas", reaches(playerGrid, kx, kz, 3), `({kx}, {kz})`)
+	local kx, kz, kl = center(key)
+	check("joueur : clé du cadenas", reaches(playerGrids[kl], kx, kz, 3), `({kx}, {kz})`)
+end
+for _, spot in tagged("PlaceCle") do
+	local p = (spot :: BasePart).CFrame.Position
+	local level = Plan.levelAt(p.Y - 3.3)
+	check(
+		`joueur : place de la clé ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
+		reaches(playerGrids[level], p.X, p.Z, 3.5)
+	)
 end
 
--- Cachettes (HideService) : le meuble a sa pièce de référence, et le joueur ressort
--- devant lui sur une case libre (pas dans un mur ni dans un autre meuble).
+-- Cachettes (HideService) : le meuble a sa pièce de référence et l'attribut Sol (hauteur
+-- du sol sous lui), et le joueur ressort devant lui sur une case libre (pas dans un mur ni
+-- dans un autre meuble).
 local badExit = {}
 local spotFronts = {}
 for _, spot in tagged("Cachette") do
 	local kind = spot:GetAttribute("Type")
 	local part = spot:FindFirstChild(if kind == "Lit" then "Sommier" else "Caisson")
-	if not part then
-		table.insert(badExit, `{kind} sans pièce de référence`)
+	local sol = spot:GetAttribute("Sol")
+	if not part or typeof(sol) ~= "number" then
+		table.insert(badExit, `{kind} sans pièce de référence ou sans Sol`)
 		continue
 	end
-	local ground = part.CFrame * CFrame.new(0, -part.CFrame.Position.Y, 0)
+	local level = Plan.levelAt(sol)
+	local ground = part.CFrame * CFrame.new(0, -(part.CFrame.Position.Y - sol), 0)
 	local depth = part.Size.Z / 2
 	local out = (ground * CFrame.new(0, 0, -(depth + 2.2))).Position
 	local front = (ground * CFrame.new(0, 0, -(depth + 2.5))).Position
-	table.insert(spotFronts, { kind = kind, x = front.X, z = front.Z })
-	if not reaches(playerGrid, out.X, out.Z, 0.75) then
-		table.insert(badExit, `{kind} ({math.round(out.X)}, {math.round(out.Z)})`)
+	table.insert(spotFronts, { kind = kind, x = front.X, z = front.Z, level = level })
+	if not reaches(playerGrids[level], out.X, out.Z, 0.75) then
+		table.insert(badExit, `{kind} ({math.round(out.X)}, {math.round(out.Z)}, étage {level})`)
 	end
 end
 check("cachettes : sortie dégagée", #badExit == 0, table.concat(badExit, " ; "))
 
-local mouiGrid = blockedGrid(MOUI_RADIUS, MOUI_HEIGHT)
+local mouiGrids = gridsFor(MOUI_RADIUS, MOUI_HEIGHT)
 local p1 = Plan.Patrol[1]
-check("Moui : départ de ronde libre", flood(mouiGrid, p1[1], p1[2]))
+check("Moui : départ de ronde libre", floodAll(mouiGrids, p1[3] or 1, p1[1], p1[2]))
 for i, p in Plan.Patrol do
-	check(`Moui : ronde {i} ({p[1]}, {p[2]})`, reaches(mouiGrid, p[1], p[2], 0.5))
+	check(`Moui : ronde {i} ({p[1]}, {p[2]}, étage {p[3] or 1})`, reaches(mouiGrids[p[3] or 1], p[1], p[2], 0.5))
 end
 for _, cage in tagged("Cage") do
 	local door = cage:FindFirstChild("Porte")
-	local cx, cz = center(door or cage)
-	check(`Moui : cage ({math.round(cx)}, {math.round(cz)})`, reaches(mouiGrid, cx, cz, 3.5))
+	local cx, cz, cl = center(door or cage)
+	check(`Moui : cage ({math.round(cx)}, {math.round(cz)}, étage {cl})`, reaches(mouiGrids[cl], cx, cz, 3.5))
 end
 -- Moui doit pouvoir venir ouvrir chaque cachette (à Config.Cachette.CheckRange de son devant).
-local Config = load("src/shared/Config.luau")
 local closed = {}
 for _, f in spotFronts do
-	if not reaches(mouiGrid, f.x, f.z, Config.Cachette.CheckRange - 0.5) then
-		table.insert(closed, `{f.kind} ({math.round(f.x)}, {math.round(f.z)})`)
+	if not reaches(mouiGrids[f.level], f.x, f.z, Config.Cachette.CheckRange - 0.5) then
+		table.insert(closed, `{f.kind} ({math.round(f.x)}, {math.round(f.z)}, étage {f.level})`)
 	end
 end
 check("Moui : devant de toutes les cachettes", #closed == 0, table.concat(closed, " ; "))
 
 -- Point de dépôt de chaque cage (attachement « Depot », CageService) : Moui doit pouvoir s'y
 -- rendre avec la marge de sa carte de navigation (voir aussi nav.test.luau).
-local agentGrid = blockedGrid(Config.Moui.NavRadius, MOUI_HEIGHT)
-flood(agentGrid, p1[1], p1[2])
+floodAll(navGrids, p1[3] or 1, p1[1], p1[2])
 for _, cage in tagged("Cage") do
 	local socle = cage:FindFirstChild("Socle")
 	local depot = socle and socle:FindFirstChild("Depot")
-	local x, z, ok = 0, 0, false
+	local x, z, level, ok = 0, 0, 1, false
 	if socle and depot and depot:IsA("Attachment") then
 		local p = (socle.CFrame * depot.CFrame).Position
-		x, z = p.X, p.Z
-		ok = reaches(agentGrid, x, z, 0.5)
+		x, z, level = p.X, p.Z, Plan.levelAt(p.Y)
+		ok = reaches(navGrids[level], x, z, 0.5)
 	end
-	check(`Moui : dépôt de la cage ({math.round(x)}, {math.round(z)})`, ok)
+	check(`Moui : dépôt de la cage ({math.round(x)}, {math.round(z)}, étage {level})`, ok)
 end
 
-local function share(grid: buffer): number
+local function share(grids: { buffer }): number
 	local free, reached = 0, 0
-	for k = 0, NX * NZ - 1 do
-		local v = buffer.readu8(grid, k)
-		if v ~= 1 then
-			free += 1
-		end
-		if v == 2 then
-			reached += 1
+	for _, grid in grids do
+		for k = 0, NX * NZ - 1 do
+			local v = buffer.readu8(grid, k)
+			if v ~= 1 then
+				free += 1
+			end
+			if v == 2 then
+				reached += 1
+			end
 		end
 	end
 	return math.round(reached / math.max(free, 1) * 100)
 end
-print(`Surface libre atteinte : joueur {share(playerGrid)} %, Moui {share(mouiGrid)} %.`)
+print(`Surface libre atteinte : joueur {share(playerGrids)} %, Moui {share(mouiGrids)} %.`)
 
 -- ------------------------------------------------------------------ export
 
@@ -421,22 +595,27 @@ if out then
 		end)
 		return text
 	end
-	-- Objets étiquetés (cages, cachettes, nourriture, sortie) avec leur centre au sol.
+	-- Objets étiquetés (cages, cachettes, nourriture, sortie, clé) : centre au sol, étage.
 	local objects = {}
-	for _, tag in { "Cage", "Cachette", "Nourriture", "Sortie" } do
+	for _, tag in { "Cage", "Cachette", "Nourriture", "Sortie", "Cle", "PlaceCle", "PointDeRonde" } do
 		objects[tag] = {}
 		for _, inst in tagged(tag) do
-			local cx, cz = center(inst)
-			table.insert(objects[tag], { x = cx, z = cz, type = inst:GetAttribute("Type") })
+			local cx, cz, cl = center(inst)
+			table.insert(objects[tag], { x = cx, z = cz, level = cl, type = inst:GetAttribute("Type") })
 		end
+	end
+	local levelGrids = {}
+	for i, level in Plan.Levels do
+		levelGrids[i] =
+			{ name = level.Label, y = level.Y, player = digits(playerGrids[i]), moui = digits(mouiGrids[i]) }
 	end
 	fs.writeFile(
 		out,
 		serde.encode("json", {
 			parts = list,
 			grid = { x1 = x1, z1 = z1, cell = CELL, nx = NX, nz = NZ },
-			player = digits(playerGrid),
-			moui = digits(mouiGrid),
+			levels = levelGrids,
+			stairs = Plan.Stairs,
 			patrol = Plan.Patrol,
 			spawns = Plan.Spawns,
 			rooms = Plan.Rooms,

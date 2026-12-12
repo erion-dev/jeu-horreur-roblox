@@ -3,7 +3,8 @@
 
 	  Liste en haut à gauche (vue Ui/ObjectivesView), cochée au fur et à mesure (attributs
 	  de workspace) : voler la nourriture (chambre froide), trouver la clé du cadenas
-	  (bureau du surveillant), ouvrir la grande porte du hall, s'enfuir avec la nourriture.
+	  (posée au hasard : bureau du surveillant, bureau du directeur ou grenier), ouvrir la
+	  grande porte du hall, s'enfuir avec la nourriture.
 	  L'objectif en cours montre son lieu ; sur petit écran, il est seul affiché. Les objets
 	  portés (attributs Cle / Nourriture du Player) sont dans des étiquettes laiton, avec
 	  une note quand on les ramasse. La liste se cache quand on est emporté, en cage ou dehors.
@@ -28,7 +29,7 @@ local COMPACT_HEIGHT = 500 -- écran moins haut que ça (téléphone) : objectif
 
 local STEPS = {
 	{ Attribute = "NourritureVolee", Text = "Voler la nourriture", Where = "chambre froide" },
-	{ Attribute = "CleTrouvee", Text = "Trouver la clé du cadenas", Where = "bureau du surveillant" },
+	{ Attribute = "CleTrouvee", Text = "Trouver la clé du cadenas", Where = "un bureau ou le grenier" },
 	{ Attribute = "SortieOuverte", Text = "Ouvrir la grande porte du hall" },
 	{ Attribute = "NourritureSortie", Text = "S’enfuir avec la nourriture" },
 }

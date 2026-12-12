@@ -49,13 +49,30 @@ Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-
   - au centre : le réfectoire (8 grandes tables), la salle de retenue, puis l'infirmerie (où Moui dort, branché à ses machines) ;
   - au sud : le hall d'entrée (porte de sortie), le bureau du surveillant, la cuisine, puis la chambre froide.
 - **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont condamnées par des planches, avec un filet de clair de lune.
-- **Cages (4) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`).
+- **Cages (4 au rez-de-chaussée) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`). Une 5e cage est à l'étage (voir « Les étages »).
 - **Cachettes :** placards des dortoirs, casiers des couloirs, lits (on se cache dessous). Voir « Les cachettes ».
 - **Nourriture :** au fond de la chambre froide. On y entre par un rideau de lanières en plastique depuis la cuisine.
 - **Sortie :** la grande porte du hall, condamnée par des planches, une chaîne et un cadenas. Elle s'ouvre avec la clé du cadenas (voir « Les objectifs »). Derrière : un perron au clair de lune.
-- **Clé du cadenas :** une grosse clé en laiton à étiquette rouge, accrochée au tableau à clés du bureau du surveillant.
+- **Clé du cadenas :** une grosse clé en laiton à étiquette rouge. À chaque partie, elle est placée au hasard à l'un de ses 3 endroits : le tableau à clés du bureau du surveillant, le bureau du directeur (1er étage) ou la malle du grenier.
 - **Infirmerie :** carrelée, à l'est de la salle de retenue (une porte entre les deux, une autre sur le couloir est). Le lit d'hôpital de Moui (sangles, barrière relevée d'un côté, feuille de soins, taches), son respirateur à soufflet sous une cloche en verre, le pied à perfusion, le moniteur cardiaque, une lampe d'alarme rouge au mur, des bouteilles d'oxygène, une armoire à pharmacie, une étagère de bocaux, un paravent en tissu, un fauteuil roulant et un lit de camp (on se cache dessous). Après son réveil, le matériel reste renversé et arraché, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES » et l'alarme clignote en rouge.
-- **Ronde de Moui :** 28 points au sol, dans les couloirs et dans toutes les pièces (dont l'infirmerie).
+- **Ronde de Moui :** 29 points au rez-de-chaussée, dans les couloirs et dans toutes les pièces (dont l'infirmerie). Avec les étages : 53 points en tout.
+
+## Les étages
+
+Plan de référence : tableau FigJam du plan de l'internat (1er étage et grenier). Données : `Plan.Levels` et `Plan.Stairs` (`src/server/Map/Plan.luau`).
+
+- **Trois niveaux :** le rez-de-chaussée (sol à 0, plafond à 12), le **1er étage** (sol à 13, même taille que le rez-de-chaussée, plafond à 12) et le **grenier** (sol à 26, au-dessus de l'aile nord-est seulement, 64 × 32 studs, sous un toit à deux pentes : 10 studs aux murs, 18 au faîtage).
+- **Escaliers :** 20 marches de 0,65, pente douce (moins de 45°), avec rampes et garde-corps autour des trémies. Les joueurs et Moui les prennent normalement.
+  - **Grand escalier :** dans le hall, monte vers le nord le long du mur ouest. C'est le chemin principal.
+  - **Escalier de service :** dans une cage en béton au nord-est (prise sur l'ancien dortoir B), monte vers le sud. Une deuxième voie, pour faire une boucle et semer Moui.
+  - **Escalier du grenier :** au 1er étage, juste au-dessus de l'escalier de service, monte vers le nord jusqu'au grenier (un cul-de-sac : on s'y fait piéger si Moui arrive).
+- **Pièces du 1er étage :** même boucle de couloirs qu'en bas.
+  - au nord : la salle de classe (pupitres, tableau noir avec une phrase), les douches, le dortoir C (5e cage, placards, lits), le palier de l'escalier de service ;
+  - au centre : la bibliothèque (rayonnages pleins de livres), la chapelle (bancs, autel aux bougies, sol en pierre) ;
+  - au sud : la lingerie (draps qui pendent), la galerie (portraits, horloge), le bureau du directeur (une des places de la clé), les archives (classeurs, drap sur les meubles), la chambre du surveillant (un grand lit où se cacher).
+- **Grenier :** plancher et murs en planches, charpente apparente (chevrons, entraits, poinçons), ampoules nues au bout d'un fil, draps sur les meubles, caisses, une malle (une des places de la clé), deux placards et un lit où se cacher.
+- **Cachettes :** casiers des couloirs, placards et lits à chaque étage (173 en tout).
+- **Moui aux étages :** sa ronde passe par les trois niveaux. Il entend à travers les planchers (un étage d'écart compte comme une grande distance, et le plancher réduit le bruit comme un mur). Il ne voit pas à travers. Pour changer d'étage, il prend l'escalier le plus court, bien dans son axe. Il peut emporter un joueur dans les escaliers jusqu'à la cage choisie, à n'importe quel étage.
 
 ## L'IA de Moui Barley
 
@@ -137,7 +154,7 @@ Mécanique inspirée des jeux d'horreur qui marchent (se cacher, retenir son sou
 Une petite liste en haut à gauche se coche au fur et à mesure. Réglages dans `Config.Objectifs`.
 
 1. **Voler la nourriture :** un sac de provisions posé sur la caisse de la chambre froide (E, « Voler »).
-2. **Trouver la clé du cadenas :** au tableau à clés du bureau du surveillant (E, « Prendre »).
+2. **Trouver la clé du cadenas :** placée au hasard à chaque partie au tableau à clés du bureau du surveillant, sur le bureau du directeur (1er étage) ou sur la malle du grenier (E, « Prendre »). La liste indique « un bureau ou le grenier ».
 3. **Ouvrir la grande porte du hall :** maintenir E 3 s sur le cadenas avec la clé. **La chaîne cliquette** pendant l'ouverture : Moui l'entend dans un rayon de 36 studs. Les planches tombent et les battants s'ouvrent.
 4. **S'enfuir :** passer la porte. Un joueur sorti attend sur le perron, Moui ne peut plus rien contre lui.
 

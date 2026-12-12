@@ -100,8 +100,8 @@ Config.Cachette = {
 	LookPitch = 22,
 }
 
--- Objectifs : la nourriture (chambre froide), la clé du cadenas (tableau à clés du bureau
--- du surveillant), puis la sortie du hall.
+-- Objectifs : la nourriture (chambre froide), la clé du cadenas (au hasard : tableau à clés
+-- du bureau du surveillant, bureau du directeur ou malle du grenier), puis la sortie du hall.
 Config.Objectifs = {
 	UnlockTime = 3, -- secondes à maintenir E sur le cadenas
 	UnlockNoise = 36, -- la chaîne qui cliquette s'entend de loin pendant l'ouverture

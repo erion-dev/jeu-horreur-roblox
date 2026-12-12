@@ -3,9 +3,13 @@
 	serveur, avant l'apparition des joueurs (PlayerService les fait apparaître ensuite).
 
 	Pour la suite (IA de Moui, cachettes, cages) :
-	  MapService.GetPatrolPoints() → { Vector3 } points de la ronde de Moui
-	  MapService.GetRoomAt(position) → nom de la pièce (Plan.Rooms) ou nil
+	  MapService.GetPatrolPoints() → { Vector3 } points de la ronde de Moui (au sol de leur
+	    étage)
+	  MapService.GetRoomAt(position) → nom de la pièce (Plan.Rooms, à l'étage de position)
+	  MapService.GetLevelAt(position) → numéro et nom de l'étage (1 = rez-de-chaussée)
+	  MapService.FloorAt(y) → hauteur du sol de l'étage d'une hauteur y
 	  MapService.GetBounds() → { x1, z1, x2, z2 } limites du bâtiment
+	  MapService.GetNavigation() → étages, trémies et escaliers pour Moui/NavMap
 	Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
 
 	Le matériel médical de l'infirmerie (Shared/Infirmerie) est posé tel que Moui le laisse
@@ -37,7 +41,7 @@ end
 function MapService.GetPatrolPoints(): { Vector3 }
 	local points = {}
 	for _, p in Plan.Patrol do
-		table.insert(points, Vector3.new(p[1], 0, p[2]))
+		table.insert(points, Vector3.new(p[1], Plan.Levels[p[3] or 1].Y, p[2]))
 	end
 	return points
 end
@@ -47,7 +51,20 @@ function MapService.GetBounds(): { number }
 end
 
 function MapService.GetRoomAt(position: Vector3): string?
-	return Plan.roomAt(position.X, position.Z)
+	return Plan.roomAt(position.X, position.Z, position.Y)
+end
+
+function MapService.GetLevelAt(position: Vector3): (number, string)
+	local level = Plan.levelAt(position.Y)
+	return level, Plan.Levels[level].Label
+end
+
+function MapService.FloorAt(y: number): number
+	return Plan.Levels[Plan.levelAt(y)].Y
+end
+
+function MapService.GetNavigation(): any
+	return Plan.navigation()
 end
 
 function MapService.Init()

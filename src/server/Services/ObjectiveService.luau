@@ -1,9 +1,10 @@
 --[[
 	Objectifs d'une partie : voler la nourriture, trouver la clé, ouvrir la sortie, s'enfuir.
 
-	  Objets à porter : la clé du cadenas (étiquette « Cle », sur le tableau à clés du
-	  bureau du surveillant) et un sac de provisions posé sur la caisse de nourriture de la
-	  chambre froide. Invite « Prendre » / « Voler » (E). Le porteur a l'attribut Cle ou
+	  Objets à porter : la clé du cadenas (étiquette « Cle ») et un sac de provisions posé
+	  sur la caisse de nourriture de la chambre froide. À chaque partie, la clé est posée au
+	  hasard sur le tableau à clés du bureau du surveillant (sa place dans la carte) ou à une
+	  des places étiquetées « PlaceCle » (bureau du directeur, malle du grenier). Invite « Prendre » / « Voler » (E). Le porteur a l'attribut Cle ou
 	  Nourriture (Player). Attrapé par Moui, il lâche ce qu'il porte là où il a été pris :
 	  un coéquipier peut le ramasser.
 	  Sortie (étiquette « Sortie ») : maintenir E sur le cadenas avec la clé. La chaîne
@@ -50,6 +51,7 @@ local doorOpen = false
 local exitDoor: Model? = nil
 local doorSaved: { [BasePart]: { CFrame: CFrame, Transparency: number, CanCollide: boolean } } = {}
 local padlockPrompt: ProximityPrompt? = nil
+local keyHomes: { CFrame } = {} -- places possibles de la clé (la première : le tableau)
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -438,7 +440,9 @@ local function watch()
 		local root = rootOf(player)
 		local state = player:GetAttribute("Etat")
 		if root and state == nil and not player:GetAttribute("Cache") then
-			lastGround[player] = Vector3.new(root.Position.X, 0, root.Position.Z)
+			local hum = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+			local hip = if hum then hum.HipHeight + root.Size.Y / 2 else 3
+			lastGround[player] = root.Position - Vector3.new(0, hip, 0) -- au sol de son étage
 			if doorOpen and root.Position.Z > O.EscapeZ then
 				escape(player)
 			end
@@ -446,13 +450,16 @@ local function watch()
 	end
 end
 
--- Nouvelle partie : objets à leur place, porte refermée.
+-- Nouvelle partie : objets à leur place (la clé à une place tirée au hasard), porte refermée.
 function ObjectiveService.Reset()
 	for _, item in items do
 		if item.Carrier and item.Carrier.Parent then
 			item.Carrier:SetAttribute(item.Key, nil)
 		end
 		item.Carrier = nil
+		if item.Key == "Cle" and #keyHomes > 0 then
+			item.Home = keyHomes[math.random(1, #keyHomes)]
+		end
 		item.Model:PivotTo(item.Home)
 		item.Model.Parent = item.HomeParent
 	end
@@ -474,7 +481,15 @@ function ObjectiveService.Start()
 
 	local key = CollectionService:GetTagged("Cle")[1]
 	if key and key:IsA("Model") then
-		makeItem("Cle", key, "Prendre", "Clé du cadenas", "CleTrouvee")
+		local item = makeItem("Cle", key, "Prendre", "Clé du cadenas", "CleTrouvee")
+		if item then
+			keyHomes = { item.Home }
+			for _, spot in CollectionService:GetTagged("PlaceCle") do
+				if spot:IsA("BasePart") then
+					table.insert(keyHomes, spot.CFrame)
+				end
+			end
+		end
 	end
 	local crate = CollectionService:GetTagged("Nourriture")[1]
 	local sack = crate and crate:IsA("Model") and buildSack(crate)

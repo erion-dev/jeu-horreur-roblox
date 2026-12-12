@@ -53,16 +53,19 @@ tester dans Roblox Studio.
 
 REPÈRES TECHNIQUES
 - Outils (Rokit, voir `rokit.toml`) : `rojo serve` pour la synchro Studio,
-  `selene src` (lint), `tools/format.sh` (StyLua), `tools/test.sh` (tous les tests
+  `selene src` (lint ; dans le cloud, `selene` ne peut pas télécharger l'API de Roblox à
+  cause du certificat du proxy), `tools/format.sh` (StyLua), `tools/test.sh` (tous les tests
   Lune de `dev/tests`). Vérification des types : `rojo sourcemap default.project.json
   -o sourcemap.json` puis `luau-lsp analyze --definitions=globalTypes.d.luau
   --sourcemap=sourcemap.json src` (binaire GitHub JohnnyMorganz/luau-lsp, définitions
   `scripts/globalTypes.d.luau` du même dépôt).
 - Tests Lune : un module sans require se charge avec les types Roblox via
   `dev/tests/lib/load.luau` (Instance, CFrame... de `@lune/roblox`). `map.test.luau`
-  construit toute la carte, vérifie étiquettes et murs, et calcule les chemins du joueur
-  et de Moui sur une grille ; avec un chemin en argument, il exporte la carte en JSON
-  (pour un plan vu du dessus ou un rendu Blender).
+  construit toute la carte, vérifie étiquettes, murs et escaliers (nez des marches sur la
+  rampe, pente, hauteur libre), et calcule les chemins du joueur et de Moui sur une grille
+  par étage (reliées aux bouts des escaliers) ; avec un chemin en argument, il exporte la
+  carte en JSON (`levels`, `stairs`, objets avec leur étage : plan vu du dessus ou rendu
+  Blender).
 - Structure : `src/server` (ServerScriptService/Server, services dans
   `Services/`), `src/client` (StarterPlayerScripts/Client, contrôleurs dans
   `Controllers/`), `src/shared` (ReplicatedStorage/Shared, réglages dans
@@ -73,9 +76,18 @@ REPÈRES TECHNIQUES
 - Carte : `src/server/Map/Plan.luau` (pièces, murs, portes, lumières, ronde, apparitions,
   meubles ; `Plan.build(Builder, root)`) et `Map/Builder.luau` (fonctions de
   construction). Aucun require dans ces deux modules : le jeu (`MapService`) et les tests
-  Lune les utilisent tels quels. Repère : X vers l'est, Z vers le sud, sol à Y = 0.
+  Lune les utilisent tels quels. Repère : X vers l'est, Z vers le sud, Y vers le haut.
+  Étages : `Plan.Levels` (rez-de-chaussée Y = 0, 1er étage Y = 13, grenier Y = 26 sur
+  l'aile nord-est, sous un toit) ; chaque pièce, mur et lumière a un champ `Level`,
+  chaque point de ronde un 3e nombre (étage, 1 par défaut). `Plan.Stairs` (pied `Bottom`,
+  palier `Top`, `Plan.stairHole`/`stairRect`), `Plan.holes(étage)` (trémies),
+  `Plan.levelAt(y)`, `Plan.roomAt(x, z, y)`, `Plan.navigation()` (données de NavMap).
+  `Builder:level(y, hauteur)` décale toute la construction (`self.base`) ; `Builder:staircase`
+  pose des marches pleines et une rampe invisible sur leurs nez (on monte sans à-coups).
+  Les meubles étiquetés ont l'attribut `Sol` (hauteur de leur étage).
   Étiquettes CollectionService : Cachette (attribut Type), Cage, Nourriture, Sortie,
-  PointDeRonde, Clignote.
+  PointDeRonde, Clignote, PlaceCle (places possibles de la clé, choisies au hasard par
+  `ObjectiveService` à chaque partie, en plus du tableau à clés).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -92,13 +104,18 @@ REPÈRES TECHNIQUES
   dépôt = attachement `Depot` du socle, posé par `Builder:cage`, que `map.test.luau` vérifie
   accessible avec le rayon de chemin de Moui). En portant un joueur, bloqué, Moui se décale
   (`openSpot`) puis enferme le joueur directement (`Config.Moui.Carry*`).
-  Déplacements de Moui : `src/server/Moui/NavGrid.luau` (pur, sans require, testé par
-  `dev/tests/nav.test.luau`), une grille construite d'après les vraies pièces de
-  `workspace.Internat` (son centre reste à `Config.Moui.NavRadius` des murs et meubles) :
-  ligne droite si elle est libre, sinon A* (cartes des distances précalculées pour les
-  dépôts des cages et la ronde), suivi à chaque image par `NavGrid.advance`. Plus de
-  PathfindingService (ses chemins frôlaient les murs). Le test simule la marche de Moui et
-  mesure sa vraie distance aux pièces. Attribut
+  Déplacements de Moui : `src/server/Moui/NavGrid.luau` (pur, sans require), une grille
+  construite d'après les vraies pièces de `workspace.Internat` (son centre reste à
+  `Config.Moui.NavRadius` des murs et meubles ; options `floor` et `voids` pour un étage
+  et ses trémies), et `src/server/Moui/NavMap.luau` (pur : une grille par étage reliée par
+  les escaliers, `NavMap.build(NavGrid, pièces, MapService.GetNavigation() + réglages)`,
+  `findPath`, `field`, `followField`, `advance`, `lineFree`, `stairAt`). Ligne droite si elle
+  est libre (sur un escalier : seulement le long de son axe), sinon A* (cartes des
+  distances précalculées pour les dépôts des cages et la ronde), suivi à chaque image par
+  `NavMap.advance`. Plus de PathfindingService (ses chemins frôlaient les murs). Le test
+  `dev/tests/nav.test.luau` simule la marche de Moui (en montant les marches) et mesure sa
+  vraie distance aux pièces. Les positions données à Moui sont au sol de leur étage
+  (`MapService.FloorAt`). Attribut
   `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de
   `ReplicatedStorage.Remotes` : `LampeTorche`, `Accroupi` (attribut `Accroupi` du
   personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :

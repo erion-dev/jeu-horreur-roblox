@@ -74,8 +74,10 @@ local function setup(model: Model)
 	if not part then
 		return
 	end
-	-- Repère du meuble posé au sol, devant vers -Z (comme la carte le construit).
-	local ground = part.CFrame * CFrame.new(0, -part.Position.Y, 0)
+	-- Repère du meuble posé au sol de son étage (attribut Sol), devant vers -Z (comme la
+	-- carte le construit).
+	local sol = model:GetAttribute("Sol")
+	local ground = part.CFrame * CFrame.new(0, -(part.Position.Y - (if typeof(sol) == "number" then sol else 0)), 0)
 	local depth = part.Size.Z / 2
 	local spot: Spot
 	if kind == "Lit" then

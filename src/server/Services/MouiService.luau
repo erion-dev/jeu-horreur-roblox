@@ -7,11 +7,13 @@
 	  Sens (toutes les Config.Moui.ThinkInterval s) : vue (cône, portée plus grande si ta
 	  lampe est allumée, plus courte si tu es accroupi, murs), il sent un joueur tout
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
-	  Déplacements : carte de navigation Moui/NavGrid, construite d'après les vraies pièces
-	  de l'internat (son centre reste à NavRadius des murs et des meubles) : tout droit si
-	  la ligne est libre, sinon un chemin (A*, ou carte des distances pour les dépôts des
-	  cages et la ronde), suivi à chaque image. Coincé contre un obstacle que la carte ne
-	  connaît pas, il se décale (openSpot) puis recalcule.
+	  Déplacements : carte de navigation Moui/NavMap (une grille Moui/NavGrid par étage,
+	  construite d'après les vraies pièces de l'internat : son centre reste à NavRadius des
+	  murs et des meubles ; les escaliers relient les étages) : tout droit si la ligne est
+	  libre, sinon un chemin (A*, ou carte des distances pour les dépôts des cages et la
+	  ronde ; d'un étage à l'autre par l'escalier le plus court), suivi à chaque image.
+	  Coincé contre un obstacle que la carte ne connaît pas, il se décale (openSpot) puis
+	  recalcule.
 	  Cachettes (HideService) : il ne voit pas un joueur caché. Il ouvre la cachette et
 	  l'en tire s'il l'a vu y entrer (il suit sa piste jusqu'au meuble), ou s'il passe
 	  tout près (CheckRange) alors qu'il vient d'y entendre respirer.
@@ -43,6 +45,7 @@ local CageService = require(script.Parent:WaitForChild("CageService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
+local NavMap = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavMap"))
 local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -63,8 +66,8 @@ local model: Model
 local root: BasePart
 local humanoid: Humanoid
 local brain: any
-local nav: NavGrid.Grid
-local fields: { [string]: NavGrid.Field } = {} -- cartes des distances (dépôts des cages, ronde)
+local nav: NavMap.Map
+local fields: { [string]: NavMap.Field } = {} -- cartes des distances (dépôts des cages, ronde)
 local sightParams = RaycastParams.new()
 local overlapParams = OverlapParams.new()
 local rng = Random.new()
@@ -76,7 +79,7 @@ local READY_TIMEOUT = 15 -- secondes : on n'attend pas plus un client qui charge
 local ready: { [Player]: boolean } = {} -- clients prêts à jouer la cinématique (Remotes.Cinematique)
 local decision: any = { state = "Attente", speed = 0 }
 
--- Chemin en cours (NavGrid) : points à suivre, suivis à chaque image.
+-- Chemin en cours (NavMap) : points à suivre, suivis à chaque image.
 local route: { Vector3 }? = nil
 local routeIndex = 0
 local routeGoal: Vector3? = nil
@@ -365,7 +368,15 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			radius *= C.WallHearing
 		end
 		if distance <= radius and radius - distance > best then
-			heard, best = Vector3.new(source.Position.X, position.Y, source.Position.Z), radius - distance
+			-- Là où il ira voir : au sol (celui du joueur, ou de l'étage du bruit).
+			local _, hrp, hum = nil, nil, nil
+			if source.Player then
+				_, hrp, hum = freeCharacter(source.Player)
+			end
+			local ground = if hrp and hum
+				then playerGround(hrp, hum)
+				else Vector3.new(source.Position.X, MapService.FloorAt(source.Position.Y), source.Position.Z)
+			heard, best = ground, radius - distance
 		end
 	end
 	return seen, heard
@@ -375,7 +386,7 @@ end
 -- Déplacements
 
 local function keyOf(point: Vector3): string
-	return string.format("%.1f %.1f", point.X, point.Z)
+	return string.format("%.1f %.1f %.1f", point.X, point.Y, point.Z)
 end
 
 local function stop()
@@ -402,7 +413,7 @@ local function openSpot(position: Vector3, goal: Vector3): Vector3?
 		local dir = CFrame.Angles(0, i * math.pi / 4, 0):VectorToWorldSpace(forward)
 		for _, distance in { 4, 2.5 } do
 			local spot = position + dir * distance * SCALE
-			local free = NavGrid.isFree(nav, spot)
+			local free = NavMap.isFree(nav, spot)
 			for _, height in { 2.5, 7 } do
 				if not free then
 					break
@@ -440,7 +451,7 @@ end
 local function plan(position: Vector3, goal: Vector3): boolean
 	lastPlan = os.clock()
 	local field = fields[keyOf(goal)]
-	local points = if field then NavGrid.followField(nav, field, position) else NavGrid.findPath(nav, position, goal)
+	local points = if field then NavMap.followField(nav, field, position) else NavMap.findPath(nav, position, goal)
 	if not points then
 		route, routeGoal = nil, nil
 		failedGoal, failedUntil = goal, os.clock() + 2
@@ -458,7 +469,7 @@ local function follow()
 		return
 	end
 	local target
-	target, routeIndex = NavGrid.advance(nav, points, routeIndex, mouiGround(), REACHED)
+	target, routeIndex = NavMap.advance(nav, points, routeIndex, mouiGround(), REACHED)
 	if target then
 		goTo(target)
 	else
@@ -481,8 +492,8 @@ local function move(position: Vector3, goal: Vector3?, speed: number)
 		goTo(spot)
 	else
 		-- Le but rattaché hors des murs (un joueur collé à un mur, le devant d'un meuble).
-		local target = NavGrid.snap(nav, goal, 6) or goal
-		if NavGrid.lineFree(nav, position, target) then
+		local target = NavMap.snap(nav, goal, 6) or goal
+		if NavMap.lineFree(nav, position, target) then
 			route, routeIndex, routeGoal = { target }, 1, goal -- tout droit, rien ne gêne
 		elseif route == nil or routeGoal == nil or Brain.flat(routeGoal, goal) > 3 then
 			local failed = failedGoal ~= nil and now < failedUntil and Brain.flat(failedGoal, goal) < 3
@@ -829,16 +840,17 @@ function MouiService.Start()
 	model.Parent = workspace
 	root:SetNetworkOwner(nil)
 
-	-- Carte de navigation d'après les vraies pièces de l'internat.
+	-- Carte de navigation d'après les vraies pièces de l'internat : une grille par étage.
 	local started = os.clock()
-	nav = NavGrid.build(workspace:WaitForChild("Internat"):GetDescendants(), {
-		bounds = MapService.GetBounds(),
-		cell = C.NavCell,
-		radius = C.NavRadius,
-		height = C.NavHeight,
-	})
+	local options = MapService.GetNavigation()
+	options.cell = C.NavCell
+	options.radius = C.NavRadius
+	options.height = C.NavHeight
+	nav = NavMap.build(NavGrid, workspace:WaitForChild("Internat"):GetDescendants(), options)
 	print(
-		`[MouiService] Carte de navigation : {nav.nx} × {nav.nz} cases en {math.round((os.clock() - started) * 1000)} ms.`
+		`[MouiService] Carte de navigation : {#nav.grids} étages, {#nav.stairs} escaliers en {math.round(
+			(os.clock() - started) * 1000
+		)} ms.`
 	)
 	-- Cartes des distances des buts fixes, une par image : d'abord les cages, puis la ronde.
 	task.spawn(function()
@@ -847,11 +859,11 @@ function MouiService.Start()
 			table.insert(goals, point)
 		end
 		for _, goal in goals do
-			local field = NavGrid.field(nav, goal)
+			local field = NavMap.field(nav, goal)
 			if field then
 				fields[keyOf(goal)] = field
 			else
-				warn(`[MouiService] Aucun accès au but ({goal.X}, {goal.Z}).`)
+				warn(`[MouiService] Aucun accès au but ({goal.X}, {goal.Y}, {goal.Z}).`)
 			end
 			task.wait()
 		end
