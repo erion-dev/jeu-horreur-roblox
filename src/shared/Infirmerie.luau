@@ -58,6 +58,15 @@ Infirmerie.Pole = {
 Infirmerie.Bag = { Outlet = Vector3.new(0, -1.16, 0) } -- bas de la poche (repère du crochet)
 Infirmerie.Monitor = { Connector = Vector3.new(0.9, 4.3, -0.05) }
 Infirmerie.Mask = { Inlet = CFrame.new(0, -0.08, -0.5) } -- raccord du tuyau (vers -Z)
+
+-- Comme CFrame.lookAt de Roblox (celui de Lune, qui fait tourner les tests, ne regarde pas
+-- dans la bonne direction) : X à droite, Y en haut, regarde vers -Z.
+local function lookAt(from: Vector3, to: Vector3, up: Vector3?): CFrame
+	local look = (to - from).Unit
+	local right = look:Cross(up or Vector3.yAxis).Unit
+	return CFrame.fromMatrix(from, right, right:Cross(look))
+end
+
 -- Place de chaque appareil dans le repère du lit (avant le réveil).
 Infirmerie.Layout = {
 	Cart = CFrame.new(4.3, 0, 3) * CFrame.Angles(0, math.rad(90), 0), -- devant tourné vers le lit
@@ -65,6 +74,8 @@ Infirmerie.Layout = {
 	Monitor = CFrame.new(-4.2, 0, 3.4) * CFrame.Angles(0, math.rad(-63), 0),
 	Alarm = CFrame.new(-2.2, 9.4, 5.7), -- au mur nord, au-dessus de la tête du lit
 	Key = CFrame.new(0.3, 11.5, 0.5) * CFrame.Angles(math.rad(-90), 0, 0), -- lumière de cinéma
+	-- Lumière du couloir qui entre par la porte est, sur l'endroit où Moui finit (cinéma).
+	Fill = lookAt(Vector3.new(-8.2, 8.5, -11.5), Vector3.new(-5.5, 4.5, -5.5)),
 }
 Infirmerie.Bellows = { Bottom = 3.18, Min = 0.8, Max = 1.95, Rings = 9 } -- soufflet (hauteur)
 Infirmerie.Trace = 64 -- points de la courbe du moniteur
@@ -583,6 +594,26 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 		spot.Shadows = true
 		spot.Parent = keyPart
 		set.key = spot
+		local fillPart = part(
+			root,
+			"LumiereCouloir",
+			Vector3.new(0.2, 0.2, 0.2),
+			origin * Infirmerie.Layout.Fill,
+			M.SmoothPlastic,
+			C.Fonte,
+			{
+				Transparency = 1,
+				CastShadow = false,
+			}
+		)
+		local fill = Instance.new("SpotLight")
+		fill.Face = Enum.NormalId.Front
+		fill.Color = Color3.fromRGB(176, 196, 222)
+		fill.Angle = 50
+		fill.Range = 16
+		fill.Brightness = 1.4
+		fill.Shadows = true
+		fill.Parent = fillPart
 		local eye = part(root, "LueurOeil", Vector3.new(0.1, 0.1, 0.1), origin, M.SmoothPlastic, C.Fonte, {
 			Transparency = 1,
 			CastShadow = false,
@@ -601,14 +632,6 @@ end
 
 ---------------------------------------------------------------------------------------
 -- Mise en place d'une image de la cinématique
-
--- Comme CFrame.lookAt de Roblox (celui de Lune, qui fait tourner les tests, ne regarde pas
--- dans la bonne direction) : X à droite, Y en haut, regarde vers -Z.
-local function lookAt(from: Vector3, to: Vector3, up: Vector3?): CFrame
-	local look = (to - from).Unit
-	local right = look:Cross(up or Vector3.yAxis).Unit
-	return CFrame.fromMatrix(from, right, right:Cross(look))
-end
 
 local function along(a: Vector3, b: Vector3): CFrame
 	local dir = b - a

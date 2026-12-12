@@ -17,7 +17,7 @@ Config.MouiPreviewPosition = Vector3.new(-24, 0, 0)
 -- IA de Moui (schéma FigJam « IA de Moui Barley ») : ronde, alerte, repéré, poursuite,
 -- fouille, capture. Vitesses en studs par seconde (joueur : marche 12, course 21).
 Config.Moui = {
-	StartPosition = Vector3.new(68.5, 0, -8), -- infirmerie, à côté de son lit (fin de la cinématique)
+	StartPosition = Vector3.new(68.5, 0, -5), -- infirmerie, au pied de son lit (fin de la cinématique)
 	StartDelay = 15, -- secondes de calme avant sa première ronde (sans la cinématique)
 	-- Après son réveil, il se dirige vers le joueur libre le plus proche (comme s'il
 	-- l'entendait) pendant Traque secondes, ou jusqu'à ce qu'il voie quelqu'un.

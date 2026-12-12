@@ -174,8 +174,8 @@ Au début de chaque partie (et après chaque défaite), tout le monde voit la m�
 - **0 – 4 s, plan large depuis le pied du lit :** la nuit, un projecteur sur le lit. Moui est couché, sanglé, un masque sur le visage relié au respirateur dont le soufflet monte et descend ; le moniteur bipe lentement (52 bpm). Légende tapée à la machine : « Infirmerie de l'internat — 3 h 07 ».
 - **4 – 7 s, gros plan sur son visage masqué :** son œil vivant s'allume, son cœur s'accélère, sa main tressaille, sa tête tourne.
 - **7 – 10 s :** il se redresse d'un coup (les sangles cèdent), arrache le masque et le jette ; le chariot du respirateur bascule vers la caméra et la cloche en verre éclate. L'alarme rouge se déclenche.
-- **10 – 12,7 s :** il halète, arrache les électrodes de sa poitrine et la perfusion de son bras (le pied à perfusion tombe, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES »), pivote et descend du lit.
-- **12,7 – 15 s, contre-plongée :** il se tourne vers nous, hurle et fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
+- **10 – 12,2 s :** il halète, arrache les électrodes de sa poitrine et la perfusion de son bras (le pied à perfusion tombe, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES »), pivote vers le bord du lit.
+- **12,2 – 15 s, contre-plongée :** il descend du lit, se tourne vers nous, hurle et fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
 - **Pendant la cinématique :** bandes noires, interface et invites cachées, commandes coupées. On peut la passer en **maintenant E** (manette : X ; téléphone : le bouton en bas à droite). Un joueur qui arrive en retard la prend en cours ; trop tard, il voit seulement la carte d'introduction.
 - **Synchronisée :** le serveur annonce l'heure de départ 2,5 s à l'avance, chaque joueur la joue de son côté à la même heure. Moui reste immobile dans l'infirmerie pendant ce temps (la cinématique sert de délai de départ) et finit exactement là où le vrai Moui démarre.
 

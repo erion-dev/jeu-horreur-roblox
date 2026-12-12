@@ -13,8 +13,9 @@
 	  0    – 4,2   plan large : le lit, le soufflet qui monte et descend, le bip lent
 	  4,2  – 7,3   gros plan sur son visage masqué : son œil s'allume, sa main tressaille
 	  7,3  – 10,3  il se redresse et arrache le masque ; le chariot tombe vers la caméra
-	  10,3 – 12,7  il arrache les électrodes et la perfusion, pivote et descend du lit
-	  12,7 – 15    contre-plongée : il se tourne vers nous, hurle, fonce ; noir à 15
+	  10,3 – 12,25 il arrache les électrodes et la perfusion, pivote vers le bord du lit
+	  12,25 – 15   contre-plongée : il descend du lit, se tourne vers nous, hurle, fonce ;
+	               noir à 15
 
 	timeline:sample(t) donne une image, dans le repère du lit (Cinematique.Origin) :
 	caméra (secousses comprises) et champ de vision, placement de Moui (repère de ses pieds,
@@ -30,7 +31,7 @@ Cinematique.Black = 15 -- coupe au noir
 -- centre du lit, devant (pied du lit) tourné vers le sud.
 Cinematique.Origin = CFrame.new(63, 0, -11.5) * CFrame.Angles(0, math.pi, 0)
 -- Où il se tient à la fin (repère du lit) : Config.Moui.StartPosition dans l'internat.
-Cinematique.EndFeet = Vector3.new(-5.5, 0, -3.5)
+Cinematique.EndFeet = Vector3.new(-5.5, 0, -6.5)
 
 local rad = math.rad
 local V = Vector3.new
@@ -96,9 +97,9 @@ local SHOTS = {
 	{ t = 7.3, from = { V(4.8, 5.6, -7.2), V(0, 4.6, 1), 50 }, to = { V(4.3, 5.4, -6.4), V(0.3, 5, 0.6), 50 } },
 	{ t = 10.3, from = { V(-6.9, 2.8, -6.8), V(-1.2, 4.6, 0.8), 48 }, to = { V(-6.6, 2.6, -6), V(-1.8, 4.3, 0), 48 } },
 	{
-		t = 12.7,
-		from = { V(-4.6, 1.5, -11.6), V(-5, 6.2, -2.5), 56 },
-		to = { V(-4.8, 1.3, -12.4), V(-5.4, 6.6, -3.6), 60 },
+		t = 12.25,
+		from = { V(-4.6, 1.5, -11.6), V(-3.6, 5, -0.8), 56 },
+		to = { V(-4.8, 1.3, -12.4), V(-5.5, 6.4, -5.4), 60 },
 	},
 }
 Cinematique.Shots = SHOTS
@@ -164,8 +165,8 @@ local BODY = {
 	{ t = 12.85, hip = V(-4.4, 3.35, -0.2), pitch = 0, yaw = 90 },
 	{ t = 13.35, hip = V(-5.5, 3.35, -1.88), pitch = 0, yaw = 0 }, -- se tourne vers nous
 	{ t = 14.3, hip = V(-5.5, 3.35, -1.88), pitch = 0, yaw = 0 },
-	{ t = 14.9, hip = V(-5.5, 3.35, -3.38), pitch = 0, yaw = 0, ease = "out" }, -- il fonce
-	{ t = 15.4, hip = V(-5.5, 3.35, -3.38), pitch = 0, yaw = 0 },
+	{ t = 14.9, hip = V(-5.5, 3.35, -6.38), pitch = 0, yaw = 0, ease = "out" }, -- il fonce sur nous
+	{ t = 15.4, hip = V(-5.5, 3.35, -6.38), pitch = 0, yaw = 0 },
 }
 Cinematique.Body = BODY
 
