@@ -115,7 +115,7 @@ local function update(dt: number)
 		Vector3.new(math.cos(bobTime / 2) * bobAmount * 0.6, -drop + math.abs(math.sin(bobTime)) * bobAmount, 0)
 
 	local camera = workspace.CurrentCamera
-	if camera then
+	if camera and not camera:GetAttribute("Cinematique") then -- la cinématique règle le sien
 		local fov = if sprinting then Config.SprintFov else Config.Fov
 		camera.FieldOfView += (fov - camera.FieldOfView) * math.min(1, dt * 6)
 	end

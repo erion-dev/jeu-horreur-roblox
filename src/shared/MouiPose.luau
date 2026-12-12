@@ -50,6 +50,50 @@ MouiPose.Bones = {
 MouiPose.Stride = { Walk = 5.5, Run = 7.5 } -- studs par cycle de pas (deux pas)
 MouiPose.ArmsDown = math.rad(16) -- les bras écartés du modèle redescendent le long du corps
 
+-- Squelette au repos (tools/rig_moui.py), en studs, dans le repère de Moui posé au sol :
+-- origine entre ses pieds, X vers sa droite, Y en haut, Z vers l'arrière. Position de la
+-- tête de chaque os (son pivot) et son parent ; G = côté gauche (X négatif).
+MouiPose.Rest = {
+	Bassin = Vector3.new(0, 3.55, 0.25),
+	Ventre = Vector3.new(0, 4.7, 0.35),
+	Poitrine = Vector3.new(0, 5.9, 0.4),
+	Cou = Vector3.new(0, 6.85, 0.42),
+	Tete = Vector3.new(0, 7.3, 0.12),
+	BrasG = Vector3.new(-1.22, 6.38, 0.58),
+	AvantBrasG = Vector3.new(-1.97, 5.62, 0.47),
+	MainG = Vector3.new(-2.62, 4.95, -0.02),
+	BrasD = Vector3.new(1.22, 6.38, 0.58),
+	AvantBrasD = Vector3.new(1.97, 5.62, 0.47),
+	MainD = Vector3.new(2.62, 4.95, -0.02),
+	CuisseG = Vector3.new(-0.55, 3.35, 0.12),
+	JambeG = Vector3.new(-0.76, 1.95, 0.42),
+	PiedG = Vector3.new(-0.78, 0.68, 0.33),
+	CuisseD = Vector3.new(0.55, 3.35, 0.12),
+	JambeD = Vector3.new(0.76, 1.95, 0.42),
+	PiedD = Vector3.new(0.78, 0.68, 0.33),
+}
+MouiPose.Parent = {
+	Ventre = "Bassin",
+	Poitrine = "Ventre",
+	Cou = "Poitrine",
+	Tete = "Cou",
+	BrasG = "Poitrine",
+	AvantBrasG = "BrasG",
+	MainG = "AvantBrasG",
+	BrasD = "Poitrine",
+	AvantBrasD = "BrasD",
+	MainD = "AvantBrasD",
+	CuisseG = "Bassin",
+	JambeG = "CuisseG",
+	PiedG = "JambeG",
+	CuisseD = "Bassin",
+	JambeD = "CuisseD",
+	PiedD = "JambeD",
+}
+MouiPose.Hip = Vector3.new(0, 3.35, 0.12) -- entre les deux hanches (pivot pour l'asseoir)
+MouiPose.RootOffset = Vector3.new(0, 4.5, 0.25) -- centre de sa HumanoidRootPart (MouiService)
+MouiPose.Fingertips = { G = Vector3.new(-3.12, 4.1, -0.12), D = Vector3.new(3.12, 4.1, -0.12) }
+
 local rad = math.rad
 
 local function lerp(a: number, b: number, t: number): number
@@ -113,6 +157,34 @@ function MouiPose.compute(p: Params): Pose
 		pose["Main" .. side] = { r = { lerp(rad(6), -rad(10), reach), 0, 0 } }
 	end
 	return pose
+end
+
+-- Repère de chaque os pour une pose (cinématique directe), dans le repère de Moui au sol :
+-- position du pivot et rotation cumulée depuis le repos. Un point q du modèle au repos,
+-- porté par l'os b, se retrouve en frames[b] * (q - Rest[b]) (voir MouiPose.point).
+function MouiPose.solve(pose: Pose): { [string]: CFrame }
+	local frames: { [string]: CFrame } = {}
+	local function rotation(name: string): CFrame
+		local p = pose[name]
+		return if p then CFrame.Angles(p.r[1], p.r[2], p.r[3]) else CFrame.identity
+	end
+	local base = pose.Bassin
+	local o = if base and base.o then Vector3.new(base.o[1], base.o[2], base.o[3]) else Vector3.zero
+	frames.Bassin = CFrame.new(MouiPose.Rest.Bassin + o) * rotation("Bassin")
+	for _, name in MouiPose.Bones do
+		local parent = MouiPose.Parent[name]
+		if parent then
+			local pf = frames[parent]
+			local at = pf * (MouiPose.Rest[name] - MouiPose.Rest[parent])
+			frames[name] = CFrame.new(at) * pf.Rotation * rotation(name)
+		end
+	end
+	return frames
+end
+
+-- Position d'un point q du modèle au repos, porté par l'os `bone`, dans une pose résolue.
+function MouiPose.point(frames: { [string]: CFrame }, bone: string, q: Vector3): Vector3
+	return frames[bone] * (q - MouiPose.Rest[bone])
 end
 
 return MouiPose

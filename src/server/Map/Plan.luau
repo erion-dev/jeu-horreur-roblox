@@ -30,7 +30,8 @@ Plan.Rooms = {
 	{ Name = "CouloirEst", Label = "Couloir est", Rect = { 72, -18, 84, 18 }, Floor = "Couloir" },
 	{ Name = "CouloirSud", Label = "Couloir sud", Rect = { -84, 18, 84, 30 }, Floor = "Couloir" },
 	{ Name = "Refectoire", Label = "Réfectoire", Rect = { -72, -18, 36, 18 }, Floor = "Parquet" },
-	{ Name = "Retenue", Label = "Salle de retenue", Rect = { 36, -18, 72, 18 }, Floor = "Beton" },
+	{ Name = "Retenue", Label = "Salle de retenue", Rect = { 36, -18, 54, 18 }, Floor = "Beton" },
+	{ Name = "Infirmerie", Label = "Infirmerie", Rect = { 54, -18, 72, 18 }, Floor = "Carrelage" },
 	{ Name = "Hall", Label = "Hall d'entrée", Rect = { -84, 30, -44, 62 }, Floor = "Marbre" },
 	{ Name = "Bureau", Label = "Bureau du surveillant", Rect = { -44, 30, -8, 62 }, Floor = "Moquette" },
 	{ Name = "Cuisine", Label = "Cuisine", Rect = { -8, 30, 48, 62 }, Floor = "Carrelage" },
@@ -53,6 +54,7 @@ Plan.Walls = {
 	{ From = { -72, 18 }, To = { 72, 18 }, Doors = { door(-30), door(14) } },
 	{ From = { -72, -18 }, To = { -72, 18 }, Doors = { door(0) } },
 	{ From = { 36, -18 }, To = { 36, 18 } },
+	{ From = { 54, -18 }, To = { 54, 18 }, Doors = { door(0) } }, -- retenue / infirmerie
 	{ From = { 72, -18 }, To = { 72, 18 }, Doors = { door(0) } },
 	-- Couloir sud / pièces du sud
 	{ From = { -84, 30 }, To = { 84, 30 }, Doors = { door(-64, nil, 10), door(-26), door(14) } },
@@ -108,8 +110,11 @@ Plan.Lights = {
 	{ -4, 0, NEON, OFF },
 	{ 22, 0, NEON, ON },
 	-- Retenue : une ampoule nue
-	{ 54, 0, BULB, BLINK },
+	{ 45, 2, BULB, BLINK },
 	{ 46, -10, BULB, OFF },
+	-- Infirmerie : le néon au-dessus du lit de Moui est mort, une ampoule près de la porte
+	{ 63, -11.5, NEON, OFF, nil, 90 },
+	{ 66, 7, BULB, BLINK },
 	-- Hall
 	{ -64, 46, BULB, BLINK },
 	{ -64, 36, BULB, OFF },
@@ -148,12 +153,17 @@ Plan.Patrol = {
 	{ -50, 0 }, -- réfectoire
 	{ -10, 0 },
 	{ 14, 0 },
-	{ 56, 0 }, -- retenue
+	{ 45, 0 }, -- retenue
 	{ -64, 44 }, -- hall
 	{ -26, 42 }, -- bureau
 	{ 14, 38 }, -- cuisine
 	{ 64, 44 }, -- chambre froide
+	{ 63, 2 }, -- infirmerie
 }
+
+-- Infirmerie : centre du lit de Moui au sol (tête au nord, contre le mur). La cinématique
+-- du réveil (Shared/Cinematique, même point) et le matériel médical s'y rapportent.
+Plan.Infirmerie = { X = 63, Z = -11.5 }
 
 -- Apparition des joueurs : allée du dortoir A, face à la porte (sud).
 Plan.Spawns = { { -62, -46 }, { -56, -44 }, { -50, -46 }, { -44, -44 } }
@@ -267,9 +277,19 @@ function Plan.furnish(b: any)
 	-- Salle de retenue : deux cages contre le mur ouest, une chaise au milieu.
 	b:cage(at(36 + IN + 3.3, -12, "E"))
 	b:cage(at(36 + IN + 3.3, 12, "E"))
-	b:chair(at(56, 4, "E"))
-	b:shelf(at(62, -18 + IN + 1.05, "S"), 8, "Caisses")
-	b:bucket(at(66, 14, "W"))
+	b:chair(at(49.5, 5, "W"))
+	b:bucket(at(50.5, 14.5, "W"))
+
+	-- Infirmerie : le lit géant de Moui (le matériel médical qui l'entoure est posé par
+	-- MapService avec Shared/Infirmerie), un lit d'élève, la pharmacie, un rideau.
+	local inf = Plan.Infirmerie
+	b:hospitalBed(at(inf.X, inf.Z, "S"))
+	b:oxygen(at(56.2, -18 + IN + 0.45, "S"), 2)
+	b:bed(at(59.5, 18 - IN - 3.7, "N"))
+	b:medicineCabinet(at(67.5, 18 - IN - 0.75, "N"))
+	b:shelf(at(72 - IN - 1.05, 11.5, "W"), 5, "Bocaux")
+	b:curtain(at(60.5, 8.4, "N"), 7, 0.5)
+	b:wheelchair(at(55.9, 12.5, "E"))
 
 	-- Hall d'entrée : bancs, panneau d'affichage, loge du concierge, sortie au sud.
 	b:bench(at(-84 + IN + 0.7, 40, "E"), 6)

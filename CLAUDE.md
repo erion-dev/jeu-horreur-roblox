@@ -122,6 +122,30 @@ REPÈRES TECHNIQUES
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).
+  `MouiPose.solve(pose)` (cinématique directe : position et rotation de chaque os dans le
+  repère de Moui, d'après `MouiPose.Rest`/`Parent`) et `MouiPose.point` ; `Hip` (pivot des
+  hanches), `RootOffset` (pieds → HumanoidRootPart), `Fingertips`. Client : `MouiRig`
+  (`src/client/MouiRig.luau` : os d'un modèle, `apply(rig, pose)`), pour le vrai Moui et sa
+  copie de la cinématique.
+- Cinématique du réveil (début de chaque partie) : `Shared/Cinematique.luau` (pur :
+  `Cinematique.new(MouiPose, Infirmerie)`, `sample(t)` = caméra, corps et pose de Moui,
+  matériel, fondu, dans le repère du lit `Cinematique.Origin` = `Plan.Infirmerie`) et
+  `Shared/Infirmerie.luau` (pur : matériel médical, `build(parent, origin, cinematic)` puis
+  `apply(set, frame)`). Test : `dev/tests/cinematique.test.luau` (caméra hors des murs et
+  meubles, Moui hors du sol, rien ne saute, mains sur le masque et les électrodes ; avec un
+  dossier en argument, exporte des images en JSON) ; aperçu en images :
+  `python3 tools/apercu_cinematique.py --json dossier/cinematique.json --out dossier`
+  (Blender, ~1 min par image). Serveur : `MapService` pose le matériel dans son état final
+  (`final()`) ; `MouiService.begin` attend un client prêt (RemoteEvent `Remotes.Cinematique`,
+  « Pret »), fixe l'attribut `Reveil` de workspace (heure du serveur du départ,
+  `Config.Cinematique.Avance` s à l'avance), attend la fin, puis traque le joueur le plus
+  proche (`Config.Moui.Traque`). Client : `CinematicController` (copie de Moui et du
+  matériel, originaux cachés par LocalTransparencyModifier, caméra Scriptable, bandes,
+  maintenir E pour passer, puis `MessageController.Intro()` et l'alarme qui clignote ;
+  attribut de la caméra `Cinematique` pendant la lecture).
+- Piège Lune : `CFrame.lookAt` de Lune ne regarde pas dans la même direction que celui de
+  Roblox. Dans un module pur testé par Lune, construire l'orientation avec
+  `CFrame.fromMatrix` (voir `lookAt` de `Cinematique.luau`).
 - Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
   Studio : Game Settings, Places, Max Players.
 - Figma (connecteur Figma de la session) : à utiliser pour la conception

@@ -10,9 +10,11 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local Fade = require(Ui.Fade)
 local Kit = require(Ui.Kit)
@@ -208,7 +210,11 @@ end
 function MessageController.Start()
 	ensure()
 	-- Carte d'introduction à la première apparition (et à chaque nouvelle partie :
-	-- DangerController, « Recommence »).
+	-- DangerController, « Recommence »). Avec la cinématique du réveil de Moui, c'est
+	-- CinematicController qui la montre, à la fin de la cinématique.
+	if Config.Cinematique.Actif then
+		return
+	end
 	if player.Character then
 		MessageController.Intro()
 	else

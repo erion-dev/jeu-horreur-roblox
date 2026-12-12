@@ -35,7 +35,7 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
   - **Déplacements de Moui (partout) :** il se repère sur une carte de navigation construite d'après les vrais murs et meubles de l'internat. Son centre reste toujours à 2,5 studs des obstacles (il passe les portes bien au milieu) et il ne coupe jamais un coin. Il ne longe donc plus les murs. S'il se coince quand même, il se décale puis réessaie ; bloqué près de la cage ou plusieurs fois, il **enferme le joueur directement** : la partie ne reste jamais bloquée. La caméra du joueur emporté ne passe pas à travers les murs.
   - **Libérer :** un joueur libre **maintient E** (1,2 s) devant la porte. La porte s'ouvre vers l'extérieur et se referme toute seule 5 s plus tard. Un prisonnier ne peut pas s'ouvrir lui-même. S'il se réinitialise, il réapparaît dans sa cage.
   - Après avoir enfermé quelqu'un, Moui ignore tout le monde pendant 4 s (le temps de fuir).
-  - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui dans la salle de retenue.
+  - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui de nouveau sanglé dans son lit de l'infirmerie (la cinématique de son réveil se rejoue).
 - **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
 - **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
 
@@ -46,7 +46,7 @@ Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-
 - **Bâtiment :** 168 × 124 studs, plafond à 12 (Moui fait 8,2). Les portes font 7 de large et 10 de haut, et restent ouvertes. Les couloirs font 12 de large et forment une boucle autour du réfectoire et de la salle de retenue, pour qu'on puisse semer Moui en tournant.
 - **Pièces :**
   - au nord : dortoir A (apparition des joueurs), sanitaires, dortoir B ;
-  - au centre : le réfectoire (8 grandes tables), puis la salle de retenue ;
+  - au centre : le réfectoire (8 grandes tables), la salle de retenue, puis l'infirmerie (où Moui dort, branché à ses machines) ;
   - au sud : le hall d'entrée (porte de sortie), le bureau du surveillant, la cuisine, puis la chambre froide.
 - **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont condamnées par des planches, avec un filet de clair de lune.
 - **Cages (4) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`).
@@ -54,13 +54,14 @@ Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-
 - **Nourriture :** au fond de la chambre froide. On y entre par un rideau de lanières en plastique depuis la cuisine.
 - **Sortie :** la grande porte du hall, condamnée par des planches, une chaîne et un cadenas. Elle s'ouvre avec la clé du cadenas (voir « Les objectifs »). Derrière : un perron au clair de lune.
 - **Clé du cadenas :** une grosse clé en laiton à étiquette rouge, accrochée au tableau à clés du bureau du surveillant.
-- **Ronde de Moui :** 27 points au sol, dans les couloirs et dans toutes les pièces.
+- **Infirmerie :** carrelée, à l'est de la salle de retenue (une porte entre les deux, une autre sur le couloir est). Le lit d'hôpital de Moui (sangles, barrière relevée d'un côté, feuille de soins, taches), son respirateur à soufflet sous une cloche en verre, le pied à perfusion, le moniteur cardiaque, une lampe d'alarme rouge au mur, des bouteilles d'oxygène, une armoire à pharmacie, une étagère de bocaux, un paravent en tissu, un fauteuil roulant et un lit de camp (on se cache dessous). Après son réveil, le matériel reste renversé et arraché, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES » et l'alarme clignote en rouge.
+- **Ronde de Moui :** 28 points au sol, dans les couloirs et dans toutes les pièces (dont l'infirmerie).
 
 ## L'IA de Moui Barley
 
 Schéma de référence : section « IA de Moui Barley » du tableau FigJam du plan. Réglages dans `Config.Moui`.
 
-- **Début de partie :** Moui attend 15 s dans la salle de retenue, puis commence sa ronde.
+- **Début de partie :** la cinématique de son réveil (voir ci-dessous). Ensuite, pendant 25 s, il se dirige vers le joueur libre le plus proche (pas caché), à 12 studs/s, comme s'il l'entendait : il « part à notre poursuite ». Dès qu'il voit quelqu'un, il redevient normal (repéré, poursuite…), sinon il reprend sa ronde au bout des 25 s. Sans la cinématique (`Config.Cinematique.Actif = false`), il attend 15 s dans l'infirmerie.
 - **Ronde (vitesse 7) :** il marche de point en point, au hasard parmi les 3 plus proches qu'il n'a pas visités récemment.
 - **Alerte (10) :** il entend un bruit et va voir. Un mur entre lui et le bruit divise la distance d'écoute par deux. Les prisonniers ne l'attirent pas.
 - **Repéré (0) :** il voit un joueur : il s'arrête, se tourne vers lui et crie pendant 0,8 s (le temps de réagir).
@@ -165,6 +166,18 @@ Refaite en s'inspirant des grands jeux d'horreur, sans les copier : très peu d'
 - **Écran de fin :** « REGISTRE DE L'INTERNAT », puis **ATTRAPÉS** (rouge) ou **ÉCHAPPÉS** (laiton), une phrase, le détail et « LA PARTIE RECOMMENCE DANS 8 ».
 - **Carte d'introduction** au début de chaque partie : « MOUI BARLEY — L'internat, 23 h 47. Tu meurs de faim. »
 - L'interface de Roblox inutile ici est cachée (liste des joueurs, sac, vie, emotes) ; le chat reste.
+
+## La cinématique du réveil
+
+Au début de chaque partie (et après chaque défaite), tout le monde voit la même cinématique de 15 s, puis reprend la main dans le dortoir A. Logique : `Shared/Cinematique` (chronologie) et `Shared/Infirmerie` (matériel) ; vérifiée image par image par les tests (caméra jamais dans un mur ou un meuble, Moui jamais dans le sol, rien ne saute) et en images par `tools/apercu_cinematique.py` (Blender).
+
+- **0 – 4 s, plan large depuis le pied du lit :** la nuit, un projecteur sur le lit. Moui est couché, sanglé, un masque sur le visage relié au respirateur dont le soufflet monte et descend ; le moniteur bipe lentement (52 bpm). Légende tapée à la machine : « Infirmerie de l'internat — 3 h 07 ».
+- **4 – 7 s, gros plan sur son visage masqué :** son œil vivant s'allume, son cœur s'accélère, sa main tressaille, sa tête tourne.
+- **7 – 10 s :** il se redresse d'un coup (les sangles cèdent), arrache le masque et le jette ; le chariot du respirateur bascule vers la caméra et la cloche en verre éclate. L'alarme rouge se déclenche.
+- **10 – 12,7 s :** il halète, arrache les électrodes de sa poitrine et la perfusion de son bras (le pied à perfusion tombe, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES »), pivote et descend du lit.
+- **12,7 – 15 s, contre-plongée :** il se tourne vers nous, hurle et fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
+- **Pendant la cinématique :** bandes noires, interface et invites cachées, commandes coupées. On peut la passer en **maintenant E** (manette : X ; téléphone : le bouton en bas à droite). Un joueur qui arrive en retard la prend en cours ; trop tard, il voit seulement la carte d'introduction.
+- **Synchronisée :** le serveur annonce l'heure de départ 2,5 s à l'avance, chaque joueur la joue de son côté à la même heure. Moui reste immobile dans l'infirmerie pendant ce temps (la cinématique sert de délai de départ) et finit exactement là où le vrai Moui démarre.
 
 ## Idées et ajustements à venir
 

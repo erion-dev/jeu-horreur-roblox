@@ -22,6 +22,11 @@
 	  de la cage (posé par la carte) ; bloqué en route, il enferme le joueur directement
 	  plutôt que de rester coincé (Config.Moui.Carry*).
 
+	Début de partie : il attend à côté de son lit de l'infirmerie pendant la cinématique de
+	son réveil (attribut « Reveil » de workspace = heure du serveur du départ, jouée par
+	chaque client), puis il se dirige pendant Config.Moui.Traque secondes vers le joueur
+	libre le plus proche, jusqu'à ce qu'il voie quelqu'un.
+
 	Attributs du modèle workspace.MouiBarley (étiquette « Moui ») : Etat (état du cerveau,
 	ou « Attente » au début) et Cible (UserId du joueur poursuivi ou emporté).
 ]]
@@ -31,6 +36,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
@@ -65,6 +71,9 @@ local rng = Random.new()
 
 local active = false
 local generation = 0
+local huntUntil = 0 -- après son réveil : il se dirige vers le joueur le plus proche (Traque)
+local READY_TIMEOUT = 15 -- secondes : on n'attend pas plus un client qui charge encore
+local ready: { [Player]: boolean } = {} -- clients prêts à jouer la cinématique (Remotes.Cinematique)
 local decision: any = { state = "Attente", speed = 0 }
 
 -- Chemin en cours (NavGrid) : points à suivre, suivis à chaque image.
@@ -295,7 +304,7 @@ end
 local function placeAtStart()
 	local start = C.StartPosition + Vector3.new(0, GROUND, 0)
 	root.AssemblyLinearVelocity = Vector3.zero
-	model:PivotTo(CFrame.lookAt(start, start - Vector3.xAxis))
+	model:PivotTo(CFrame.lookAt(start, start + Vector3.zAxis)) -- vers le sud, comme à la fin de la cinématique
 	humanoid:Move(Vector3.zero)
 end
 
@@ -597,6 +606,22 @@ local function checkHiding(position: Vector3)
 	end
 end
 
+-- Le joueur libre (et pas caché) le plus proche : là où il va juste après son réveil.
+local function nearestPlayer(position: Vector3): Vector3?
+	local best, bestDistance = nil, math.huge
+	for _, player in Players:GetPlayers() do
+		local _, hrp, hum = freeCharacter(player)
+		if hrp and hum and not HideService.IsHidden(player) then
+			local ground = playerGround(hrp, hum)
+			local distance = Brain.flat(position, ground)
+			if distance < bestDistance then
+				best, bestDistance = ground, distance
+			end
+		end
+	end
+	return best
+end
+
 -- Pendant une poursuite : le joueur libre le plus proche à portée de bras.
 local function tryCatch(position: Vector3, seen: { any })
 	local best, bestDistance = nil, C.CatchRange
@@ -648,6 +673,14 @@ local function think(dt: number)
 
 	local seen, heard = sense(position)
 	local now = os.clock()
+	local hunting = now < huntUntil
+	if hunting then
+		if #seen > 0 or carry or decision.state == "Repere" or decision.state == "Poursuite" then
+			huntUntil, hunting = 0, false -- il a trouvé quelqu'un : il redevient lui-même
+		else
+			heard = nearestPlayer(position) or heard -- comme s'il entendait le plus proche
+		end
+	end
 	for _, s in seen do
 		seenAt[s.id] = now
 	end
@@ -687,7 +720,11 @@ local function think(dt: number)
 	end
 
 	humanoid.AutoRotate = decision.face == nil
-	move(position, decision.goal, decision.speed)
+	local speed = decision.speed
+	if hunting and decision.state == "Alerte" then
+		speed = math.max(speed, C.TraqueSpeed)
+	end
+	move(position, decision.goal, speed)
 
 	model:SetAttribute("Etat", decision.state)
 	local cible = decision.target
@@ -710,11 +747,24 @@ local function onHeartbeat(dt: number)
 	end
 end
 
--- Début de partie (ou après une défaite) : calme pendant StartDelay, puis la ronde.
+-- Un joueur a-t-il un personnage dans l'internat (et, si demandé, son client est-il prêt) ?
+local function anyCharacter(needReady: boolean): boolean
+	for _, player in Players:GetPlayers() do
+		if player.Character and (ready[player] or not needReady) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Début de partie (ou après une défaite) : la cinématique de son réveil (chaque client la
+-- joue à partir de l'heure « Reveil » de workspace), ou StartDelay secondes de calme sans
+-- elle ; puis il se met en chasse (Traque) et reprend sa ronde.
 local function begin()
 	generation += 1
 	local gen = generation
 	active = false
+	huntUntil = 0
 	if carry then
 		carry.weld:Destroy() -- les personnages sont rechargés par la nouvelle partie
 		carry = nil
@@ -730,19 +780,45 @@ local function begin()
 	model:SetAttribute("Etat", "Attente")
 	model:SetAttribute("Cible", nil)
 	task.spawn(function()
-		while #Players:GetPlayers() == 0 do
-			Players.PlayerAdded:Wait()
+		local cinematic = Config.Cinematique
+		while not anyCharacter(false) do
+			task.wait(0.25)
 		end
-		task.wait(C.StartDelay)
+		-- Le client du joueur doit avoir chargé le jeu pour voir la cinématique dès le début.
+		local waited = 0
+		while cinematic.Actif and not anyCharacter(true) and waited < READY_TIMEOUT do
+			waited += task.wait(0.25)
+		end
+		if gen ~= generation then
+			return
+		end
+		local calm = C.StartDelay
+		if cinematic.Actif then
+			workspace:SetAttribute("Reveil", workspace:GetServerTimeNow() + cinematic.Avance)
+			calm = cinematic.Avance + Cinematique.Duration
+		end
+		task.wait(calm)
 		if gen == generation then
 			progressAt, progressTime = mouiGround(), os.clock()
 			active = true
+			if cinematic.Actif then
+				huntUntil = os.clock() + C.Traque
+			end
 		end
 	end)
 end
 
 function MouiService.Init()
 	registerGroups()
+	-- Chaque client annonce qu'il est prêt à jouer la cinématique (CinematicController).
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Cinematique"
+	remote.OnServerEvent:Connect(function(player: Player, message: unknown)
+		if message == "Pret" then
+			ready[player] = true
+		end
+	end)
+	remote.Parent = ReplicatedStorage:WaitForChild("Remotes")
 end
 
 function MouiService.Start()
@@ -794,6 +870,7 @@ function MouiService.Start()
 	RunService.Heartbeat:Connect(onHeartbeat)
 	Players.PlayerRemoving:Connect(function(player)
 		seenAt[player] = nil
+		ready[player] = nil
 	end)
 	print("[MouiService] Moui Barley est dans l'internat.")
 	while true do

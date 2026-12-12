@@ -52,6 +52,11 @@ local C = {
 	Eau = Color3.fromRGB(40, 52, 56),
 	Lanieres = Color3.fromRGB(190, 205, 210),
 	Plante = Color3.fromRGB(62, 52, 34),
+	Email = Color3.fromRGB(184, 182, 168), -- métal émaillé blanc sale (infirmerie)
+	Oxygene = Color3.fromRGB(46, 82, 58),
+	Cuir = Color3.fromRGB(66, 44, 30),
+	Rideau = Color3.fromRGB(122, 142, 128),
+	CroixRouge = Color3.fromRGB(132, 40, 34),
 }
 Builder.Colors = C
 
@@ -1030,6 +1035,212 @@ function Builder:bucket(cf: CFrame)
 	self:box(m, "Seau", cf, Vector3.new(1.2, 1.2, 1.2), 0, 0.6, 0, M.Plastic, Color3.fromRGB(150, 120, 40))
 	local mop = self:box(m, "Balai", cf, Vector3.new(0.15, 5, 0.15), 0.2, 2.6, 0, M.Wood, C.BoisClair)
 	mop.CFrame *= CFrame.Angles(0, 0, math.rad(14))
+	return m
+end
+
+-- ------------------------------------------------------------------ infirmerie
+
+-- Lit d'hôpital géant (celui de Moui) : tête contre le mur (+Z local), pied vers le devant.
+-- Matelas à 2,6 du sol (Shared/Cinematique y couche Moui) ; ridelle relevée à sa droite
+-- (+X local), baissée à sa gauche : c'est par là qu'il descend.
+function Builder:hospitalBed(cf: CFrame)
+	local m = self:furniture("LitInfirmerie")
+	local hw, hl = 2.8, 5.5
+	for _, x in { -hw + 0.3, hw - 0.3 } do
+		for _, z in { -hl + 0.45, hl - 0.45 } do
+			self:box(m, "Pied", cf, Vector3.new(0.28, 1.5, 0.28), x, 1.2, z, M.Metal, C.Metal)
+			self:box(m, "Fourche", cf, Vector3.new(0.4, 0.25, 0.4), x, 0.62, z, M.Metal, C.MetalSombre)
+			self:box(
+				m,
+				"Roulette",
+				cf,
+				Vector3.new(0.22, 0.5, 0.5),
+				x,
+				0.25,
+				z - 0.1,
+				M.Plastic,
+				C.Fonte,
+				{ Shape = Enum.PartType.Cylinder }
+			)
+		end
+		self:box(m, "Longeron", cf, Vector3.new(0.3, 0.35, hl * 2), x, 1.85, 0, M.Metal, C.Metal)
+	end
+	for _, z in { -hl + 0.45, 0, hl - 0.45 } do
+		self:box(m, "Traverse", cf, Vector3.new(hw * 2 - 0.6, 0.25, 0.25), 0, 1.85, z, M.Metal, C.MetalSombre)
+	end
+	self:box(m, "Sommier", cf, Vector3.new(hw * 2 - 0.2, 0.15, hl * 2 - 0.2), 0, 2, 0, M.DiamondPlate, C.MetalSombre)
+	self:box(m, "Matelas", cf, Vector3.new(hw * 2 - 0.4, 0.55, hl * 2 - 0.5), 0, 2.35, 0, M.Fabric, C.Drap)
+	-- Taches sur le matelas : sang séché, crasse.
+	for _, t in { { 1.2, 1.5, 1.6, 1.1, C.Sang }, { -1.4, -2.4, 1.3, 1.7, C.Rouille }, { 0.4, 3.8, 1, 0.8, C.Sang } } do
+		local stain = self:box(m, "Tache", cf, Vector3.new(t[3], 0.02, t[4]), t[1], 2.63, t[2], M.Fabric, t[5])
+		stain.CFrame *= CFrame.Angles(0, math.rad(self:rand(0, 180)), 0)
+		stain.CanCollide = false
+	end
+	self:box(m, "Oreiller", cf, Vector3.new(2.6, 0.55, 1.6), 0, 2.88, hl - 1.25, M.Fabric, C.Drap)
+	-- Tête de lit haute, pied de lit plus bas, en métal émaillé écaillé.
+	for _, x in { -hw + 0.15, hw - 0.15 } do
+		self:box(m, "Montant", cf, Vector3.new(0.3, 5.4, 0.3), x, 2.7, hl - 0.15, M.Metal, C.Email)
+		self:box(m, "Montant", cf, Vector3.new(0.3, 3.9, 0.3), x, 1.95, -hl + 0.15, M.Metal, C.Email)
+	end
+	self:box(m, "Tete", cf, Vector3.new(hw * 2 - 0.3, 2.4, 0.16), 0, 3.9, hl - 0.15, M.Metal, C.Email)
+	self:box(m, "Barre", cf, Vector3.new(hw * 2, 0.26, 0.26), 0, 5.3, hl - 0.15, M.Metal, C.Email)
+	self:box(m, "Pied", cf, Vector3.new(hw * 2 - 0.3, 1.2, 0.16), 0, 3.15, -hl + 0.15, M.Metal, C.Email)
+	self:box(m, "Barre", cf, Vector3.new(hw * 2, 0.26, 0.26), 0, 3.85, -hl + 0.15, M.Metal, C.Email)
+	for _, e in { { -1.5, 4.6, 0.7, 0.5 }, { 1.9, 3.1, 0.5, 0.8 }, { 0.6, 2.85, 0.9, 0.3 } } do
+		self:box(m, "Rouille", cf, Vector3.new(e[3], e[4], 0.03), e[1], e[2], hl - 0.25, M.Metal, C.Rouille)
+	end
+	-- Fiche du patient accrochée au pied du lit.
+	self:box(m, "Planchette", cf, Vector3.new(1, 1.3, 0.06), 0.9, 3.1, -hl - 0.05, M.Wood, C.BoisSombre)
+	self:box(m, "Fiche", cf, Vector3.new(0.8, 1, 0.02), 0.9, 3.05, -hl - 0.1, M.SmoothPlastic, C.Papier)
+	-- Ridelles : relevée à droite (+X), rabattue à gauche.
+	for _, y in { 3.35, 4 } do
+		self:box(m, "Ridelle", cf, Vector3.new(0.12, 0.12, 7), hw + 0.05, y, 0.3, M.Metal, C.Metal)
+	end
+	for _, z in { -3, 0.3, 3.6 } do
+		self:box(m, "Ridelle", cf, Vector3.new(0.12, 2.2, 0.12), hw + 0.05, 2.95, z, M.Metal, C.Metal)
+	end
+	self:box(m, "Ridelle", cf, Vector3.new(0.12, 0.12, 7), -hw - 0.1, 1.55, 0.3, M.Metal, C.Metal)
+	self:box(m, "Manivelle", cf, Vector3.new(0.12, 0.12, 0.7), -1.2, 1.4, -hl - 0.35, M.Metal, C.MetalSombre)
+	return m
+end
+
+-- Bouteilles d'oxygène vertes, sanglées contre le mur (dos au mur, +Z local).
+function Builder:oxygen(cf: CFrame, count: number)
+	local m = self:furniture("BouteillesOxygene")
+	for i = 1, count do
+		local x = (i - (count + 1) / 2) * 0.95
+		local bottle = cf * CFrame.new(x, 2.2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		self:part(
+			m,
+			"Bouteille",
+			Vector3.new(4, 0.85, 0.85),
+			bottle,
+			M.Metal,
+			C.Oxygene,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		self:part(
+			m,
+			"Etiquette",
+			Vector3.new(0.7, 0.87, 0.87),
+			bottle * CFrame.new(0.6, 0, 0),
+			M.SmoothPlastic,
+			C.Papier,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		self:box(
+			m,
+			"Epaule",
+			cf,
+			Vector3.new(0.85, 0.85, 0.85),
+			x,
+			4.2,
+			0,
+			M.Metal,
+			C.Oxygene,
+			{ Shape = Enum.PartType.Ball }
+		)
+		self:box(m, "Robinet", cf, Vector3.new(0.26, 0.6, 0.26), x, 4.8, 0, M.Metal, C.Inox)
+		self:box(m, "Manometre", cf, Vector3.new(0.34, 0.34, 0.12), x + 0.2, 4.9, -0.18, M.Metal, C.Inox)
+	end
+	for _, y in { 1.6, 3.4 } do
+		self:box(m, "Sangle", cf, Vector3.new(count * 0.95 + 0.2, 0.18, 0.1), 0, y, 0.38, M.Fabric, C.Cuir)
+	end
+	return m
+end
+
+-- Armoire à pharmacie émaillée, portes vitrées, flacons ; dos au mur (+Z local).
+function Builder:medicineCabinet(cf: CFrame)
+	local m = self:furniture("Pharmacie")
+	self:box(m, "Caisson", cf, Vector3.new(3.2, 6.2, 1.4), 0, 3.4, 0, M.Metal, C.Email)
+	self:box(m, "Socle", cf, Vector3.new(3, 0.3, 1.2), 0, 0.15, 0, M.Metal, C.MetalSombre)
+	for i, y in { 3.2, 4.4, 5.6 } do
+		self:box(m, "Rayon", cf, Vector3.new(2.9, 0.08, 1.1), 0, y, -0.05, M.Metal, C.Metal)
+		local x = -1.2
+		while x < 1.1 do
+			local h = self:rand(0.35, 0.75)
+			local w = self:rand(0.22, 0.38)
+			local color = if (i + math.floor(x * 3)) % 3 == 0 then Color3.fromRGB(92, 58, 30) else C.Papier
+			self:box(
+				m,
+				"Flacon",
+				cf,
+				Vector3.new(w, h, w),
+				x + w / 2,
+				y + 0.04 + h / 2,
+				self:rand(-0.3, 0.1),
+				M.Glass,
+				color
+			)
+			x += w + self:rand(0.05, 0.25)
+		end
+	end
+	for _, x in { -0.78, 0.78 } do
+		self:box(
+			m,
+			"Vitre",
+			cf,
+			Vector3.new(1.45, 3.9, 0.05),
+			x,
+			4.45,
+			-0.72,
+			M.Glass,
+			C.Vitre,
+			{ Transparency = 0.55 }
+		)
+		self:box(m, "Cadre", cf, Vector3.new(1.5, 0.12, 0.1), x, 2.45, -0.73, M.Metal, C.Email)
+		self:box(m, "Cadre", cf, Vector3.new(1.5, 0.12, 0.1), x, 6.45, -0.73, M.Metal, C.Email)
+		self:box(m, "Tiroir", cf, Vector3.new(1.45, 0.9, 0.06), x, 1.3, -0.72, M.Metal, C.Email)
+		self:box(m, "Poignee", cf, Vector3.new(0.5, 0.1, 0.1), x, 1.4, -0.78, M.Metal, C.Inox)
+	end
+	self:box(m, "Croix", cf, Vector3.new(0.9, 0.28, 0.04), 0, 6.1, -0.73, M.SmoothPlastic, C.CroixRouge)
+	self:box(m, "Croix", cf, Vector3.new(0.28, 0.9, 0.04), 0, 6.1, -0.73, M.SmoothPlastic, C.CroixRouge)
+	return m
+end
+
+-- Rideau d'hôpital à un rail du plafond, le long de X local (longueur `length`), tiré sur
+-- la fraction `drawn` de sa longueur depuis le bout -X. On passe au travers.
+function Builder:curtain(cf: CFrame, length: number, drawn: number)
+	local m = self:furniture("Rideau")
+	local h = self.height
+	self:box(m, "Rail", cf, Vector3.new(length, 0.12, 0.16), 0, h - 0.5, 0, M.Metal, C.Metal, { CanCollide = false })
+	local n = math.max(2, math.floor(length * drawn / 0.5))
+	for i = 0, n - 1 do
+		local x = -length / 2 + 0.3 + i * 0.5
+		local panel = self:box(
+			m,
+			"Pan",
+			cf,
+			Vector3.new(0.62, 8.4, 0.06),
+			x,
+			h - 0.6 - 4.2,
+			0,
+			M.Fabric,
+			if i % 4 == 2 then C.Toile else C.Rideau,
+			{ CanCollide = false, CastShadow = true }
+		)
+		panel.CFrame *= CFrame.Angles(0, math.rad(if i % 2 == 0 then 32 else -32), 0)
+	end
+	return m
+end
+
+-- Vieux fauteuil roulant (dossier vers +Z local).
+function Builder:wheelchair(cf: CFrame)
+	local m = self:furniture("FauteuilRoulant")
+	self:box(m, "Assise", cf, Vector3.new(1.8, 0.16, 1.7), 0, 1.9, 0, M.Fabric, C.Cuir)
+	local back = self:box(m, "Dossier", cf, Vector3.new(1.8, 1.8, 0.12), 0, 2.9, 0.9, M.Fabric, C.Cuir)
+	back.CFrame *= CFrame.Angles(math.rad(-8), 0, 0)
+	for _, x in { -1, 1 } do
+		self:box(m, "Roue", cf, Vector3.new(0.12, 2.6, 2.6), x * 1.08, 1.3, 0.25, M.Metal, C.Fonte, {
+			Shape = Enum.PartType.Cylinder,
+		})
+		self:box(m, "Accoudoir", cf, Vector3.new(0.14, 0.12, 1.4), x * 0.95, 2.75, 0.1, M.Metal, C.Metal)
+		self:box(m, "Montant", cf, Vector3.new(0.12, 1.9, 0.12), x * 0.92, 2.1, 0.85, M.Metal, C.Metal)
+		self:box(m, "Roulette", cf, Vector3.new(0.12, 0.6, 0.6), x * 0.8, 0.3, -0.85, M.Metal, C.Fonte, {
+			Shape = Enum.PartType.Cylinder,
+		})
+		self:box(m, "Repose-pied", cf, Vector3.new(0.6, 0.08, 0.5), x * 0.45, 0.65, -1.1, M.Metal, C.MetalSombre)
+	end
 	return m
 end
 

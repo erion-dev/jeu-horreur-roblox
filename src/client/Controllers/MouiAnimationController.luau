@@ -11,22 +11,14 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
+local MouiRig = require(script.Parent.Parent:WaitForChild("MouiRig"))
 
 local MouiAnimationController = {}
 
-local SCALE = Config.MouiHeight / 8.2 -- les décalages de MouiPose sont pour 8,2 studs
 local MAX_DISTANCE = 220 -- plus loin, inutile de l'animer
 
-type Rig = {
-	model: Model,
-	root: BasePart,
-	bones: { [string]: Bone },
-	rest: { [string]: CFrame }, -- rotation de repos de chaque os dans le repère de Moui
-}
-
-local rig: Rig? = nil
+local rig: MouiRig.Rig? = nil
 local warned = false
 local params: MouiPose.Params = { phase = 0, walk = 0, run = 0, reach = 0, roar = 0, look = 0, time = 0 }
 
@@ -35,31 +27,15 @@ local function setup(model: Model)
 	if not (root and root:IsA("BasePart")) then
 		return
 	end
-	local bones: { [string]: Bone } = {}
-	for _, name in MouiPose.Bones do
-		local bone = model:FindFirstChild(name, true)
-		if bone and bone:IsA("Bone") then
-			bone.Transform = CFrame.identity
-			bones[name] = bone
-		end
-	end
-	local left, right = bones.BrasG, bones.BrasD
-	if not (left and right) then
+	local found = MouiRig.new(model, root)
+	if not found then
 		if not warned then
 			warned = true
 			warn("[MouiAnimationController] Pas de squelette sur Moui : il se déplacera sans animation.")
 		end
 		return
 	end
-	-- Repère de Moui : X vers sa droite, Y en haut, Z vers l'arrière (comme MouiPose).
-	local side = right.WorldPosition - left.WorldPosition
-	side = Vector3.new(side.X, 0, side.Z).Unit
-	local frame = CFrame.fromMatrix(Vector3.zero, side, Vector3.yAxis, side:Cross(Vector3.yAxis))
-	local rest = {}
-	for name, bone in bones do
-		rest[name] = (frame:Inverse() * bone.WorldCFrame).Rotation
-	end
-	rig = { model = model, root = root, bones = bones, rest = rest }
+	rig = found
 end
 
 local function update(dt: number)
@@ -88,20 +64,7 @@ local function update(dt: number)
 	params.phase = MouiPose.advance(params.phase, dt, speed, params.run)
 	params.time = os.clock()
 
-	-- Rotation R exprimée dans le repère de Moui → Transform de l'os : Q⁻¹ · R · Q.
-	local pose = MouiPose.compute(params)
-	for name, bone in r.bones do
-		local p = pose[name]
-		local q = r.rest[name]
-		if p and q then
-			local transform = q:Inverse() * CFrame.Angles(p.r[1], p.r[2], p.r[3]) * q
-			local o = p.o
-			if o then
-				transform = CFrame.new(q:Inverse() * (Vector3.new(o[1], o[2], o[3]) * SCALE)) * transform
-			end
-			bone.Transform = transform
-		end
-	end
+	MouiRig.apply(r, MouiPose.compute(params))
 end
 
 function MouiAnimationController.Start()

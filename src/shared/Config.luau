@@ -17,8 +17,12 @@ Config.MouiPreviewPosition = Vector3.new(-24, 0, 0)
 -- IA de Moui (schéma FigJam « IA de Moui Barley ») : ronde, alerte, repéré, poursuite,
 -- fouille, capture. Vitesses en studs par seconde (joueur : marche 12, course 21).
 Config.Moui = {
-	StartPosition = Vector3.new(56, 0, 0), -- salle de retenue, loin des dortoirs
-	StartDelay = 15, -- secondes de calme au début de la partie avant sa première ronde
+	StartPosition = Vector3.new(68.5, 0, -8), -- infirmerie, à côté de son lit (fin de la cinématique)
+	StartDelay = 15, -- secondes de calme avant sa première ronde (sans la cinématique)
+	-- Après son réveil, il se dirige vers le joueur libre le plus proche (comme s'il
+	-- l'entendait) pendant Traque secondes, ou jusqu'à ce qu'il voie quelqu'un.
+	Traque = 25,
+	TraqueSpeed = 12, -- studs par seconde (le joueur qui court lui échappe)
 	Speeds = { Ronde = 7, Alerte = 10, Repere = 0, Poursuite = 16, Fouille = 8, Capture = 11 },
 	SightRange = 60, -- vue (studs), dans un cône devant lui
 	SightRangeLamp = 90, -- quand ta lampe est allumée
@@ -46,6 +50,16 @@ Config.Moui = {
 	NavCell = 0.5,
 	NavRadius = 2.5,
 	NavHeight = 8.5,
+}
+
+-- Cinématique du réveil de Moui (Shared/Cinematique, CinematicController) au début de
+-- chaque partie. Le serveur fixe l'heure de départ (attribut « Reveil » de workspace) Avance
+-- secondes à l'avance : les joueurs qui chargent encore ont le temps de la voir en entier.
+-- Désactivée : Moui attend StartDelay secondes dans l'infirmerie.
+Config.Cinematique = {
+	Actif = true,
+	Avance = 2.5,
+	PasserDuree = 0.8, -- secondes à maintenir la touche pour passer la cinématique
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.

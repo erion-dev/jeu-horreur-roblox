@@ -7,7 +7,17 @@
 	  MapService.GetRoomAt(position) → nom de la pièce (Plan.Rooms) ou nil
 	  MapService.GetBounds() → { x1, z1, x2, z2 } limites du bâtiment
 	Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
+
+	Le matériel médical de l'infirmerie (Shared/Infirmerie) est posé tel que Moui le laisse
+	en se réveillant (fin de la cinématique, Shared/Cinematique) : chaque client le cache et
+	joue sa propre copie pendant la cinématique (CinematicController).
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
+local Infirmerie = require(ReplicatedStorage.Shared.Infirmerie)
+local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
 
 local Map = script.Parent.Parent:WaitForChild("Map")
 local Builder = require(Map:WaitForChild("Builder"))
@@ -19,6 +29,8 @@ local function build(): (Folder, number)
 	local root = Instance.new("Folder")
 	root.Name = "Internat"
 	local count = Plan.build(Builder, root)
+	local set = Infirmerie.build(root, Cinematique.Origin, false)
+	Infirmerie.apply(set, Cinematique.new(MouiPose, Infirmerie).final())
 	return root, count
 end
 
