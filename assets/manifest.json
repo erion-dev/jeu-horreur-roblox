@@ -128,5 +128,15 @@
     "id": "89850102725565",
     "sha256": "4060a058fbb41101132c023f786cc3023ff966daf938f4b1daba203f9d0c2eb9",
     "file": "textures/Tissu_Rugosite.png"
+  },
+  "CinematiqueReveil": {
+    "id": "124186724225027",
+    "sha256": "2c673186451d41f9d0479092d7989711d71110712af83ee5d7ae6a92191b33b4",
+    "file": "sounds/CinematiqueReveil.ogg"
+  },
+  "AlarmeInfirmerie": {
+    "id": "115849800870599",
+    "sha256": "67d57032d30dc7dad6d623b73b756396c1f3a2ccd9610b33c1c350ddd587e6f3",
+    "file": "sounds/AlarmeInfirmerie.ogg"
   }
 }

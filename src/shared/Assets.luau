@@ -13,7 +13,7 @@ return {
 		Vignette = 92694609407081,
 	},
 	Sons = {
-		CinematiqueReveil = 0,
-		AlarmeInfirmerie = 0,
+		CinematiqueReveil = 124186724225027,
+		AlarmeInfirmerie = 115849800870599,
 	},
 }
