@@ -393,6 +393,28 @@ local GRAB_MASK, RELEASE_MASK = 8.55, 8.8
 local GRAB_PADS, RELEASE_PADS = 10.5, 10.8
 local RIP_MASK = 8.6
 
+-- Instants clés (secondes), pour la bande-son (tools/gen_sons.py, via l'export de
+-- dev/tests/cinematique.test.luau --sons).
+Cinematique.Moments = {
+	Oeil = 5.3, -- son œil s'allume
+	Sangles = STRAP_BREAK,
+	MasqueTenu = GRAB_MASK,
+	MasqueArrache = RIP_MASK,
+	MasqueLache = RELEASE_MASK,
+	ChariotBascule = CART_TIP,
+	ChariotChoc = CART_IMPACT,
+	ElectrodesTenues = GRAB_PADS,
+	Debranche = DISCONNECT,
+	ElectrodesLachees = RELEASE_PADS,
+	PerfusionArrachee = 10.75,
+	PiedBascule = POLE_TIP,
+	PiedChoc = POLE_IMPACT,
+	Cri = 13.45,
+	CriFin = 14.3,
+	Elan = 14.3,
+	Noir = Cinematique.Black,
+}
+
 function Cinematique.new(MouiPose: any, Infirmerie: any)
 	local self = {}
 
@@ -407,6 +429,23 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 		local x = (t + 3) * 100
 		local i = math.clamp(math.floor(x), 0, #phases - 2)
 		return lerp(phases[i + 1], phases[i + 2], x - i)
+	end
+
+	-- Instants des pics du cœur (onde R : le bip du moniteur), jusqu'au débranchement.
+	function self.beats(): { number }
+		local list = {}
+		local R = 0.255 -- phase du pic dans un battement (voir beat)
+		local step = 0.001
+		local t = 0
+		while t < DISCONNECT do
+			local a, b = phaseAt(t) - R, phaseAt(t + step) - R
+			if math.floor(b) > math.floor(a) then
+				local k = math.floor(b)
+				table.insert(list, t + step * (k - a) / (b - a))
+			end
+			t += step
+		end
+		return list
 	end
 
 	local idle = MouiPose.compute({ phase = 0, walk = 0, run = 0, reach = 0, roar = 0, look = 0, time = 0 })

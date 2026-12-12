@@ -1,0 +1,1010 @@
+"""
+Sons de la cinématique du réveil, entièrement synthétisés : aucun enregistrement, donc libres
+de droits et reproductibles.
+  - assets/sounds/CinematiqueReveil.ogg : la bande-son de la cinématique (stéréo, 18,5 s).
+    Elle est calée sur la chronologie (Shared/Cinematique). Chaque bruit est placé dans
+    l'espace d'après la caméra de chaque plan.
+  - assets/sounds/AlarmeInfirmerie.ogg : l'alarme de l'infirmerie, une boucle mono de 4 s.
+    Après la cinématique, elle est jouée en 3D sur la lampe d'alarme, calée sur son
+    clignotement (un bip par demi-seconde).
+  - assets/sounds/CinematiqueReveil.json : les instants utilisés. Le test de la cinématique
+    vérifie que la bande-son est toujours calée.
+
+Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
+(lancé par ce script).
+
+Utilisation (depuis la racine du dépôt ; numpy, scipy, ffmpeg, lune) :
+  python3 tools/gen_sons.py
+  python3 tools/gen_sons.py --apercu dossier     écrit aussi des WAV, les pistes et un spectrogramme
+  python3 tools/gen_sons.py --donnees sons.json  utilise un export déjà fait (sans Lune)
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import zlib
+
+import numpy as np
+from scipy import signal
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
+from scipy.io import wavfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "assets", "sounds")
+SR = 48000
+LENGTH = 18.5  # secondes : la cinématique (15,4 s) plus la traîne du dernier coup
+WIDTH = 0.8  # largeur de la stéréo (1 = un son tout à droite ne sort qu'à droite)
+PEAK = 10 ** (-1 / 20)  # crête finale : -1 dBFS
+LOOP = 4.0  # durée de la boucle d'alarme (8 bips)
+LOUDNESS = -17.5  # dBFS : niveau moyen de l'action (7,3 s → noir), avant le limiteur
+
+
+# ------------------------------------------------------------------ outils de signal
+
+
+def sec(x):
+    return int(round(x * SR))
+
+
+def axis(n):
+    return np.arange(n) / SR
+
+
+def rng_for(name):
+    """Hasard reproductible, propre à chaque son (en changer un ne change pas les autres)."""
+    return np.random.default_rng(zlib.crc32(name.encode()))
+
+
+def butter(kind, f, order=2):
+    return signal.butter(order, f, btype=kind, fs=SR, output="sos")
+
+
+def lowpass(x, f, order=2):
+    return signal.sosfilt(butter("lowpass", f, order), x, axis=0)
+
+
+def highpass(x, f, order=2):
+    return signal.sosfilt(butter("highpass", f, order), x, axis=0)
+
+
+def bandpass(x, lo, hi, order=2):
+    return signal.sosfilt(butter("bandpass", [lo, hi], order), x, axis=0)
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(np.square(x))) + 1e-12)
+
+
+def unit(x):
+    return x / (np.max(np.abs(x)) + 1e-12)
+
+
+def curve(n, points):
+    """Courbe par points (secondes, valeur), interpolée à chaque échantillon."""
+    times, values = zip(*points)
+    return np.interp(axis(n), times, values)
+
+
+def decay(n, tau, attack=0.002):
+    t = axis(n)
+    return np.minimum(t / attack, 1) * np.exp(-t / tau)
+
+
+def ramp(n, fade_in, fade_out):
+    """Enveloppe 0 → 1 → 0 avec des fondus linéaires (secondes)."""
+    t = axis(n)
+    d = n / SR
+    a = np.clip(t / fade_in, 0, 1) if fade_in > 0 else np.ones(n)
+    b = np.clip((d - t) / fade_out, 0, 1) if fade_out > 0 else np.ones(n)
+    return a * b
+
+
+def noise(n, rng):
+    return rng.standard_normal(n)
+
+
+def pink(n, rng):
+    spectrum = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    spectrum[1:] /= np.sqrt(f[1:])
+    spectrum[0] = 0
+    return unit(np.fft.irfft(spectrum, n))
+
+
+def brown(n, rng):
+    return unit(highpass(np.cumsum(rng.standard_normal(n)), 15))
+
+
+def smooth_noise(n, rng, rate):
+    """Bruit lent (variations d'environ `rate` Hz), écart type 1."""
+    x = lowpass(rng.standard_normal(n), rate)
+    return x / (np.std(x) + 1e-12)
+
+
+def tone(n, freq, phase=0.0):
+    """Sinus de fréquence instantanée `freq` (nombre ou tableau)."""
+    f = np.full(n, float(freq)) if np.isscalar(freq) else freq
+    return np.sin(2 * np.pi * np.cumsum(f) / SR + phase)
+
+
+def saw(n, freq, partials=24, phase=0.0):
+    """Dent de scie sans repliement (somme d'harmoniques sous 18 kHz)."""
+    f = np.full(n, float(freq)) if np.isscalar(freq) else freq
+    p = 2 * np.pi * np.cumsum(f) / SR + phase
+    out = np.zeros(n)
+    for k in range(1, partials + 1):
+        out += np.where(k * f < 18000, np.sin(k * p) / k, 0)
+    return out
+
+
+def square(n, freq, partials=9):
+    f = np.full(n, float(freq)) if np.isscalar(freq) else freq
+    p = 2 * np.pi * np.cumsum(f) / SR
+    out = np.zeros(n)
+    for k in range(1, partials + 1, 2):
+        out += np.where(k * f < 18000, np.sin(k * p) / k, 0)
+    return out
+
+
+def modal(n, modes, rng, attack=0.0005):
+    """Corps qui résonne après un choc : modes = [(fréquence, décroissance tau, amplitude)]."""
+    t = axis(n)
+    out = np.zeros(n)
+    for f, tau, a in modes:
+        out += a * np.exp(-t / tau) * np.sin(2 * np.pi * f * t + rng.uniform(0, 2 * np.pi))
+    return out * np.minimum(t / attack, 1)
+
+
+def bp_coef(f, q):
+    """Passe-bande du 2e ordre (gain 1 au centre), coefficients normalisés."""
+    f = min(max(f, 20.0), SR * 0.45)
+    w = 2 * np.pi * f / SR
+    alpha = np.sin(w) / (2 * q)
+    a0 = 1 + alpha
+    return np.array([alpha, 0, -alpha]) / a0, np.array([1, -2 * np.cos(w) / a0, (1 - alpha) / a0])
+
+
+def lp_coef(f, q=0.707):
+    f = min(max(f, 20.0), SR * 0.45)
+    w = 2 * np.pi * f / SR
+    alpha = np.sin(w) / (2 * q)
+    c = np.cos(w)
+    a0 = 1 + alpha
+    b = np.array([(1 - c) / 2, 1 - c, (1 - c) / 2]) / a0
+    return b, np.array([1, -2 * c / a0, (1 - alpha) / a0])
+
+
+def moving_filter(x, coef, block=64):
+    """Filtre du 2e ordre dont les réglages changent avec le temps : coef(i) donne (b, a) pour
+    le bloc qui commence à l'échantillon i."""
+    y = np.empty_like(x)
+    zi = np.zeros(2)
+    for i in range(0, len(x), block):
+        b, a = coef(i)
+        y[i : i + block], zi = signal.lfilter(b, a, x[i : i + block], zi=zi)
+    return y
+
+
+def as_array(value, n):
+    return np.full(n, float(value)) if np.isscalar(value) else value
+
+
+def sweep_bandpass(x, freq, q):
+    f, qs = as_array(freq, len(x)), as_array(q, len(x))
+    return moving_filter(x, lambda i: bp_coef(f[i], qs[i]))
+
+
+def sweep_lowpass(x, freq, q=0.707):
+    f = as_array(freq, len(x))
+    return moving_filter(x, lambda i: lp_coef(f[i], q))
+
+
+def drive(x, amount):
+    """Saturation douce (crête ramenée à 1 avant)."""
+    return np.tanh(amount * unit(x)) / np.tanh(amount)
+
+
+def crackle(n, rng, density, lo, hi):
+    """Craquements : petites impulsions au hasard (ruban adhésif, électrodes, gravier)."""
+    clicks = (rng.random(n) < density / SR) * rng.uniform(0.2, 1, n) * rng.choice([-1, 1], n)
+    return bandpass(clicks, lo, min(hi, SR * 0.45), 2)
+
+
+def friction(n, rng, rate_from, rate_to, bodies, q=18, rough=0.15):
+    """Frottement saccadé (grincement) : une suite d'impulsions dont le rythme glisse fait
+    sonner les résonances `bodies` (ressorts, cadre, caoutchouc)."""
+    rate = np.linspace(rate_from, rate_to, n) * (1 + rough * smooth_noise(n, rng, 30))
+    phase = np.cumsum(np.maximum(rate, 1)) / SR
+    pulses = np.diff(np.floor(phase), prepend=0) * rng.uniform(0.4, 1, n)
+    out = np.zeros(n)
+    for f in bodies:
+        b, a = bp_coef(f, q)
+        out += signal.lfilter(b, a, pulses)
+    return out
+
+
+# ------------------------------------------------------------------ voix de Moui
+
+# Formants d'une très grande gorge (environ 0,75 fois ceux d'un homme) : (fréquence, largeur).
+VOWELS = {
+    "a": [(560, 110), (830, 130), (1850, 200), (2600, 260), (3300, 350)],
+    "o": [(430, 100), (700, 120), (1850, 200), (2550, 260), (3250, 350)],
+    "u": [(310, 90), (580, 110), (1750, 200), (2500, 260), (3200, 350)],
+    "e": [(420, 100), (1350, 150), (1950, 200), (2650, 260), (3300, 350)],
+    "h": [(620, 320), (1150, 380), (2000, 420), (2800, 480), (3700, 520)],  # souffle, gorge ouverte
+}
+FORMANT_GAINS = [1.0, 0.75, 0.4, 0.3, 0.2]
+
+
+def formants(exc, vowel_a, vowel_b=None, shape=None, scale=1.0, widen=1.0):
+    """Conduit vocal : banc de résonances qui glisse de la voyelle a vers b (shape 0 → 1)."""
+    n = len(exc)
+    vowel_b = vowel_b or vowel_a
+    s = np.zeros(n) if shape is None else shape
+    out = np.zeros(n)
+    for (fa, ba), (fb, bb), g in zip(VOWELS[vowel_a], VOWELS[vowel_b], FORMANT_GAINS):
+        f = (fa + (fb - fa) * s) * scale
+        width = (ba + (bb - ba) * s) * scale * widen
+        out += g * sweep_bandpass(exc, f, f / width)
+    return out
+
+
+def glottal(f0, rng, jitter=0.03, shimmer=0.15, double=0.0):
+    """Cordes vocales : impulsions de Rosenberg (flux et dérivée), avec des irrégularités de
+    hauteur (jitter) et de force (shimmer) ; double > 0 alterne fort / faible (voix éraillée)."""
+    n = len(f0)
+    f = f0 * (1 + jitter * smooth_noise(n, rng, 40))
+    phase = np.cumsum(np.maximum(f, 5)) / SR
+    k = np.floor(phase).astype(int)
+    th = phase - k
+    tp, tn = 0.42, 0.16
+    flow = np.where(th < tp, 0.5 * (1 - np.cos(np.pi * th / tp)), np.where(th < tp + tn, np.cos(np.pi * (th - tp) / (2 * tn)), 0.0))
+    count = k.max() + 2
+    amp = 1 + shimmer * rng.standard_normal(count)
+    amp *= 1 + double * (-1.0) ** np.arange(count)
+    flow = flow * np.clip(amp, 0.05, None)[k]
+    return np.diff(flow, prepend=0), flow
+
+
+def voice(dur, f0, vowel_a, vowel_b=None, shape=None, rng=None, breath=0.3, jitter=0.03, shimmer=0.15, double=0.0, sub=0.0, saturate=0.0, scale=1.0):
+    """Une voix (grognement, cri) : cordes vocales + souffle, conduit vocal, saturation."""
+    n = sec(dur)
+    f0 = as_array(f0, n)
+    src, flow = glottal(f0, rng, jitter, shimmer, double)
+    src = src / rms(src)
+    if sub > 0:  # deuxième source à l'octave du dessous (fausses cordes vocales : grognement)
+        low, _ = glottal(f0 * 0.5, rng, jitter * 1.5, shimmer * 1.5)
+        src = src + sub * low / rms(low)
+    asp = highpass(noise(n, rng) * (0.35 + 0.65 * flow / (flow.max() + 1e-9)), 300)
+    exc = src + breath * asp / rms(asp)
+    out = formants(exc, vowel_a, vowel_b, shape, scale)
+    if saturate > 0:
+        out = drive(out, saturate)
+    return unit(out)
+
+
+def breath_sound(dur, kind, rng, muffled=False, level=1.0):
+    """Respiration : in (inspire), out (expire, avec un grognement grave), gasp (inspiration
+    raclée, énorme)."""
+    n = sec(dur)
+    t = axis(n)
+    s = t / dur
+    if kind == "out":
+        air = formants(noise(n, rng), "h", "a", s, widen=1.2)
+        growl = voice(dur, curve(n, [(0, 78), (dur, 64)]), "o", "a", s, rng, breath=1.2, jitter=0.08, shimmer=0.35, double=0.4, saturate=1.5)
+        x = unit(air) + 0.45 * growl
+        env = curve(n, [(0, 0), (dur * 0.12, 1), (dur * 0.5, 0.75), (dur, 0)])
+    else:
+        air = formants(noise(n, rng), "o", "h", s, scale=1.1, widen=0.9)
+        x = unit(air) + 0.25 * unit(highpass(noise(n, rng), 2500))
+        if kind == "gasp":  # raclement : impulsions irrégulières très graves (voix craquée)
+            fry = voice(dur, curve(n, [(0, 34), (dur, 52)]), "h", "a", s, rng, breath=0.6, jitter=0.3, shimmer=0.6, double=0.5)
+            x = unit(x) + 0.7 * fry
+            env = curve(n, [(0, 0), (0.04, 1), (dur * 0.6, 0.85), (dur * 0.92, 0.5), (dur, 0)])
+        else:
+            env = curve(n, [(0, 0), (dur * 0.4, 1), (dur * 0.85, 0.85), (dur, 0)])
+    x = unit(x) * env
+    if muffled:  # derrière le masque : sourd, avec la résonance de la coque
+        x = lowpass(x, 750) + 0.6 * signal.lfilter(*bp_coef(430, 4), x)
+    return unit(x) * level
+
+
+def muffle(x):
+    return unit(lowpass(x, 700) + 0.7 * signal.lfilter(*bp_coef(430, 4), x))
+
+
+# ------------------------------------------------------------------ mixage spatial
+
+
+class Mix:
+    """Pistes de la bande-son. Les bruits de la pièce (add) sont placés d'après la caméra de
+    chaque image et passent dans l'écho de la pièce ; la musique (music) est au centre, avec
+    une grande réverbération."""
+
+    def __init__(self, data):
+        self.n = sec(LENGTH)
+        self.dry = np.zeros((self.n, 2))
+        self.room = np.zeros((self.n, 2))
+        self.music = np.zeros((self.n, 2))
+        self.hall = np.zeros((self.n, 2))
+        frames = data["images"]
+        self.times = np.array([f["t"] for f in frames])
+        self.vectors = {k: np.array([f[k] for f in frames], float) for k, v in frames[0].items() if isinstance(v, list)}
+        self.values = {k: np.array([f[k] for f in frames], float) for k in ("lumiere", "alarmeNiveau")}
+        spo2, last = [], 96.0
+        for f in frames:  # plus de chiffre une fois débranché : on garde le dernier
+            last = f.get("spo2", last)
+            spo2.append(last)
+        self.values["spo2"] = np.array(spo2, float)
+        self.log = []  # (début, durée, crête, moyenne, ligne du script) : pour --apercu
+
+    def at(self, key, times):
+        a = self.vectors[key]
+        return np.stack([np.interp(times, self.times, a[:, i]) for i in range(3)], 1)
+
+    def value(self, key, times):
+        return np.interp(times, self.times, self.values[key])
+
+    def gains(self, source, times):
+        """Gains gauche / droite d'une source vue de la caméra (panoramique à puissance
+        constante, un peu moins fort de loin et derrière)."""
+        cam = self.at("camera", times)
+        pos = self.at(source, times)
+        d = pos - cam
+        dist = np.linalg.norm(d, axis=1) + 1e-6
+        u = d / dist[:, None]
+        pan = np.clip(np.sum(u * self.at("droite", times), 1), -1, 1) * WIDTH
+        front = np.sum(u * self.at("regard", times), 1)
+        g = 1 / (1 + np.maximum(dist - 4, 0) / 18) * (0.82 + 0.18 * np.clip(front + 1, 0, 1))
+        th = (pan + 1) * np.pi / 4
+        return g * np.cos(th), g * np.sin(th)
+
+    def _span(self, x, t0):
+        i0 = sec(t0)
+        if i0 < 0:
+            x, i0 = x[-i0:], 0
+        return x[: max(0, self.n - i0)], i0
+
+    def note(self, x, i0):
+        loud = x[np.abs(x) > np.max(np.abs(x)) * 0.05] if np.any(x) else x
+        self.log.append((i0 / SR, len(x) / SR, np.max(np.abs(x)) + 1e-12, rms(loud), sys._getframe(2).f_lineno))
+
+    def add(self, mono, t0, source, gain=1.0, room=0.25):
+        x, i0 = self._span(mono * gain, t0)
+        if len(x) == 0:
+            return
+        gl, gr = self.gains(source, (i0 + np.arange(len(x))) / SR)
+        stereo = np.stack([x * gl, x * gr], 1)
+        self.note(np.max(np.abs(stereo), axis=1), i0)
+        self.dry[i0 : i0 + len(x)] += stereo
+        self.room[i0 : i0 + len(x)] += stereo * room
+
+    def add_music(self, sound, t0, gain=1.0, hall=0.3):
+        stereo = sound if sound.ndim == 2 else np.stack([sound, sound], 1) * 0.707
+        x, i0 = self._span(stereo * gain, t0)
+        self.note(np.max(np.abs(x), axis=1), i0)
+        self.music[i0 : i0 + len(x)] += x
+        self.hall[i0 : i0 + len(x)] += x * hall
+
+
+def impulse_response(rng, rt60, length, predelay, early, damping=0.6):
+    """Réponse d'une pièce, stéréo : premières réflexions puis queue diffuse qui s'éteint
+    (les aigus plus vite que les graves)."""
+    n = sec(length)
+    t = axis(n)
+    ir = np.zeros((n, 2))
+    for ch in range(2):
+        z = rng.standard_normal(n)
+        tail = (
+            lowpass(z, 500) * np.exp(-6.91 * t / (rt60 * 1.15))
+            + bandpass(z, 500, 3500) * np.exp(-6.91 * t / rt60)
+            + highpass(z, 3500) * np.exp(-6.91 * t / (rt60 * damping))
+        )
+        tail *= np.clip(t / 0.03, 0, 1)
+        shift = sec(predelay)
+        ir[shift:, ch] = tail[: n - shift] * 0.6
+        for delay, g in early:
+            ir[sec(delay + rng.uniform(-0.002, 0.002)), ch] += g * rng.choice([-1, 1])
+    return ir / np.sqrt(np.sum(ir**2) / 2)
+
+
+def reverb(x, ir):
+    return np.stack([signal.fftconvolve(x[:, ch], ir[:, ch])[: len(x)] for ch in range(2)], 1)
+
+
+# ------------------------------------------------------------------ sons
+
+
+def alarm_beep(k):
+    """Bip de l'alarme rouge : deux notes qui alternent (ré, fa), son carré un peu filtré."""
+    n = sec(0.23)
+    f = 587.33 if k % 2 == 0 else 698.46
+    x = lowpass(square(n, f), 4200) * ramp(n, 0.004, 0.02)
+    return unit(x)
+
+
+def monitor_beep(freq):
+    n = sec(0.1)
+    x = tone(n, freq) + 0.3 * tone(n, 2 * freq) + 0.12 * tone(n, 3 * freq)
+    x = bandpass(x * ramp(n, 0.002, 0.018), 450, 5000) + 0.3 * signal.lfilter(*bp_coef(2600, 3), x)
+    return unit(x)
+
+
+def footstep(rng, weight=1.0):
+    n = sec(0.45)
+    t = axis(n)
+    thud = drive(tone(n, 68 + 80 * np.exp(-t / 0.018)) * decay(n, 0.07, 0.002), 1.8)
+    knock = modal(n, [(230, 0.035, 1), (410, 0.025, 0.6), (690, 0.02, 0.4), (1150, 0.012, 0.25)], rng)
+    slap = bandpass(noise(n, rng), 300, 3000) * np.exp(-t / 0.03)
+    flesh = highpass(noise(n, rng), 2000) * np.exp(-t / 0.008)
+    grit = crackle(n, rng, 600, 2000, 9000) * np.exp(-t / 0.05)
+    return unit(0.7 * thud * weight + 1.2 * unit(knock) + 1.6 * unit(slap) + 0.5 * unit(flesh) + 0.25 * unit(grit))
+
+
+def thud(rng, f_hi=110, f_lo=45, tau=0.12, length=0.8):
+    n = sec(length)
+    t = axis(n)
+    body = tone(n, f_lo + (f_hi - f_lo) * np.exp(-t / 0.03)) * decay(n, tau, 0.002)
+    knock = lowpass(noise(n, rng), 1200) * np.exp(-t / 0.015)
+    return unit(unit(body) + 0.5 * unit(knock))
+
+
+def boom(rng, length=2.5):
+    """Coup sourd de musique (le cœur du plan qui bascule)."""
+    n = sec(length)
+    t = axis(n)
+    sub = tone(n, 36 + 70 * np.exp(-t / 0.05)) * decay(n, 0.7, 0.003)
+    burst = lowpass(noise(n, rng), 1500) * np.exp(-t / 0.07)
+    metal = modal(n, [(108, 0.6, 1), (163, 0.5, 0.7), (247, 0.4, 0.5), (391, 0.3, 0.3)], rng, 0.004)
+    return drive(unit(sub) + 0.8 * unit(burst) + 0.9 * unit(metal), 2.5)
+
+
+def glass_shatter(rng, length=1.2):
+    """Cloche en verre qui éclate : craquement, gerbe, puis éclats qui retombent au sol."""
+    n = sec(length)
+    t = axis(n)
+    out = highpass(noise(n, rng), 2000) * np.exp(-t / 0.004) * 1.2
+    out += unit(modal(n, [(1150, 0.06, 1), (1730, 0.05, 0.7), (2480, 0.04, 0.5)], rng)) * 0.35
+    out += highpass(noise(n, rng), 3000) * np.exp(-t / 0.05) * 0.5
+    shard_n = sec(0.12)
+    for i in range(70):
+        start = rng.exponential(0.05) if i < 35 else rng.uniform(0.1, 0.75)
+        amp = (1.0 if i < 35 else 0.55) * rng.uniform(0.3, 1) * np.exp(-start / 0.5)
+        f = rng.uniform(2600, 9500)
+        modes = [(f, rng.uniform(0.012, 0.05), 1), (f * 2.32, rng.uniform(0.008, 0.03), 0.5), (f * 4.25, 0.01, 0.25)]
+        s = modal(shard_n, [(fr, tau, a) for fr, tau, a in modes if fr < 20000], rng)
+        i0 = sec(start)
+        end = min(n, i0 + shard_n)
+        out[i0:end] += amp * s[: end - i0]
+    return unit(out)
+
+
+def metal_crash(rng, size=1.0, length=1.6):
+    """Chariot métallique qui heurte le carrelage."""
+    n = sec(length)
+    t = axis(n)
+    freqs = [143, 287, 466, 731, 1052, 1490, 2210, 3100, 4520]
+    taus = [0.9, 0.7, 0.55, 0.45, 0.35, 0.3, 0.22, 0.15, 0.1]
+    modes = [(f * rng.uniform(0.97, 1.03) / size**0.3, tau * size, rng.uniform(0.5, 1) * (0.5 + 0.12 * i)) for i, (f, tau) in enumerate(zip(freqs, taus))]
+    ring = modal(n, modes, rng, 0.0008)
+    hit = bandpass(noise(n, rng), 500, 8000) * np.exp(-t / 0.03)
+    floor = thud(rng, 120, 50, 0.1, length)
+    rattle = crackle(n, rng, 260, 1500, 7000) * np.exp(-t / 0.25)
+    return unit(1.0 * unit(ring) + 1.1 * unit(hit) + 0.5 * floor + 0.5 * unit(rattle))
+
+
+def pole_clang(rng):
+    """Pied de perfusion (tube creux) qui tombe contre le lit."""
+    n = sec(1.6)
+    t = axis(n)
+    ratios = [1, 2.76, 5.40, 8.93, 13.34]
+    taus = [1.1, 0.7, 0.45, 0.3, 0.2]
+    ring = modal(n, [(523 * r, tau, 1 / (1 + i * 0.6)) for i, (r, tau) in enumerate(zip(ratios, taus))], rng)
+    hit = highpass(noise(n, rng), 1500) * np.exp(-t / 0.008)
+    return unit(unit(ring) + 0.6 * unit(hit) + 0.4 * thud(rng, 150, 70, 0.06, 1.6))
+
+
+def whoosh(rng, dur, f_from, f_to, q=1.2, env=None):
+    n = sec(dur)
+    x = sweep_bandpass(noise(n, rng), np.geomspace(f_from, f_to, n), q)
+    return unit(x) * (curve(n, env) if env else np.hanning(n))
+
+
+def squeak(rng, dur, f_from, f_to):
+    """Roulette ou caoutchouc qui couine."""
+    n = sec(dur)
+    f = np.linspace(f_from, f_to, n) * (1 + 0.02 * np.sin(2 * np.pi * 23 * axis(n)))
+    x = tone(n, f) + 0.4 * tone(n, 2 * f) + 0.3 * bandpass(noise(n, rng), f_from, f_to * 1.5)
+    return unit(x * np.hanning(n) ** 0.5)
+
+
+# ------------------------------------------------------------------ la bande-son
+
+
+def build(data):
+    m = data["moments"]
+    mix = Mix(data)
+    black = m["Noir"]
+
+    # --- l'ambiance de la pièce : souffle grave, bourdonnement électrique ------------------
+    rng = rng_for("piece")
+    n = mix.n
+    t = axis(n)
+    tone_room = np.stack([lowpass(brown(n, rng), 320), lowpass(brown(n, rng), 320)], 1) * 0.08
+    tone_room += highpass(rng.standard_normal((n, 2)), 4000) * 0.0025
+    hum = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((100, 1), (200, 0.5), (300, 0.3), (400, 0.15), (500, 0.08)))
+    tone_room += (hum * 0.0035)[:, None]
+    tone_room *= curve(n, [(0, 0), (1.6, 1), (LENGTH, 1)])[:, None]
+    mix.dry += tone_room
+
+    # La lampe de cinéma grésille quand elle faiblit (son niveau vient de la chronologie).
+    rng = rng_for("lampe")
+    n = sec(black)
+    level = 1 - mix.value("lumiere", axis(n))
+    buzz = lowpass(square(n, 100, 15), 3500) + 0.6 * bandpass(noise(n, rng), 2000, 7000)
+    arcs = np.zeros(n)
+    key = mix.values["lumiere"]
+    for i in np.nonzero(np.abs(np.diff(key)) > 0.3)[0]:
+        burst = highpass(noise(sec(0.03), rng), 1500) * decay(sec(0.03), 0.006)
+        i0 = sec(mix.times[i + 1])
+        arcs[i0 : i0 + len(burst)] += burst[: max(0, n - i0)]
+    mix.add(unit(buzz) * lowpass(level, 200) * 0.05 + unit(arcs) * 0.08, 0, "lampe", room=0.2)
+
+    # --- le respirateur ---------------------------------------------------------------------
+    rng = rng_for("respirateur")
+    stop = m["ChariotChoc"]
+    n = sec(stop + 1.8)
+    t = axis(n)
+    tt = np.minimum(t, stop)
+    c = 0.5 - 0.5 * np.cos(2 * np.pi * tt / 3.2)
+    v = np.where(t < stop, np.sin(2 * np.pi * tt / 3.2), 0)
+    push, pull = np.clip(v, 0, None), np.clip(-v, 0, None)
+    air = unit(sweep_bandpass(noise(n, rng), 450 + 1100 * c, 1.2)) * push**1.3
+    air += unit(sweep_bandpass(noise(n, rng), 300 + 500 * (1 - c), 1.0)) * pull**1.5 * 0.5
+    motor_f = np.where(t < stop, 118, 22 + 96 * np.exp(-(t - stop) / 0.45))
+    motor = lowpass(saw(n, motor_f, 10), 700) * np.where(t < stop, 1 + 0.35 * np.abs(v), np.exp(-(t - stop) / 0.5))
+    vent = 0.55 * air + 0.12 * unit(motor)
+    for k in range(int(stop / 1.6) + 1):
+        tk = k * 1.6
+        click_n = sec(0.08)
+        bright = 1.15 if k % 2 else 0.9  # soupape du haut, puis du bas
+        click = modal(click_n, [(1800 * bright, 0.006, 1), (2950 * bright, 0.004, 0.7), (4400 * bright, 0.003, 0.5), (240, 0.02, 0.6)], rng)
+        i0 = sec(tk)
+        vent[i0 : i0 + click_n] += 0.25 * unit(click)[: max(0, n - i0)]
+    # Masque arraché : le circuit fuit (sifflement), puis le chariot tombe et tout s'arrête.
+    rip = m["MasqueArrache"]
+    leak = highpass(noise(n, rng), 1800) * (1 + 0.35 * smooth_noise(n, rng, 12))
+    leak_env = np.clip((t - rip) / 0.03, 0, 1) * np.where(t < stop, 1, np.exp(-(t - stop) / 0.25) * (smooth_noise(n, rng, 25) > -0.3))
+    vent += 0.3 * unit(leak) * leak_env
+    # Son alarme à lui : bips aigus au rythme de son voyant rouge (4 par seconde).
+    k0 = int(np.ceil(rip * 4))
+    for k in range(k0, int(stop * 4) + 1):
+        if k / 4 < stop:
+            chirp = unit(tone(sec(0.11), 2600) + 0.3 * tone(sec(0.11), 5200)) * ramp(sec(0.11), 0.003, 0.02)
+            i0 = sec(k / 4)
+            vent[i0 : i0 + len(chirp)] += 0.12 * chirp
+    pop = bandpass(noise(sec(0.06), rng), 200, 3000) * decay(sec(0.06), 0.012)
+    vent[sec(stop + 0.02) : sec(stop + 0.02) + len(pop)] += 0.3 * unit(pop)
+    mix.add(vent, 0, "chariot", gain=0.26, room=0.2)
+
+    # --- le moniteur : un bip par battement (plus grave quand l'oxygène baisse), puis la ligne plate
+    for tb in data["bips"]:
+        spo2 = float(mix.value("spo2", np.array([tb]))[0])
+        mix.add(monitor_beep(950 * 2 ** ((spo2 - 96) * 0.55 / 12)), tb, "moniteur", gain=0.08, room=0.22)
+    cut = m["Debranche"]
+    n = sec(black - cut + 0.05)
+    flat = tone(n, 960) + 0.2 * tone(n, 1920) + 0.08 * tone(n, 2880)
+    mix.add(unit(flat) * ramp(n, 0.012, 0.01), cut, "moniteur", gain=0.065, room=0.2)
+
+    # --- l'alarme rouge de la pièce (même son que la boucle jouée après) --------------------
+    k = 0
+    while rip + k * 0.5 + 0.02 < black:
+        mix.add(alarm_beep(k), rip + k * 0.5 + 0.02, "alarme", gain=0.12, room=0.3)
+        k += 1
+
+    # --- son cœur (musique) : de plus en plus fort, puis il s'efface quand il se lève -------
+    rng = rng_for("coeur")
+    beats = [b for b in data["bips"] if b > 4.5]
+    nxt = data["bips"][-1] + 60 / 142
+    while nxt < 12.3:
+        beats.append(nxt)
+        nxt += 60 / 142
+    strength = lambda x: float(np.interp(x, [4.5, 5.3, 7.45, 7.5, 10.6, 12.3], [0, 0.35, 1.0, 0.7, 0.7, 0]))
+    for tb in beats:
+        n = sec(0.45)
+        tl = axis(n)
+        lub = tone(n, 48 + 30 * np.exp(-tl / 0.03)) * decay(n, 0.07, 0.004)
+        dub = np.roll(tone(n, 58 + 30 * np.exp(-tl / 0.025)) * decay(n, 0.06, 0.004), sec(0.14)) * 0.7
+        dub[: sec(0.14)] = 0
+        beat = lowpass(drive(lub + dub, 2.5), 260)
+        mix.add_music(unit(beat), tb + 0.03, gain=0.22 * strength(tb), hall=0.12)
+
+    # --- musique : nappe grave, souffle, piqûre quand l'œil s'allume, montée, coups ---------
+    rng = rng_for("musique")
+    n = sec(black)
+    t = axis(n)
+    drone = np.zeros((n, 2))
+    for f, a in ((55.0, 1), (58.27, 0.8), (82.41, 0.6), (110.0, 0.3)):
+        for ch, detune in enumerate((0.998, 1.002)):
+            drone[:, ch] += a * saw(n, f * detune * (1 + 0.002 * np.sin(2 * np.pi * 0.1 * t + rng.uniform(0, 6))), 30, rng.uniform(0, 6))
+    cutoff = curve(n, [(0, 250), (7, 420), (12.25, 600), (black, 1500)])
+    drone = np.stack([sweep_lowpass(drone[:, ch], cutoff) for ch in range(2)], 1)
+    env = curve(n, [(0, 0), (3, 0.5), (4.2, 0.55), (7.45, 0.8), (7.5, 0.6), (12.25, 0.6), (black - 0.02, 1.5), (black, 0)])
+    mix.add_music(drone / np.max(np.abs(drone)) * env[:, None], 0, gain=0.05, hall=0.3)
+
+    air = np.stack([bandpass(pink(n, rng), 1500, 5000), bandpass(pink(n, rng), 1500, 5000)], 1)
+    air *= (1 + 0.5 * smooth_noise(n, rng, 0.4))[:, None] * curve(n, [(0, 0), (2, 1), (7.4, 1), (7.5, 0)])[:, None]
+    mix.add_music(unit(air), 0, gain=0.015, hall=0.5)
+
+    eye = m["Oeil"]
+    n = sec(0.7)
+    swell = (highpass(noise(n, rng), 800) * np.exp(-axis(n) / 0.22))[::-1]
+    mix.add_music(unit(swell), eye + 0.02 - 0.7, gain=0.06, hall=0.4)
+    n = sec(3.5)
+    tl = axis(n)
+    ting = sum(tone(n, f * (1 + 0.003 * np.sin(2 * np.pi * 5 * tl))) * a for f, a in ((1318.5, 1), (1396.9, 0.8), (1864.7, 0.5), (2637.0, 0.3)))
+    ting *= np.minimum(tl / 0.04, 1) * np.exp(-tl / 1.2)
+    mix.add_music(unit(ting), eye, gain=0.04, hall=0.6)
+    mix.add_music(thud(rng, 70, 35, 0.25, 1.2), eye, gain=0.12, hall=0.3)
+
+    start, end = eye + 0.1, m["Sangles"] - 0.03
+    n = sec(end - start)
+    tl = axis(n)
+    s = tl / (end - start)
+    riser = np.zeros((n, 2))
+    for i, f in enumerate((659.26, 698.46, 987.77, 329.63, 349.23)):
+        glide = f * 2 ** (3 * s**2 / 12) * (1 + 0.003 * np.sin(2 * np.pi * 5.5 * tl + i))
+        voice_ = lowpass(saw(n, glide, 20, rng.uniform(0, 6)), 3500)
+        riser[:, i % 2] += voice_
+        riser[:, (i + 1) % 2] += 0.5 * voice_
+    riser *= (1 + 0.35 * np.sin(2 * np.pi * np.cumsum(7 + 6 * s) / SR))[:, None]
+    riser += 0.1 * bandpass(rng.standard_normal((n, 2)), 2000, 6000)
+    riser *= (10 ** ((-36 + 33 * s**1.6) / 20) * ramp(n, 0.01, 0.015))[:, None]
+    mix.add_music(riser / np.max(np.abs(riser)), start, gain=0.16, hall=0.35)
+
+    mix.add_music(boom(rng), m["Sangles"], gain=0.4, hall=0.35)
+    mix.add_music(boom(rng, 1.8), m["ChariotChoc"], gain=0.22, hall=0.3)
+
+    # Montée finale : cuivres graves qui s'ouvrent, écrasés pendant le cri, cymbale à l'envers.
+    start = 12.25
+    n = sec(black - start)
+    tl = axis(n)
+    brass = np.zeros((n, 2))
+    for f in (36.71, 55.0, 73.42, 87.31, 110.0):
+        for j, d in enumerate((0.994, 1.0, 1.006)):
+            brass[:, (j + int(f)) % 2] += saw(n, f * d, 40, rng.uniform(0, 6))
+    open_ = curve(n, [(0, 150), (black - start, 1100)])
+    brass = np.stack([sweep_lowpass(brass[:, ch], open_, 1.1) for ch in range(2)], 1)
+    duck = curve(n, [(0, 1), (m["Cri"] - start, 1), (m["Cri"] - start + 0.08, 0.45), (m["CriFin"] - start, 0.45), (m["CriFin"] - start + 0.15, 1), (black - start, 1)])
+    swell_env = np.exp(np.linspace(np.log(0.03), 0, n)) * duck * ramp(n, 0.5, 0.01)
+    mix.add_music(brass / np.max(np.abs(brass)) * swell_env[:, None], start, gain=0.22, hall=0.35)
+    n = sec(1.05)
+    cym = highpass(noise(n, rng), 3000) + 0.3 * bandpass(noise(n, rng), 6000, 12000)
+    cym = (cym * np.exp(-axis(n) / 0.35))[::-1]
+    mix.add_music(unit(cym), black - 0.02 - 1.05, gain=0.12, hall=0.3)
+
+    # Le noir : un énorme coup de cuivres et une chute de basses, puis la traîne.
+    n = sec(3.5)
+    tl = axis(n)
+    braam = np.zeros((n, 2))
+    for f in (36.71, 55.0, 73.42, 87.31):
+        for j, d in enumerate((0.994, 1.0, 1.006)):
+            braam[:, j % 2] += saw(n, f * d, 40, rng.uniform(0, 6))
+    braam = np.stack([sweep_lowpass(braam[:, ch], 250 + 2200 * np.exp(-tl / 0.5), 1.2) for ch in range(2)], 1)
+    braam = np.tanh(2.2 * braam / np.max(np.abs(braam))) * (np.minimum(tl / 0.012, 1) * np.exp(-tl / 0.8))[:, None]
+    sub = tone(n, 30 + 60 * np.exp(-tl / 0.25)) * decay(n, 1.2, 0.005)
+    hit = bandpass(noise(n, rng), 150, 4000) * np.exp(-tl / 0.06)
+    final = braam / np.max(np.abs(braam)) + (0.9 * sub + 0.45 * unit(hit))[:, None] * 0.707
+    mix.add_music(final / np.max(np.abs(final)), black, gain=0.65, hall=0.3)
+    n = sec(LENGTH - black)
+    tl = axis(n)
+    rumble = lowpass(brown(n, rng), 90) * np.exp(-tl / 1.2) * np.minimum(tl / 0.05, 1)
+    mix.add_music(unit(rumble), black, gain=0.12, hall=0.2)
+    ring = tone(n, 5200) * np.minimum(tl / 0.3, 1) * np.exp(-tl / 0.9)
+    mix.add_music(ring, black + 0.08, gain=0.016, hall=0.0)
+
+    # --- Moui : souffle derrière le masque, grognements, cri, charge -------------------------
+    rng = rng_for("voix")
+    for t0, dur, kind, lvl in ((5.45, 0.55, "in", 0.35), (6.05, 0.5, "out", 0.35), (6.62, 0.33, "in", 0.45), (6.98, 0.3, "out", 0.5), (7.3, 0.18, "in", 0.6)):
+        mix.add(breath_sound(dur, kind, rng, muffled=True, level=lvl), t0, "tete", gain=0.32, room=0.15)
+    n = sec(0.9)
+    strain = voice(0.9, curve(n, [(0, 70), (0.3, 96), (0.9, 80)]), "o", "u", None, rng, breath=0.6, jitter=0.06, shimmer=0.3, double=0.35, sub=0.5, saturate=2.5)
+    mix.add(muffle(strain) * curve(n, [(0, 0), (0.05, 1), (0.7, 0.8), (0.9, 0)]), 7.52, "tete", gain=0.2, room=0.2)
+    mix.add(breath_sound(0.55, "gasp", rng, level=1), m["MasqueLache"] + 0.02, "tete", gain=0.5, room=0.35)
+    for t0, dur, kind, lvl in ((9.4, 0.5, "out", 0.7), (9.95, 0.38, "in", 0.6), (10.36, 0.18, "out", 0.5), (11.05, 0.55, "out", 0.7), (11.68, 0.4, "in", 0.6), (12.5, 0.18, "out", 0.5)):
+        mix.add(breath_sound(dur, kind, rng, level=lvl), t0, "tete", gain=0.36, room=0.3)
+    n = sec(0.32)
+    effort = voice(0.32, curve(n, [(0, 95), (0.32, 112)]), "u", "e", np.linspace(0, 1, n), rng, breath=0.5, jitter=0.05, shimmer=0.25, double=0.3, saturate=2.5)
+    mix.add(effort * curve(n, [(0, 0), (0.04, 1), (0.25, 0.8), (0.32, 0)]), 10.55, "tete", gain=0.24, room=0.3)
+    n = sec(0.4)
+    stand = voice(0.4, curve(n, [(0, 80), (0.4, 70)]), "o", "a", np.linspace(0, 1, n), rng, breath=0.7, jitter=0.06, shimmer=0.3, double=0.4, sub=0.4, saturate=2.5)
+    mix.add(stand * curve(n, [(0, 0), (0.05, 1), (0.4, 0)]), 12.15, "tete", gain=0.24, room=0.3)
+    # Grande inspiration avant le cri (coupée net : il bloque son souffle), puis le cri.
+    roar_at = m["Cri"]
+    mix.add(breath_sound(roar_at - 0.05 - 12.85, "gasp", rng, level=1), 12.85, "tete", gain=0.45, room=0.35)
+    mix.add(roar(rng, m["CriFin"] - roar_at), roar_at, "tete", gain=1.0, room=0.5)
+    n = sec(black - m["Elan"] + 0.05)
+    charge = voice(n / SR, curve(n, [(0, 62), (0.6, 96)]), "a", "a", None, rng, breath=1.0, jitter=0.07, shimmer=0.3, double=0.5, sub=0.9, saturate=4)
+    mix.add(charge * curve(n, [(0, 0), (0.1, 0.45), (n / SR, 1)]), m["Elan"] + 0.03, "tete", gain=0.4, room=0.4)
+
+    # --- les sangles cèdent, le lit cogne et grince -----------------------------------------
+    rng = rng_for("lit")
+    straps = m["Sangles"]
+    for dt, lvl in ((0.0, 1.0), (0.045, 0.8)):
+        n = sec(0.5)
+        tl = axis(n)
+        crack = highpass(noise(n, rng), 900) * np.exp(-tl / 0.0025)
+        thwack = bandpass(noise(n, rng), 500, 2600) * np.exp(-tl / 0.03)
+        buckle = modal(n, [(3150, 0.09, 0.5), (4720, 0.07, 0.4), (6230, 0.05, 0.3), (2210, 0.12, 0.25)], rng, 0.004)
+        whip = whoosh(rng, 0.5, 3000, 700, 1.5, [(0, 0), (0.01, 0.6), (0.15, 0), (0.5, 0)])
+        snap = unit(unit(crack) + 0.8 * unit(thwack) + 0.15 * unit(buckle) + 0.3 * whip)
+        mix.add(snap, straps + dt, "poitrine", gain=0.65 * lvl, room=0.3)
+    n = sec(1.2)
+    bed_modes = [(182, 0.35, 1), (413, 0.3, 0.7), (688, 0.25, 0.5), (1131, 0.2, 0.4), (1717, 0.15, 0.3), (2480, 0.1, 0.2)]
+    clank = unit(modal(n, [(f * rng.uniform(0.97, 1.03), tau, a) for f, tau, a in bed_modes], rng, 0.002) + thud(rng, 100, 50, 0.08, 1.2))
+    mix.add(clank, straps + 0.02, "poitrine", gain=0.3, room=0.35)
+    mix.add(whoosh(rng, 0.4, 300, 1500, 0.8), straps - 0.05, "poitrine", gain=0.12, room=0.2)
+    for t0, dur, r0, r1, bodies, lvl in (
+        (7.6, 0.25, 420, 300, (2100, 3150, 4300), 0.5),  # ressorts du matelas
+        (7.82, 0.3, 380, 260, (1900, 2900, 4100), 0.4),
+        (11.15, 0.35, 300, 420, (2050, 3050, 4250), 0.35),
+        (11.55, 0.45, 60, 110, (520, 980, 1650), 0.45),  # cadre qui grince sous son poids
+        (11.85, 0.3, 380, 300, (2000, 3000, 4200), 0.35),
+        (12.2, 0.55, 45, 90, (430, 820, 1400), 0.55),
+        (12.55, 0.3, 450, 250, (2150, 3200, 4400), 0.45),  # le matelas se relâche
+    ):
+        n = sec(dur)
+        mix.add(unit(friction(n, rng, r0, r1, bodies)) * np.hanning(n) ** 0.6, t0, "poitrine", gain=0.3 * lvl, room=0.3)
+    n = sec(1.4)
+    rustle = bandpass(noise(n, rng), 1500, 6000) * np.clip(1 + smooth_noise(n, rng, 5), 0, None) * ramp(n, 0.15, 0.3)
+    mix.add(unit(rustle), 11.0, "poitrine", gain=0.035, room=0.2)
+
+    # --- le masque : caoutchouc qui s'étire, arraché d'un coup, tuyau qui fouette, chute ----
+    rng = rng_for("masque")
+    n = sec(0.22)
+    stretch = unit(friction(n, rng, 260, 820, (900, 1700, 2600), q=8, rough=0.3)) * np.hanning(n) ** 0.5
+    mix.add(squeak(rng, 0.12, 700, 900) * 0.5, m["MasqueTenu"], "masque", gain=0.08, room=0.2)
+    mix.add(stretch, rip, "masque", gain=0.16, room=0.25)
+    n = sec(0.2)
+    tl = axis(n)
+    pop = tone(n, 110 + 310 * np.exp(-tl / 0.012)) * decay(n, 0.04, 0.001) + 0.5 * lowpass(noise(n, rng), 2500) * np.exp(-tl / 0.015)
+    mix.add(unit(pop), m["MasqueLache"], "masque", gain=0.3, room=0.3)
+    mix.add(whoosh(rng, 0.25, 1500, 500, 1.5), m["MasqueLache"], "masque", gain=0.12, room=0.2)
+    n = sec(0.2)
+    plastic = [(950, 0.03, 1), (1630, 0.025, 0.7), (2740, 0.02, 0.5), (3900, 0.015, 0.3)]
+    for t0, lvl in ((9.25, 1.0), (9.35, 0.5), (9.41, 0.25)):
+        mix.add(unit(modal(n, plastic, rng)), t0, "masque", gain=0.1 * lvl, room=0.3)
+
+    # --- le chariot bascule, s'écrase, la cloche éclate --------------------------------------
+    rng = rng_for("chariot")
+    tip = m["ChariotBascule"]
+    mix.add(squeak(rng, 0.22, 1700, 2300), tip + 0.01, "chariot", gain=0.08, room=0.25)
+    span = stop - tip
+    n = sec(span)
+    clicks = np.zeros(n)  # ce qui est posé dessus s'entrechoque, de plus en plus
+    for _ in range(26):
+        when = span * np.sqrt(rng.random())  # de plus en plus serrés
+        f = rng.uniform(900, 5000)
+        click = modal(sec(0.05), [(f, rng.uniform(0.004, 0.02), 1), (f * 1.7, 0.006, 0.4)], rng)
+        i0 = sec(when)
+        end = min(n, i0 + len(click))
+        clicks[i0:end] += click[: end - i0] * (0.3 + 0.7 * when / span)
+    mix.add(unit(clicks), tip, "chariot", gain=0.07, room=0.25)
+    n = sec(0.5)
+    glass_modes = [(2210, 0.3, 1), (5120, 0.15, 0.5), (8310, 0.08, 0.3)]
+    for t0, lvl in ((8.95, 0.6), (9.2, 1.0)):
+        mix.add(unit(modal(n, glass_modes, rng)), t0, "chariot", gain=0.05 * lvl, room=0.35)
+    mix.add(metal_crash(rng), stop, "chariot", gain=0.55, room=0.38)
+    mix.add(glass_shatter(rng), stop + 0.01, "chariot", gain=0.36, room=0.35)
+    mix.add(metal_crash(rng, 0.7, 1.0), stop + 0.21, "chariot", gain=0.2, room=0.35)
+    n = sec(0.8)
+    tail = crackle(n, rng, 120, 1500, 7000) * np.exp(-axis(n) / 0.25)
+    mix.add(unit(tail), stop + 0.3, "chariot", gain=0.08, room=0.3)
+
+    # --- électrodes décollées, perfusion arrachée, pied de perfusion qui tombe ---------------
+    rng = rng_for("fils")
+    n = sec(0.5)
+    rub = bandpass(noise(n, rng), 800, 3000) * np.hanning(n)
+    mix.add(unit(rub), 10.0, "poitrine", gain=0.04, room=0.15)
+    grab = m["ElectrodesTenues"]
+    for dt in (-0.03, 0.03, 0.08):
+        n = sec(0.07)
+        peel = crackle(n, rng, 1500, 1500, 7000) * np.hanning(n)
+        mix.add(unit(peel), grab + dt, "poitrine", gain=0.14, room=0.2)
+    n = sec(0.15)
+    twang = modal(n, [(420, 0.08, 1), (1260, 0.04, 0.4)], rng) + highpass(noise(n, rng), 2000) * np.exp(-axis(n) / 0.003)
+    mix.add(unit(twang), m["Debranche"], "moniteur", gain=0.1, room=0.2)
+    n = sec(0.06)
+    for t0 in (11.18, 11.23, 11.27):
+        tick = modal(n, [(2100 * rng.uniform(0.9, 1.1), 0.01, 1), (3300, 0.008, 0.5)], rng)
+        mix.add(unit(tick), t0, "pieds", gain=0.05, room=0.25)
+    tear = m["PerfusionArrachee"]
+    n = sec(0.14)
+    tape = crackle(n, rng, 900, 700, 5000) * ramp(n, 0.01, 0.05)
+    mix.add(unit(tape), tear - 0.03, "poitrine", gain=0.14, room=0.2)
+    n = sec(0.03)
+    mix.add(unit(highpass(noise(n, rng), 2000) * decay(n, 0.004)), tear + 0.01, "poitrine", gain=0.08, room=0.2)
+    pole_tip, pole_hit = m["PiedBascule"], m["PiedChoc"]
+    n = sec(pole_hit - pole_tip)
+    roll = bandpass(brown(n, rng), 150, 600) * (1 + 0.6 * smooth_noise(n, rng, 18)) * ramp(n, 0.05, 0.02)
+    mix.add(unit(roll), pole_tip, "perfusion", gain=0.06, room=0.25)
+    mix.add(pole_clang(rng), pole_hit, "perfusion", gain=0.3, room=0.38)
+    mix.add(pole_clang(rng), pole_hit + 0.13, "perfusion", gain=0.08, room=0.35)
+    n = sec(0.35)
+    slosh = lowpass(noise(n, rng), 600) * (1 + np.sin(2 * np.pi * 14 * axis(n))) * ramp(n, 0.02, 0.2)
+    mix.add(unit(slosh), pole_hit + 0.02, "perfusion", gain=0.05, room=0.2)
+
+    # --- ses pas : il descend du lit, pivote, plante son pied ; l'élan et le choc ------------
+    rng = rng_for("pas")
+    for step in data["pas"]:
+        if step["t"] < 14:
+            weight = min(1.4, 0.7 + step["chute"])
+            mix.add(footstep(rng, weight), step["t"], "pieds", gain=0.28 * weight, room=0.3)
+    n = sec(0.22)
+    scuff = bandpass(noise(n, rng), 400, 3500) * curve(n, [(0, 0), (0.03, 1), (0.22, 0)])
+    mix.add(unit(scuff), 13.0, "pieds", gain=0.07, room=0.25)
+    for t0, w in ((14.47, 1.2), (14.7, 1.3)):
+        mix.add(footstep(rng, w), t0, "pieds", gain=0.4, room=0.3)
+    mix.add(footstep(rng, 1.6), 14.85, "pieds", gain=0.55, room=0.3)
+    mix.add(thud(rng, 90, 38, 0.2, 1.0), 14.86, "poitrine", gain=0.35, room=0.3)
+    mix.add(whoosh(rng, 0.45, 200, 4000, 0.7, [(0, 0), (0.4, 1), (0.45, 1)]), 14.52, "poitrine", gain=0.22, room=0.15)
+
+    return mix
+
+
+def roar(rng, hold):
+    """Le cri : grosse voix grave éraillée (deux sources, l'une à l'octave du dessous),
+    une couche aiguë qui hurle, la poitrine, et le tremblement de sa tête (9 Hz)."""
+    dur = hold + 0.3
+    n = sec(dur)
+    t = axis(n)
+    shiver = 1 + 0.05 * np.sin(2 * np.pi * 9.07 * t)
+    f0 = curve(n, [(0, 70), (0.08, 98), (0.3, 112), (0.6, 108), (hold, 88), (dur, 62)]) * shiver
+    shape = curve(n, [(0, 0), (0.25, 1), (hold, 1), (dur, 0.4)])
+    body = voice(dur, f0, "o", "a", shape, rng, breath=0.8, jitter=0.07, shimmer=0.3, double=0.4, sub=0.7, saturate=3.0, scale=0.92)
+    scream = voice(dur, f0 * 2.7, "e", "a", shape, rng, breath=1.2, jitter=0.05, shimmer=0.3, double=0.2, saturate=2.0, scale=1.25)
+    chest = lowpass(body, 220)
+    x = body + 0.6 * scream * curve(n, [(0, 0), (0.15, 1), (hold, 1), (dur, 0.2)]) + 0.7 * unit(chest)
+    x += 0.5 * unit(bandpass(x, 1800, 4500))  # présence : la gorge qui racle
+    x *= 1 + 0.25 * np.sin(2 * np.pi * 31 * t + 2 * smooth_noise(n, rng, 8))
+    env = curve(n, [(0, 0), (0.035, 1.0), (0.1, 0.8), (0.3, 1.0), (hold, 0.9), (dur, 0)]) * (1 + 0.15 * np.sin(2 * np.pi * 9.07 * t))
+    return drive(x * env, 1.8) * np.clip(env * 4, 0, 1)
+
+
+def alarm_loop():
+    """Boucle de 4 s : 8 bips (un par demi-seconde), un peu d'écho de la pièce replié dans la
+    boucle (convolution circulaire : pas de couture au raccord)."""
+    n = sec(LOOP)
+    x = np.zeros(n)
+    for k in range(8):
+        b = alarm_beep(k)
+        i0 = sec(k * 0.5 + 0.02)
+        x[i0 : i0 + len(b)] += b
+    ir = impulse_response(rng_for("echo-alarme"), 0.7, 1.0, 0.006, [(0.009, 0.4), (0.017, 0.3)])[:, 0]
+    wet = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(ir, n), n)
+    out = x + 0.35 * wet * rms(x) / rms(wet)
+    return out / np.max(np.abs(out)) * PEAK
+
+
+def render(mix, black):
+    rng = rng_for("echo")
+    room_ir = impulse_response(rng, 1.0, 1.6, 0.008, [(0.007, 0.5), (0.013, 0.42), (0.019, 0.35), (0.027, 0.3), (0.034, 0.25), (0.045, 0.2)])
+    hall_ir = impulse_response(rng, 3.0, 4.5, 0.025, [(0.021, 0.3), (0.037, 0.25), (0.052, 0.2)], damping=0.5)
+    n = mix.n
+    t = axis(n)
+    gate = np.clip((black + 0.008 - t) / 0.008, 0, 1)[:, None]  # coupe franche au noir
+    gate_room = np.clip((black + 0.06 - t) / 0.06, 0, 1)[:, None]
+    diegetic = mix.dry * gate + reverb(mix.room * gate, room_ir) * 0.6 * gate_room
+    music = mix.music + reverb(mix.hall, hall_ir) * 0.3
+    out = highpass(diegetic + music, 25)
+    return out, diegetic, music
+
+
+def limiter(x, ceiling, lookahead=0.003, release=0.12):
+    """Limiteur : baisse le volume juste avant les crêtes qui dépasseraient `ceiling`, puis
+    le remonte en douceur. Renvoie le son et la plus forte réduction (dB)."""
+    la = sec(lookahead)
+    need = np.minimum(1, ceiling / (np.max(np.abs(x), axis=1) + 1e-12))
+    g = uniform_filter1d(minimum_filter1d(need, 2 * la + 1), la + 1)
+    coef = np.exp(-1 / (release * SR))
+    out = np.empty_like(g)
+    level = 1.0
+    for i, v in enumerate(g):
+        level = v if v < level else v + (level - v) * coef
+        out[i] = level
+    return x * out[:, None], -20 * np.log10(out.min())
+
+
+def write_ogg(path, audio):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, "son.wav")
+        wavfile.write(wav, SR, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
+        # bitexact : même fichier à chaque fois (sinon le numéro de flux Ogg est tiré au hasard et
+        # upload_assets.py croirait le son modifié).
+        command = ["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-map_metadata", "-1", "-fflags", "+bitexact"]
+        subprocess.run(command + ["-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "6", path], check=True)
+    print("écrit", os.path.relpath(path, ROOT), f"({os.path.getsize(path) // 1024} Ko)")
+
+
+def spectrogram_png(path, audio, data):
+    """Spectrogramme (fréquences en échelle log) avec les instants clés, pour vérifier."""
+    from PIL import Image, ImageDraw
+
+    mono = audio.mean(axis=1)
+    f, times, spec = signal.spectrogram(mono, SR, nperseg=2048, noverlap=1536)
+    db = 10 * np.log10(spec + 1e-12)
+    db = np.clip((db - (db.max() - 90)) / 90, 0, 1)
+    width, height = 1800, 600
+    rows = np.geomspace(30, 20000, height)[::-1]
+    cols = np.linspace(0, times[-1], width)
+    img = db[np.searchsorted(f, rows).clip(0, len(f) - 1)][:, np.searchsorted(times, cols).clip(0, len(times) - 1)]
+    rgb = np.stack([img**0.8, img**1.6, (1 - img) * img * 2], 2)
+    canvas = Image.new("RGB", (width, height + 160), (12, 12, 14))
+    canvas.paste(Image.fromarray((rgb * 255).astype(np.uint8)), (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    env = np.sqrt(np.convolve(mono**2, np.ones(480) / 480, "same"))
+    for x in range(width):
+        i = int(x / width * len(env))
+        v = 20 * np.log10(env[i] + 1e-9)
+        h = int(np.clip((v + 60) / 60, 0, 1) * 120)
+        draw.line([(x, height + 150 - h), (x, height + 150)], fill=(200, 120, 60))
+    for name, value in sorted(data["moments"].items(), key=lambda kv: kv[1]):
+        x = int(value / LENGTH * width)
+        draw.line([(x, 0), (x, height + 160)], fill=(90, 200, 255))
+        draw.text((x + 2, height + 4 + (hash(name) % 3) * 11), name, fill=(220, 220, 220))
+    canvas.save(path)
+    print("écrit", path)
+
+
+def load_data(args):
+    if "--donnees" in args:
+        with open(args[args.index("--donnees") + 1], encoding="utf-8") as file:
+            return json.load(file)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "sons.json")
+        try:
+            subprocess.run(["lune", "run", "dev/tests/cinematique.test.luau", "--sons", path], cwd=ROOT, capture_output=True, text=True)
+        except FileNotFoundError:
+            sys.exit("Lune est introuvable (voir rokit.toml) : impossible d'exporter la chronologie.")
+        if not os.path.exists(path):
+            sys.exit("L'export de la chronologie a échoué : lune run dev/tests/cinematique.test.luau --sons sons.json")
+        with open(path, encoding="utf-8") as file:
+            return json.load(file)
+
+
+def main():
+    args = sys.argv[1:]
+    data = load_data(args)
+    black = data["moments"]["Noir"]
+    mix = build(data)
+    out, diegetic, music = render(mix, black)
+    scale = 10 ** (LOUDNESS / 20) / rms(out[sec(7.3) : sec(black)])
+    out, reduction = limiter(out * scale, PEAK)
+    print(f"limiteur : jusqu'à {abs(reduction):.1f} dB de réduction")
+    write_ogg(os.path.join(OUT, "CinematiqueReveil.ogg"), out)
+    loop = alarm_loop()
+    write_ogg(os.path.join(OUT, "AlarmeInfirmerie.ogg"), loop)
+    cues = {key: data[key] for key in ("duree", "moments", "bips", "pas")}
+    with open(os.path.join(OUT, "CinematiqueReveil.json"), "w", encoding="utf-8", newline="\n") as file:
+        json.dump(cues, file, indent=1, ensure_ascii=False, sort_keys=True)
+        file.write("\n")
+    print("écrit", os.path.relpath(os.path.join(OUT, "CinematiqueReveil.json"), ROOT))
+    if "--apercu" in args:
+        folder = args[args.index("--apercu") + 1]
+        os.makedirs(folder, exist_ok=True)
+        for name, audio in (("CinematiqueReveil", out), ("bruits", diegetic * scale), ("musique", music * scale), ("AlarmeInfirmerie", loop)):
+            wavfile.write(os.path.join(folder, name + ".wav"), SR, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
+        spectrogram_png(os.path.join(folder, "spectre.png"), out, data)
+        print("  sons (début, durée, crête, moyenne en dB avant mixage, ligne) :")
+        for t0, dur, peak, mean, line in sorted(mix.log):
+            print(f"    {t0:6.2f} s {dur:5.2f} s  crête {20 * np.log10(peak * scale):6.1f}  moyenne {20 * np.log10(mean * scale):6.1f}  l.{line}")
+        for a, b in ((0, 4.2), (4.2, 7.3), (7.3, 10.3), (10.3, 12.25), (12.25, 15), (15, LENGTH)):
+            part = out[sec(a) : sec(b)]
+            print(f"  {a:5.2f}–{b:5.2f} s : moyenne {20 * np.log10(rms(part)):6.1f} dBFS, crête {20 * np.log10(np.max(np.abs(part))):6.1f} dBFS")
+
+
+if __name__ == "__main__":
+    main()

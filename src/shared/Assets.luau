@@ -1,6 +1,6 @@
 --[[
 	GÉNÉRÉ par tools/upload_assets.py : ne pas modifier à la main.
-	Ids Roblox des modèles et images du jeu (0 = pas encore envoyé).
+	Ids Roblox des modèles, images et sons du jeu (0 = pas encore envoyé).
 ]]
 
 return {
@@ -11,5 +11,9 @@ return {
 		Grain = 80477222682707,
 		Trame = 111574368429160,
 		Vignette = 92694609407081,
+	},
+	Sons = {
+		CinematiqueReveil = 0,
+		AlarmeInfirmerie = 0,
 	},
 }

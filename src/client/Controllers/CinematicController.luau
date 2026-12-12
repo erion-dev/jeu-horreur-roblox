@@ -15,20 +15,28 @@
 	  - La caméra (Scriptable), des bandes noires, des fondus ; l'interface du jeu, les invites
 	    et les commandes sont coupées. Maintenir E (manette : X, tactile : le bouton) pour la
 	    passer.
+	  - La bande-son (Assets.Sons.CinematiqueReveil, générée par tools/gen_sons.py) : un son
+	    2D calé sur la même horloge (recalé s'il dérive), coupé en fondu si on la passe.
+	    Elle est préchargée avant de dire « Pret » au serveur.
 	Ensuite : la carte d'introduction (MessageController.Intro) et l'alarme rouge de
-	l'infirmerie qui clignote (lampes étiquetées « Alarme »).
+	l'infirmerie qui clignote (lampes étiquetées « Alarme »), avec son bip en 3D
+	(Assets.Sons.AlarmeInfirmerie, boucle calée sur le clignotement) pendant
+	Config.Sons.AlarmeDuree secondes.
 
 	CinematicController.Playing() : vrai pendant la cinématique.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared:WaitForChild("Assets"))
 local Cinematique = require(Shared:WaitForChild("Cinematique"))
 local Config = require(Shared:WaitForChild("Config"))
 local Infirmerie = require(Shared:WaitForChild("Infirmerie"))
@@ -53,6 +61,8 @@ local SKIP_FADE = 0.35 -- noir avant de rendre la main quand on la passe
 local OUT_FADE = 0.9 -- retour à la vue du joueur
 local BIND = "CinematiqueReveil"
 local SKIP_ACTION = "PasserCinematique"
+local ALARM_LOOP = 4 -- secondes : la boucle d'alarme (un bip toutes les 0,5 s, comme la lampe)
+local PRELOAD_TIMEOUT = 6 -- secondes d'attente maximum des sons avant de dire « Pret »
 
 type View = {
 	gui: ScreenGui,
@@ -77,12 +87,16 @@ type Session = {
 	skipHeld: boolean,
 	skipProgress: number,
 	skippedAt: number?, -- heure (os.clock) où on l'a passée : fondu au noir, puis fin
+	soundStarted: number?, -- heure (os.clock) où la bande-son a démarré
 }
 
 local view: View? = nil
 local session: Session? = nil
 local controls: any = nil
 local alarmStarted = false
+local soundtrack: Sound? = nil -- bande-son de la cinématique (2D)
+local alarmSound: Sound? = nil -- bip de l'alarme (3D sur la lampe rouge)
+local alarmSince: number? = nil -- heure (os.clock) où l'alarme sonore a commencé
 
 ---------------------------------------------------------------------------------------
 -- Interface : bandes noires, fondu, légende, « maintenir pour passer »
@@ -242,9 +256,106 @@ local function makePuppet(source: Model): (Model?, BasePart?, MouiRig.Rig?)
 end
 
 ---------------------------------------------------------------------------------------
--- Alarme de l'infirmerie, après le réveil : elle clignote en rouge (chez chaque client)
+-- Sons
+
+local function makeSound(name: string, id: number, looped: boolean): Sound?
+	if id == 0 then
+		return nil -- pas encore envoyé (tools/upload_assets.py) : la cinématique reste muette
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = "rbxassetid://" .. id
+	sound.Looped = looped
+	sound.Parent = SoundService -- 2D ; l'alarme passe ensuite sur la lampe (3D)
+	return sound
+end
+
+-- Bande-son : elle suit l'horloge de la cinématique (démarre dès qu'elle est chargée, à
+-- l'instant t ; se recale si elle dérive) ; fondu quand on passe la cinématique.
+local function syncSoundtrack(s: Session, t: number, skipped: number)
+	local sound = soundtrack
+	if not sound then
+		return
+	end
+	if s.skippedAt then
+		sound.Volume = Config.Sons.Cinematique * (1 - skipped)
+		return
+	end
+	if t < 0 then
+		return
+	end
+	if not s.soundStarted then
+		if sound.IsLoaded and t < sound.TimeLength - 0.5 then
+			sound.Volume = Config.Sons.Cinematique
+			sound.TimePosition = t
+			sound:Play()
+			s.soundStarted = os.clock()
+		end
+	elseif
+		sound.IsPlaying
+		and os.clock() - (s.soundStarted :: number) > 0.5
+		and math.abs(sound.TimePosition - t) > Config.Sons.Recale
+	then
+		sound.TimePosition = t
+	end
+end
+
+---------------------------------------------------------------------------------------
+-- Alarme de l'infirmerie, après le réveil : elle clignote en rouge (chez chaque client) et
+-- bipe en 3D pendant Config.Sons.AlarmeDuree secondes
+
+local function findDome(): BasePart?
+	local internat = workspace:FindFirstChild("Internat")
+	if not internat then
+		return nil
+	end
+	for _, dome in CollectionService:GetTagged("Alarme") do
+		if dome:IsA("BasePart") and dome:IsDescendantOf(internat) then
+			return dome
+		end
+	end
+	return nil
+end
+
+local function stopAlarmSound()
+	alarmSince = nil
+	if alarmSound then
+		alarmSound:Stop()
+	end
+end
+
+local function updateAlarmSound()
+	local since = alarmSince
+	local sound = alarmSound
+	if not (since and sound) then
+		return
+	end
+	local fade = Config.Sons.AlarmeFondu
+	local level = math.clamp((Config.Sons.AlarmeDuree + fade - (os.clock() - since)) / fade, 0, 1)
+	if level <= 0 then
+		stopAlarmSound()
+		return
+	end
+	if not (sound.Parent and sound.Parent:IsA("BasePart") and sound.Parent:IsDescendantOf(workspace)) then
+		local dome = findDome() -- (pas encore chargée chez nous : on réessaie)
+		if not dome then
+			return
+		end
+		sound:Stop()
+		sound.Parent = dome
+	end
+	if not sound.IsPlaying and sound.IsLoaded then
+		-- Même horloge que le clignotement : un bip au début de chaque demi-seconde.
+		sound.TimePosition = os.clock() % ALARM_LOOP
+		sound:Play()
+	end
+	sound.Volume = Config.Sons.Alarme * level
+end
 
 local function startAlarm()
+	if alarmSound then
+		alarmSince = os.clock()
+	end
 	if alarmStarted then
 		return
 	end
@@ -253,6 +364,7 @@ local function startAlarm()
 		if session then
 			return -- la copie de la cinématique a sa propre alarme
 		end
+		updateAlarmSound()
 		local internat = workspace:FindFirstChild("Internat")
 		if not internat then
 			return
@@ -299,6 +411,9 @@ local function finish(s: Session)
 	session = nil
 	RunService:UnbindFromRenderStep(BIND)
 	ContextActionService:UnbindAction(SKIP_ACTION)
+	if soundtrack and s.skippedAt then
+		soundtrack:Stop() -- sinon elle va jusqu'au bout de sa traîne, sous le jeu qui reprend
+	end
 	if s.puppet then
 		s.puppet:Destroy()
 	end
@@ -367,6 +482,7 @@ local function step(dt: number)
 		s.skippedAt = os.clock()
 	end
 	local skipped = if s.skippedAt then math.clamp((os.clock() - s.skippedAt) / SKIP_FADE, 0, 1) else 0
+	syncSoundtrack(s, t, skipped)
 	if t >= Cinematique.Duration or skipped >= 1 then
 		finish(s)
 		return
@@ -414,8 +530,13 @@ local function play(start: number)
 		skipHeld = false,
 		skipProgress = 0,
 		skippedAt = nil,
+		soundStarted = nil,
 	}
 	session = s
+	stopAlarmSound()
+	if soundtrack then
+		soundtrack:Stop()
+	end
 
 	-- La pièce doit être chargée chez nous, même loin du joueur.
 	if workspace.StreamingEnabled then
@@ -518,9 +639,34 @@ function CinematicController.Start()
 			end)
 		end
 	end)
+	-- Sons : créés et préchargés avant de dire « Pret » (au plus PRELOAD_TIMEOUT secondes).
+	soundtrack = makeSound("BandeSonCinematique", Assets.Sons.CinematiqueReveil, false)
+	alarmSound = makeSound("AlarmeInfirmerie", Assets.Sons.AlarmeInfirmerie, true)
+	if alarmSound then
+		alarmSound.RollOffMode = Enum.RollOffMode.InverseTapered
+		alarmSound.RollOffMinDistance = 10
+		alarmSound.RollOffMaxDistance = Config.Sons.AlarmeDistance
+	end
+	local toLoad = {}
+	for _, sound in { soundtrack, alarmSound } do
+		if sound then
+			table.insert(toLoad, sound)
+		end
+	end
+	local preloading = #toLoad > 0
+	if preloading then
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, toLoad)
+			preloading = false
+		end)
+	end
 	workspace:GetAttributeChangedSignal("Reveil"):Connect(onReveil)
 	if workspace:GetAttribute("Reveil") ~= nil then
 		onReveil()
+	end
+	local waitUntil = os.clock() + PRELOAD_TIMEOUT
+	while preloading and os.clock() < waitUntil do
+		task.wait(0.1)
 	end
 	-- Prêt : le serveur peut lancer la cinématique (il attend le premier client chargé).
 	workspace:WaitForChild("Internat")

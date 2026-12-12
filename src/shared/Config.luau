@@ -62,6 +62,16 @@ Config.Cinematique = {
 	PasserDuree = 0.8, -- secondes à maintenir la touche pour passer la cinématique
 }
 
+-- Sons (fichiers générés par tools/gen_sons.py, ids dans Shared/Assets).
+Config.Sons = {
+	Cinematique = 0.9, -- volume de la bande-son de la cinématique (2D, calée sur l'image)
+	Recale = 0.2, -- secondes d'écart avec l'image avant de recaler la bande-son
+	Alarme = 0.7, -- volume de l'alarme de l'infirmerie (3D, sur la lampe rouge), après le réveil
+	AlarmeDuree = 35, -- secondes d'alarme après le réveil, puis elle s'éteint en fondu
+	AlarmeFondu = 4,
+	AlarmeDistance = 75, -- studs : au-delà, on ne l'entend plus
+}
+
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
 Config.Cage = {
 	HoldDuration = 1.2, -- secondes à maintenir la touche

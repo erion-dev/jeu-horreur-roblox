@@ -79,7 +79,7 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
   - bandeau d'état en haut, tant que ça dure : « IL T'EMPORTE », « DANS UNE CAGE » (un coéquipier peut ouvrir ta cage), « DEHORS » (attends tes coéquipiers) ;
   - grands titres : « LIBRE ! », « LA SORTIE EST OUVERTE » ;
   - petites notes en bas : « C'est cadenassé », « X est dehors — avec la nourriture ! », « Moui emporte X ! », « X est libre », « La clé est tombée par terre », objet ramassé.
-- Les sons viendront plus tard.
+- Sons : pour l'instant, seulement ceux de la cinématique du réveil et l'alarme de l'infirmerie (voir « Les sons de la cinématique »). Les autres sons viendront plus tard.
 
 ## Le joueur
 
@@ -178,6 +178,31 @@ Au début de chaque partie (et après chaque défaite), tout le monde voit la m�
 - **12,2 – 15 s, contre-plongée :** il descend du lit, se tourne vers nous, hurle et fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
 - **Pendant la cinématique :** bandes noires, interface et invites cachées, commandes coupées. On peut la passer en **maintenant E** (manette : X ; téléphone : le bouton en bas à droite). Un joueur qui arrive en retard la prend en cours ; trop tard, il voit seulement la carte d'introduction.
 - **Synchronisée :** le serveur annonce l'heure de départ 2,5 s à l'avance, chaque joueur la joue de son côté à la même heure. Moui reste immobile dans l'infirmerie pendant ce temps (la cinématique sert de délai de départ) et finit exactement là où le vrai Moui démarre.
+
+### Les sons de la cinématique
+
+Une bande-son de 18,5 s, entièrement **synthétisée** par `tools/gen_sons.py` (aucun enregistrement : libre de droits, régénérable). Chaque bruit tombe sur l'image, d'après la chronologie exportée par le test de la cinématique (battements du cœur, pas de Moui, instants clés). Le test échoue si la chronologie change sans que les sons soient régénérés. Chaque bruit est placé à gauche ou à droite selon la caméra du plan. Les bruits de la pièce ont l'écho d'une salle carrelée ; la musique a une grande réverbération.
+
+- **Ambiance :** souffle grave de la pièce, bourdonnement électrique. La lampe grésille quand elle faiblit (au sursaut, au fracas, au cri).
+- **Respirateur :** le souffle de l'air au rythme du soufflet (3,2 s), les clics des soupapes et le moteur. Masque arraché : sifflement de fuite et bips aigus d'alarme. Au fracas, le moteur ralentit et s'éteint.
+- **Moniteur :** un bip à chaque battement (52 → 142 bpm). Le bip devient plus grave quand l'oxygène baisse. Électrodes arrachées : la ligne plate (son continu).
+- **Alarme rouge :** un bip par demi-seconde, sur deux notes (ré, fa), en même temps que la lampe.
+- **Moui :** respiration étouffée derrière le masque quand il se réveille, puis grognement d'effort en se redressant. Masque arraché : énorme inspiration raclée. Ensuite il halète et grogne en arrachant les fils et en se levant. Grande inspiration coupée net, puis **le cri** : une voix grave et éraillée, une couche aiguë qui hurle, et le tremblement de sa tête. Enfin, un grognement qui monte pendant qu'il fonce.
+- **Bruits :**
+  - les sangles qui claquent, le lit métallique qui cogne, les ressorts et le cadre qui grincent ;
+  - le masque : le caoutchouc qui s'étire, un « pop » quand il est arraché, la chute au sol ;
+  - le chariot : la roulette qui couine, ce qui est posé dessus qui s'entrechoque, puis le fracas métallique, la cloche en verre qui éclate et les éclats qui retombent ;
+  - les électrodes décollées, le sparadrap de la perfusion, le pied de perfusion qui roule puis tombe (tube creux qui sonne) ;
+  - ses pas lourds pieds nus sur le carrelage, puis l'élan et le choc final.
+- **Musique :**
+  - une nappe grave qui monte tout du long ;
+  - le cœur (de plus en plus fort, de 4,5 s à 12 s) ;
+  - une note de verre quand son œil s'allume ;
+  - des cordes stridentes qui montent jusqu'au sursaut, coupées net par un coup sourd ;
+  - des cuivres graves qui s'ouvrent jusqu'au noir, baissés pendant le cri, puis une cymbale à l'envers ;
+  - au noir, un énorme coup de cuivres et de basses. Tous les bruits sont coupés net, et la traîne déborde sur le début de la partie.
+- **En jeu :** son 2D calé sur l'horloge de la cinématique (recalé s'il dérive de plus de 0,2 s). Il est préchargé avant que le joueur se dise prêt. Si on passe la cinématique, il s'éteint en fondu.
+- **Après le réveil :** l'alarme de l'infirmerie continue de biper **en 3D** sur la lampe rouge, calée sur son clignotement (on l'entend jusqu'à 75 studs). Elle s'éteint en fondu au bout de 35 s, pour laisser revenir le silence. La lampe, elle, continue de clignoter. Réglages : `Config.Sons`.
 
 ## Idées et ajustements à venir
 

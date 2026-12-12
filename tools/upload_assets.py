@@ -1,7 +1,7 @@
 """
 Envoie les modèles 3D, les images et les textures du jeu dans l'inventaire Roblox (Open
 Cloud, Assets API), puis écrit leurs ids :
-  - src/shared/Assets.luau : modèles et images utilisés par les scripts ;
+  - src/shared/Assets.luau : modèles, images et sons utilisés par les scripts ;
   - default.project.json, nœud MaterialService : les matériaux en relief (MaterialVariant).
     Leurs textures ne se règlent pas par script (propriétés réservées aux plugins) : elles
     doivent être dans le fichier du jeu, que Rojo construit à partir de ce nœud.
@@ -35,8 +35,9 @@ OUTPUT = os.path.join(ROOT, "src", "shared", "Assets.luau")
 PROJECT = os.path.join(ROOT, "default.project.json")
 API = "https://apis.roblox.com/assets/v1"
 
-# clé -> (fichier dans assets/, type, description sur Roblox). Types : « model » et « image »
-# vont dans Assets.luau, « texture » (image d'un matériau) seulement dans MaterialService.
+# clé -> (fichier dans assets/, type, description sur Roblox). Types : « model », « image » et
+# « sound » vont dans Assets.luau, « texture » (image d'un matériau) seulement dans
+# MaterialService.
 FILES = {
     "MouiBarley": (
         "models/MouiBarley.fbx",
@@ -46,6 +47,13 @@ FILES = {
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
     "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),
+    # Sons générés par tools/gen_sons.py (type Audio).
+    "CinematiqueReveil": (
+        "sounds/CinematiqueReveil.ogg",
+        "sound",
+        "Moui Barley : bande-son de la cinématique du réveil (synthétisée).",
+    ),
+    "AlarmeInfirmerie": ("sounds/AlarmeInfirmerie.ogg", "sound", "Moui Barley : alarme de l'infirmerie (boucle)."),
 }
 
 # Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un
@@ -148,6 +156,8 @@ def upload(creator, key, rel_path, kind, description):
     path = os.path.join(ASSETS, rel_path)
     if kind == "model":
         return create_asset(creator, path, "Model", key, description, "model/fbx")
+    if kind == "sound":
+        return create_asset(creator, path, "Audio", key, description, "audio/ogg")
     return create_asset(creator, path, "Image", key, description, "image/png")
 
 
@@ -155,12 +165,12 @@ def write_luau(manifest):
     lines = [
         "--[[",
         "\tGÉNÉRÉ par tools/upload_assets.py : ne pas modifier à la main.",
-        "\tIds Roblox des modèles et images du jeu (0 = pas encore envoyé).",
+        "\tIds Roblox des modèles, images et sons du jeu (0 = pas encore envoyé).",
         "]]",
         "",
         "return {",
     ]
-    for section, kind in (("Models", "model"), ("Images", "image")):
+    for section, kind in (("Models", "model"), ("Images", "image"), ("Sons", "sound")):
         keys = [key for key, (_, file_kind, _) in FILES.items() if file_kind == kind]
         if not keys:
             lines.append(f"\t{section} = {{}},")

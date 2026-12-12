@@ -143,6 +143,16 @@ REPÈRES TECHNIQUES
   matériel, originaux cachés par LocalTransparencyModifier, caméra Scriptable, bandes,
   maintenir E pour passer, puis `MessageController.Intro()` et l'alarme qui clignote ;
   attribut de la caméra `Cinematique` pendant la lecture).
+- Sons (`Assets.Sons`, volumes `Config.Sons`) : `python3 tools/gen_sons.py` (numpy, scipy,
+  ffmpeg, lune) synthétise `assets/sounds/CinematiqueReveil.ogg` (bande-son calée sur la
+  chronologie : il lance `lune run dev/tests/cinematique.test.luau --sons fichier.json`, qui
+  exporte `Cinematique.Moments`, `timeline.beats()`, les pas et la caméra) et
+  `AlarmeInfirmerie.ogg` (boucle de 4 s), et écrit les instants utilisés dans
+  `CinematiqueReveil.json`. Le test de la cinématique échoue si la chronologie change sans
+  régénérer les sons. `--apercu dossier` : WAV, pistes, spectrogramme et volumes de chaque
+  son. Fichiers reproductibles (même octets à chaque fois). `upload_assets.py` les envoie
+  (type Audio). `CinematicController` joue la bande-son en 2D, calée sur l'horloge, et
+  l'alarme en 3D sur la lampe.
 - Piège Lune : `CFrame.lookAt` de Lune ne regarde pas dans la même direction que celui de
   Roblox. Dans un module pur testé par Lune, construire l'orientation avec
   `CFrame.fromMatrix` (voir `lookAt` de `Cinematique.luau`).

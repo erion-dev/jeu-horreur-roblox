@@ -291,9 +291,142 @@ local ms = (os.clock() - started) / samples * 1000
 check("une image coûte moins de 4 ms", ms < 4, tostring(ms))
 print(string.format("Image de cinématique (calcul + pose du matériel) : %.2f ms.", ms))
 
+-- ------------------------------------------------------------------ bande-son
+
+-- Pas de Moui : un pied qui redescend jusqu'au sol (minimum de sa hauteur).
+local function footsteps(): { any }
+	local list = {}
+	local dt = 0.01
+	local history: { [string]: { number } } = { PiedG = {}, PiedD = {} }
+	local times = {}
+	local time = 11.5
+	while time <= Cinematique.Duration + 1e-6 do
+		local f = timeline.sample(time)
+		local fr = MouiPose.solve(f.pose)
+		table.insert(times, time)
+		for name, h in history do
+			table.insert(h, (f.body * fr[name].Position).Y)
+		end
+		time += dt
+	end
+	local floorY = MouiPose.Rest.PiedG.Y
+	for name, h in history do
+		for i = 2, #h - 1 do
+			local y = h[i]
+			if y < floorY + 0.25 and y <= h[i - 1] and y < h[i + 1] - 1e-5 then
+				-- hauteur d'où il redescend (sur 0,3 s) : force du pas
+				local peak = y
+				for k = math.max(1, i - 30), i do
+					peak = math.max(peak, h[k])
+				end
+				if peak - y > 0.12 then
+					table.insert(list, { t = times[i], pied = name, chute = peak - y })
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.t < b.t
+	end)
+	return list
+end
+
+local beats = timeline.beats()
+check(
+	"bips du cœur avant le débranchement",
+	#beats > 10 and beats[#beats] < Cinematique.Moments.Debranche,
+	`{#beats}`
+)
+local steps = footsteps()
+check("pas de Moui trouvés (descente du lit, marche, élan)", #steps >= 3, `{#steps}`)
+
+-- La bande-son (assets/sounds/CinematiqueReveil.ogg) a été calée sur ces instants :
+-- tools/gen_sons.py écrit ceux qu'il a utilisés dans assets/sounds/CinematiqueReveil.json.
+local function soundCues(): any
+	local moments = {}
+	for name, value in Cinematique.Moments do
+		moments[name] = math.round(value * 1000) / 1000
+	end
+	local b = {}
+	for i, value in beats do
+		b[i] = math.round(value * 1000) / 1000
+	end
+	local s = {}
+	for i, step in steps do
+		s[i] = { t = math.round(step.t * 1000) / 1000, pied = step.pied, chute = math.round(step.chute * 100) / 100 }
+	end
+	return { duree = Cinematique.Duration, moments = moments, bips = b, pas = s }
+end
+local cuesPath = "assets/sounds/CinematiqueReveil.json"
+if fs.isFile(cuesPath) then
+	local used = serde.decode("json", fs.readFile(cuesPath))
+	local now = soundCues()
+	local same = used.duree == now.duree and #used.bips == #now.bips and #used.pas == #now.pas
+	for name, value in now.moments do
+		same = same and used.moments[name] ~= nil and math.abs(used.moments[name] - value) < 0.002
+	end
+	for i, value in now.bips do
+		same = same and math.abs(used.bips[i] - value) < 0.002
+	end
+	for i, step in now.pas do
+		same = same and math.abs(used.pas[i].t - step.t) < 0.002
+	end
+	check(
+		"bande-son calée sur la chronologie (sinon : python3 tools/gen_sons.py)",
+		same,
+		"la chronologie a changé depuis la génération des sons"
+	)
+end
+
+-- lune run dev/tests/cinematique.test.luau --sons fichier.json : instants et positions pour
+-- tools/gen_sons.py (caméra, sources des sons dans le repère du lit, 50 images par seconde).
+if process.args[1] == "--sons" then
+	local function vec(v: Vector3): { number }
+		return { math.round(v.X * 1000) / 1000, math.round(v.Y * 1000) / 1000, math.round(v.Z * 1000) / 1000 }
+	end
+	local track = {}
+	local alarmAt = Infirmerie.Layout.Alarm.Position
+	local monitorAt = (Infirmerie.Layout.Monitor * CFrame.new(0, 4, 0)).Position
+	local n = math.ceil(Cinematique.Duration * 50)
+	for i = 0, n do
+		local time = i / 50
+		local f = timeline.sample(time)
+		local fr = MouiPose.solve(f.pose)
+		local feetAt = (f.body * fr.PiedG.Position + f.body * fr.PiedD.Position) / 2
+		table.insert(track, {
+			t = time,
+			camera = vec(f.camera.Position),
+			droite = vec(f.camera.RightVector),
+			regard = vec(f.camera.LookVector),
+			tete = vec(f.body * fr.Tete.Position),
+			poitrine = vec(f.body * fr.Poitrine.Position),
+			pieds = vec(feetAt),
+			chariot = vec((f.cart * CFrame.new(Infirmerie.Cart.Glass)).Position),
+			perfusion = vec((f.pole * CFrame.new(0, 3, 0)).Position),
+			moniteur = vec(monitorAt),
+			alarme = vec(alarmAt),
+			lampe = vec(Infirmerie.Layout.Key.Position),
+			masque = vec(f.mask.Position),
+			lumiere = f.key,
+			alarmeNiveau = f.alarm,
+			spo2 = tonumber(f.spo2),
+		})
+	end
+	local cuts = {}
+	for i, shot in Cinematique.Shots do
+		cuts[i] = shot.t
+	end
+	local data = soundCues()
+	data.plans = cuts
+	data.images = track
+	local path = process.args[2] or "sons.json"
+	fs.writeFile(path, serde.encode("json", data))
+	print(`Export de la bande-son : {path} ({#track} images, {#beats} bips, {#steps} pas)`)
+end
+
 -- ------------------------------------------------------------------ export
 
-local out = process.args[1]
+local out = if process.args[1] == "--sons" then nil else process.args[1]
 if out then
 	local function partEntry(p: BasePart): any
 		local cf = p.CFrame
