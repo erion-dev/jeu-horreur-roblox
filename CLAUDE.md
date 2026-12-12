@@ -100,7 +100,10 @@ REPÈRES TECHNIQUES
   emporté est soudé à Moui (Weld « PriseDeMoui », sans masse, PlatformStand), jamais ancré
   et déplacé par CFrame (saccades chez les clients, chemins bloqués) ; modèle
   `workspace.MouiBarley`, étiquette « Moui », attributs `Etat` et `Cible`), `CageService`
-  (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie ; point de
+  (cages, invite « Libérer » étiquetée `PorteCage`, défaite et nouvelle partie ; le
+  prisonnier est ancré dans la cage `Config.Cage.Hold` s avant d'être rendu à son client,
+  sinon le client renvoie son ancienne position et le prisonnier reste dehors ; un gardien
+  (`Config.Cage.Guard*`) remet dans sa cage un prisonnier qui en est sorti ; point de
   dépôt = attachement `Depot` du socle, posé par `Builder:cage`, que `map.test.luau` vérifie
   accessible avec le rayon de chemin de Moui). En portant un joueur, bloqué, Moui se décale
   (`openSpot`) puis enferme le joueur directement (`Config.Moui.Carry*`).
@@ -116,7 +119,8 @@ REPÈRES TECHNIQUES
   `dev/tests/nav.test.luau` simule la marche de Moui (en montant les marches) et mesure sa
   vraie distance aux pièces. Les positions données à Moui sont au sol de leur étage
   (`MapService.FloorAt`). Attribut
-  `Etat` du Player : nil, « Emporte » ou « Prisonnier ». RemoteEvents de
+  `Etat` du Player : nil, « Emporte », « Prisonnier », « Sorti » ou « Attente » (au
+  parloir). RemoteEvents de
   `ReplicatedStorage.Remotes` : `LampeTorche`, `Accroupi` (attribut `Accroupi` du
   personnage), `Partie` (« Defaite », « Recommence », « Libere »). Client :
   `MouiAnimationController` (os animés par `Shared/MouiPose.luau`, pur, testé par
@@ -136,6 +140,21 @@ REPÈRES TECHNIQUES
   `NourritureVolee`, `CleTrouvee`, `SortieOuverte`, `NourritureSortie`). Fin de partie :
   `CageService.SetResult` (victoire si la nourriture est sortie), `CageService.CheckEnd`.
   Client : `ObjectiveController` (liste des objectifs, objets portés).
+- Salle d'attente (le parloir, `Config.Attente`, `Actif = false` = sans parloir) :
+  - Logique pure `Shared/Lobby.luau` (`Lobby.new(config)`, `update(maintenant, prêts)` →
+    « Attente », « Depart » ou « Partie » ; testée par `dev/tests/lobby.test.luau`).
+  - Carte : `Plan.Parloir` et `Plan.buildLobby(Builder, root)`, construits par `MapService`
+    dans `workspace.Parloir` (loin de l'internat, hors de la navigation de Moui) ;
+    `Builder:registry` (pupitre, livre étiqueté `Registre`, lampe), `Builder:doubleDoor`.
+    `map.test.luau` vérifie la salle (fermée, apparitions libres, registre accessible).
+  - Serveur : `LobbyService` (apparitions du parloir ou de l'internat par
+    `PlayerService.SetSpawnRule` ; `PlayerService.Spawn` ; invite « Signer » étiquetée
+    `RegistreInvite` ; attribut du Player `Pret` ; attributs de workspace `Phase`,
+    `Depart`, `AttenteFin` en heure du serveur). En fin de partie, `CageService` appelle
+    `CageService.SetReturn` (retour au parloir). `MouiService.begin` attend la phase
+    « Partie » ; les joueurs « Attente » ne comptent ni pour Moui ni pour la défaite.
+  - Client : `Ui/LobbyView.luau` (vue pure) et `LobbyController` (registre, compte à
+    rebours, fondu au noir du départ) ; équipe, objectifs et HUD cachés au parloir.
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).
@@ -223,7 +242,7 @@ REPÈRES TECHNIQUES
     fondus). Pas d'espacement des lettres dans Roblox : `Kit.track` glisse des espaces
     fines (jamais en Special Elite, qui ne les a pas).
   - Vues pures `Ui/*View.luau` (`build(Kit, parent)` + fonctions `set*`, aucun require) :
-    Hud, Objectives, Team, Prompt, Messages, Touch. `Ui/Scale` (UIScale « Echelle » de
+    Hud, Objectives, Team, Prompt, Messages, Touch, Lobby. `Ui/Scale` (UIScale « Echelle » de
     chaque écran), `Ui/Fade` (fondus) : modules du jeu.
   - Contrôleurs : `HudController` (jauge, bruit, touches, alerte de cachette donnée par
     `HideController.Warning()`), `ObjectiveController`, `TeamController`,

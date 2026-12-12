@@ -3,13 +3,22 @@
 
 	  CageService.Reserve(player, from) → cage libre pour ce joueur (loin des autres
 	    prisonniers, sinon la plus proche de `from`), réservée pendant que Moui l'emporte
-	  CageService.Imprison(player, cage) → met le personnage dans la cage, porte fermée
+	  CageService.Imprison(player, cage) → met le personnage dans la cage, porte fermée : il
+	    y est ancré un instant (Config.Cage.Hold), le temps que son client le voie là, puis
+	    reprend la main (sinon son client renvoie son ancienne position, à côté de Moui, et
+	    la téléportation est perdue). Un prisonnier hors de sa cage (téléportation ratée,
+	    passé entre les barreaux) y est remis (Config.Cage.Guard*).
 	  CageService.Cancel(cage) → annule une réservation
 	  CageService.OnDefeat(callback) → appelé quand la partie recommence (après une défaite
 	    ou une victoire)
 	  CageService.SetResult(fn) → fn() donne le résultat quand plus aucun joueur n'est libre
 	    dans l'internat : « Victoire » (la nourriture est sortie) ou « Defaite », + un détail
 	  CageService.CheckEnd() → à appeler quand un joueur sort de l'internat
+	  CageService.SetReturn(fn) → à la fin de la partie, fn() ramène tout le monde au parloir
+	    (LobbyService) ; sans elle, chacun réapparaît dans l'internat
+	  Les joueurs au parloir (Etat « Attente ») ne comptent pas : la partie se joue entre ceux
+	  qui sont dans l'internat, et seulement pendant la phase « Partie » (attribut « Phase » de
+	  workspace, posé par LobbyService ; sans lui, toujours).
 
 	État d'un joueur (attribut « Etat » du Player) : nil (libre), « Emporte » (sur l'épaule
 	de Moui), « Prisonnier » ou « Sorti » (échappé de l'internat, ObjectiveService). Un joueur libre maintient E devant la porte pour l'ouvrir
@@ -49,6 +58,8 @@ local defeatCallbacks: { () -> () } = {}
 local remote: RemoteEvent
 local defeated = false
 local resultProvider: (() -> (string?, string?))? = nil
+local placing: { [Player]: {} } = {} -- prisonniers ancrés dans leur cage en ce moment
+local returnAll: (() -> ())? = nil
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -82,6 +93,40 @@ local function swing(cage: Cage, target: number, instant: boolean?)
 	end)
 end
 
+-- Met le personnage dans la cage : ancré (le serveur fait foi), puis rendu à son joueur.
+local function placeInCage(cage: Cage, player: Player)
+	local character = player.Character
+	local root = rootOf(player)
+	if not (character and root) then
+		return
+	end
+	local at = cage.Inside + Vector3.new(0, 3, 0)
+	root.Anchored = true
+	root.CFrame = CFrame.lookAt(at, at + cage.Facing)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	local token = {}
+	placing[player] = token
+	task.delay(Config.Cage.Hold, function()
+		if placing[player] ~= token then
+			return
+		end
+		placing[player] = nil
+		if root.Parent and player.Character == character then
+			root.Anchored = false
+			if player.Parent then
+				pcall(root.SetNetworkOwner, root, player) -- il reprend la main sur son personnage
+			end
+		end
+	end)
+end
+
+-- Vrai si le personnage est bien dans la cage (dans ses barreaux, à sa hauteur).
+local function inCage(cage: Cage, root: BasePart): boolean
+	local d = root.Position - cage.Inside
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.Cage.GuardRadius and math.abs(d.Y - 3) <= 4
+end
+
 local function setPrisoner(cage: Cage, player: Player?)
 	cage.Prisoner = player
 	cage.Prompt:SetAttribute("Active", player ~= nil)
@@ -98,6 +143,15 @@ local function release(cage: Cage, rescuer: Player)
 		return
 	end
 	setPrisoner(cage, nil)
+	if placing[prisoner] then
+		-- Libéré alors qu'il vient d'arriver : il reprend la main tout de suite.
+		placing[prisoner] = nil
+		local prisonerRoot = rootOf(prisoner)
+		if prisonerRoot then
+			prisonerRoot.Anchored = false
+			pcall(prisonerRoot.SetNetworkOwner, prisonerRoot, prisoner)
+		end
+	end
 	if prisoner.Parent then
 		prisoner:SetAttribute("Etat", nil)
 		remote:FireClient(prisoner, "Libere")
@@ -162,6 +216,7 @@ local function setup(model: Model)
 end
 
 local function forget(player: Player)
+	placing[player] = nil
 	for _, cage in cages do
 		if cage.Prisoner == player then
 			setPrisoner(cage, nil)
@@ -172,18 +227,52 @@ local function forget(player: Player)
 	end
 end
 
-local function checkDefeat()
-	if defeated then
-		return
+-- Fin de la partie : cages vidées, puis retour au parloir (ou réapparition dans l'internat).
+local function finish()
+	table.clear(placing)
+	for _, cage in cages do
+		setPrisoner(cage, nil)
+		cage.Reserved = nil
+		swing(cage, 0, true)
 	end
-	local list = Players:GetPlayers()
-	if #list == 0 then
-		return
-	end
-	for _, player in list do
-		if player:GetAttribute("Etat") == nil then
-			return -- quelqu'un est encore libre dans l'internat
+	if returnAll then
+		returnAll() -- d'abord : la phase repasse à « Attente » avant que Moui se rendorme
+	else
+		for _, player in Players:GetPlayers() do
+			player:SetAttribute("Etat", nil)
+			task.spawn(player.LoadCharacterAsync, player)
 		end
+	end
+	for _, callback in defeatCallbacks do
+		task.spawn(callback)
+	end
+	remote:FireAllClients("Recommence")
+	defeated = false
+end
+
+-- `leaving` : un joueur qui quitte le serveur (encore dans la liste des joueurs).
+local function checkDefeat(leaving: Player?)
+	local phase = workspace:GetAttribute("Phase")
+	if defeated or (phase ~= nil and phase ~= "Partie") then
+		return
+	end
+	local inside = {} -- joueurs de la partie (pas ceux qui attendent au parloir)
+	for _, player in Players:GetPlayers() do
+		local state = player:GetAttribute("Etat")
+		if player == leaving then
+			continue
+		elseif state == nil then
+			return -- quelqu'un est encore libre dans l'internat
+		elseif state ~= "Attente" then
+			table.insert(inside, player)
+		end
+	end
+	if #inside == 0 then
+		if phase == "Partie" then
+			defeated = true
+			finish() -- tous les joueurs de la partie sont partis : retour au parloir
+		end
+		return
 	end
 	local kind, detail = "Defaite", nil
 	if resultProvider then
@@ -193,23 +282,10 @@ local function checkDefeat()
 		end
 	end
 	defeated = true
-	remote:FireAllClients(kind, detail)
-	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, function()
-		for _, cage in cages do
-			setPrisoner(cage, nil)
-			cage.Reserved = nil
-			swing(cage, 0, true)
-		end
-		for _, callback in defeatCallbacks do
-			task.spawn(callback)
-		end
-		for _, player in Players:GetPlayers() do
-			player:SetAttribute("Etat", nil)
-			task.spawn(player.LoadCharacterAsync, player)
-		end
-		remote:FireAllClients("Recommence")
-		defeated = false
-	end)
+	for _, player in inside do
+		remote:FireClient(player, kind, detail)
+	end
+	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, finish)
 end
 
 function CageService.Reserve(player: Player, from: Vector3): Cage?
@@ -263,13 +339,7 @@ end
 function CageService.Imprison(player: Player, cage: Cage)
 	cage.Reserved = nil
 	swing(cage, 0, true)
-	local root = rootOf(player)
-	if root then
-		local at = cage.Inside + Vector3.new(0, 3, 0)
-		root.CFrame = CFrame.lookAt(at, at + cage.Facing)
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.Anchored = false
-	end
+	placeInCage(cage, player)
 	setPrisoner(cage, player)
 	player:SetAttribute("Etat", "Prisonnier")
 	checkDefeat()
@@ -285,6 +355,10 @@ end
 
 function CageService.CheckEnd()
 	checkDefeat()
+end
+
+function CageService.SetReturn(fn: () -> ())
+	returnAll = fn
 end
 
 function CageService.IsDefeated(): boolean
@@ -315,17 +389,18 @@ function CageService.Start()
 						character.AncestryChanged:Wait()
 					end
 					task.wait(0.2)
-					local root = rootOf(player)
-					if root and cage.Prisoner == player then
-						local at = cage.Inside + Vector3.new(0, 3, 0)
-						root.CFrame = CFrame.lookAt(at, at + cage.Facing)
+					if cage.Prisoner == player then
+						placeInCage(cage, player)
 					end
 					return
 				end
 			end
-			-- Nouveau personnage (apparition, nouvelle partie) : il repart libre.
+			-- Nouveau personnage (apparition, nouvelle partie) : il repart libre (ou reste au
+			-- parloir).
 			forget(player)
-			player:SetAttribute("Etat", nil)
+			if player:GetAttribute("Etat") ~= "Attente" then
+				player:SetAttribute("Etat", nil)
+			end
 		end)
 	end
 	Players.PlayerAdded:Connect(onPlayer)
@@ -334,7 +409,22 @@ function CageService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		forget(player)
-		task.defer(checkDefeat)
+		task.defer(checkDefeat, player)
+	end)
+
+	-- Gardien : un prisonnier hors de sa cage y est remis.
+	task.spawn(function()
+		while true do
+			task.wait(Config.Cage.GuardInterval)
+			for _, cage in cages do
+				local prisoner = cage.Prisoner
+				local root = prisoner and rootOf(prisoner)
+				if prisoner and root and not placing[prisoner] and not inCage(cage, root) then
+					warn(`[CageService] {prisoner.Name} était hors de sa cage : remis dedans.`)
+					placeInCage(cage, prisoner)
+				end
+			end
+		end
 	end)
 end
 

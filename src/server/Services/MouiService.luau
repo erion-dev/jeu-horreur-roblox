@@ -536,16 +536,18 @@ local function releaseCarry(imprison: boolean)
 		end
 		c.humanoid.PlatformStand = false
 		if imprison and c.player.Parent then
+			-- Dans la même image que la soudure défaite : la cage l'ancre dedans, puis lui
+			-- rend la main (CageService.Imprison).
 			CageService.Imprison(c.player, c.cage)
 		else
 			CageService.Cancel(c.cage)
 			if c.player.Parent then
 				c.player:SetAttribute("Etat", nil)
 			end
-		end
-		-- Le joueur reprend la main sur son personnage.
-		if c.player.Parent and c.root.Parent then
-			pcall(c.root.SetNetworkOwner, c.root, c.player)
+			-- Le joueur reprend la main sur son personnage.
+			if c.player.Parent and c.root.Parent then
+				pcall(c.root.SetNetworkOwner, c.root, c.player)
+			end
 		end
 	else
 		CageService.Cancel(c.cage)
@@ -573,6 +575,7 @@ local function capture(player: Player)
 		end
 	end
 	hum.PlatformStand = true
+	hrp.Anchored = false -- (sinon Moui serait ancré avec lui)
 	hrp.CFrame = root.CFrame * CARRY
 	local weld = Instance.new("Weld")
 	weld.Name = "PriseDeMoui"
@@ -761,16 +764,19 @@ end
 -- Un joueur a-t-il un personnage dans l'internat (et, si demandé, son client est-il prêt) ?
 local function anyCharacter(needReady: boolean): boolean
 	for _, player in Players:GetPlayers() do
-		if player.Character and (ready[player] or not needReady) then
+		local inside = player:GetAttribute("Etat") ~= "Attente" -- (pas au parloir)
+		if player.Character and inside and (ready[player] or not needReady) then
 			return true
 		end
 	end
 	return false
 end
 
--- Début de partie (ou après une défaite) : la cinématique de son réveil (chaque client la
--- joue à partir de l'heure « Reveil » de workspace), ou StartDelay secondes de calme sans
--- elle ; puis il se met en chasse (Traque) et reprend sa ronde.
+-- Début de partie (ou après une défaite) : il attend dans son lit que la partie commence
+-- (attribut « Phase » de workspace = « Partie », LobbyService ; sans parloir, tout de
+-- suite), puis la cinématique de son réveil (chaque client la joue à partir de l'heure
+-- « Reveil » de workspace), ou StartDelay secondes de calme sans elle ; puis il se met en
+-- chasse (Traque) et reprend sa ronde.
 local function begin()
 	generation += 1
 	local gen = generation
@@ -792,7 +798,11 @@ local function begin()
 	model:SetAttribute("Cible", nil)
 	task.spawn(function()
 		local cinematic = Config.Cinematique
-		while not anyCharacter(false) do
+		local function waiting(): boolean
+			local phase = workspace:GetAttribute("Phase")
+			return gen == generation and ((phase ~= nil and phase ~= "Partie") or not anyCharacter(false))
+		end
+		while waiting() do
 			task.wait(0.25)
 		end
 		-- Le client du joueur doit avoir chargé le jeu pour voir la cinématique dès le début.

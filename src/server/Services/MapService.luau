@@ -10,7 +10,9 @@
 	  MapService.FloorAt(y) → hauteur du sol de l'étage d'une hauteur y
 	  MapService.GetBounds() → { x1, z1, x2, z2 } limites du bâtiment
 	  MapService.GetNavigation() → étages, trémies et escaliers pour Moui/NavMap
-	Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
+	  Le parloir (salle d'attente, Plan.buildLobby) est construit à part dans workspace.Parloir,
+	  si Config.Attente.Actif.
+	  Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
 
 	Le matériel médical de l'infirmerie (Shared/Infirmerie) est posé tel que Moui le laisse
 	en se réveillant (fin de la cinématique, Shared/Cinematique) : chaque client le cache et
@@ -20,6 +22,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Infirmerie = require(ReplicatedStorage.Shared.Infirmerie)
 local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
 
@@ -68,14 +71,23 @@ function MapService.GetNavigation(): any
 end
 
 function MapService.Init()
-	local old = workspace:FindFirstChild("Internat")
-	if old then
-		old:Destroy()
+	for _, name in { "Internat", "Parloir" } do
+		local old = workspace:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 	end
 	local started = os.clock()
 	local root, count = build()
 	root.Parent = workspace
 	print(`[MapService] Internat construit : {count} éléments en {math.round((os.clock() - started) * 1000)} ms.`)
+	if Config.Attente.Actif then
+		local lobby = Instance.new("Folder")
+		lobby.Name = "Parloir"
+		local n = Plan.buildLobby(Builder, lobby)
+		lobby.Parent = workspace
+		print(`[MapService] Parloir construit : {n} éléments.`)
+	end
 end
 
 return MapService

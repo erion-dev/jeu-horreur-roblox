@@ -215,6 +215,18 @@ function MessageController.Start()
 	if Config.Cinematique.Actif then
 		return
 	end
+	if Config.Attente.Actif then
+		-- Avec la salle d'attente : en quittant le parloir pour l'internat.
+		local before = player:GetAttribute("Etat")
+		player:GetAttributeChangedSignal("Etat"):Connect(function()
+			local now = player:GetAttribute("Etat")
+			if before == "Attente" and now ~= "Attente" then
+				MessageController.Intro()
+			end
+			before = now
+		end)
+		return
+	end
 	if player.Character then
 		MessageController.Intro()
 	else

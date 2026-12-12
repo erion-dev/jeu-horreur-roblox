@@ -562,6 +562,122 @@ local function share(grids: { buffer }): number
 end
 print(`Surface libre atteinte : joueur {share(playerGrids)} %, Moui {share(mouiGrids)} %.`)
 
+-- ------------------------------------------------------------------ parloir
+
+-- Salle d'attente (Plan.buildLobby) : une pièce fermée, loin de l'internat, 4 apparitions
+-- libres, le registre atteignable (son invite à portée du signataire).
+do
+	local lobbyRoot = Instance.new("Folder")
+	lobbyRoot.Name = "Parloir"
+	local okLobby, err = pcall(Plan.buildLobby, Builder, lobbyRoot)
+	check("parloir : construction sans erreur", okLobby, tostring(err))
+	local P = Plan.Parloir
+	local r = P.Rect
+	check("parloir : loin de l'internat", r[4] <= Plan.Bounds[2] - 20 or r[2] >= Plan.Bounds[4] + 20)
+	local lobbyParts, lobbySpawns, books = {}, {}, {}
+	for _, inst in lobbyRoot:GetDescendants() do
+		if inst:IsA("SpawnLocation") then
+			table.insert(lobbySpawns, inst)
+		elseif inst:IsA("BasePart") then
+			table.insert(lobbyParts, inst)
+		end
+		if inst:HasTag("Registre") then
+			table.insert(books, inst)
+		end
+	end
+	check("parloir : 4 apparitions", #lobbySpawns == 4, tostring(#lobbySpawns))
+	check("parloir : un registre", #books == 1 and books[1]:IsA("BasePart"), tostring(#books))
+	local out, unanchored = 0, 0
+	for _, p in lobbyParts do
+		local b = aabb(p)
+		if b[1] < r[1] - 1.5 or b[4] > r[3] + 1.5 or b[3] < r[2] - 1.5 or b[6] > r[4] + 1.5 then
+			out += 1
+			print(`  hors du parloir : {p:GetFullName()}`)
+		end
+		if b[2] < -2 or b[5] > P.Height + 1 then
+			out += 1
+		end
+		if not p.Anchored then
+			unanchored += 1
+		end
+	end
+	check("parloir : rien ne dépasse", out == 0, tostring(out))
+	check("parloir : tout est ancré", unanchored == 0, tostring(unanchored))
+
+	-- Grille du joueur (rayon 1,5, hauteur 5,5) sur la pièce et 3 studs autour.
+	local CELL, RADIUS = 0.5, 1.5
+	local gx1, gz1 = r[1] - 3, r[2] - 3
+	local nx, nz = math.ceil((r[3] - r[1] + 6) / CELL), math.ceil((r[4] - r[2] + 6) / CELL)
+	local blocked = table.create(nx * nz, false)
+	for _, p in lobbyParts do
+		local b = aabb(p)
+		if p.CanCollide and b[5] > 0.6 and b[2] < 5.5 then
+			for i = math.max(0, math.floor((b[1] - RADIUS - gx1) / CELL)), math.min(nx - 1, math.floor((b[4] + RADIUS - gx1) / CELL)) do
+				for j = math.max(0, math.floor((b[3] - RADIUS - gz1) / CELL)), math.min(nz - 1, math.floor((b[6] + RADIUS - gz1) / CELL)) do
+					blocked[j * nx + i + 1] = true
+				end
+			end
+		end
+	end
+	local function cell(x: number, z: number): number
+		return math.floor((z - gz1) / CELL) * nx + math.floor((x - gx1) / CELL) + 1
+	end
+	local reached = table.create(nx * nz, false)
+	local queue = {}
+	for _, s in lobbySpawns do
+		local sp = s.CFrame.Position
+		local k = cell(sp.X, sp.Z)
+		check(`parloir : apparition libre ({sp.X}, {sp.Z})`, not blocked[k])
+		if not blocked[k] and not reached[k] then
+			reached[k] = true
+			table.insert(queue, k)
+		end
+	end
+	local head = 1
+	while head <= #queue do
+		local k = queue[head]
+		head += 1
+		local i, j = (k - 1) % nx, (k - 1) // nx
+		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local a, c = i + d[1], j + d[2]
+			if a >= 0 and a < nx and c >= 0 and c < nz then
+				local n = c * nx + a + 1
+				if not blocked[n] and not reached[n] then
+					reached[n] = true
+					table.insert(queue, n)
+				end
+			end
+		end
+	end
+	local leak = false
+	for k, v in reached do
+		if v then
+			local x = gx1 + ((k - 1) % nx + 0.5) * CELL
+			local z = gz1 + ((k - 1) // nx + 0.5) * CELL
+			if x < r[1] or x > r[3] or z < r[2] or z > r[4] then
+				leak = true
+			end
+		end
+	end
+	check("parloir : pièce fermée (on n'en sort pas)", not leak)
+	-- Le signataire se tient au sud du pupitre (devant).
+	local reg = P.Registre
+	local sx, sz = reg[1], reg[2] + 2.6
+	local best = math.huge
+	for k, v in reached do
+		if v then
+			local x = gx1 + ((k - 1) % nx + 0.5) * CELL
+			local z = gz1 + ((k - 1) // nx + 0.5) * CELL
+			best = math.min(best, math.sqrt((x - sx) ^ 2 + (z - sz) ^ 2))
+		end
+	end
+	check("parloir : on atteint le registre", best <= 1, `{best}`)
+	if books[1] then
+		local d = (books[1].CFrame.Position - Vector3.new(sx, 3, sz)).Magnitude
+		check("parloir : invite du registre à portée", d <= 6, `{d}`)
+	end
+end
+
 -- ------------------------------------------------------------------ export
 
 local out = process.args[1]

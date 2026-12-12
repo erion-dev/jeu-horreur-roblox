@@ -25,6 +25,7 @@ local STATES = {
 	Emporte = { "SUR SON ÉPAULE", C.Sang },
 	Prisonnier = { "EN CAGE", C.Sang },
 	Sorti = { "DEHORS", C.Laiton },
+	Attente = { "AU PARLOIR", C.OsPale },
 }
 
 local view: any
@@ -34,7 +35,7 @@ local joined = 0
 
 local function stateOf(p: Player): string
 	local etat = p:GetAttribute("Etat")
-	if etat == "Emporte" or etat == "Prisonnier" or etat == "Sorti" then
+	if etat == "Emporte" or etat == "Prisonnier" or etat == "Sorti" or etat == "Attente" then
 		return etat
 	elseif p:GetAttribute("Cache") ~= nil then
 		return "Cache"
@@ -122,6 +123,12 @@ function TeamController.Start()
 		add(p)
 	end
 	RunService.RenderStepped:Connect(pulse)
+	-- Au parloir, le registre montre déjà tout le monde (LobbyController).
+	local function lobby()
+		view.Gui.Enabled = player:GetAttribute("Etat") ~= "Attente"
+	end
+	player:GetAttributeChangedSignal("Etat"):Connect(lobby)
+	lobby()
 end
 
 return TeamController

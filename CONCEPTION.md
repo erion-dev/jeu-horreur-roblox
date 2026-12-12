@@ -20,7 +20,7 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 2. **Le bruit :** marcher fait un peu de bruit, courir beaucoup, s'accroupir presque pas.
 3. **Les cachettes :** entrer et sortir d'une cachette. Retenir son souffle quand le monstre est proche, avec une jauge limitée.
 4. **L'endurance :** pour le sprint.
-5. **La partie :** salle d'attente pour 1 à 4 joueurs, puis lancement de la partie, puis victoire (tout le monde est sorti avec la nourriture) ou défaite.
+5. **La partie :** salle d'attente pour 1 à 4 joueurs, puis lancement de la partie, puis victoire (tout le monde est sorti avec la nourriture) ou défaite. *(Fait : voir « La salle d'attente (le parloir) ».)*
 6. **L'ambiance :** lampe torche, lumières qui clignotent, sons.
 
 ## Décisions prises
@@ -33,9 +33,10 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
   - **Choix de la cage :** la plus éloignée des autres prisonniers ; pour le premier, la plus proche.
   - **Trajet jusqu'à la cage :** il suit un chemin calculé loin des murs jusqu'à un **point de dépôt** devant la porte (toujours dégagé des meubles, vérifié par les tests de la carte). Jamais de raccourci en frôlant un mur.
   - **Déplacements de Moui (partout) :** il se repère sur une carte de navigation construite d'après les vrais murs et meubles de l'internat. Son centre reste toujours à 2,5 studs des obstacles (il passe les portes bien au milieu) et il ne coupe jamais un coin. Il ne longe donc plus les murs. S'il se coince quand même, il se décale puis réessaie ; bloqué près de la cage ou plusieurs fois, il **enferme le joueur directement** : la partie ne reste jamais bloquée. La caméra du joueur emporté ne passe pas à travers les murs.
+  - **Dépôt dans la cage :** le serveur pose le prisonnier dans la cage et le **tient immobile 0,6 s**, puis lui rend la main. Avant, il lui rendait la main tout de suite : l'ordinateur du joueur renvoyait son ancienne position (à côté de Moui) et le prisonnier se retrouvait libre dehors, ignoré par Moui. Un **gardien** vérifie aussi 4 fois par seconde que chaque prisonnier est bien dans sa cage, sinon il l'y remet (message « remis dedans » dans la sortie de Studio).
   - **Libérer :** un joueur libre **maintient E** (1,2 s) devant la porte. La porte s'ouvre vers l'extérieur et se referme toute seule 5 s plus tard. Un prisonnier ne peut pas s'ouvrir lui-même. S'il se réinitialise, il réapparaît dans sa cage.
   - Après avoir enfermé quelqu'un, Moui ignore tout le monde pendant 4 s (le temps de fuir).
-  - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, joueurs dans le dortoir A, Moui de nouveau sanglé dans son lit de l'infirmerie (la cinématique de son réveil se rejoue).
+  - **Défaite :** quand tous les joueurs sont en cage, écran de fin « ATTRAPÉS » (« Tout le monde a été attrapé ») pendant 6 s, puis tout recommence : cages vidées, tout le monde **revient au parloir** (salle d'attente), Moui de nouveau sanglé dans son lit de l'infirmerie (la cinématique de son réveil se rejoue au départ suivant).
 - **La nourriture :** elle se trouve dans la chambre froide, l'objectif final du jeu. Une fois la nourriture volée, il faut s'échapper de l'internat.
 - **La carte :** elle est entièrement construite par script (par Claude). Le créateur du jeu donne des ajustements, des idées et des exemples au fur et à mesure.
 
@@ -162,7 +163,7 @@ Une petite liste en haut à gauche se coche au fur et à mesure. Réglages dans 
 - **Fin de partie :** quand plus personne n'est libre dans l'internat :
   - **victoire** si le porteur de la nourriture s'est enfui (même si des joueurs sont restés en cage, l'écran le dit) ;
   - **défaite** sinon (tout le monde attrapé, ou des joueurs sortis sans la nourriture).
-- **Écran de victoire** « ÉCHAPPÉS » pendant 8 s, puis la partie recommence comme après une défaite (objets à leur place, porte refermée).
+- **Écran de victoire** « ÉCHAPPÉS » pendant 8 s, puis retour au parloir comme après une défaite (objets à leur place, porte refermée).
 
 ## L'interface (« Registre de l'internat »)
 
@@ -220,6 +221,22 @@ Une bande-son de 18,5 s, entièrement **synthétisée** par `tools/gen_sons.py` 
   - au noir, un énorme coup de cuivres et de basses. Tous les bruits sont coupés net, et la traîne déborde sur le début de la partie.
 - **En jeu :** son 2D calé sur l'horloge de la cinématique (recalé s'il dérive de plus de 0,2 s). Il est préchargé avant que le joueur se dise prêt. Si on passe la cinématique, il s'éteint en fondu.
 - **Après le réveil :** l'alarme de l'infirmerie continue de biper **en 3D** sur la lampe rouge, calée sur son clignotement (on l'entend jusqu'à 75 studs). Elle s'éteint en fondu au bout de 35 s, pour laisser revenir le silence. La lampe, elle, continue de clignoter. Réglages : `Config.Sons`.
+
+## La salle d'attente (le parloir)
+
+Avant chaque partie, les joueurs attendent dans le **parloir de l'internat** : une salle à part, loin du bâtiment (Moui ne peut pas y aller), où les familles venaient voir les pensionnaires. Inspiré des ascenseurs et salles d'attente des jeux d'horreur en équipe (on se retrouve, on se prépare, on part ensemble), mais avec un objet de l'univers : le **registre des entrées**.
+
+- **La salle :** parquet, murs de l'internat, deux ampoules (l'une clignote), une grande double porte « INTERNAT » au nord, une horloge, une plante, deux bancs et les portraits des anciens directeurs à l'est, le tableau noir du **règlement** (« 1. Silence dans les couloirs. 2. Extinction des feux à 21 h. 3. La chambre froide est interdite. 4. Le surveillant voit tout. ») et un banc à l'ouest, des fenêtres condamnées et un radiateur au sud, un fauteuil, un portemanteau et un tapis. Au milieu, un **pupitre avec le registre** ouvert, un encrier, une plume et une lampe à huile.
+- **Signer :** on **maintient E** (0,5 s) devant le registre pour signer : « je suis prêt ». Signer à nouveau **raye sa signature**.
+- **Départ :**
+  - quand **tout le monde a signé**, compte à rebours de **5 s** (« L'internat ouvre ses portes dans 5 ») ;
+  - dès la **première signature**, la partie part **au plus tard 60 s après**, même si d'autres n'ont pas signé (personne ne bloque le groupe) ;
+  - si quelqu'un raye sa signature ou si un nouveau joueur arrive, le compte à rebours s'arrête.
+- **Lancement :** l'écran passe au noir dans les dernières 0,6 s, tout le monde apparaît dans le dortoir A, puis la cinématique du réveil de Moui commence. **Moui dort tant que la partie n'a pas commencé.**
+- **Arrivée en retard :** un joueur qui rejoint pendant une partie attend au parloir (« PARTIE EN COURS — Tes camarades sont dans l'internat. Tu entreras à la prochaine partie. »). Il ne compte ni pour la défaite ni pour la victoire.
+- **Fin de partie :** après l'écran de victoire ou de défaite, **tout le monde revient au parloir**, et il faut signer de nouveau.
+- **Interface (Figma, page « UI v2 — Registre », « PC — salle d'attente (parloir) ») :** à gauche, une page du registre avec la marge rouge : « PARLOIR DE L'INTERNAT », « Registre des entrées », les 4 lignes (nom, « signé » en laiton ou « pas encore signé… »), puis en bas l'état (« Signe le registre · 2 / 3 prêts », « Départ au plus tard dans 42 s. »). Au parloir, la liste de l'équipe, les objectifs et le HUD sont cachés ; dans la liste de l'équipe, un joueur du parloir est « AU PARLOIR ».
+- **Réglages :** `Config.Attente` (`Actif = false` : pas de parloir, la partie commence tout de suite comme avant).
 
 ## Idées et ajustements à venir
 

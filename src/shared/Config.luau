@@ -76,8 +76,23 @@ Config.Sons = {
 Config.Cage = {
 	HoldDuration = 1.2, -- secondes à maintenir la touche
 	CloseDelay = 5, -- la porte se referme toute seule après ce délai
+	Hold = 0.6, -- secondes ancré dans la cage avant de reprendre la main (le temps que son
+	-- client le voie dedans)
+	GuardInterval = 0.25, -- secondes entre deux vérifications des prisonniers
+	GuardRadius = 4.5, -- plus loin que ça du centre de la cage (à plat) : remis dedans
 }
 Config.DefeatDelay = 6 -- secondes d'écran de défaite avant que la partie recommence
+
+-- Salle d'attente (le parloir, LobbyService) : on y apparaît, on signe le registre (E)
+-- pour se dire prêt ; quand tout le monde a signé, compte à rebours puis départ pour le
+-- dortoir A. Après une victoire ou une défaite, tout le monde y revient.
+Config.Attente = {
+	Actif = true, -- false : pas de parloir, on apparaît directement dans l'internat
+	Compte = 5, -- secondes de compte à rebours quand tout le monde a signé
+	AttenteMax = 60, -- dès la première signature, la partie part au plus tard après ce délai
+	HoldDuration = 0.5, -- secondes à maintenir E sur le registre
+	Fondu = 0.6, -- secondes du fondu au noir au départ
+}
 
 -- Cachettes (placards, casiers, lits) : E pour entrer et sortir, Espace maintenu pour
 -- retenir son souffle. Moui ne voit pas un joueur caché, mais il ouvre la cachette s'il

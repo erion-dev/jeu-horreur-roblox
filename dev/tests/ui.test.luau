@@ -23,6 +23,7 @@ local TeamView = load("src/client/Ui/TeamView.luau")
 local PromptView = load("src/client/Ui/PromptView.luau")
 local MessagesView = load("src/client/Ui/MessagesView.luau")
 local TouchView = load("src/client/Ui/TouchView.luau")
+local LobbyView = load("src/client/Ui/LobbyView.luau")
 local C = Kit.Colors
 
 -- Kit ---------------------------------------------------------------------------------
@@ -93,6 +94,27 @@ TeamView.setRow(Kit, team, "1", 1, "Lucas", "LIBRE", C.OsPale, "")
 check("équipe visible à deux", team.Root.Visible)
 TeamView.removeRow(team, "1")
 check("équipe recachée", not team.Root.Visible)
+
+-- Registre du parloir (salle d'attente).
+local lobbyView = LobbyView.build(Kit, Instance.new("Folder"))
+LobbyView.setRows(Kit, lobbyView, {
+	{ Name = "Toi", Ready = false, Me = true },
+	{ Name = "Lucas", Ready = true, Me = false },
+})
+check("registre : 4 lignes", #lobbyView.Rows == 4 and lobbyView.Rows[4].Frame.Visible)
+check("registre : toi d'abord", lobbyView.Rows[1].Name.Text == "Toi (toi)")
+check("registre : signé en laiton", lobbyView.Rows[2].State.TextColor3 == C.Laiton)
+check("registre : ligne vide", lobbyView.Rows[3].Name.Text ~= "" and lobbyView.Rows[3].State.Text == "")
+LobbyView.setFooter(Kit, lobbyView, "attente", { Ready = 1, Total = 2, MeReady = false })
+check("registre : compte des prêts", string.find(lobbyView.Count.Text, "1 / 2", 1, true) ~= nil)
+check("registre : pied d'attente", lobbyView.Wait.Visible and not lobbyView.Big.Visible)
+LobbyView.setFooter(Kit, lobbyView, "depart", { Left = 3.2, MeReady = true })
+check("registre : compte à rebours arrondi", string.find(lobbyView.Big.Text, "dans 4", 1, true) ~= nil)
+check("registre : pied de départ", not lobbyView.Wait.Visible and lobbyView.Big.Visible)
+LobbyView.setBlack(lobbyView, 0)
+check("voile caché", not lobbyView.Black.Visible)
+LobbyView.setBlack(lobbyView, 1)
+check("voile noir", lobbyView.Black.Visible and lobbyView.Black.BackgroundTransparency == 0)
 
 PromptView.set(Kit, prompt, "Grande porte", "Il faut la clé", "E", nil, false, true)
 check("invite bloquée en rouge", prompt.Action.TextColor3 == C.SangVif)
@@ -278,7 +300,7 @@ if out then
 	local HIDE = { { "E", "Sortir" }, { "ESPACE", "Retenir son souffle (maintenu)" } }
 	local STEPS = {
 		{ Text = "Voler la nourriture", Where = "chambre froide" },
-		{ Text = "Trouver la clé du cadenas", Where = "bureau du surveillant" },
+		{ Text = "Trouver la clé du cadenas", Where = "un bureau ou le grenier" },
 		{ Text = "Ouvrir la grande porte du hall" },
 		{ Text = "S’enfuir avec la nourriture" },
 	}
@@ -421,6 +443,36 @@ if out then
 			8
 		)
 		m.End.Visible = true
+		return nil
+	end)
+
+	local LOBBY = {
+		{ Name = "Toi", Ready = false, Me = true },
+		{ Name = "Inès", Ready = true, Me = false },
+		{ Name = "Lucas", Ready = true, Me = false },
+	}
+	scene("pc_parloir", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setRows(Kit, l, LOBBY)
+		LobbyView.setFooter(Kit, l, "attente", { Ready = 2, Total = 3, MeReady = false, Left = 42 })
+		local p = promptAt(holder, "Registre", "Signer", 0.4, false)
+		p.Gui.Parent = nil
+		return { { At = Vector2.new(640, 470), Gui = p.Gui } }
+	end)
+
+	scene("pc_parloir_depart", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		local rows = table.clone(LOBBY)
+		rows[1] = { Name = "Toi", Ready = true, Me = true }
+		LobbyView.setRows(Kit, l, rows)
+		LobbyView.setFooter(Kit, l, "depart", { Left = 3.4, MeReady = true })
+		return nil
+	end)
+
+	scene("pc_parloir_encours", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setRows(Kit, l, { { Name = "Toi", Ready = false, Me = true } })
+		LobbyView.setFooter(Kit, l, "encours", {})
 		return nil
 	end)
 

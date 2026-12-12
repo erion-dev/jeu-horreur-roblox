@@ -20,6 +20,7 @@ local ORDER = {
 	"TeamController",
 	"TouchController",
 	"CinematicController",
+	"LobbyController",
 }
 
 local loaded = {}

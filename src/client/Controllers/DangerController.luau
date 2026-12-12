@@ -231,8 +231,10 @@ function DangerController.Start()
 			)
 		elseif event == "Recommence" then
 			MessageController.HideEnd()
-			if not Config.Cinematique.Actif then
-				MessageController.Intro() -- sinon, à la fin de la cinématique (CinematicController)
+			if not Config.Cinematique.Actif and not Config.Attente.Actif then
+				-- sinon, à la fin de la cinématique (CinematicController) ou en quittant le
+				-- parloir (MessageController)
+				MessageController.Intro()
 			end
 		elseif event == "Libere" then
 			MessageController.Alert("LIBRE" .. Kit.Thin .. "!", "Fuis avant qu’il revienne.", C.Os, 3)

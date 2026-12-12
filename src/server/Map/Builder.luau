@@ -1830,4 +1830,124 @@ function Builder:keySpot(cf: CFrame, y: number)
 	return p
 end
 
+-- ------------------------------------------------------------------ parloir
+
+-- Registre des entrées ouvert sur un pupitre, avec une lampe à huile : on le signe pour se
+-- dire prêt (étiquette « Registre » sur le livre : LobbyService y pose l'invite). Le
+-- signataire se tient devant (-Z local).
+function Builder:registry(cf: CFrame)
+	local m = self:furniture("Registre")
+	self:box(m, "Socle", cf, Vector3.new(2.8, 0.3, 2.2), 0, 0.15, 0.3, M.Wood, C.BoisSombre)
+	self:box(m, "Pied", cf, Vector3.new(1.1, 3.1, 1.1), 0, 1.85, 0.3, M.Wood, C.Bois)
+	-- Plateau incliné vers le signataire (le dos plus haut).
+	local top = cf * CFrame.new(0, 3.55, 0.2) * CFrame.Angles(math.rad(-18), 0, 0)
+	self:box(m, "Plateau", top, Vector3.new(3.4, 0.2, 2.5), 0, 0, 0, M.Wood, C.BoisSombre)
+	self:box(m, "Rebord", top, Vector3.new(3.4, 0.25, 0.15), 0, 0.2, -1.2, M.Wood, C.BoisSombre)
+	local book = self:box(m, "Livre", top, Vector3.new(2.9, 0.14, 2), 0, 0.17, 0, M.Leather, Color3.fromRGB(92, 30, 26))
+	book:AddTag("Registre")
+	for _, x in { -0.71, 0.71 } do
+		local page = top * CFrame.new(x, 0.27, 0) * CFrame.Angles(0, 0, math.rad(if x < 0 then 3 else -3))
+		self:box(m, "Page", page, Vector3.new(1.38, 0.06, 1.85), 0, 0, 0, M.SmoothPlastic, C.Papier)
+		-- Lignes d'écriture (noms déjà inscrits).
+		for i = 1, 6 do
+			local w = self:rand(0.5, 1.05)
+			self:box(
+				m,
+				"Encre",
+				page,
+				Vector3.new(w, 0.01, 0.05),
+				-0.55 + w / 2,
+				0.035,
+				-0.7 + i * 0.22,
+				M.SmoothPlastic,
+				Color3.fromRGB(40, 34, 44),
+				{ CanCollide = false, CastShadow = false }
+			)
+		end
+	end
+	self:box(m, "Signet", top, Vector3.new(0.12, 0.02, 1.1), 0.05, 0.31, 1.2, M.Fabric, Color3.fromRGB(150, 24, 20), {
+		CanCollide = false,
+	})
+	-- Encrier et plume.
+	self:box(m, "Encrier", top, Vector3.new(0.35, 0.4, 0.35), 1.45, 0.3, 0.7, M.Glass, Color3.fromRGB(20, 22, 30))
+	local quill = self:box(
+		m,
+		"Plume",
+		top,
+		Vector3.new(0.06, 1.3, 0.16),
+		1.4,
+		0.85,
+		0.75,
+		M.SmoothPlastic,
+		Color3.fromRGB(226, 220, 204),
+		{ CanCollide = false }
+	)
+	quill.CFrame *= CFrame.Angles(math.rad(-20), 0, math.rad(-16))
+	-- Lampe à huile sur une tablette, à côté du pupitre.
+	self:box(m, "Tablette", cf, Vector3.new(1.4, 0.15, 1.2), -2.4, 3.2, 0.3, M.Wood, C.BoisSombre)
+	self:box(m, "Potence", cf, Vector3.new(0.15, 3.1, 0.15), -2.4, 1.55, 0.3, M.Metal, C.Fonte)
+	self:box(m, "Reservoir", cf, Vector3.new(0.7, 0.45, 0.7), -2.4, 3.5, 0.3, M.Metal, Color3.fromRGB(150, 120, 60))
+	self:box(m, "Verre", cf, Vector3.new(0.45, 0.9, 0.45), -2.4, 4.17, 0.3, M.Glass, Color3.fromRGB(230, 214, 180), {
+		Transparency = 0.55,
+		CastShadow = false,
+	})
+	local flame = self:box(
+		m,
+		"Flamme",
+		cf,
+		Vector3.new(0.14, 0.3, 0.14),
+		-2.4,
+		4.05,
+		0.3,
+		M.Neon,
+		Color3.fromRGB(255, 176, 92),
+		{ CanCollide = false, CastShadow = false }
+	)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 96)
+	light.Range = 15
+	light.Brightness = 1.1
+	light.Shadows = true
+	light.Parent = flame
+	return m, book
+end
+
+-- Grande porte à deux battants, fermée, dos au mur (+Z local), avec une plaque au-dessus.
+function Builder:doubleDoor(cf: CFrame, text: string?)
+	local m = self:furniture("GrandePorte")
+	for _, x in { -3.85, 3.85 } do
+		self:box(m, "Chambranle", cf, Vector3.new(0.6, 10.6, 0.6), x, 5.3, -0.2, M.Wood, C.BoisSombre)
+	end
+	self:box(m, "Chambranle", cf, Vector3.new(8.3, 0.6, 0.6), 0, 10.6, -0.2, M.Wood, C.BoisSombre)
+	local brass = Color3.fromRGB(150, 120, 60)
+	for _, side in { -1, 1 } do
+		local x = side * 1.78
+		self:box(m, "Battant", cf, Vector3.new(3.5, 10.2, 0.3), x, 5.1, -0.3, M.Wood, Color3.fromRGB(70, 48, 32))
+		for _, y in { 2.8, 7.4 } do
+			self:box(m, "Moulure", cf, Vector3.new(2.5, 3.6, 0.08), x, y, -0.48, M.Wood, C.BoisSombre)
+		end
+		self:box(m, "Poignee", cf, Vector3.new(0.2, 0.9, 0.2), side * 0.35, 4.7, -0.58, M.Metal, brass)
+	end
+	self:box(m, "Serrure", cf, Vector3.new(0.5, 0.7, 0.12), 0.35, 4, -0.5, M.Metal, brass)
+	if text then
+		local plate = self:box(m, "Plaque", cf, Vector3.new(4.6, 0.8, 0.12), 0, 11.35, -0.1, M.Metal, brass)
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Inscription"
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.LightInfluence = 1
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Text = text
+		label.TextColor3 = Color3.fromRGB(40, 30, 18)
+		label.TextScaled = true
+		label.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy)
+		label.Parent = gui
+		gui.Parent = plate
+	end
+	return m
+end
+
 return Builder

@@ -1,0 +1,260 @@
+--[[
+	Salle d'attente : le « Registre des entrées » du parloir, à gauche (maquette Figma
+	« PC — salle d'attente (parloir) », page « UI v2 — Registre ») : une marge rouge, les
+	noms tapés à la machine avec « signé » en laiton, puis un pied qui change :
+	  - « attente »  : [E] Signe le registre · 2 / 3 prêts, et l'aide ;
+	  - « depart »   : TOUT LE MONDE A SIGNÉ, « L'internat ouvre ses portes dans 4 » ;
+	  - « encours »  : PARTIE EN COURS (un joueur arrivé pendant une partie attend la suivante).
+	Plus un voile noir plein écran pour le fondu du départ.
+	build(Kit, parent) ; setRows(Kit, view, rows) ; setFooter(Kit, view, mode, info) ;
+	setBlack(view, opacité). Aucun require ni service.
+]]
+
+local LobbyView = {}
+
+local SLOTS = 4 -- joueurs au plus par serveur
+local WIDTH = 360
+
+local function rule(Kit, parent: Instance, order: number)
+	return Kit.make("Frame", {
+		Name = "Filet",
+		LayoutOrder = order,
+		Size = UDim2.fromOffset(WIDTH, 1),
+		BackgroundColor3 = Kit.Colors.Os,
+		BackgroundTransparency = 0.82,
+		BorderSizePixel = 0,
+	}, parent)
+end
+
+function LobbyView.build(Kit, parent: Instance?)
+	local C, F = Kit.Colors, Kit.Fonts
+	local gui = Kit.screen("Parloir", 4, parent, false)
+	local view = { Gui = gui, Rows = {} } :: any
+
+	local root = Kit.make("Frame", {
+		Name = "Registre",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 64, 0.5, -20),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundColor3 = C.Encre,
+		BackgroundTransparency = 0.16,
+		BorderSizePixel = 0,
+	}, gui)
+	Kit.corner(root, UDim.new(0, 2))
+	Kit.stroke(root, C.Os, 0.88)
+	Kit.make("UIPadding", {
+		PaddingTop = UDim.new(0, 22),
+		PaddingBottom = UDim.new(0, 22),
+		PaddingRight = UDim.new(0, 28),
+	}, root)
+	Kit.list(root, true, 18)
+	view.Root = root
+
+	Kit.make("Frame", {
+		Name = "Marge",
+		LayoutOrder = 1,
+		Size = UDim2.new(0, 2, 1, 0),
+		BackgroundColor3 = C.Sang,
+		BackgroundTransparency = 0.1,
+		BorderSizePixel = 0,
+	}, root)
+	local body = Kit.make("Frame", {
+		Name = "Contenu",
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+	}, root)
+	Kit.list(body, false, 10)
+
+	Kit.label({
+		Name = "Lieu",
+		LayoutOrder = 1,
+		FontFace = F.Gras,
+		TextSize = 11,
+		TextTransparency = 0.45,
+		Text = Kit.track("PARLOIR DE L’INTERNAT"),
+	}, body)
+	view.Title = Kit.label({
+		Name = "Titre",
+		LayoutOrder = 2,
+		FontFace = F.Titre,
+		TextSize = 24,
+		Text = "Registre des entrées",
+	}, body)
+	rule(Kit, body, 3)
+	view.List = Kit.make("Frame", {
+		Name = "Signatures",
+		LayoutOrder = 4,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromOffset(WIDTH, 0),
+		BackgroundTransparency = 1,
+	}, body)
+	Kit.list(view.List, false, 8)
+	rule(Kit, body, 5)
+
+	-- Pied « attente » : [E] Signe le registre · 2 / 3 prêts.
+	local wait = Kit.make("Frame", {
+		Name = "PiedAttente",
+		LayoutOrder = 6,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+	}, body)
+	Kit.list(wait, true, 8, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	view.Hint = Kit.hint("E", "Signe le registre", wait)
+	view.Hint.LayoutOrder = 1
+	view.Count = Kit.label({
+		Name = "Compte",
+		LayoutOrder = 2,
+		FontFace = F.Moyen,
+		TextSize = 13,
+		TextTransparency = 0.4,
+	}, wait)
+	view.Wait = wait
+
+	-- Pied « depart » / « encours » : statut, grande ligne.
+	view.Status = Kit.label({
+		Name = "Statut",
+		LayoutOrder = 7,
+		FontFace = F.Gras,
+		TextSize = 11,
+	}, body)
+	view.Big = Kit.label({
+		Name = "Annonce",
+		LayoutOrder = 8,
+		FontFace = F.Titre,
+		TextSize = 20,
+	}, body)
+	view.Help = Kit.label({
+		Name = "Aide",
+		LayoutOrder = 9,
+		FontFace = F.Note,
+		TextSize = 13,
+		TextColor3 = C.OsPale,
+		TextTransparency = 0.25,
+	}, body)
+
+	-- Voile du fondu au noir (départ pour l'internat), par-dessus tout.
+	local black = Kit.screen("ParloirFondu", 50, parent, true)
+	view.BlackGui = black
+	view.Black = Kit.make("Frame", {
+		Name = "Noir",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+	}, black)
+	LobbyView.setFooter(Kit, view, "attente", { Ready = 0, Total = 1 })
+	return view
+end
+
+export type Row = { Name: string, Ready: boolean, Me: boolean }
+
+-- Lignes du registre : les joueurs du parloir, puis des lignes vides jusqu'à 4.
+function LobbyView.setRows(Kit, view, rows: { Row })
+	local C, F = Kit.Colors, Kit.Fonts
+	for i = 1, math.max(SLOTS, #rows) do
+		local line = view.Rows[i]
+		if not line then
+			local frame = Kit.make("Frame", {
+				Name = "Ligne" .. i,
+				LayoutOrder = i,
+				Size = UDim2.fromOffset(WIDTH, 24),
+				BackgroundTransparency = 1,
+			}, view.List)
+			local number = Kit.label({
+				Name = "Numero",
+				FontFace = F.Note,
+				TextSize = 15,
+				TextColor3 = C.OsPale,
+				AutomaticSize = Enum.AutomaticSize.None,
+				Size = UDim2.new(0, 24, 1, 0),
+				Text = `{i}.`,
+			}, frame)
+			local name = Kit.label({
+				Name = "Nom",
+				FontFace = F.Note,
+				TextSize = 17,
+				AutomaticSize = Enum.AutomaticSize.None,
+				Position = UDim2.fromOffset(30, 0),
+				Size = UDim2.new(1, -150, 1, 0),
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}, frame)
+			local state = Kit.label({
+				Name = "Etat",
+				FontFace = F.Note,
+				TextSize = 14,
+				AutomaticSize = Enum.AutomaticSize.None,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 120, 1, 0),
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}, frame)
+			line = { Frame = frame, Number = number, Name = name, State = state }
+			view.Rows[i] = line
+		end
+		local row = rows[i]
+		line.Frame.Visible = i <= SLOTS or row ~= nil
+		if row then
+			line.Number.TextTransparency = 0.2
+			line.Name.Text = if row.Me then `{row.Name} (toi)` else row.Name
+			line.Name.TextTransparency = 0
+			line.State.Text = if row.Ready then "signé" else "pas encore signé…"
+			line.State.TextColor3 = if row.Ready then C.Laiton else C.OsPale
+			line.State.TextTransparency = if row.Ready then 0 else 0.2
+		else
+			line.Number.TextTransparency = 0.65
+			line.Name.Text = "……………"
+			line.Name.TextTransparency = 0.7
+			line.State.Text = ""
+		end
+	end
+end
+
+--[[
+	Pied du registre. mode :
+	  "attente" : info = { Ready, Total, MeReady, Left (secondes avant le départ forcé ou nil) }
+	  "depart"  : info = { Left (secondes avant le départ) }
+	  "encours" : info = {}
+]]
+function LobbyView.setFooter(Kit, view, mode: string, info: any)
+	local C = Kit.Colors
+	view.Wait.Visible = mode == "attente"
+	view.Status.Visible = mode ~= "attente"
+	view.Big.Visible = mode ~= "attente"
+	if mode == "attente" then
+		local action = view.Hint:FindFirstChild("Action")
+		if action and action:IsA("TextLabel") then
+			action.Text = if info.MeReady then "Rayer ta signature" else "Signe le registre"
+		end
+		view.Count.Text = `·  {info.Ready} / {info.Total} prêt{if info.Ready > 1 then "s" else ""}`
+		view.Help.Text = if info.Left
+			then `Départ au plus tard dans {math.max(0, math.ceil(info.Left))} s.`
+			else "La partie commence quand tout le monde a signé."
+	elseif mode == "depart" then
+		view.Status.Text = Kit.track("TOUT LE MONDE A SIGNÉ")
+		view.Status.TextColor3 = C.Laiton
+		view.Status.TextTransparency = 0.1
+		view.Big.Text = `L’internat ouvre ses portes dans {math.max(0, math.ceil(info.Left or 0))}`
+		view.Help.Text = if info.MeReady == false
+			then "Signe vite le registre, on part sans attendre."
+			else "Rayer ta signature annule le départ."
+	else
+		view.Status.Text = Kit.track("PARTIE EN COURS")
+		view.Status.TextColor3 = C.Sang
+		view.Status.TextTransparency = 0
+		view.Big.Text = "Tes camarades sont dans l’internat."
+		view.Help.Text = "Tu entreras à la prochaine partie."
+	end
+end
+
+-- Voile noir : 0 = transparent (caché), 1 = noir complet.
+function LobbyView.setBlack(view, alpha: number)
+	view.Black.BackgroundTransparency = 1 - alpha
+	view.Black.Visible = alpha > 0
+end
+
+return LobbyView

@@ -11,6 +11,11 @@
 
 	Accroupi : le RemoteEvent Remotes.Accroupi (true / false) donne au personnage l'attribut
 	« Accroupi », que Moui lit pour voir de moins loin (MouiService).
+
+	  PlayerService.SetSpawnRule(fn) → fn(player) donne la SpawnLocation où il apparaît
+	    (Player.RespawnLocation), appelé juste avant chaque apparition (LobbyService : le
+	    parloir ou le dortoir A).
+	  PlayerService.Spawn(player) → (ré)apparition à l'endroit donné par la règle.
 ]]
 
 local Players = game:GetService("Players")
@@ -23,6 +28,22 @@ local PlayerService = {}
 local remotes: Folder
 local lastToggle: { [Player]: number } = {}
 local lastCrouch: { [Player]: number } = {}
+local spawnRule: ((Player) -> SpawnLocation?)? = nil
+
+function PlayerService.SetSpawnRule(fn: (Player) -> SpawnLocation?)
+	spawnRule = fn
+end
+
+function PlayerService.Spawn(player: Player)
+	if player.Parent ~= Players then
+		return
+	end
+	if spawnRule then
+		-- nil = point d'apparition par défaut (le type Roblox ne l'indique pas).
+		player.RespawnLocation = spawnRule(player) :: any
+	end
+	player:LoadCharacterAsync()
+end
 
 local function addFlashlight(character: Model)
 	local head = character:WaitForChild("Head", 10)
@@ -54,7 +75,7 @@ local function onCharacter(player: Player, character: Model)
 	humanoid.Died:Connect(function()
 		task.wait(Config.RespawnDelay)
 		if player.Parent == Players and player.Character == character then
-			player:LoadCharacterAsync()
+			PlayerService.Spawn(player)
 		end
 	end)
 end
@@ -66,7 +87,7 @@ local function onPlayer(player: Player)
 	if player.Character then
 		onCharacter(player, player.Character)
 	else
-		player:LoadCharacterAsync()
+		PlayerService.Spawn(player)
 	end
 end
 

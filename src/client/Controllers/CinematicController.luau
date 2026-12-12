@@ -598,8 +598,8 @@ end
 -- Heure de départ annoncée par le serveur : on la joue, ou on arrive trop tard.
 local function onReveil()
 	local start = workspace:GetAttribute("Reveil")
-	if typeof(start) ~= "number" then
-		return
+	if typeof(start) ~= "number" or player:GetAttribute("Etat") == "Attente" then
+		return -- (au parloir, on attend la prochaine partie : LobbyController)
 	end
 	if serverTime() - start > Cinematique.Duration - LATE then
 		startAlarm()

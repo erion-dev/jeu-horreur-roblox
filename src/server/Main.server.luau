@@ -15,6 +15,7 @@ local ORDER = {
 	"MouiService",
 	"HideService",
 	"ObjectiveService",
+	"LobbyService",
 }
 
 local loaded = {}

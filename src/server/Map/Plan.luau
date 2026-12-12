@@ -851,6 +851,65 @@ end
 
 -- Construit tout l'internat dans root avec Map/Builder (passé en paramètre : ce module
 -- n'a aucun require). Renvoie le nombre de pièces créées.
+--[[
+	Salle d'attente : le parloir de l'internat, une pièce à part (au nord du bâtiment, on n'en
+	sort pas). Les joueurs y apparaissent, signent le registre pour se dire prêts, puis tout
+	le monde est conduit au dortoir A quand la partie commence (LobbyService).
+]]
+Plan.Parloir = {
+	Rect = { -16, -134, 16, -110 },
+	Height = 12,
+	Spawns = { { -6, -114 }, { -2, -114.5 }, { 2, -114.5 }, { 6, -114 } },
+	Registre = { 0, -124 }, -- pupitre du registre (le signataire se tient au sud)
+	Lights = {
+		{ -7, -121, "Ampoule", "Allumee", nil, nil, nil, 3 },
+		{ 7, -121, "Ampoule", "Clignote", nil, nil, nil, 3 },
+	},
+	Reglement = "RÈGLEMENT DE L'INTERNAT\n1. Silence dans les couloirs.\n2. Extinction des feux à 21 h.\n"
+		.. "3. La chambre froide est interdite.\n4. Le surveillant voit tout.",
+}
+
+function Plan.buildLobby(Builder: any, root: Instance): number
+	local p = Plan.Parloir
+	local b = Builder.new(root, { Height = p.Height, Wall = Plan.Wall, Band = Plan.Band })
+	local r = p.Rect
+	local x1, z1, x2, z2 = r[1], r[2], r[3], r[4]
+	local at = b.at
+	b:floor(r, "Parquet")
+	b:ceiling(r)
+	b:wall({ From = { x1, z1 }, To = { x2, z1 } })
+	b:wall({ From = { x1, z2 }, To = { x2, z2 } })
+	b:wall({ From = { x1, z1 }, To = { x1, z2 } })
+	b:wall({ From = { x2, z1 }, To = { x2, z2 } })
+	for _, l in p.Lights do
+		b:light(l[1], l[2], { Kind = l[3], State = l[4], Drop = l[8] })
+	end
+	-- Au nord : la grande porte de l'internat (fermée), l'horloge, le registre.
+	b:doubleDoor(at(0, z1 + IN, "S"), "INTERNAT")
+	b:clock(at(-8, z1 + IN + 0.75, "S"))
+	b:plant(at(9, z1 + IN + 1.2, "S"))
+	b:registry(at(p.Registre[1], p.Registre[2], "S"))
+	-- À l'ouest : le règlement à la craie, un banc dessous.
+	b:blackboard(at(x1 + IN + 0.1, -122, "E"), p.Reglement)
+	b:bench(at(x1 + IN + 0.8, -122, "E"), 9)
+	-- À l'est : bancs, portraits des anciens directeurs, portemanteau.
+	b:bench(at(x2 - IN - 0.8, -126, "W"), 7)
+	b:bench(at(x2 - IN - 0.8, -117, "W"), 7)
+	b:portrait(at(x2 - IN - 0.1, -126, "W"), 7)
+	b:portrait(at(x2 - IN - 0.1, -117, "W"), 7)
+	b:coatRack(at(x2 - IN - 1.2, z2 - IN - 1.2, "W"))
+	-- Au sud : fenêtres condamnées, radiateur.
+	b:window(at(-9, z2 - IN, "N"))
+	b:window(at(9, z2 - IN, "N"))
+	b:radiator(at(0, z2 - IN, "N"))
+	b:armchair(at(x1 + IN + 1.6, z2 - IN - 1.8, "E"))
+	b:rug(0, -119, 10, 9)
+	for _, s in p.Spawns do
+		b:spawn(s[1], s[2], "N")
+	end
+	return b.count
+end
+
 function Plan.build(Builder: any, root: Instance): number
 	local b = Builder.new(root, { Height = Plan.Height, Wall = Plan.Wall, Band = Plan.Band })
 	for i, level in Plan.Levels do
