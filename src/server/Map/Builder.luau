@@ -1848,6 +1848,124 @@ function Builder:clockSpot(cf: CFrame, y: number)
 	return p
 end
 
+-- Sol qui fait du bruit sous les pas (étiquette SolBruyant, attribut Type) : SolService fait
+-- grincer les planches ou crisser le verre quand on y marche. On le reconnaît en regardant
+-- par terre : planches plus sombres, disjointes, clous qui dépassent ; éclats de verre qui
+-- brillent sous la lampe. Rien ne gêne la marche (aucune pièce ne touche).
+-- `kind` = « Planche » (3 × 5, dans le sens de la longueur à yaw = 0) ou « Verre » (3,5 × 3,5).
+local SHOW = { CanCollide = false, CanQuery = false, CanTouch = false }
+
+function Builder:noisyFloor(kind: string, x: number, z: number, yaw: number?): Part
+	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw or 0), 0)
+	local g = self:group("SolsBruyants")
+	local size: Vector3
+	if kind == "Planche" then
+		size = Vector3.new(3, 0.2, 5)
+		local woods = { Color3.fromRGB(66, 49, 35), Color3.fromRGB(54, 40, 29), Color3.fromRGB(72, 55, 39) }
+		local tilts = { 0.8, -0.6, 1.0 } -- degrés : un bout soulevé
+		for i = 1, 3 do
+			local px = (i - 2) * 1.0
+			local shift = ({ 0.12, -0.18, 0.06 })[i] -- planches mal alignées
+			self:part(
+				g,
+				"Planche",
+				Vector3.new(0.9, 0.12, 4.9),
+				cf * CFrame.new(px, -0.01, shift) * CFrame.Angles(math.rad(tilts[i]), 0, math.rad((i - 2) * 0.6)),
+				M.Wood,
+				woods[i],
+				SHOW
+			)
+		end
+		for i = 1, 2 do
+			self:part(
+				g,
+				"Fente",
+				Vector3.new(0.1, 0.02, 5),
+				cf * CFrame.new((i - 1.5) * 1.0, 0.03, 0),
+				M.SmoothPlastic,
+				Color3.fromRGB(12, 9, 7),
+				SHOW
+			)
+		end
+		for _, n in { { -1, 2.15 }, { 1, -2.3 }, { 0, 2.0 }, { 0, -2.1 }, { 1, 2.2 } } do
+			local nail = table.clone(SHOW) :: { [string]: any }
+			nail.Shape = Enum.PartType.Cylinder
+			self:part(
+				g,
+				"Clou",
+				Vector3.new(0.12, 0.13, 0.13),
+				cf * CFrame.new(n[1], 0.08, n[2]) * CFrame.Angles(0, 0, math.pi / 2),
+				M.Metal,
+				Color3.fromRGB(58, 54, 50),
+				nail
+			)
+		end
+	elseif kind == "Verre" then
+		size = Vector3.new(3.5, 0.2, 3.5)
+		-- Hasard fixe, tiré de la position (la carte est la même à chaque fois).
+		local seed = math.floor(math.abs(x * 73.1 + z * 151.7 + self.base * 11)) % 2147483647 + 1
+		local function rand(): number
+			seed = (seed * 16807) % 2147483647
+			return seed / 2147483647
+		end
+		local glass = table.clone(SHOW) :: { [string]: any }
+		glass.Transparency = 0.3
+		glass.Reflectance = 0.15
+		glass.CastShadow = false
+		for i = 1, 22 do
+			local r = 1.55 * math.sqrt(rand())
+			local a = rand() * 2 * math.pi
+			local big = i <= 4
+			local sx = if big then 0.45 + rand() * 0.45 else 0.08 + rand() * 0.3
+			local sz = if big then 0.3 + rand() * 0.4 else 0.06 + rand() * 0.25
+			self:part(
+				g,
+				"Eclat",
+				Vector3.new(sx, 0.025, sz),
+				cf
+					* CFrame.new(math.cos(a) * r, 0.015 + rand() * 0.01, math.sin(a) * r)
+					* CFrame.Angles(math.rad(rand() * 6 - 3), rand() * math.pi, math.rad(rand() * 6 - 3)),
+				M.Glass,
+				Color3.fromRGB(168, 190, 196),
+				glass
+			)
+		end
+		-- Le cadre du carreau tombé, en morceaux.
+		self:part(
+			g,
+			"CadreCasse",
+			Vector3.new(1.6, 0.1, 0.12),
+			cf * CFrame.new(-0.5, 0.05, 1.1) * CFrame.Angles(0, math.rad(20), 0),
+			M.Wood,
+			Color3.fromRGB(70, 62, 50),
+			SHOW
+		)
+		self:part(
+			g,
+			"CadreCasse",
+			Vector3.new(0.12, 0.1, 1.1),
+			cf * CFrame.new(0.9, 0.05, -0.9) * CFrame.Angles(0, math.rad(-35), 0),
+			M.Wood,
+			Color3.fromRGB(70, 62, 50),
+			SHOW
+		)
+	else
+		error("sol bruyant inconnu : " .. tostring(kind))
+	end
+	local zone = self:part(
+		self:group("Reperes"),
+		"SolBruyant",
+		size,
+		cf * CFrame.new(0, 0.1, 0),
+		M.SmoothPlastic,
+		Color3.fromRGB(255, 120, 0),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	zone:SetAttribute("Type", kind)
+	zone:AddTag("SolBruyant")
+	return zone
+end
+
 -- ------------------------------------------------------------------ parloir
 
 -- Registre des entrées ouvert sur un pupitre, avec une lampe à huile : on le signe pour se

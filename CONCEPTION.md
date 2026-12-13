@@ -97,7 +97,8 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
   - bandeau d'état en haut, tant que ça dure : « IL T'EMPORTE », « DANS UNE CAGE » (un coéquipier peut ouvrir ta cage), « DEHORS » (attends tes coéquipiers) ;
   - grands titres : « LIBRE ! », « LA SORTIE EST OUVERTE » ;
   - petites notes en bas : « C'est cadenassé », « X est dehors — avec la nourriture ! », « Moui emporte X ! », « X est libre », « La clé est tombée par terre », objet ramassé.
-- Sons : ceux de la cinématique du réveil, l'alarme de l'infirmerie (voir « Les sons de la cinématique ») et les réveils mécaniques (voir « Les réveils mécaniques »). Les autres sons viendront plus tard.
+- **Battements de cœur :** dès que Moui est assez proche (50 studs), on entend son cœur battre, de plus en plus vite (55 → 143 battements par minute) ; à fond quand il te poursuit ou t'emporte. La vignette rouge bat avec lui.
+- Sons : ceux de la cinématique du réveil, l'alarme de l'infirmerie (voir « Les sons de la cinématique »), les réveils mécaniques (voir « Les réveils mécaniques ») et les sons du jeu (voir « Les sons du jeu »).
 
 ## Le joueur
 
@@ -237,6 +238,35 @@ Avant chaque partie, les joueurs attendent dans le **parloir de l'internat** : u
 - **Fin de partie :** après l'écran de victoire ou de défaite, **tout le monde revient au parloir**, et il faut signer de nouveau.
 - **Interface (Figma, page « UI v2 — Registre », « PC — salle d'attente (parloir) ») :** à gauche, une page du registre avec la marge rouge : « PARLOIR DE L'INTERNAT », « Registre des entrées », les 4 lignes (nom, « signé » en laiton ou « pas encore signé… »), puis en bas l'état (« Signe le registre · 2 / 3 prêts », « Départ au plus tard dans 42 s. »). Au parloir, la liste de l'équipe, les objectifs et le HUD sont cachés ; dans la liste de l'équipe, un joueur du parloir est « AU PARLOIR ».
 - **Réglages :** `Config.Attente` (`Actif = false` : pas de parloir, la partie commence tout de suite comme avant).
+
+## Les sols bruyants
+
+Un piège sonore, inspiré des parquets qui craquent des jeux d'infiltration et d'horreur (sans copier leur contenu) : il faut regarder où l'on met les pieds. Réglages : `Config.Sol` (`Actif = false` : plus de bruit).
+
+- **Les planches qui grincent** (11, dans les pièces en parquet) : devant les portes des dortoirs A, B et C et de la salle de classe, dans les allées des dortoirs A et B, dans l'allée centrale du réfectoire, dans la bibliothèque, la galerie des portraits et le grenier. On les reconnaît : trois planches plus sombres, disjointes, un bout soulevé, des clous qui dépassent.
+  - en marchant dessus : grincement, Moui l'entend à **26 studs** (40 en courant) ;
+  - **accroupi : elles grincent à peine et Moui n'entend rien.**
+- **Les éclats de verre** (7, dans les couloirs des deux étages) : un carreau tombé, des éclats qui brillent sous la lampe et les morceaux de son cadre.
+  - en marchant dessus : ils crissent, Moui l'entend à **30 studs** (46 en courant) ;
+  - accroupi, ils crissent encore un peu (10 studs) : mieux vaut les **contourner** (ils ne prennent pas toute la largeur du couloir).
+- Un même sol ne refait du bruit qu'après 0,9 s. Ces bruits sont des sons en 3D : les coéquipiers les entendent aussi.
+- **Moui aussi** fait grincer les planches et crisser le verre (sans s'alerter lui-même) : on l'entend passer.
+- Les tests de la carte vérifient que chaque sol bruyant est sur le bon sol (parquet ou couloir), dans une seule pièce, en plein passage et loin des apparitions.
+
+## Les sons du jeu
+
+Tous synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique), joués en 3D sauf le cœur et l'ambiance. Volumes et distances : `Config.Sons`.
+
+- **Moui :**
+  - **ses pas** lourds, calés sur son animation (un pas quand une jambe est le plus en avant), plus forts quand il court ; on les entend jusqu'à 63 studs ;
+  - **sa respiration** rauque en boucle (deux inspirations raclées, deux expirations grognées), plus rapide quand il poursuit quelqu'un ;
+  - **un grognement** (il renifle deux fois, puis « hmm ? ») quand il entend quelque chose, et plus grave quand il attrape quelqu'un ;
+  - **son cri** quand il repère quelqu'un, en même temps que « COURS ! » ;
+  - muet tant qu'il dort et pendant la cinématique (elle a sa propre bande-son).
+- **Le cœur** (voir « Signaux de danger »).
+- **L'ambiance de l'internat :** une boucle de 32 s (le vent dehors qui siffle par moments, un grondement sourd, le bâtiment qui craque, des tuyaux qui cognent au loin, une porte qui claque très loin), très basse au parloir, coupée pendant la cinématique puis qui revient doucement.
+- **Les cages :** la porte qu'on ouvre (loquet, gonds rouillés qui hurlent) et qui se referme toute seule (elle claque, les barreaux sonnent). Quand Moui enferme quelqu'un, la porte claque : on l'entend de loin (90 studs).
+- **Les sols bruyants :** la planche qui grince, le verre qui crisse.
 
 ## Les réveils mécaniques
 

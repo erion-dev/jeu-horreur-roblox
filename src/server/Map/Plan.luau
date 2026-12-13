@@ -466,6 +466,30 @@ Plan.Infirmerie = { X = 63, Z = -11.5 }
 -- Apparition des joueurs : allée du dortoir A, face à la porte (sud).
 Plan.Spawns = { { -62, -46 }, { -56, -44 }, { -50, -46 }, { -44, -44 } }
 
+-- Sols bruyants (Builder:noisyFloor, SolService) : { x, z, étage, type, lacet }. Planches qui
+-- grincent dans les pièces en parquet (devant les portes des dortoirs et de la classe, dans
+-- les allées), éclats de verre dans les couloirs (on peut les contourner).
+Plan.Noisy = {
+	{ -54, -37, 1, "Planche", 0 }, -- dortoir A, devant la porte
+	{ -32, -46, 1, "Planche", 90 }, -- dortoir A, allée
+	{ 53.5, -37, 1, "Planche", 0 }, -- dortoir B, devant la porte
+	{ 36, -46, 1, "Planche", 90 }, -- dortoir B, allée
+	{ -30, 0, 1, "Planche", 90 }, -- réfectoire, allée centrale
+	{ 14, 0, 1, "Planche", 90 },
+	{ -54, -36, 2, "Planche", 0 }, -- salle de classe, devant la porte
+	{ 44, -37, 2, "Planche", 0 }, -- dortoir C, devant la porte
+	{ -46, -11.5, 2, "Planche", 90 }, -- bibliothèque
+	{ -66, 40, 2, "Planche", 0 }, -- galerie des portraits
+	{ 46, -45, 3, "Planche", 90 }, -- grenier
+	{ 8, -23.5, 1, "Verre", 0 }, -- couloir nord
+	{ -40, 24, 1, "Verre", 30 }, -- couloir sud
+	{ 78, -4, 1, "Verre", 15 }, -- couloir est
+	{ -76, 4, 1, "Verre", 60 }, -- couloir ouest
+	{ -30, -23, 2, "Verre", 45 }, -- couloir nord du 1er
+	{ 30, 24, 2, "Verre", 10 }, -- couloir sud du 1er
+	{ 78, 6, 2, "Verre", 75 }, -- couloir est du 1er
+}
+
 -- Pièce qui contient (x, z) à la hauteur y (rez-de-chaussée si absente), ou nil.
 function Plan.roomAt(x: number, z: number, y: number?): string?
 	local level = Plan.levelAt(y)
@@ -960,6 +984,11 @@ function Plan.build(Builder: any, root: Instance): number
 		end
 		buildStairs(b, i)
 		Plan.furnish(b, i)
+		for _, n in Plan.Noisy do
+			if n[3] == i then
+				b:noisyFloor(n[4], n[1], n[2], n[5])
+			end
+		end
 		for k, p in Plan.Patrol do
 			if (p[3] or 1) == i then
 				b:marker("Ronde" .. k, "PointDeRonde", p[1], p[2])

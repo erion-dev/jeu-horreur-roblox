@@ -22,6 +22,7 @@ local ORDER = {
 	"CinematicController",
 	"LobbyController",
 	"ReveilController",
+	"MouiSonController",
 }
 
 local loaded = {}

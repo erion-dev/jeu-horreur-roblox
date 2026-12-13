@@ -21,6 +21,7 @@ local MAX_DISTANCE = 220 -- plus loin, inutile de l'animer
 local rig: MouiRig.Rig? = nil
 local warned = false
 local params: MouiPose.Params = { phase = 0, walk = 0, run = 0, reach = 0, roar = 0, look = 0, time = 0 }
+local animated = false -- Moui a été animé à cette image
 
 local function setup(model: Model)
 	local root = model:WaitForChild("HumanoidRootPart", 10)
@@ -39,6 +40,7 @@ local function setup(model: Model)
 end
 
 local function update(dt: number)
+	animated = false
 	local r = rig
 	if not r or not r.root.Parent then
 		return
@@ -47,6 +49,7 @@ local function update(dt: number)
 	if camera and (camera.CFrame.Position - r.root.Position).Magnitude > MAX_DISTANCE then
 		return
 	end
+	animated = true
 
 	local v = r.root.AssemblyLinearVelocity
 	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -65,6 +68,15 @@ local function update(dt: number)
 	params.time = os.clock()
 
 	MouiRig.apply(r, MouiPose.compute(params))
+end
+
+-- Phase de la marche (radians) et course (0 à 1), pour caler les pas (MouiSonController) ;
+-- nil si Moui n'est pas animé en ce moment (pas de squelette, ou trop loin).
+function MouiAnimationController.Gait(): (number?, number)
+	if animated then
+		return params.phase, params.run
+	end
+	return nil, 0
 end
 
 function MouiAnimationController.Start()

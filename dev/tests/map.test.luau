@@ -542,6 +542,69 @@ do
 	end
 end
 
+-- Sols bruyants (SolService) : planches dans une pièce en parquet, verre dans un couloir, en
+-- plein passage (le joueur peut y marcher), loin des apparitions et des trémies.
+do
+	check("au moins 12 sols bruyants", #tagged("SolBruyant") >= 12, tostring(#tagged("SolBruyant")))
+	local floors = {}
+	for _, room in Plan.Rooms do
+		floors[`{room.Name}`] = room.Floor
+	end
+	local wanted = { Planche = { Parquet = true, Plancher = true }, Verre = { Couloir = true } }
+	for _, zone in tagged("SolBruyant") do
+		local part = zone :: BasePart
+		local kind = part:GetAttribute("Type")
+		local p = part.CFrame.Position
+		local level = Plan.levelAt(p.Y - 0.5)
+		local name = `sol bruyant {kind} ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		check(`{name} : type connu`, wanted[kind] ~= nil)
+		local half = part.Size / 2
+		local sameRoom, rightFloor, noHole = true, true, true
+		local room0 = Plan.roomAt(p.X, p.Z, p.Y)
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			local q = part.CFrame * Vector3.new(c[1] * half.X, 0, c[2] * half.Z)
+			local room = Plan.roomAt(q.X, q.Z, p.Y)
+			if room ~= room0 then
+				sameRoom = false
+			end
+			if not (room and wanted[kind] and wanted[kind][floors[room]]) then
+				rightFloor = false
+			end
+			for _, h in Plan.holes(level) do
+				if q.X > h[1] and q.X < h[3] and q.Z > h[2] and q.Z < h[4] then
+					noHole = false
+				end
+			end
+		end
+		check(`{name} : dans une seule pièce`, room0 ~= nil and sameRoom, tostring(room0))
+		check(`{name} : bon sol (parquet / couloir)`, rightFloor, tostring(room0 and floors[room0]))
+		check(`{name} : pas sur une trémie`, noHole)
+		-- En plein passage : presque toute sa surface est atteinte par le joueur.
+		local grid = playerGrids[level]
+		local total, open = 0, 0
+		for ix = -half.X + 0.25, half.X - 0.25, 0.5 do
+			for iz = -half.Z + 0.25, half.Z - 0.25, 0.5 do
+				local q = part.CFrame * Vector3.new(ix, 0, iz)
+				local i, j = cellOf(q.X, q.Z)
+				total += 1
+				if i >= 0 and i < NX and j >= 0 and buffer.readu8(grid, j * NX + i) == 2 then
+					open += 1
+				end
+			end
+		end
+		check(`joueur : {name} (en plein passage)`, open >= total * 0.8, `{open}/{total}`)
+		local far = true
+		if level == 1 then
+			for _, s in Plan.Spawns do
+				if math.abs(s[1] - p.X) < half.X + 4 and math.abs(s[2] - p.Z) < half.Z + 4 then
+					far = false
+				end
+			end
+		end
+		check(`{name} : loin des apparitions`, far)
+	end
+end
+
 -- Cachettes (HideService) : le meuble a sa pièce de référence et l'attribut Sol (hauteur
 -- du sol sous lui), et le joueur ressort devant lui sur une case libre (pas dans un mur ni
 -- dans un autre meuble).

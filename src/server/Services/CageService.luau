@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 export type Cage = {
 	Model: Model,
@@ -68,7 +69,32 @@ local function rootOf(player: Player): BasePart?
 end
 
 -- Fait pivoter la porte autour de sa charnière jusqu'à `target` degrés.
+-- Son de la porte (CageOuvre, CageFerme), en 3D sur la porte.
+local function doorSound(cage: Cage, key: string)
+	local id = (Assets.Sons :: any)[key]
+	local at = cage.Prompt.Parent
+	if typeof(id) ~= "number" or id == 0 or not at then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = key
+	s.SoundId = `rbxassetid://{id}`
+	s.Volume = Config.Sons.Cage
+	s.PlaybackSpeed = 0.95 + math.random() * 0.1
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 8
+	s.RollOffMaxDistance = Config.Sons.CageDistance
+	s.Parent = at
+	s:Play()
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+end
+
 local function swing(cage: Cage, target: number, instant: boolean?)
+	if not instant and (target > 0) ~= (cage.Angle > 0) then
+		doorSound(cage, if target > 0 then "CageOuvre" else "CageFerme")
+	end
 	cage.Token += 1
 	local token = cage.Token
 	cage.Door:SetAttribute("Ouverte", target > 0)
@@ -339,6 +365,7 @@ end
 function CageService.Imprison(player: Player, cage: Cage)
 	cage.Reserved = nil
 	swing(cage, 0, true)
+	doorSound(cage, "CageFerme") -- on l'entend de loin : quelqu'un vient d'être enfermé
 	placeInCage(cage, player)
 	setPrisoner(cage, player)
 	player:SetAttribute("Etat", "Prisonnier")

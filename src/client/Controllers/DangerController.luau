@@ -2,6 +2,8 @@
 	Signaux de danger et messages de la partie (maquettes Figma « UI v2 — Registre ») :
 	  - vignette sur les 4 bords de l'écran : noire quand Moui est proche, rouge sombre qui
 	    pulse quand il te poursuit ou t'emporte (sous le HUD) ;
+	  - battements de cœur (son « Coeur », 2D) dès que Moui est proche, de plus en plus
+	    rapides, à fond quand il te poursuit ou t'emporte (la vignette rouge bat avec eux) ;
 	  - « COURS ! » (et rien d'autre) quand il te repère : grand, rouge, il tremble ;
 	  - bandeau d'état tant qu'on est emporté, en cage ou dehors ;
 	  - les événements de la partie (RemoteEvent Remotes.Partie) : libéré, cadenas, sortie
@@ -19,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 local Kit = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Kit"))
 local MessageController = require(script.Parent.MessageController)
 
@@ -39,6 +42,12 @@ cameraParams.RespectCanCollide = true
 local intensity = 0
 local redness = 0
 local lastMouiState: string? = nil
+-- Battements de cœur (son 2D « Coeur ») : de plus en plus rapides quand Moui approche ; la
+-- vignette rouge bat avec eux.
+local heart: Sound? = nil
+local lastBeat = -math.huge
+local nextBeat = 0
+local SLOW_BEAT, FAST_BEAT = 1.1, 0.42 -- secondes entre deux battements (55 → 143 par minute)
 
 local function make(className: string, props: { [string]: any }, parent: Instance): any
 	local instance = Instance.new(className)
@@ -176,9 +185,29 @@ local function update(dt: number)
 	end
 	local chased = targetsMe and (mouiState == "Poursuite" or mouiState == "Repere")
 	local red = chased or state == "Emporte"
+
+	-- Le cœur : il bat dès que Moui est assez proche, à fond s'il te poursuit ou t'emporte.
+	local now = os.clock()
+	local camera = workspace.CurrentCamera
+	local cinematic = camera ~= nil and camera:GetAttribute("Cinematique") == true
+	local danger = if red then 1 elseif state == nil or state == "Prisonnier" then near else 0
+	if cinematic then
+		danger = 0
+	end
+	if danger > 0.2 and now >= nextBeat then
+		lastBeat = now
+		nextBeat = now + SLOW_BEAT + (FAST_BEAT - SLOW_BEAT) * danger
+		if heart then
+			heart.Volume = Config.Sons.Coeur * math.clamp((danger - 0.2) / 0.5, 0.35, 1)
+			heart.PlaybackSpeed = 0.95 + 0.1 * danger
+			heart.TimePosition = 0
+			heart:Play()
+		end
+	end
+
 	local target = near * 0.6
 	if red then
-		target = 0.75 + 0.2 * math.sin(os.clock() * 7) -- comme un cœur qui bat
+		target = 0.72 + 0.23 * math.exp(-(now - lastBeat) * 7) -- la vignette bat avec le cœur
 	elseif state == "Prisonnier" then
 		target = math.max(target, 0.5)
 	end
@@ -194,6 +223,14 @@ end
 
 function DangerController.Start()
 	build(player:WaitForChild("PlayerGui"))
+	local id = (Assets.Sons :: any).Coeur
+	if typeof(id) == "number" and id ~= 0 then
+		local s = Instance.new("Sound")
+		s.Name = "Coeur"
+		s.SoundId = `rbxassetid://{id}`
+		s.Parent = game:GetService("SoundService") -- 2D : dans la tête du joueur
+		heart = s
+	end
 
 	player:GetAttributeChangedSignal("Etat"):Connect(onState)
 	CollectionService:GetInstanceAddedSignal("PorteCage"):Connect(function(prompt)

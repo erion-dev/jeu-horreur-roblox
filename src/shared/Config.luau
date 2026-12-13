@@ -75,6 +75,20 @@ Config.Sons = {
 	ReveilChoc = 0.8, -- premier choc contre le sol ou un mur
 	ReveilEcrase = 1, -- Moui l'écrase
 	ReveilDistance = 110, -- studs : au-delà, on n'entend plus un réveil
+	Planche = 0.8, -- planche qui grince sous les pas (3D ; moins fort accroupi)
+	Verre = 0.7, -- éclats de verre qui crissent
+	SolDistance = 70, -- studs : au-delà, on n'entend plus un sol bruyant
+	Cage = 0.8, -- porte d'une cage qui s'ouvre ou se referme (3D)
+	CageDistance = 90,
+	-- Moui (MouiSonController, 3D sur Moui) :
+	MouiPas = 0.9, -- ses pas (plus forts quand il court)
+	MouiSouffle = 0.45, -- sa respiration (en boucle ; plus rapide quand il poursuit)
+	MouiGrogne = 0.9, -- il a entendu quelque chose (et quand il attrape quelqu'un)
+	MouiCri = 1, -- il t'a vu
+	MouiDistance = 90, -- studs : au-delà, on ne l'entend plus (ses pas portent à 70 %)
+	Coeur = 0.7, -- battements de cœur quand il est proche ou te poursuit (2D)
+	Ambiance = 0.35, -- fond sonore de l'internat (2D, en boucle : vent, craquements)
+	AmbianceParloir = 0.12, -- le même, très étouffé, au parloir
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -167,6 +181,19 @@ Config.Fov = 70
 Config.SprintFov = 77
 Config.CrouchCameraDrop = 1.6 -- l'œil descend de tant de studs accroupi
 Config.HeadBob = { Walk = 0.07, Sprint = 0.15, Crouch = 0.04 } -- balancement de la tête
+
+-- Sols bruyants (SolService) : planches qui grincent dans les pièces en parquet, éclats de
+-- verre dans les couloirs (Plan.Noisy). Rayon (studs) du bruit que Moui entend quand on y
+-- marche, selon l'allure. Accroupi sur une planche : elle grince à peine, Moui n'entend rien.
+Config.Sol = {
+	Actif = true,
+	Planche = { Accroupi = 0, Marche = 26, Course = 40 },
+	Verre = { Accroupi = 10, Marche = 30, Course = 46 },
+	Delai = 0.9, -- secondes avant qu'un même sol refasse du bruit pour le même joueur
+	Marge = 0.8, -- studs autour du sol (le corps du joueur déborde)
+	Duree = 0.6, -- secondes pendant lesquelles Moui entend le bruit
+	Intervalle = 0.1, -- secondes entre deux vérifications
+}
 
 -- Bruit : rayon (studs) dans lequel Moui entendra un joueur, selon son allure.
 Config.Noise = {

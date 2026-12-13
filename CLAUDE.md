@@ -88,7 +88,8 @@ REPÈRES TECHNIQUES
   Étiquettes CollectionService : Cachette (attribut Type), Cage, Nourriture, Sortie,
   PointDeRonde, Clignote, PlaceCle (places possibles de la clé, choisies au hasard par
   `ObjectiveService` à chaque partie, en plus du tableau à clés), PlaceReveil (places des
-  réveils, `Builder:clockSpot`).
+  réveils, `Builder:clockSpot`), SolBruyant (attribut Type « Planche » ou « Verre », zone
+  invisible posée par `Builder:noisyFloor` d'après `Plan.Noisy`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -171,7 +172,17 @@ REPÈRES TECHNIQUES
     `CanThrow()` / `Throw()` pour le bouton LANCER de `TouchController`, invites, réveils
     qui sonnent qui tremblent). `TouchView.Rings` : anneau de chaque bouton tactile.
   - Sons `ReveilSonnerie` (boucle), `ReveilLance`, `ReveilChoc`, `ReveilEcrase` :
-    `python3 tools/gen_sons.py --reveils` (sans Lune).
+    `python3 tools/gen_sons.py --jeu` (sans Lune).
+- Sols bruyants (`Config.Sol`) : `SolService` vérifie 10 fois par seconde les pieds de chaque
+  joueur libre sur les zones SolBruyant (marge `Config.Sol.Marge`) ; selon l'allure
+  (`Shared/Noise`), son 3D sur la zone et `NoiseService.Emit` ; Moui fait aussi grincer (son
+  seul). `map.test.luau` vérifie chaque zone (bon sol, une seule pièce, en plein passage, loin
+  des apparitions et des trémies).
+- Sons du jeu (`Config.Sons`) : `MouiSonController` (pas calés sur
+  `MouiAnimationController.Gait()`, respiration en boucle selon l'attribut `Etat` de Moui,
+  grognement, cri ; muet pendant la cinématique), `DangerController` (son 2D « Coeur »,
+  vignette rouge calée sur les battements), `AmbianceController` (boucle 2D
+  « AmbianceInternat »), `CageService` (`doorSound` : CageOuvre, CageFerme).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).
@@ -197,9 +208,11 @@ REPÈRES TECHNIQUES
   maintenir E pour passer, puis `MessageController.Intro()` et l'alarme qui clignote ;
   attribut de la caméra `Cinematique` pendant la lecture).
 - Sons (`Assets.Sons`, volumes `Config.Sons`) : `python3 tools/gen_sons.py` (numpy, scipy,
-  ffmpeg, lune) synthétise les sons des réveils et `assets/sounds/CinematiqueReveil.ogg`
-  (bande-son calée sur la chronologie : il lance `lune run dev/tests/cinematique.test.luau --sons fichier.json`, qui
-  exporte `Cinematique.Moments`, `timeline.beats()`, les pas et la caméra) et
+  ffmpeg, lune) synthétise les sons du jeu (`--jeu` : eux seuls, sans Lune ; boucles sans
+  couture par `fold` et `loop_bed`) et `assets/sounds/CinematiqueReveil.ogg`
+  (bande-son calée sur la chronologie : il lance
+  `lune run dev/tests/cinematique.test.luau --sons fichier.json`, qui exporte
+  `Cinematique.Moments`, `timeline.beats()`, les pas et la caméra) et
   `AlarmeInfirmerie.ogg` (boucle de 4 s), et écrit les instants utilisés dans
   `CinematiqueReveil.json`. Le test de la cinématique échoue si la chronologie change sans
   régénérer les sons. `--apercu dossier` : WAV, pistes, spectrogramme et volumes de chaque

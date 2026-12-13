@@ -58,6 +58,16 @@ FILES = {
     "ReveilLance": ("sounds/ReveilLance.ogg", "sound", "Moui Barley : on remonte un réveil et on le lance."),
     "ReveilChoc": ("sounds/ReveilChoc.ogg", "sound", "Moui Barley : un réveil qui tombe par terre."),
     "ReveilEcrase": ("sounds/ReveilEcrase.ogg", "sound", "Moui Barley : Moui écrase un réveil."),
+    "MouiPas": ("sounds/MouiPas.ogg", "sound", "Moui Barley : un pas lourd de Moui."),
+    "MouiSouffle": ("sounds/MouiSouffle.ogg", "sound", "Moui Barley : respiration rauque de Moui (boucle)."),
+    "MouiGrogne": ("sounds/MouiGrogne.ogg", "sound", "Moui Barley : Moui renifle et grogne."),
+    "MouiCri": ("sounds/MouiCri.ogg", "sound", "Moui Barley : le cri de Moui."),
+    "Coeur": ("sounds/Coeur.ogg", "sound", "Moui Barley : un battement de cœur."),
+    "AmbianceInternat": ("sounds/AmbianceInternat.ogg", "sound", "Moui Barley : fond sonore de l'internat (boucle)."),
+    "PlancheGrince": ("sounds/PlancheGrince.ogg", "sound", "Moui Barley : une planche qui grince."),
+    "VerreCrisse": ("sounds/VerreCrisse.ogg", "sound", "Moui Barley : des éclats de verre écrasés."),
+    "CageOuvre": ("sounds/CageOuvre.ogg", "sound", "Moui Barley : la porte d'une cage qui s'ouvre."),
+    "CageFerme": ("sounds/CageFerme.ogg", "sound", "Moui Barley : la porte d'une cage qui claque."),
 }
 
 # Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un

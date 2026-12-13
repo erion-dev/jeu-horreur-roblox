@@ -4,9 +4,19 @@
 
 	Chaque joueur calcule son propre clignotement (rien ne passe par le réseau). Les lampes
 	qui apparaissent plus tard (carte reconstruite, streaming) sont prises en compte.
+
+	Fond sonore (son « AmbianceInternat », 2D, en boucle : vent, bâtiment qui craque, tuyaux) :
+	Config.Sons.Ambiance dans l'internat, très bas au parloir, coupé pendant la cinématique.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local AmbianceController = {}
 
@@ -68,7 +78,33 @@ local function remove(instance: Instance)
 	end
 end
 
+local function startAmbience()
+	local id = (Assets.Sons :: any).AmbianceInternat
+	if typeof(id) ~= "number" or id == 0 then
+		return
+	end
+	local player = Players.LocalPlayer
+	local s = Instance.new("Sound")
+	s.Name = "AmbianceInternat"
+	s.SoundId = `rbxassetid://{id}`
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = SoundService
+	s:Play()
+	RunService.Heartbeat:Connect(function(dt)
+		local camera = workspace.CurrentCamera
+		local goal = Config.Sons.Ambiance
+		if camera and camera:GetAttribute("Cinematique") == true then
+			goal = 0 -- la cinématique a sa bande-son
+		elseif player:GetAttribute("Etat") == "Attente" then
+			goal = Config.Sons.AmbianceParloir
+		end
+		s.Volume += (goal - s.Volume) * (1 - math.exp(-dt * (if goal < s.Volume then 4 else 0.6)))
+	end)
+end
+
 function AmbianceController.Start()
+	task.spawn(startAmbience)
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)
 	for _, instance in CollectionService:GetTagged(TAG) do

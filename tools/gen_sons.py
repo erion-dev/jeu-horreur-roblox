@@ -15,6 +15,13 @@ de droits et reproductibles.
       ReveilLance.ogg : on remonte la clé (cliquetis) et on le lance (souffle) ;
       ReveilChoc.ogg : il tombe et rebondit (choc métallique, les cloches qui tintent) ;
       ReveilEcrase.ogg : Moui l'écrase (pied, tôle froissée, ressort, verre, dernière sonnerie).
+  - Les sons du jeu :
+      MouiPas.ogg, MouiSouffle.ogg (boucle de 6 s), MouiGrogne.ogg, MouiCri.ogg : Moui en 3D
+        (MouiSonController) ;
+      Coeur.ogg : un battement « boum-boum » (DangerController, 2D) ;
+      AmbianceInternat.ogg : boucle stéréo de 32 s (vent, bâtiment qui craque, tuyaux) ;
+      PlancheGrince.ogg, VerreCrisse.ogg : les sols bruyants (SolService) ;
+      CageOuvre.ogg, CageFerme.ogg : la porte d'une cage (CageService).
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -23,7 +30,7 @@ Utilisation (depuis la racine du dépôt ; numpy, scipy, ffmpeg, lune) :
   python3 tools/gen_sons.py
   python3 tools/gen_sons.py --apercu dossier     écrit aussi des WAV, les pistes et un spectrogramme
   python3 tools/gen_sons.py --donnees sons.json  utilise un export déjà fait (sans Lune)
-  python3 tools/gen_sons.py --reveils            seulement les sons des réveils (sans Lune)
+  python3 tools/gen_sons.py --jeu                seulement les sons du jeu et des réveils (sans Lune)
 """
 
 import json
@@ -1011,8 +1018,216 @@ CLOCK_SOUNDS = {
 }
 
 
-def write_clocks(folder=None):
-    for name, make in CLOCK_SOUNDS.items():
+# ------------------------------------------------------------------ les sons du jeu
+
+
+def fold(buf, n):
+    """Replie la traîne d'un rendu plus long que la boucle sur son début : pas de couture."""
+    out = buf[:n].copy()
+    rest = buf[n:]
+    while len(rest):
+        k = min(n, len(rest))
+        out[:k] += rest[:k]
+        rest = rest[k:]
+    return out
+
+
+def loop_bed(n, make):
+    """Fond continu qui boucle : make(m) rend m échantillons ; la fin est fondue dans le début
+    (fondu à puissance constante d'une seconde)."""
+    over = sec(1.0)
+    x = make(n + over)
+    out = x[:n].copy()
+    a = np.linspace(0, np.pi / 2, over)
+    out[:over] = x[:over] * np.sin(a) + x[n : n + over] * np.cos(a)
+    return out
+
+
+def normalized(x, peak=PEAK):
+    return x / (np.max(np.abs(x)) + 1e-12) * peak
+
+
+def moui_step():
+    """Un pas de Moui (2,5 m, très lourd) : le sol qui encaisse, le pied, la poussière."""
+    rng = rng_for("moui-pas")
+    n = sec(0.75)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, thud(rng, 100, 38, 0.17, 0.75), 0, 0.4)
+    place(out, footstep(rng, 1.8), 0.005, 0.8)
+    # Le plancher qui encaisse (médiums : on l'entend aussi sur un téléphone).
+    knock = modal(n, [(190, 0.09, 1), (330, 0.07, 0.8), (520, 0.05, 0.6), (870, 0.03, 0.4), (1400, 0.02, 0.25)], rng)
+    out += 0.9 * unit(knock)
+    out += 0.5 * unit(bandpass(noise(n, rng), 250, 2500)) * np.exp(-t / 0.025)
+    m = sec(0.3)
+    place(out, unit(friction(m, rng, 140, 90, (380, 760, 1250), q=12, rough=0.3)) * np.hanning(m), 0.04, 0.15)
+    out += 0.1 * unit(crackle(n, rng, 500, 1500, 7000)) * np.exp(-t / 0.06)
+    return normalized(out)
+
+
+def moui_breath():
+    """Sa respiration rauque, en boucle de 6 s : deux inspirations raclées, deux expirations
+    grognées, la gorge qui gargouille."""
+    rng = rng_for("moui-souffle")
+    n = sec(6.0)
+    buf = np.zeros(n + sec(2))
+    for t0, din, dout in ((0.0, 1.05, 1.5), (3.05, 1.0, 1.6)):
+        place(buf, breath_sound(din, "in", rng, level=0.7), t0)
+        out = breath_sound(dout, "out", rng)
+        rattle = unit(bandpass(crackle(len(out), rng, 90, 200, 1800), 150, 1500)) * np.hanning(len(out))
+        place(buf, unit(out + 0.25 * rattle), t0 + din + 0.12)
+    return normalized(fold(lowpass(buf, 5500), n))
+
+
+def moui_growl():
+    """Il a entendu quelque chose : il renifle deux fois, puis grogne en montant (« hmm ? »)."""
+    rng = rng_for("moui-grogne")
+    n = sec(1.75)
+    out = np.zeros(n)
+    for t0 in (0.0, 0.17):
+        m = sec(0.13)
+        sniff = formants(noise(m, rng), "h", "u", np.linspace(0, 1, m), scale=1.2) * curve(m, [(0, 0), (0.03, 1), (0.13, 0)])
+        place(out, unit(sniff), t0, 0.45)
+    dur = 1.3
+    m = sec(dur)
+    f0 = curve(m, [(0, 60), (0.25, 82), (0.8, 92), (dur, 70)])
+    shape = curve(m, [(0, 0), (0.5, 0.6), (dur, 1)])
+    growl = voice(dur, f0, "u", "o", shape, rng, breath=0.9, jitter=0.08, shimmer=0.35, double=0.45, sub=0.8, saturate=3.0, scale=0.9)
+    place(out, growl * curve(m, [(0, 0), (0.12, 0.8), (0.6, 1), (1.05, 0.8), (dur, 0)]), 0.4)
+    return normalized(out)
+
+
+def moui_scream():
+    """Il t'a vu : son cri (même voix que dans la cinématique, plus court)."""
+    return normalized(roar(rng_for("moui-cri"), 1.4))
+
+
+def heartbeat():
+    """Un battement de cœur, « boum-boum », sourd (on le sent plus qu'on ne l'entend)."""
+    rng = rng_for("coeur")
+    n = sec(0.7)
+    out = np.zeros(n)
+    for t0, f, gain in ((0.0, 52, 1.0), (0.2, 64, 0.7)):
+        m = sec(0.35)
+        t = axis(m)
+        thump = drive(tone(m, f + 40 * np.exp(-t / 0.02)) * decay(m, 0.07, 0.004), 3.0)
+        knock = bandpass(noise(m, rng), 100, 700) * np.exp(-t / 0.025)
+        place(out, unit(unit(thump) + 0.9 * unit(knock)), t0, gain)
+    return normalized(lowpass(out, 900))
+
+
+def plank_creak():
+    """Une vieille planche qui grince sous le pied, et tape contre la solive."""
+    rng = rng_for("planche")
+    n = sec(0.9)
+    creak = unit(friction(n, rng, 190, 85, (430, 880, 1390, 2150), q=14, rough=0.35))
+    out = creak * curve(n, [(0, 0), (0.05, 0.9), (0.3, 1), (0.65, 0.5), (0.9, 0)])
+    out = out + 0.4 * thud(rng, 140, 70, 0.05, 0.9)
+    return normalized(highpass(out, 80))
+
+
+def glass_crunch():
+    """Des éclats de verre écrasés sous la chaussure."""
+    rng = rng_for("verre")
+    n = sec(0.6)
+    env = curve(n, [(0, 0), (0.01, 1), (0.12, 0.7), (0.35, 0.25), (0.6, 0)])
+    out = unit(crackle(n, rng, 3500, 1800, 11000)) * env
+    for _ in range(10):
+        f = rng.uniform(3500, 9000)
+        ping = modal(sec(0.15), [(f, rng.uniform(0.02, 0.06), 1), (f * 2.3, 0.02, 0.4)], rng)
+        place(out, unit(ping), rng.uniform(0, 0.25), rng.uniform(0.1, 0.35))
+    place(out, footstep(rng, 0.8), 0, 0.25)
+    return normalized(out)
+
+
+def cage_open():
+    """La porte de la cage qu'on ouvre : le loquet, les gonds rouillés qui hurlent, les
+    barreaux qui vibrent."""
+    rng = rng_for("cage-ouvre")
+    n = sec(1.6)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, metal_crash(rng, 0.5, 0.6), 0, 0.35)
+    m = sec(1.3)
+    squeal = unit(friction(m, rng, 520, 360, (1150, 1730, 2600, 3900), q=30, rough=0.12))
+    place(out, squeal * curve(m, [(0, 0), (0.08, 0.8), (0.5, 1), (1.0, 0.6), (1.3, 0)]), 0.12, 0.8)
+    out += 0.25 * unit(crackle(n, rng, 200, 1200, 6000)) * np.exp(-t / 0.5)
+    return normalized(out)
+
+
+def cage_close():
+    """La porte de la cage qui se referme : elle claque, les barreaux sonnent, le loquet."""
+    rng = rng_for("cage-ferme")
+    n = sec(1.4)
+    out = np.zeros(n)
+    m = sec(0.3)
+    place(out, unit(friction(m, rng, 600, 700, (1300, 2400), q=25)) * np.hanning(m), 0, 0.3)
+    place(out, metal_crash(rng, 1.1, 1.1), 0.25, 1.0)
+    bars = modal(sec(1.1), [(410, 0.6, 1), (1130, 0.4, 0.6), (2210, 0.25, 0.4), (3650, 0.15, 0.25)], rng)
+    place(out, unit(bars), 0.25, 0.5)
+    place(out, tick(rng, sec(0.05), 2600), 0.33, 0.4)
+    return normalized(out)
+
+
+AMBIENCE_LOOP = 32.0
+
+
+def ambience():
+    """Le fond sonore de l'internat, boucle stéréo de 32 s : le vent dehors (qui siffle par
+    moments), un grondement sourd, le bâtiment qui craque, des tuyaux qui cognent au loin,
+    une porte qui claque très loin."""
+    rng = rng_for("ambiance-internat")
+    n = sec(AMBIENCE_LOOP)
+
+    def wind(m):
+        base = bandpass(pink(m, rng), 120, 900)
+        swell = 0.55 + 0.45 * np.clip(smooth_noise(m, rng, 0.15), -1.5, 1.5) / 1.5
+        whistle = sweep_bandpass(noise(m, rng), 640 + 160 * smooth_noise(m, rng, 0.08), 25)
+        return unit(base) * swell + 0.25 * unit(whistle) * np.clip(swell - 0.4, 0, 1)
+
+    bed = np.stack([loop_bed(n, wind), loop_bed(n, wind)], 1) * 0.5
+    bed += 0.35 * loop_bed(n, lambda m: lowpass(brown(m, rng), 80))[:, None]
+
+    buf = np.zeros((n + sec(4), 2))
+
+    def put(x, t0, pan, gain):
+        i0 = sec(t0)
+        a = (pan + 1) * np.pi / 4
+        buf[i0 : i0 + len(x), 0] += x * gain * np.cos(a)
+        buf[i0 : i0 + len(x), 1] += x * gain * np.sin(a)
+
+    for t0 in sorted(rng.uniform(0, AMBIENCE_LOOP, 7)):
+        m = sec(rng.uniform(0.6, 1.4))
+        bodies = (rng.uniform(250, 400), rng.uniform(600, 900), rng.uniform(1100, 1600))
+        creak = friction(m, rng, rng.uniform(120, 220), rng.uniform(50, 110), bodies, q=10, rough=0.4)
+        put(lowpass(unit(creak) * np.hanning(m), 2500), t0, rng.uniform(-0.9, 0.9), rng.uniform(0.15, 0.35))
+    for t0 in (5.3, 5.75, 6.1, 19.4, 19.7):
+        knock = modal(sec(1.5), [(180, 0.4, 1), (430, 0.25, 0.6), (950, 0.12, 0.3)], rng)
+        put(lowpass(unit(knock), 1500), t0, -0.5 if t0 < 10 else 0.6, 0.18)
+    put(lowpass(thud(rng, 90, 40, 0.3, 2.0), 600), 26.0, 0.3, 0.25)
+    events = fold(buf, n)
+    ir = impulse_response(rng_for("echo-ambiance"), 2.2, 3.0, 0.02, [(0.02, 0.3), (0.035, 0.25)])
+    wet = np.stack([np.fft.irfft(np.fft.rfft(events[:, ch]) * np.fft.rfft(ir[:, ch], n), n) for ch in range(2)], 1)
+    out = bed + events + 0.5 * wet * rms(events) / rms(wet)
+    return normalized(out)
+
+
+GAME_SOUNDS = {
+    "MouiPas": moui_step,
+    "MouiSouffle": moui_breath,
+    "MouiGrogne": moui_growl,
+    "MouiCri": moui_scream,
+    "Coeur": heartbeat,
+    "AmbianceInternat": ambience,
+    "PlancheGrince": plank_creak,
+    "VerreCrisse": glass_crunch,
+    "CageOuvre": cage_open,
+    "CageFerme": cage_close,
+}
+
+
+def write_game_sounds(folder=None):
+    for name, make in {**CLOCK_SOUNDS, **GAME_SOUNDS}.items():
         audio = make()
         write_ogg(os.path.join(OUT, name + ".ogg"), audio)
         if folder:
@@ -1111,8 +1326,8 @@ def main():
     folder = args[args.index("--apercu") + 1] if "--apercu" in args else None
     if folder:
         os.makedirs(folder, exist_ok=True)
-    if "--reveils" in args:
-        write_clocks(folder)
+    if "--jeu" in args or "--reveils" in args:
+        write_game_sounds(folder)
         return
     data = load_data(args)
     black = data["moments"]["Noir"]
@@ -1129,7 +1344,7 @@ def main():
         json.dump(cues, file, indent=1, ensure_ascii=False, sort_keys=True)
         file.write("\n")
     print("écrit", os.path.relpath(os.path.join(OUT, "CinematiqueReveil.json"), ROOT))
-    write_clocks(folder)
+    write_game_sounds(folder)
     if folder:
         for name, audio in (("CinematiqueReveil", out), ("bruits", diegetic * scale), ("musique", music * scale), ("AlarmeInfirmerie", loop)):
             wavfile.write(os.path.join(folder, name + ".wav"), SR, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
