@@ -126,13 +126,14 @@ check("invite : sans objet", not prompt.Object.Visible)
 MessagesView.note(Kit, messages, "C’est cadenassé.", nil)
 check("note ajoutée", messages.NoteCount == 1)
 
-for _, name in { "Courir", "Accroupi", "Lampe" } do
+for _, name in { "Courir", "Accroupi", "Lampe", "Lancer" } do
 	TouchView.button(Kit, touch, name, string.upper(name))
 end
 local jump = Vector2.new(844 - 60, 390 - 55)
-TouchView.place(touch, jump, 70, { "Courir", "Accroupi", "Lampe" })
+-- Avec un réveil en main : 4 boutons (LANCER sur l'anneau extérieur).
+TouchView.place(touch, jump, 70, { "Courir", "Accroupi", "Lampe", "Lancer" })
 local placed = {}
-for _, name in { "Courir", "Accroupi", "Lampe" } do
+for _, name in { "Courir", "Accroupi", "Lampe", "Lancer" } do
 	local b = touch.Buttons[name]
 	table.insert(placed, Vector2.new(b.Position.X.Offset, b.Position.Y.Offset))
 	local half = b.Size.X.Offset / 2

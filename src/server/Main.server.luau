@@ -16,6 +16,7 @@ local ORDER = {
 	"HideService",
 	"ObjectiveService",
 	"LobbyService",
+	"ReveilService",
 }
 
 local loaded = {}

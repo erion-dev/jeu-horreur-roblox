@@ -504,6 +504,11 @@ local function dormitory(
 		b:nightstand(at(x, zN + 0.9, "S"))
 		b:window(at(x, zN, "S"))
 	end
+	-- Un réveil possible sur la première table de chevet (à côté de la bougie).
+	b:clockSpot(
+		at(beds.Stands[1], zN + 0.9, "S") * CFrame.new(-0.25, 0, -0.1) * CFrame.Angles(0, math.rad(-12), 0),
+		2.2
+	)
 	b:cage(at(cageX, zN + 3.3, "S"), cageSide)
 	-- Placards contre les murs ouest et est, entre les deux rangées de lits.
 	b:wardrobe(at(x1 + IN + 1.55, -49, "E"))
@@ -570,6 +575,7 @@ local function furnishGround(b: any)
 		b:table(at(x, 9, "N"), 16)
 	end
 	b:counter(at(26, 0, "W"), 20)
+	b:clockSpot(at(-38, 9, "N") * CFrame.new(4, 0, 0) * CFrame.Angles(0, math.rad(20), 0), 2.975)
 	b:shelf(at(36 - IN - 1.05, -12, "W"), 6, "Caisses")
 	b:noticeBoard(at(-72 + IN + 0.15, -10, "E"))
 	b:puddle(-30, 4, 3, 2, C.Sang)
@@ -578,6 +584,7 @@ local function furnishGround(b: any)
 	b:cage(at(36 + IN + 3.3, -12, "E"))
 	b:cage(at(36 + IN + 3.3, 12, "E"))
 	b:chair(at(49.5, 5, "W"))
+	b:clockSpot(at(49.5, 5, "W") * CFrame.Angles(0, math.rad(-25), 0), 1.9) -- sur la chaise
 	b:bucket(at(50.5, 14.5, "W"))
 
 	-- Infirmerie : le lit géant de Moui (le matériel médical qui l'entoure est posé par
@@ -597,6 +604,7 @@ local function furnishGround(b: any)
 	b:bench(at(-84 + IN + 0.7, 50, "E"), 6)
 	b:noticeBoard(at(-84 + IN + 0.15, 45, "E"))
 	b:desk(at(-57, 48, "W"))
+	b:clockSpot(at(-57, 48, "W") * CFrame.new(2.4, 0, -0.6) * CFrame.Angles(0, math.rad(15), 0), 3.15)
 	b:chair(at(-54, 48, "W"))
 	b:coatRack(at(-80, 58, "E"))
 	b:plant(at(-71, 58.5, "N"))
@@ -605,6 +613,7 @@ local function furnishGround(b: any)
 
 	-- Bureau du surveillant (Moui)
 	b:desk(at(-26, 53, "N"))
+	b:clockSpot(at(-26, 53, "N") * CFrame.new(2.2, 0, -0.5) * CFrame.Angles(0, math.rad(-18), 0), 3.15)
 	b:chair(at(-26, 56.5, "N"))
 	b:cabinet(at(-44 + IN + 1.15, 40, "E"))
 	b:cabinet(at(-44 + IN + 1.15, 43, "E"))
@@ -620,6 +629,7 @@ local function furnishGround(b: any)
 	b:stove(at(10.5, zS - 1.45, "N"))
 	b:counter(at(21, zS - 1.4, "N"), 16, true)
 	b:counter(at(16, 46, "N"), 14, true)
+	b:clockSpot(at(16, 46, "N") * CFrame.new(-3, 0, -0.3) * CFrame.Angles(0, math.rad(10), 0), 3.1)
 	b:sinks(at(-8 + IN + 0.55, 44, "E"), 2)
 	b:shelf(at(-2, 30 + IN + 1.05, "S"), 8, "Bocaux")
 	b:shelf(at(32, 30 + IN + 1.05, "S"), 12, "Bocaux")
@@ -660,6 +670,7 @@ local function furnishFirst(b: any)
 		"Je ne dois pas sortir la nuit.\nJe ne dois pas sortir la nuit.\nJe ne dois pas sortir la nuit.\nJE NE DOIS PAS SORTIR LA NUIT."
 	)
 	b:desk(at(-76, -46, "E"))
+	b:clockSpot(at(-76, -46, "E") * CFrame.new(-2.2, 0, -0.5) * CFrame.Angles(0, math.rad(14), 0), 3.15)
 	b:chair(at(-79.2, -46, "E"))
 	for _, x in { -68, -60, -46, -38 } do
 		for _, z in { -54, -47, -40 } do
@@ -724,6 +735,7 @@ local function furnishFirst(b: any)
 	b:shelf(at(-54, 18 - IN - 1.05, "N"), 12, "Livres", true)
 	b:shelf(at(-10, 18 - IN - 1.05, "N"), 12, "Livres", true)
 	b:table(at(-12, -10, "N"), 10)
+	b:clockSpot(at(-12, -10, "N") * CFrame.new(-2.5, 0, 0) * CFrame.Angles(0, math.rad(-22), 0), 2.975)
 	b:armchair(at(-68, 8, "E"))
 	b:rug(-12, 1, 8, 5)
 
@@ -785,12 +797,14 @@ local function furnishFirst(b: any)
 	b:wardrobe(at(48 - IN - 1.55, 56, "W"))
 	b:crate(at(4, 58, "N"), 2.6)
 	b:crate(at(7, 58.5, "N"), 2)
+	b:clockSpot(at(4, 58, "N") * CFrame.Angles(0, math.rad(8), 0), 2.6)
 	b:shroud(at(14, 58.5, "N"), 4, 3, 2.5)
 
 	-- Chambre du surveillant : grand lit (cachette), placards, fauteuil.
 	b:bigBed(at(66, 62 - IN - 3.8, "N"))
 	b:nightstand(at(61.6, 62 - IN - 0.9, "N"))
 	b:nightstand(at(70.4, 62 - IN - 0.9, "N"))
+	b:clockSpot(at(70.4, 62 - IN - 0.9, "N") * CFrame.new(-0.36, 0, -0.1) * CFrame.Angles(0, math.rad(-6), 0), 2.2)
 	b:wardrobe(at(48 + IN + 1.55, 40, "E"))
 	b:wardrobe(at(48 + IN + 1.55, 46, "E"))
 	b:armchair(at(78, 38, "W"))
@@ -817,6 +831,7 @@ local function furnishAttic(b: any)
 	b:crate(at(24.5, -54.6, "S"), 2.4)
 	b:crate(at(44, -58.5, "S"), 2.2)
 	b:crate(at(64, -34, "N"), 2.6)
+	b:clockSpot(at(64, -34, "N") * CFrame.Angles(0, math.rad(-30), 0), 2.6)
 	b:crate(at(62, -59, "S"), 2.4)
 	b:puddle(48, -42, 3, 2)
 	b:window(at(20 + IN, -46, "E") * CFrame.new(0, 5, 0))

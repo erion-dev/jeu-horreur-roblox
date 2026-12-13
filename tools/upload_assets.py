@@ -54,6 +54,10 @@ FILES = {
         "Moui Barley : bande-son de la cinématique du réveil (synthétisée).",
     ),
     "AlarmeInfirmerie": ("sounds/AlarmeInfirmerie.ogg", "sound", "Moui Barley : alarme de l'infirmerie (boucle)."),
+    "ReveilSonnerie": ("sounds/ReveilSonnerie.ogg", "sound", "Moui Barley : sonnerie d'un réveil mécanique (boucle)."),
+    "ReveilLance": ("sounds/ReveilLance.ogg", "sound", "Moui Barley : on remonte un réveil et on le lance."),
+    "ReveilChoc": ("sounds/ReveilChoc.ogg", "sound", "Moui Barley : un réveil qui tombe par terre."),
+    "ReveilEcrase": ("sounds/ReveilEcrase.ogg", "sound", "Moui Barley : Moui écrase un réveil."),
 }
 
 # Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un

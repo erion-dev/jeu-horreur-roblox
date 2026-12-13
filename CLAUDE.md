@@ -87,7 +87,8 @@ REPÈRES TECHNIQUES
   Les meubles étiquetés ont l'attribut `Sol` (hauteur de leur étage).
   Étiquettes CollectionService : Cachette (attribut Type), Cage, Nourriture, Sortie,
   PointDeRonde, Clignote, PlaceCle (places possibles de la clé, choisies au hasard par
-  `ObjectiveService` à chaque partie, en plus du tableau à clés).
+  `ObjectiveService` à chaque partie, en plus du tableau à clés), PlaceReveil (places des
+  réveils, `Builder:clockSpot`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -155,6 +156,22 @@ REPÈRES TECHNIQUES
     « Partie » ; les joueurs « Attente » ne comptent ni pour Moui ni pour la défaite.
   - Client : `Ui/LobbyView.luau` (vue pure) et `LobbyController` (registre, compte à
     rebours, fondu au noir du départ) ; équipe, objectifs et HUD cachés au parloir.
+- Réveils mécaniques (distraction, `Config.Reveil`) :
+  - Modèle pur `Shared/Reveil.luau` (`Reveil.build({Scale, Anchored, Name})` : boîte
+    invisible « Corps », seule pièce qui touche, le reste soudé et sans masse ;
+    `restOn`, `velocity`, `flight`, `shake`), testé par `dev/tests/reveil.test.luau`
+    (portée du lancer, modèle). `map.test.luau` vérifie chaque PlaceReveil (sur un meuble,
+    dans une pièce, rien ne le traverse, accessible au joueur).
+  - Serveur : `ReveilService` (réveils posés dans `workspace.Reveils`, invite « Prendre »
+    étiquetée `ReveilInvite` ; attribut du Player `ReveilEnMain` ; modèle « ReveilEnMain »
+    soudé à la main droite ; RemoteEvent `Remotes.Reveil` « Lancer » + direction ; attribut
+    du modèle `Reveil` = Pose, Vol, Sonne, Casse ; la sonnerie appelle `NoiseService.Emit` ;
+    Moui proche l'écrase ; lâché quand on est emporté ; `Reset` à chaque partie).
+  - Client : `ReveilController` (copie tenue devant la caméra, clic / R2 par CAS,
+    `CanThrow()` / `Throw()` pour le bouton LANCER de `TouchController`, invites, réveils
+    qui sonnent qui tremblent). `TouchView.Rings` : anneau de chaque bouton tactile.
+  - Sons `ReveilSonnerie` (boucle), `ReveilLance`, `ReveilChoc`, `ReveilEcrase` :
+    `python3 tools/gen_sons.py --reveils` (sans Lune).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).
@@ -180,8 +197,8 @@ REPÈRES TECHNIQUES
   maintenir E pour passer, puis `MessageController.Intro()` et l'alarme qui clignote ;
   attribut de la caméra `Cinematique` pendant la lecture).
 - Sons (`Assets.Sons`, volumes `Config.Sons`) : `python3 tools/gen_sons.py` (numpy, scipy,
-  ffmpeg, lune) synthétise `assets/sounds/CinematiqueReveil.ogg` (bande-son calée sur la
-  chronologie : il lance `lune run dev/tests/cinematique.test.luau --sons fichier.json`, qui
+  ffmpeg, lune) synthétise les sons des réveils et `assets/sounds/CinematiqueReveil.ogg`
+  (bande-son calée sur la chronologie : il lance `lune run dev/tests/cinematique.test.luau --sons fichier.json`, qui
   exporte `Cinematique.Moments`, `timeline.beats()`, les pas et la caméra) et
   `AlarmeInfirmerie.ogg` (boucle de 4 s), et écrit les instants utilisés dans
   `CinematiqueReveil.json`. Le test de la cinématique échoue si la chronologie change sans

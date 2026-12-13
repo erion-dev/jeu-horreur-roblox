@@ -70,6 +70,11 @@ Config.Sons = {
 	AlarmeDuree = 35, -- secondes d'alarme après le réveil, puis elle s'éteint en fondu
 	AlarmeFondu = 4,
 	AlarmeDistance = 75, -- studs : au-delà, on ne l'entend plus
+	Reveil = 0.6, -- sonnerie d'un réveil lancé (3D, en boucle ; le son est déjà très fort)
+	ReveilLance = 0.5, -- le réveil qu'on lance (cliquetis, souffle)
+	ReveilChoc = 0.8, -- premier choc contre le sol ou un mur
+	ReveilEcrase = 1, -- Moui l'écrase
+	ReveilDistance = 110, -- studs : au-delà, on n'entend plus un réveil
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -123,6 +128,23 @@ Config.Objectifs = {
 	EscapeZ = 63.5, -- au-delà de cette ligne (au sud de la façade), on est sorti
 }
 Config.VictoryDelay = 8 -- secondes d'écran de victoire avant que la partie recommence
+
+-- Réveils mécaniques (ReveilService) : on en ramasse un (E), on le lance (clic, R2, bouton
+-- LANCER) et sa sonnerie attire Moui là où il tombe. Un seul à la fois ; un réveil lancé
+-- sonne une fois, puis son ressort est cassé.
+Config.Reveil = {
+	Actif = true,
+	Nombre = 5, -- réveils posés à chaque partie, au hasard parmi les places « PlaceReveil »
+	Vitesse = 70, -- studs/s dans la direction du regard au lancer
+	Elan = 22, -- studs/s vers le haut en plus
+	Delai = 0.8, -- secondes minimum entre deux lancers
+	Sonnerie = 8, -- secondes de sonnerie après la chute
+	Bruit = 64, -- rayon où Moui entend la sonnerie (moitié moins à travers un mur)
+	BruitChute = 14, -- le choc de la chute, un court instant
+	Ecrase = 6.5, -- Moui écrase un réveil qui sonne à cette distance (à plat)
+	Reste = 12, -- secondes avant que le réveil cassé disparaisse
+	VolMax = 4, -- secondes de vol au plus (ensuite il est considéré comme tombé)
+}
 
 -- Joueur : vitesses en studs par seconde (Roblox par défaut : 16).
 Config.WalkSpeed = 12

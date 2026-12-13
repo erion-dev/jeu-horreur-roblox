@@ -97,7 +97,7 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
   - bandeau d'état en haut, tant que ça dure : « IL T'EMPORTE », « DANS UNE CAGE » (un coéquipier peut ouvrir ta cage), « DEHORS » (attends tes coéquipiers) ;
   - grands titres : « LIBRE ! », « LA SORTIE EST OUVERTE » ;
   - petites notes en bas : « C'est cadenassé », « X est dehors — avec la nourriture ! », « Moui emporte X ! », « X est libre », « La clé est tombée par terre », objet ramassé.
-- Sons : pour l'instant, seulement ceux de la cinématique du réveil et l'alarme de l'infirmerie (voir « Les sons de la cinématique »). Les autres sons viendront plus tard.
+- Sons : ceux de la cinématique du réveil, l'alarme de l'infirmerie (voir « Les sons de la cinématique ») et les réveils mécaniques (voir « Les réveils mécaniques »). Les autres sons viendront plus tard.
 
 ## Le joueur
 
@@ -180,7 +180,7 @@ Refaite en s'inspirant des grands jeux d'horreur, sans les copier : très peu d'
   - le bruit en 5 barres : Silence, Discret, Marche, Course (en rouge) ; dans une cachette : Silence, Respiration, Halètement ;
   - le rappel des touches en touches dessinées ([MAJ] Courir…), 12 s après l'apparition et tant qu'on est caché.
 - **Invites (E) :** un anneau avec la touche au centre, posé sur l'objet, qui se remplit quand on maintient ; à côté, le nom de l'objet et l'action. En rouge quand c'est impossible (« Il faut la clé »). Sur téléphone, on touche l'invite.
-- **Boutons tactiles :** des ronds d'encre cerclés autour du bouton de saut, pleins quand l'action est en cours : COURIR, ACCROUPI, LAMPE ; dans une cachette : SOUFFLE, SORTIR.
+- **Boutons tactiles :** des ronds d'encre cerclés autour du bouton de saut, pleins quand l'action est en cours : COURIR, ACCROUPI, LAMPE (et LANCER, plus loin, avec un réveil en main) ; dans une cachette : SOUFFLE, SORTIR.
 - **Écran de fin :** « REGISTRE DE L'INTERNAT », puis **ATTRAPÉS** (rouge) ou **ÉCHAPPÉS** (laiton), une phrase, le détail et « LA PARTIE RECOMMENCE DANS 8 ».
 - **Carte d'introduction** au début de chaque partie : « MOUI BARLEY — L'internat, 23 h 47. Tu meurs de faim. »
 - L'interface de Roblox inutile ici est cachée (liste des joueurs, sac, vie, emotes) ; le chat reste.
@@ -237,6 +237,22 @@ Avant chaque partie, les joueurs attendent dans le **parloir de l'internat** : u
 - **Fin de partie :** après l'écran de victoire ou de défaite, **tout le monde revient au parloir**, et il faut signer de nouveau.
 - **Interface (Figma, page « UI v2 — Registre », « PC — salle d'attente (parloir) ») :** à gauche, une page du registre avec la marge rouge : « PARLOIR DE L'INTERNAT », « Registre des entrées », les 4 lignes (nom, « signé » en laiton ou « pas encore signé… »), puis en bas l'état (« Signe le registre · 2 / 3 prêts », « Départ au plus tard dans 42 s. »). Au parloir, la liste de l'équipe, les objectifs et le HUD sont cachés ; dans la liste de l'équipe, un joueur du parloir est « AU PARLOIR ».
 - **Réglages :** `Config.Attente` (`Actif = false` : pas de parloir, la partie commence tout de suite comme avant).
+
+## Les réveils mécaniques
+
+Une distraction pour attirer Moui ailleurs, inspirée des objets qu'on lance pour faire du bruit dans les jeux d'infiltration et d'horreur (sans copier leur contenu). Utile surtout pour **libérer un ami en cage** : on lance le réveil loin des cages, Moui va voir, on ouvre la cage pendant ce temps. Réglages : `Config.Reveil` (`Actif = false` : pas de réveils).
+
+- **Où :** à chaque partie, **5 réveils** sont posés au hasard parmi 13 places de l'internat : tables de chevet des dortoirs A, B et C, table du réfectoire, chaise de la salle de retenue, bureaux du hall, du surveillant et de la salle de classe, îlot de la cuisine, table de la bibliothèque, caisse des archives, table de chevet du surveillant et caisse du grenier.
+- **Le réveil :** un vieux réveil à deux cloches en émail rouge sombre et laiton, cadran crème, aiguilles sur 11 h 47 environ, marteau entre les cloches, clé à l'arrière.
+- **Prendre :** maintenir E (0,25 s) devant un réveil, « Prendre ». **Un seul à la fois** : avec un réveil en main, l'invite est rouge (« Mains pleines »). Une note s'affiche : « Un réveil mécanique. Lance-le (clic gauche) : sa sonnerie attire Moui. »
+- **En main :** on le voit en bas à droite de l'écran, il se balance quand on marche ; les coéquipiers le voient dans notre main droite. Il apparaît dans les objets portés (étiquette RÉVEIL) et dans la liste de l'équipe.
+- **Lancer :** clic gauche (R2 à la manette, bouton LANCER sur téléphone), vers là où l'on regarde. Il part à 70 studs/s avec un peu d'élan vers le haut : environ **25 studs** droit devant, 38 en visant un peu vers le haut, quelques studs en visant le sol. Il rebondit (choc métallique : un petit bruit de 14 studs).
+- **La sonnerie :** quand il s'arrête, il **sonne 8 s** en tremblant. C'est un gros bruit (rayon de **64 studs**, diminué par les murs comme les autres bruits) : Moui l'entend et vient voir.
+- **Moui l'écrase :** s'il arrive à 6,5 studs pendant qu'il sonne, il l'écrase (le réveil éclate, cloches et clé volent). Sinon, au bout des 8 s, le ressort est cassé : le réveil reste par terre 12 s, puis disparaît. Un réveil lancé ne se ramasse plus.
+- **Attrapé :** un joueur emporté par Moui **lâche son réveil** là où il a été pris (on peut le ramasser). En sortant de l'internat ou en revenant au parloir, on le perd.
+- **Nouvelle partie :** réveils remis au hasard, plus personne n'en porte.
+- **Sons :** synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique) : la sonnerie (boucle de 2 s, marteau à 18 coups par seconde sur deux cloches de laiton), le lancer (on remonte la clé, souffle), le choc au sol, l'écrasement (pied, tôle froissée, verre, ressort, derniers coups de marteau). Joués en 3D, entendus jusqu'à 110 studs.
+- **Interface (Figma, page « UI v2 — Registre », « PC — réveil en main » et « Mobile — réveil en main ») :** étiquette RÉVEIL dans les objets portés, touche « CLIC — Lancer le réveil » ajoutée au rappel des touches (R2 à la manette), bouton LANCER sur l'anneau extérieur des boutons tactiles.
 
 ## Idées et ajustements à venir
 

@@ -62,6 +62,9 @@ local function refreshList()
 	if player:GetAttribute("Cle") then
 		table.insert(carried, "CLÉ DU CADENAS")
 	end
+	if player:GetAttribute("ReveilEnMain") then
+		table.insert(carried, "RÉVEIL")
+	end
 	ObjectivesView.set(Kit, view, steps, carried, compact())
 	view.Root.Visible = player:GetAttribute("Etat") == nil
 end
@@ -109,7 +112,7 @@ function ObjectiveController.Start()
 	for _, step in STEPS do
 		workspace:GetAttributeChangedSignal(step.Attribute):Connect(refresh)
 	end
-	for _, name in { "Etat", "Cache", "Cle", "Nourriture" } do
+	for _, name in { "Etat", "Cache", "Cle", "Nourriture", "ReveilEnMain" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal("Cle"):Connect(noticePickups)

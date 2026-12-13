@@ -21,6 +21,7 @@ local ORDER = {
 	"TouchController",
 	"CinematicController",
 	"LobbyController",
+	"ReveilController",
 }
 
 local loaded = {}

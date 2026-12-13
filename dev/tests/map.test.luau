@@ -68,6 +68,7 @@ check("1 nourriture", #tagged("Nourriture") == 1, tostring(#tagged("Nourriture")
 check("1 sortie", #tagged("Sortie") == 1, tostring(#tagged("Sortie")))
 check("1 clé du cadenas", #tagged("Cle") == 1, tostring(#tagged("Cle")))
 check("2 autres places pour la clé", #tagged("PlaceCle") == 2, tostring(#tagged("PlaceCle")))
+check("au moins 10 places de réveil", #tagged("PlaceReveil") >= 10, tostring(#tagged("PlaceReveil")))
 local exitDoor = tagged("Sortie")[1]
 check("cadenas sur la sortie", exitDoor ~= nil and exitDoor:FindFirstChild("Cadenas") ~= nil)
 check("points de ronde", #tagged("PointDeRonde") == #Plan.Patrol, tostring(#tagged("PointDeRonde")))
@@ -483,6 +484,62 @@ for _, spot in tagged("PlaceCle") do
 		`joueur : place de la clé ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
 		reaches(playerGrids[level], p.X, p.Z, 3.5)
 	)
+end
+
+-- Réveils (ReveilService) : chaque place est sur le dessus d'un meuble, le réveil posé là ne
+-- traverse rien (seulement des feuilles de papier) et un joueur peut l'atteindre.
+do
+	local Reveil = load("src/shared/Reveil.luau")
+	local solid = {}
+	for _, part in parts do
+		local p = part :: BasePart
+		if p.Transparency < 1 and p.Size.Y > 0.06 and not p:IsA("SpawnLocation") then
+			table.insert(solid, p)
+		end
+	end
+	local function inside(p: BasePart, point: any, margin: number): boolean
+		local q = p.CFrame:PointToObjectSpace(point)
+		local s = p.Size / 2
+		return math.abs(q.X) < s.X - margin and math.abs(q.Y) < s.Y - margin and math.abs(q.Z) < s.Z - margin
+	end
+	for _, spot in tagged("PlaceReveil") do
+		local cf = (spot :: BasePart).CFrame
+		local p = cf.Position
+		local level = Plan.levelAt(p.Y - 1.5)
+		local name = `place de réveil ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		-- Un dessus de meuble juste sous la place.
+		local support = nil
+		for _, part in solid do
+			local q = part.CFrame:PointToObjectSpace(p)
+			local s = part.Size / 2
+			if math.abs(q.Y - s.Y) < 0.08 and math.abs(q.X) <= s.X - 0.3 and math.abs(q.Z) <= s.Z - 0.2 then
+				support = part
+				break
+			end
+		end
+		check(`{name} : sur un meuble`, support ~= nil)
+		check(`{name} : dans une pièce`, Plan.roomAt(p.X, p.Z, p.Y) ~= nil)
+		-- Le réveil posé (boîte de 1 × 1,42 × 0,5) ne traverse aucune autre pièce.
+		local rest = Reveil.restOn(cf)
+		local hit = nil
+		for _, part in solid do
+			if part ~= support and (part.CFrame.Position - p).Magnitude < 4 then
+				for ix = -2, 2 do
+					for iy = -2, 2 do
+						for iz = -1, 1 do
+							local point = rest * Vector3.new(ix * 0.24, iy * 0.3 + 0.15, iz * 0.22)
+							if inside(part, point, 0.02) then
+								hit = part
+							end
+						end
+					end
+				end
+			end
+		end
+		check(`{name} : rien ne le traverse`, hit == nil, if hit then hit:GetFullName() else "")
+		-- Par-dessus une table et ses bancs : l'invite porte à 8 studs (ReveilService).
+		check(`joueur : {name}`, reaches(playerGrids[level], p.X, p.Z, 5))
+	end
 end
 
 -- Cachettes (HideService) : le meuble a sa pièce de référence et l'attribut Sol (hauteur

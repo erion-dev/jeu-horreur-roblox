@@ -9,8 +9,10 @@
 local TouchView = {}
 
 -- Emplacements autour du bouton de saut (degrés, l'écran a son Y vers le bas) :
--- 1 à gauche (sous le pouce), 2 en haut à gauche, 3 au-dessus.
-TouchView.Angles = { 180, 225, 270 }
+-- 1 à gauche (sous le pouce), 2 en haut à gauche, 3 au-dessus ; 4 (LANCER, réveil en main)
+-- sur un anneau extérieur, entre 1 et 2 (Figma « Mobile — réveil en main »).
+TouchView.Angles = { 180, 225, 270, 202 }
+TouchView.Rings = { 1, 1, 1, 1.85 } -- distance au bouton de saut (1 = premier anneau)
 
 function TouchView.build(Kit, parent: Instance?)
 	-- Pas d'UIScale ici : la taille suit celle du bouton de saut de Roblox.
@@ -68,11 +70,12 @@ function TouchView.place(view, jumpCenter: Vector2, jumpSize: number, names: { s
 	for i, name in names do
 		local button = view.Buttons[name]
 		local angle = math.rad(TouchView.Angles[i] or 180)
+		local r = radius * (TouchView.Rings[i] or 1)
 		if button then
 			button.Size = UDim2.fromOffset(size, size)
 			button.Position = UDim2.fromOffset(
-				math.round(jumpCenter.X + math.cos(angle) * radius),
-				math.round(jumpCenter.Y + math.sin(angle) * radius)
+				math.round(jumpCenter.X + math.cos(angle) * r),
+				math.round(jumpCenter.Y + math.sin(angle) * r)
 			)
 			button.Visible = true
 			shown[name] = true

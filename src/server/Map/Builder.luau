@@ -9,7 +9,8 @@
 	Étiquettes (CollectionService) posées pour la suite du jeu :
 	  Cachette (attribut Type = Placard, Casier ou Lit), Cage, Nourriture, Sortie,
 	  PointDeRonde (repères invisibles de la ronde de Moui), Clignote (néons qui clignotent),
-	  PlaceCle (places possibles de la clé du cadenas).
+	  PlaceCle (places possibles de la clé du cadenas), PlaceReveil (places possibles des
+	  réveils mécaniques).
 
 	Étages : Builder:level(y, hauteur) fait construire la suite au-dessus du sol y (tout est
 	décalé de y en hauteur ; les meubles étiquetés portent l'attribut Sol = y). Les sols des
@@ -1827,6 +1828,23 @@ function Builder:keySpot(cf: CFrame, y: number)
 		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 	)
 	p:AddTag("PlaceCle")
+	return p
+end
+
+-- Place possible d'un réveil mécanique (étiquette PlaceReveil) : `cf` au sol du meuble, le
+-- dessus du meuble à `y`. Le repère de la place est posé sur ce dessus, le cadran du réveil
+-- vers son -Z. ReveilService y pose des réveils au hasard à chaque partie.
+function Builder:clockSpot(cf: CFrame, y: number)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlaceReveil",
+		Vector3.new(0.4, 0.1, 0.4),
+		cf * CFrame.new(0, y, 0),
+		M.SmoothPlastic,
+		Color3.fromRGB(200, 60, 40),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlaceReveil")
 	return p
 end
 

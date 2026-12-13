@@ -2,7 +2,8 @@
 	Boutons tactiles (vue Ui/TouchView, maquette Figma « Mobile — exploration ») : des
 	ronds d'encre en arc autour du bouton de saut de Roblox, pleins quand l'action est en
 	cours.
-	  - dans l'internat : COURIR (maintenu), ACCROUPI, LAMPE ;
+	  - dans l'internat : COURIR (maintenu), ACCROUPI, LAMPE, et LANCER avec un réveil en main
+	    (anneau extérieur) ;
 	  - dans une cachette : SOUFFLE (maintenu), SORTIR.
 	Visibles seulement quand on joue au doigt (dernière entrée tactile). Le clavier et la
 	manette passent toujours par ContextActionService dans chaque contrôleur.
@@ -19,11 +20,13 @@ local TouchView = require(Ui.TouchView)
 local FlashlightController = require(script.Parent.FlashlightController)
 local HideController = require(script.Parent.HideController)
 local MovementController = require(script.Parent.MovementController)
+local ReveilController = require(script.Parent.ReveilController)
 
 local TouchController = {}
 
 local player = Players.LocalPlayer
 local MOVE = { "Courir", "Accroupi", "Lampe" }
+local MOVE_CLOCK = { "Courir", "Accroupi", "Lampe", "Lancer" }
 local HIDE = { "Souffle", "Sortir" }
 local NONE = {}
 
@@ -81,7 +84,11 @@ end
 local function update()
 	local names = NONE
 	if touching and alive() and player:GetAttribute("Etat") ~= "Emporte" then
-		names = if HideController.IsHidden() then HIDE else MOVE
+		if HideController.IsHidden() then
+			names = HIDE
+		else
+			names = if ReveilController.CanThrow() then MOVE_CLOCK else MOVE
+		end
 	end
 	local center, size = jumpButton()
 	local key = `{table.concat(names, ",")}|{math.round(center.X)},{math.round(center.Y)}|{size}`
@@ -95,6 +102,7 @@ local function update()
 	TouchView.setActive(Kit, B.Lampe, FlashlightController.IsOn())
 	TouchView.setActive(Kit, B.Souffle, breathHeld)
 	TouchView.setActive(Kit, B.Sortir, false)
+	TouchView.setActive(Kit, B.Lancer, false)
 end
 
 local function onInputType(kind: Enum.UserInputType)
@@ -120,6 +128,7 @@ function TouchController.Start()
 		Lampe = TouchView.button(Kit, view, "Lampe", "LAMPE"),
 		Souffle = TouchView.button(Kit, view, "Souffle", "SOUFFLE"),
 		Sortir = TouchView.button(Kit, view, "Sortir", "SORTIR"),
+		Lancer = TouchView.button(Kit, view, "Lancer", "LANCER"),
 	}
 	bind(B.Courir, function()
 		sprintHeld = true
@@ -138,6 +147,7 @@ function TouchController.Start()
 		HideController.SetHolding(false)
 	end)
 	bind(B.Sortir, HideController.Exit)
+	bind(B.Lancer, ReveilController.Throw)
 
 	touching = not UserInputService.KeyboardEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
 	UserInputService.LastInputTypeChanged:Connect(onInputType)

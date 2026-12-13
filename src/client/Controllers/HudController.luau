@@ -34,6 +34,9 @@ local FULL_FADE_DELAY = 1.2 -- la jauge pleine s'efface après ce délai
 local NOISE_HOLD = 0.12 -- un niveau de bruit doit durer ce temps pour s'afficher
 local LIT = { [0] = 0, [1] = 1, [2] = 3, [3] = 5 } -- barres allumées par niveau de bruit
 
+-- Avec un réveil en main, une touche de plus (ReveilController).
+local CLOCK_HINT = { Clavier = { "CLIC", "Lancer le réveil" }, Manette = { "R2", "Lancer le réveil" } }
+
 local HINTS = {
 	Clavier = {
 		move = { { "MAJ", "Courir" }, { "C", "S’accroupir" }, { "F", "Lampe torche" } },
@@ -172,7 +175,15 @@ local function update(dt: number)
 		hintUntil = os.clock() + HINT_TIME
 	end
 	local context = if hidden then "hide" else "move"
-	HudView.setHints(Kit, view, kind .. context, HINTS[kind][context])
+	local list = HINTS[kind][context]
+	local key = kind .. context
+	local clock = CLOCK_HINT[kind]
+	if not hidden and clock and player:GetAttribute("ReveilEnMain") then
+		list = table.clone(list)
+		table.insert(list, clock)
+		key ..= "+reveil"
+	end
+	HudView.setHints(Kit, view, key, list)
 	local hintGoal = if not free then 0 elseif hidden then 0.9 elseif os.clock() < hintUntil then 1 else 0
 	hintsAlpha = approach(hintsAlpha, hintGoal, if hintGoal > hintsAlpha then 6 else 1.5, dt)
 	HudView.setHintsAlpha(Kit, view, hintsAlpha, gaugeAlpha)
@@ -203,6 +214,12 @@ function HudController.Start()
 	end)
 	player.CharacterAdded:Connect(function()
 		hintUntil = os.clock() + HINT_TIME
+	end)
+	-- Un réveil ramassé : le rappel des touches revient (avec « Lancer le réveil »).
+	player:GetAttributeChangedSignal("ReveilEnMain"):Connect(function()
+		if player:GetAttribute("ReveilEnMain") then
+			hintUntil = os.clock() + HINT_TIME
+		end
 	end)
 	hintUntil = os.clock() + HINT_TIME
 

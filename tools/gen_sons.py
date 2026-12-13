@@ -9,6 +9,12 @@ de droits et reproductibles.
     clignotement (un bip par demi-seconde).
   - assets/sounds/CinematiqueReveil.json : les instants utilisés. Le test de la cinématique
     vérifie que la bande-son est toujours calée.
+  - Les réveils mécaniques (sons mono, joués en 3D par ReveilService) :
+      ReveilSonnerie.ogg : la sonnerie, une boucle de 2 s (marteau à 18 coups par seconde sur
+        deux cloches de laiton, le boîtier qui vibre) ;
+      ReveilLance.ogg : on remonte la clé (cliquetis) et on le lance (souffle) ;
+      ReveilChoc.ogg : il tombe et rebondit (choc métallique, les cloches qui tintent) ;
+      ReveilEcrase.ogg : Moui l'écrase (pied, tôle froissée, ressort, verre, dernière sonnerie).
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -17,6 +23,7 @@ Utilisation (depuis la racine du dépôt ; numpy, scipy, ffmpeg, lune) :
   python3 tools/gen_sons.py
   python3 tools/gen_sons.py --apercu dossier     écrit aussi des WAV, les pistes et un spectrogramme
   python3 tools/gen_sons.py --donnees sons.json  utilise un export déjà fait (sans Lune)
+  python3 tools/gen_sons.py --reveils            seulement les sons des réveils (sans Lune)
 """
 
 import json
@@ -888,6 +895,130 @@ def alarm_loop():
     return out / np.max(np.abs(out)) * PEAK
 
 
+# ------------------------------------------------------------------ les réveils mécaniques
+
+CLOCK_RATE = 18  # coups de marteau par seconde (le boîtier tremble au même rythme, Shared/Reveil)
+CLOCK_LOOP = 2.0  # durée de la boucle de sonnerie (36 coups : la boucle tombe juste)
+BELL_RATIOS = [1, 2.32, 3.86, 5.45]  # partiels d'une petite cloche en dôme
+BELLS = (1870, 2215)  # les deux cloches de laiton, pas tout à fait accordées
+
+
+def bell(rng, n, f, tau=0.5, bent=1.0):
+    """Une cloche du réveil frappée par le marteau. `bent` < 1 : cloche cabossée (plus grave,
+    éteinte plus vite)."""
+    modes = [(f * r * bent * rng.uniform(0.997, 1.003), tau * bent**6 / (1 + 0.9 * i), a) for i, (r, a) in enumerate(zip(BELL_RATIOS, (1, 0.6, 0.35, 0.2)))]
+    return modal(n, modes, rng, 0.0003)
+
+
+def tick(rng, n, f=3400, level=1.0):
+    """Petit clic métallique (cliquet de la clé, marteau)."""
+    t = axis(n)
+    click = modal(n, [(f, 0.006, 1), (f * 1.53, 0.004, 0.6), (f * 2.31, 0.003, 0.3)], rng)
+    return level * (unit(click) + 0.6 * highpass(noise(n, rng), 3000) * np.exp(-t / 0.001))
+
+
+def place(out, x, t0, gain=1.0):
+    i0 = sec(t0)
+    end = min(len(out), i0 + len(x))
+    out[i0:end] += gain * x[: end - i0]
+
+
+def clock_ring():
+    """Sonnerie : le marteau frappe tour à tour les deux cloches, 18 fois par seconde, et le
+    boîtier vibre sur le meuble. Rendue avec sa traîne puis repliée sur la boucle : pas de
+    couture au raccord."""
+    rng = rng_for("reveil-sonnerie")
+    n = sec(CLOCK_LOOP)
+    strike_n = sec(1.2)
+    t = axis(strike_n)
+    buf = np.zeros(n + strike_n)
+    count = int(round(CLOCK_LOOP * CLOCK_RATE))
+    for k in range(count):
+        t0 = k / CLOCK_RATE + rng.uniform(0, 0.003)
+        f = BELLS[k % 2]
+        hit = unit(bell(rng, strike_n, f)) * rng.uniform(0.75, 1.0)
+        hit += unit(bell(rng, strike_n, BELLS[1 - k % 2], 0.3)) * rng.uniform(0.05, 0.15)  # l'autre cloche vibre aussi
+        hit += 0.35 * tick(rng, strike_n, 5200)
+        hit += 0.5 * unit(bandpass(noise(strike_n, rng), 250, 1400)) * np.exp(-t / 0.02)  # le boîtier
+        place(buf, hit, t0)
+    loop = buf[:n].copy()
+    loop[:strike_n] += buf[n:]
+    wobble = 1 + 0.08 * np.sin(2 * np.pi * axis(n) / CLOCK_LOOP)  # il danse sur le meuble
+    loop = drive(loop * wobble, 1.6)
+    return loop / np.max(np.abs(loop)) * PEAK
+
+
+def clock_throw():
+    """On remonte la clé (six crans) puis on le lance : souffle, les cloches qui frémissent."""
+    rng = rng_for("reveil-lance")
+    n = sec(0.75)
+    out = np.zeros(n)
+    for k in range(6):
+        place(out, tick(rng, sec(0.05), rng.uniform(3100, 3700), 1 - 0.06 * k), 0.005 + k * 0.034)
+    place(out, whoosh(rng, 0.45, 280, 1700, 1.0, [(0, 0), (0.12, 1), (0.45, 0)]), 0.2, 1.1)
+    place(out, unit(bell(rng, sec(0.5), BELLS[0], 0.25)), 0.23, 0.12)
+    return out / np.max(np.abs(out)) * PEAK
+
+
+def clock_hit():
+    """Il touche le sol : choc métallique, deux rebonds, le marteau qui tinte sur les cloches."""
+    rng = rng_for("reveil-choc")
+    n = sec(1.0)
+    out = np.zeros(n)
+    place(out, metal_crash(rng, 0.3, 1.0), 0)
+    place(out, metal_crash(rng, 0.25, 0.8), 0.11, 0.4)
+    place(out, metal_crash(rng, 0.22, 0.6), 0.19, 0.15)
+    place(out, unit(bell(rng, sec(0.9), BELLS[0], 0.35)), 0.002, 0.35)
+    place(out, unit(bell(rng, sec(0.7), BELLS[1], 0.25)), 0.035, 0.22)
+    place(out, unit(bell(rng, sec(0.6), BELLS[0], 0.2)), 0.065, 0.15)
+    return out / np.max(np.abs(out)) * PEAK
+
+
+def clock_crush():
+    """Moui l'écrase : le pied, la tôle qui se froisse, le verre du cadran, le ressort qui saute,
+    les derniers coups de marteau sur des cloches cabossées, puis les pièces qui retombent."""
+    rng = rng_for("reveil-ecrase")
+    n = sec(2.2)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, thud(rng, 90, 38, 0.18, 2.2), 0, 1.0)
+    place(out, footstep(rng, 1.4), 0, 0.5)
+    crunch = drive(metal_crash(rng, 0.45, 1.6), 3.0) + 0.6 * unit(crackle(sec(1.6), rng, 900, 1500, 9000)) * np.exp(-axis(sec(1.6)) / 0.12)
+    place(out, unit(crunch), 0.01, 0.9)
+    place(out, highpass(glass_shatter(rng, 0.9), 1500), 0.02, 0.4)
+    sn = sec(1.2)
+    ts = axis(sn)
+    f = 210 * (1 + 0.6 * np.exp(-ts / 0.05)) * (1 + 0.04 * np.sin(2 * np.pi * 11 * ts))
+    spring = (tone(sn, f) + 0.5 * tone(sn, 2.1 * f) + 0.3 * tone(sn, 3.3 * f)) * decay(sn, 0.35, 0.003)
+    place(out, unit(bandpass(spring, 150, 3000)), 0.04, 0.45)
+    for k, (t0, gain) in enumerate(((0.12, 0.6), (0.2, 0.45), (0.31, 0.34), (0.46, 0.24), (0.66, 0.16), (0.95, 0.1))):
+        place(out, unit(bell(rng, sec(0.6), BELLS[k % 2], 0.25, 0.93)), t0, gain)
+        place(out, tick(rng, sec(0.05), 4800), t0, 0.15 * gain)
+    for _ in range(14):
+        t0 = rng.uniform(0.25, 1.3)
+        fp = rng.uniform(2500, 7000)
+        ping = modal(sec(0.2), [(fp, rng.uniform(0.04, 0.12), 1), (fp * 2.7, 0.03, 0.4)], rng)
+        place(out, unit(ping), t0, rng.uniform(0.05, 0.18) * np.exp(-(t0 - 0.25) / 0.6))
+    out *= np.clip((2.2 - t) / 0.1, 0, 1)
+    return out / np.max(np.abs(out)) * PEAK
+
+
+CLOCK_SOUNDS = {
+    "ReveilSonnerie": clock_ring,
+    "ReveilLance": clock_throw,
+    "ReveilChoc": clock_hit,
+    "ReveilEcrase": clock_crush,
+}
+
+
+def write_clocks(folder=None):
+    for name, make in CLOCK_SOUNDS.items():
+        audio = make()
+        write_ogg(os.path.join(OUT, name + ".ogg"), audio)
+        if folder:
+            wavfile.write(os.path.join(folder, name + ".wav"), SR, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
+
+
 def render(mix, black):
     rng = rng_for("echo")
     room_ir = impulse_response(rng, 1.0, 1.6, 0.008, [(0.007, 0.5), (0.013, 0.42), (0.019, 0.35), (0.027, 0.3), (0.034, 0.25), (0.045, 0.2)])
@@ -977,6 +1108,12 @@ def load_data(args):
 
 def main():
     args = sys.argv[1:]
+    folder = args[args.index("--apercu") + 1] if "--apercu" in args else None
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    if "--reveils" in args:
+        write_clocks(folder)
+        return
     data = load_data(args)
     black = data["moments"]["Noir"]
     mix = build(data)
@@ -992,9 +1129,8 @@ def main():
         json.dump(cues, file, indent=1, ensure_ascii=False, sort_keys=True)
         file.write("\n")
     print("écrit", os.path.relpath(os.path.join(OUT, "CinematiqueReveil.json"), ROOT))
-    if "--apercu" in args:
-        folder = args[args.index("--apercu") + 1]
-        os.makedirs(folder, exist_ok=True)
+    write_clocks(folder)
+    if folder:
         for name, audio in (("CinematiqueReveil", out), ("bruits", diegetic * scale), ("musique", music * scale), ("AlarmeInfirmerie", loop)):
             wavfile.write(os.path.join(folder, name + ".wav"), SR, (np.clip(audio, -1, 1) * 32767).astype(np.int16))
         spectrogram_png(os.path.join(folder, "spectre.png"), out, data)
