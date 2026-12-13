@@ -138,5 +138,25 @@
     "id": "115849800870599",
     "sha256": "67d57032d30dc7dad6d623b73b756396c1f3a2ccd9610b33c1c350ddd587e6f3",
     "file": "sounds/AlarmeInfirmerie.ogg"
+  },
+  "ReveilSonnerie": {
+    "id": "128842954883047",
+    "sha256": "2bc8ed2aff275d1afbad2864b4edf3d0a9967be11ae1025ac679539008e54358",
+    "file": "sounds/ReveilSonnerie.ogg"
+  },
+  "ReveilLance": {
+    "id": "105535702260229",
+    "sha256": "81637dec4eddda4034ead112b1faf909fda9d5c211de2cb9dfbef4d0574217a2",
+    "file": "sounds/ReveilLance.ogg"
+  },
+  "ReveilChoc": {
+    "id": "86613475197189",
+    "sha256": "ff33eb345bcf3fc43e75cf1e849368244fc605336cba01f54aab4c5fbab904d3",
+    "file": "sounds/ReveilChoc.ogg"
+  },
+  "ReveilEcrase": {
+    "id": "122998839191216",
+    "sha256": "e5e45ea461d852ab551519ddef2fb6157d30a859269d849ddfb2972685f4f93c",
+    "file": "sounds/ReveilEcrase.ogg"
   }
 }

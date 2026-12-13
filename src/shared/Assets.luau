@@ -15,5 +15,9 @@ return {
 	Sons = {
 		CinematiqueReveil = 124186724225027,
 		AlarmeInfirmerie = 115849800870599,
+		ReveilSonnerie = 128842954883047,
+		ReveilLance = 105535702260229,
+		ReveilChoc = 86613475197189,
+		ReveilEcrase = 122998839191216,
 	},
 }
