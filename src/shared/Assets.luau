@@ -11,6 +11,7 @@ return {
 		Grain = 80477222682707,
 		Trame = 111574368429160,
 		Vignette = 92694609407081,
+		Goutte = 111786716491970,
 	},
 	Sons = {
 		CinematiqueReveil = 124186724225027,
@@ -45,5 +46,9 @@ return {
 		TelephoneVoix = 136804935265444,
 		Rafale = 137904214855513,
 		Murmure = 98394774526213,
+		GenerateurTirage = 111964179616013,
+		GenerateurRate = 108855553608077,
+		GenerateurDemarre = 105823577927464,
+		GenerateurMoteur = 108505217627392,
 	},
 }

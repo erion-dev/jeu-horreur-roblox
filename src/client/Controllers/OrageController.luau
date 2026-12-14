@@ -315,7 +315,7 @@ end
 -- en est à moins de Pluie.Portee studs (les fenêtres arrivent avec la carte : relevées de
 -- temps en temps).
 local function rainOutside()
-	local id = (Assets.Images :: any).Pluie
+	local id = (Assets.Images :: any).Goutte
 	if typeof(id) ~= "number" or id == 0 then
 		return
 	end

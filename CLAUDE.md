@@ -246,7 +246,7 @@ REPÈRES TECHNIQUES
   des fenêtres « Fenetre », Highlight local sur Moui s'il est visible, sons `Tonnerre` /
   `TonnerreLoin`, boucle `Pluie` ; éclair en néon `Shared/Foudre.luau` (pur, testé par
   `dev/tests/foudre.test.luau`) derrière la fenêtre la plus proche, dans l'axe du regard ;
-  pluie en ParticleEmitter devant les fenêtres proches, image `Assets.Images.Pluie`). Ciel :
+  pluie en ParticleEmitter devant les fenêtres proches, image `Assets.Images.Goutte`). Ciel :
   Sky « Ciel » de Lighting (sans étoiles ni lune).
 - Fenêtres, façade et dehors : `Builder:window(cf)` perce le mur (`Builder:pierce(lo, hi,
   axe)` découpe les pièces Mur, Soubassement, Revetement… des groupes Structure et Facade
@@ -366,7 +366,7 @@ REPÈRES TECHNIQUES
     - `python3 tools/gen_textures.py` (numpy + Pillow) génère dans `assets/textures/` les
       textures raccordables : couleur claire (multipliée par Part.Color, PNG RGB sans
       alpha), relief (normal map OpenGL), rugosité et métal. Il génère aussi les calques
-      Grain, Trame et Vignette, et la goutte Pluie (`--seulement pluie` : cette image seule).
+      Grain, Trame et Vignette, et la goutte de pluie Goutte (`--seulement goutte` : cette image seule).
     - `upload_assets.py` les envoie (type Image) et écrit les MaterialVariant dans le nœud
       `MaterialService` de `default.project.json`. Ce nœud est généré : ne pas le modifier
       à la main.

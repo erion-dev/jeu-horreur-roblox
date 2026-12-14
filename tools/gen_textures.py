@@ -15,7 +15,7 @@ Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_textures.py                 écrit tout dans assets/textures/
   python3 tools/gen_textures.py --heights DIR   écrit aussi les cartes de hauteur et la
                                                 pente du relief par pixel (aperçus Blender)
-  python3 tools/gen_textures.py --seulement pluie,grain   seulement ces images
+  python3 tools/gen_textures.py --seulement goutte,grain   seulement ces images
 
 Le résultat est toujours le même (graines fixes) : relancer ne change rien tant que le
 script ne change pas.
@@ -412,7 +412,7 @@ def vignette():
     save("Vignette", np.stack([zero, zero, zero, alpha], -1), "RGBA")
 
 
-def pluie():
+def goutte():
     """Goutte de pluie qui tombe (particule carrée de OrageController) : trait vertical fin et
     flou, qui s'efface aux deux bouts."""
     n = 128
@@ -421,7 +421,7 @@ def pluie():
     v = (yy + 0.5) / n
     alpha = np.exp(-u * u) * smooth(0.0, 0.3, v) * (1 - smooth(0.65, 1.0, v)) * 0.9
     one = np.ones((n, n))
-    save("Pluie", np.stack([one, one, one, alpha], -1), "RGBA")
+    save("Goutte", np.stack([one, one, one, alpha], -1), "RGBA")
 
 
 def main():
@@ -431,7 +431,7 @@ def main():
         heights_dir = args[args.index("--heights") + 1]
         os.makedirs(heights_dir, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
-    makers = (platre, carrelage, parquet, bois, metal, beton, tissu, grain, trame, vignette, pluie)
+    makers = (platre, carrelage, parquet, bois, metal, beton, tissu, grain, trame, vignette, goutte)
     if "--seulement" in args:
         names = args[args.index("--seulement") + 1].split(",")
         makers = tuple(m for m in makers if m.__name__ in names)

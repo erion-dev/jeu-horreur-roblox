@@ -288,5 +288,30 @@
     "id": "98394774526213",
     "sha256": "52a219ba21f6b2ed81ba38a69296bf0dfc78c21b8e96dd35d2c07071726c104c",
     "file": "sounds/Murmure.ogg"
+  },
+  "Goutte": {
+    "id": "111786716491970",
+    "sha256": "10b61dcfc5665db320e4d588b2bffbc14cbcd6ac2fefe2619703c394ac03c69c",
+    "file": "textures/Goutte.png"
+  },
+  "GenerateurTirage": {
+    "id": "111964179616013",
+    "sha256": "fc51d249d09f53dd236e46a5c242135dd907738a0fc34759399467cdb1b2a533",
+    "file": "sounds/GenerateurTirage.ogg"
+  },
+  "GenerateurRate": {
+    "id": "108855553608077",
+    "sha256": "c1ad3ff427e344f161d43eecd1241f4daa7decad8bea6161a6dfc4bc7e94ffb8",
+    "file": "sounds/GenerateurRate.ogg"
+  },
+  "GenerateurDemarre": {
+    "id": "105823577927464",
+    "sha256": "dedc9f47be6ca734274ecdb1a3d01cfa2a5566cd9fc51070eaae5ee3875540a3",
+    "file": "sounds/GenerateurDemarre.ogg"
+  },
+  "GenerateurMoteur": {
+    "id": "108505217627392",
+    "sha256": "d1e6b339435c99afbc5ecb83bcad70c6d2bcbd5f9daff18e978cf6284de09f60",
+    "file": "sounds/GenerateurMoteur.ogg"
   }
 }
