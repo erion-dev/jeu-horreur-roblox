@@ -504,6 +504,59 @@ do
 	end
 end
 
+-- Provisions (ObjectiveService) : chaque place est au sol, accessible, pas sous un meuble.
+do
+	local spots = tagged("PlaceProvision")
+	check("places des provisions", #spots == #Plan.Provisions and #spots >= 6, tostring(#spots))
+	for _, spot in spots do
+		local p = (spot :: BasePart).CFrame.Position
+		local level = Plan.levelAt(p.Y)
+		check(
+			`joueur : provision ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
+			reaches(playerGrids[level], p.X, p.Z, 1.25)
+		)
+	end
+end
+
+-- Pièges à grelots (TrapService) : le fil va de mur à mur dans un couloir, sans traverser
+-- de meuble, et un joueur peut l'atteindre (pour le décrocher).
+do
+	local spots = tagged("PlacePiege")
+	check("places des pièges", #spots == #Plan.Pieges and #spots >= 8, tostring(#spots))
+	local furniture = {}
+	for _, part in parts do
+		local p = part :: BasePart
+		local inside = p:FindFirstAncestor("Mobilier") ~= nil or p:FindFirstAncestor("Portes") ~= nil
+		if inside and p.CanCollide then
+			table.insert(furniture, boxes[p])
+		end
+	end
+	for _, spot in spots do
+		local wire = spot :: BasePart
+		local b = boxes[wire]
+		local p = wire.CFrame.Position
+		local level = Plan.levelAt(p.Y)
+		local label = `({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		local name = Plan.roomAt(p.X, p.Z, p.Y)
+		local corridor = false
+		for _, room in Plan.Rooms do
+			if room.Name == name then
+				corridor = room.Floor == "Couloir"
+			end
+		end
+		check(`piège dans un couloir {label}`, corridor, tostring(name))
+		local hit = nil
+		for _, f in furniture do
+			if b[1] < f[4] and b[4] > f[1] and b[2] < f[5] and b[5] > f[2] and b[3] < f[6] and b[6] > f[3] then
+				hit = f
+				break
+			end
+		end
+		check(`piège sans meuble sur le fil {label}`, hit == nil)
+		check(`joueur : piège {label}`, reaches(playerGrids[level], p.X, p.Z, 2))
+	end
+end
+
 -- Disjoncteur (PowerService) : un seul, au sous-sol, avec sa manette, accessible.
 do
 	local list = tagged("Disjoncteur")

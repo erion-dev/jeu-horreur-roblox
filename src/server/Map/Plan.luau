@@ -510,6 +510,39 @@ Plan.Patrol = {
 	{ 28, 46, 4 }, -- cave
 }
 
+-- Places possibles des provisions (ObjectiveService en pose au hasard, en plus du sac de la
+-- chambre froide) : { x, z, étage }, au sol, à l'écart des meubles.
+Plan.Provisions = {
+	{ 12, -3, 1 }, -- réfectoire
+	{ 66, 4, 1 }, -- infirmerie
+	{ 14, 52, 1 }, -- cuisine
+	{ -2, -40, 2 }, -- douches
+	{ 54, 3, 2 }, -- lingerie
+	{ 64, 47, 2 }, -- chambre du surveillant
+	{ -28, 46, 2 }, -- bureau du directeur
+	{ 54, -46, 3 }, -- grenier
+	{ 10, 48, 4 }, -- chaufferie
+	{ 26, 50, 4 }, -- cave
+}
+
+-- Places des pièges à grelots (TrapService : Moui y tend un fil pendant sa ronde) : en
+-- travers des couloirs, de mur à mur ; { x, z, étage, axe du fil }. Loin des casiers.
+Plan.Pieges = {
+	{ -45, -24, 1, "Z" }, -- couloir nord
+	{ 4, -24, 1, "Z" },
+	{ 40, -24, 1, "Z" },
+	{ -30, 24, 1, "Z" }, -- couloir sud
+	{ 18, 24, 1, "Z" },
+	{ -78, 0, 1, "X" }, -- couloir ouest
+	{ 78, 0, 1, "X" }, -- couloir est
+	{ -45, -24, 2, "Z" }, -- 1er étage
+	{ 40, -24, 2, "Z" },
+	{ -30, 24, 2, "Z" },
+	{ 20, 24, 2, "Z" },
+	{ -78, 0, 2, "X" },
+	{ 78, 0, 2, "X" },
+}
+
 -- Places possibles des piles de la lampe torche (Builder:pileSpot, PileService en pose
 -- quelques-unes au hasard à chaque partie) : { x, z, étage }, au sol, à l'écart des meubles.
 Plan.Piles = {
@@ -1085,6 +1118,16 @@ function Plan.build(Builder: any, root: Instance): number
 		for _, pile in Plan.Piles do
 			if pile[3] == i then
 				b:pileSpot(pile[1], pile[2])
+			end
+		end
+		for _, spot in Plan.Provisions do
+			if spot[3] == i then
+				b:provisionSpot(spot[1], spot[2])
+			end
+		end
+		for _, trap in Plan.Pieges do
+			if trap[3] == i then
+				b:trapSpot(trap[1], trap[2], trap[4], 11)
 			end
 		end
 		for _, n in Plan.Noisy do

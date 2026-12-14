@@ -1851,6 +1851,41 @@ function Builder:pileSpot(x: number, z: number)
 	return p
 end
 
+-- Place possible d'une provision (étiquette PlaceProvision) : au sol en (x, z), à l'étage en
+-- cours. ObjectiveService y pose au hasard les provisions qui s'ajoutent au sac de la
+-- chambre froide.
+function Builder:provisionSpot(x: number, z: number)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlaceProvision",
+		Vector3.new(0.4, 0.1, 0.4),
+		CFrame.new(x, 0.05, z),
+		M.SmoothPlastic,
+		Color3.fromRGB(220, 160, 60),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlaceProvision")
+	return p
+end
+
+-- Place d'un piège à grelots (étiquette PlacePiege) : le fil irait de mur à mur, en travers
+-- d'un couloir, centré en (x, z), le long de X (axis = « X ») ou de Z, sur `length` studs.
+-- Repère invisible de la taille du fil (TrapService y tend le piège).
+function Builder:trapSpot(x: number, z: number, axis: string, length: number)
+	local size = if axis == "X" then Vector3.new(length, 0.1, 0.1) else Vector3.new(0.1, 0.1, length)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlacePiege",
+		size,
+		CFrame.new(x, 0.6, z),
+		M.SmoothPlastic,
+		Color3.fromRGB(200, 170, 60),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlacePiege")
+	return p
+end
+
 -- Chaudière de la chaufferie : grosse cuve en fonte couchée, brûleur, tuyaux qui montent
 -- au plafond. Dos au mur (+Z local).
 function Builder:boiler(cf: CFrame)

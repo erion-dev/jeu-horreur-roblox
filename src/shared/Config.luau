@@ -140,6 +140,34 @@ Config.Objectifs = {
 	UnlockTime = 3, -- secondes à maintenir E sur le cadenas
 	UnlockNoise = 36, -- la chaîne qui cliquette s'entend de loin pendant l'ouverture
 	EscapeZ = 63.5, -- au-delà de cette ligne (au sud de la façade), on est sorti
+	-- Provisions : 3 morceaux à rassembler (le sac de la chambre froide, plus d'autres posés
+	-- au hasard sur les places Plan.Provisions). Il faut les sortir toutes pour gagner.
+	Provisions = 3,
+}
+
+-- Colère de Moui (MouiService) : plus la partie dure, plus il est rapide et attentif.
+-- Paliers en secondes depuis son réveil ; chaque niveau multiplie sa vitesse, la portée de
+-- sa vue et celle de son ouïe.
+Config.Colere = {
+	Paliers = { 240, 480 }, -- niveau 2 après 4 min, niveau 3 après 8 min
+	Vitesse = { 1, 1.1, 1.2 }, -- poursuite : 16 → 17,6 → 19,2 (le joueur court à 21)
+	Vue = { 1, 1.15, 1.3 },
+	Ouie = { 1, 1.15, 1.3 },
+}
+
+-- Pièges à grelots (TrapService) : pendant sa ronde, Moui tend un fil garni de grelots en
+-- travers d'un couloir (places Plan.Pieges). Le toucher fait un vacarme qu'il entend de
+-- loin. On peut l'enjamber en sautant, ou le décrocher sans bruit (maintenir E).
+Config.Piege = {
+	Premier = 60, -- secondes après son réveil avant le premier piège
+	Intervalle = 45, -- secondes minimum entre deux pièges
+	Max = 3, -- pièges tendus en même temps au plus
+	Pose = 1.5, -- secondes qu'il passe à le tendre
+	Approche = 5, -- il le tend quand il passe à moins de tant (studs) d'une place libre
+	Bruit = 70, -- rayon du vacarme des grelots
+	Contact = 0.9, -- distance des pieds au fil pour l'accrocher (studs)
+	Saut = 1.1, -- pieds plus haut que ça au-dessus du sol : on passe par-dessus
+	Decrocher = 1.5, -- secondes à maintenir E pour le décrocher
 }
 Config.VictoryDelay = 8 -- secondes d'écran de victoire avant que la partie recommence
 
