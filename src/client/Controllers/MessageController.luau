@@ -8,6 +8,7 @@
 	  Intro() : carte « MOUI BARLEY » au début de chaque partie (avec la difficulté votée,
 	    attribut « Difficulte » de workspace).
 	Les autres contrôleurs l'appellent ; l'écran est construit au premier appel.
+	Badge gagné (BadgesService, Remotes.Badges « Badge », nom) : une note en laiton.
 ]]
 
 local Players = game:GetService("Players")
@@ -218,6 +219,14 @@ end
 
 function MessageController.Start()
 	ensure()
+	task.spawn(function()
+		local badges = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Badges") :: RemoteEvent
+		badges.OnClientEvent:Connect(function(kind: string, name: string)
+			if kind == "Badge" and typeof(name) == "string" then
+				MessageController.Note(`Badge gagné : {name}`, Kit.Colors.Laiton)
+			end
+		end)
+	end)
 	-- Carte d'introduction à la première apparition (et à chaque nouvelle partie :
 	-- DangerController, « Recommence »). Avec la cinématique du réveil de Moui, c'est
 	-- CinematicController qui la montre, à la fin de la cinématique.

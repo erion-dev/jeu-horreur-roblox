@@ -361,9 +361,49 @@ Décision du créateur : un téléphone qui sonne dans le bureau, une porte qui 
 - **La porte qui claque toute seule :** deux fois par partie au plus (70 s d'écart), une porte ouverte **devant un joueur** (7 à 24 studs, qu'il voit) claque d'un coup après un courant d'air glacé. Moui n'y fait pas attention (ce n'est la faute de personne) ; on la rouvre normalement.
 - **La silhouette au bout du couloir :** une fois par partie et par joueur, quand on avance seul dans le calme (Moui en ronde à plus de 45 studs), une petite silhouette noire d'élève en chemise de nuit, aux yeux pâles, se tient immobile au bout de la ligne de vue (26 à 70 studs). **Elle n'existe que chez soi** (les coéquipiers ne la voient pas). Elle disparaît quand on la fixe un instant (chuchotement d'enfant), quand on s'approche, ou au bout de 5 s.
 
-## Idées et ajustements à venir
+## La difficulté (votée au parloir)
 
-- Déjà validés pour plus tard : mode spectateur, difficulté au parloir, badges.
+Décision du créateur : Facile, Normal ou Cauchemar, choisie au vote au parloir. Réglages dans `Config.Difficulte`, calculs dans `Shared/Difficulte`.
+
+- **Le vote :** un tableau noir « QUELLE NUIT ? » au mur nord du parloir, à droite de la porte, avec trois ardoises (FACILE, NORMAL, CAUCHEMAR en rouge). On vote en maintenant E devant une ardoise ; revoter pour la même retire son vote, voter pour une autre change le vote. Les votes s'écrivent à la craie (« I I I ») et la nuit en tête s'écrit en jaune. **Égalité ou aucun vote : Normal.** Seuls les joueurs du parloir votent ; le vote est gardé d'une partie à l'autre.
+- Le panneau du parloir affiche « NUIT · Cauchemar · 2 votes sur 3 » et ton vote ; la carte d'introduction de la partie rappelle « DIFFICULTÉ · CAUCHEMAR ».
+- **Ce qui change :**
+
+| | Facile | Normal | Cauchemar |
+|---|---|---|---|
+| Vitesse de Moui | × 0,85 | × 1 | × 1,1 |
+| Vue / ouïe de Moui | × 0,8 / × 0,75 | × 1 | × 1,2 / × 1,25 |
+| Colère (paliers) | 1,5 fois plus tard | normale | 0,75 : plus tôt |
+| Durée des piles | × 1,5 | × 1 | × 0,7 |
+| Coupures de courant | plus espacées (× 1,5) | normales | plus rapprochées (× 0,7) |
+| Paquets de piles / réveils | + 2 / + 2 | normal | − 2 / − 2 |
+| Pièges à grelots | − 1 | normal | + 1 |
+
+- **Toujours jouable :** Moui reste plus lent qu'un joueur qui court (vitesse plafonnée à 20, le sprint est à 21), et en Facile il rattrape quand même un joueur qui marche. Il reste au moins 2 paquets de piles, 2 réveils et 1 piège.
+
+## Le mode spectateur
+
+Décision du créateur : en cage ou sorti, on regarde ses coéquipiers au lieu d'attendre devant un écran fixe. Réglages dans `Config.Spectateur`.
+
+- **2,5 s** après être mis en cage (ou sorti de l'internat), la caméra passe toute seule sur un coéquipier encore dans l'internat (libre ou sur l'épaule de Moui).
+- **Caméra :** derrière lui, un peu au-dessus (7 studs), elle revient doucement dans son dos quand on ne la tourne plus ; elle s'approche quand un mur est entre lui et elle. On la tourne à la souris, au stick droit ou en glissant le doigt. Caché, on voit **ce qu'il voit depuis sa cachette**. On entend autour de lui (les pas de Moui, son souffle).
+- **Carte en bas de l'écran :** « TU REGARDES · 1 / 2 », son nom, son état (LIBRE, EN CACHETTE, SUR SON ÉPAULE, EN CAGE), [Q] / [R] pour changer de coéquipier, [E] pour revenir à sa propre vue (ou « Regarder tes coéquipiers »). Manette : LB, RB, Y. Téléphone : boutons ‹ › × sur la carte. Le bandeau « DANS UNE CAGE » reste en haut.
+- S'il est mis en cage, on le voit encore 1,5 s, puis on passe au suivant ; plus personne : retour à sa propre vue. En solo, rien ne change.
+
+## Les badges Roblox
+
+Décision du créateur : des badges comme « première évasion », « sortir sans se faire attraper », « libérer 3 coéquipiers ». Réglages dans `Config.Badges`, service `BadgesService`, icônes dans `assets/badges/` (`python3 tools/gen_badges.py`).
+
+- **Cinq badges** (les 5 se créent gratuitement le même jour sur create.roblox.com) :
+  - **Première évasion** : s'échapper de l'internat pour la première fois.
+  - **Sans une égratignure** : s'échapper sans avoir été attrapé une seule fois de la partie.
+  - **Libérateur** : ouvrir la cage de 3 coéquipiers (en tout, sur toutes les parties ; compte gardé dans le DataStore « BadgesInternat »).
+  - **Nuit de cauchemar** : être dehors quand la partie est gagnée en Cauchemar.
+  - **Archiviste** : retrouver les 8 pages de l'internat.
+- Un badge gagné affiche aussi une note en laiton dans le jeu (« Badge gagné : Libérateur »).
+- Les badges sont **créés par le créateur** sur create.roblox.com (jamais par script : au-delà de 5 par jour, la création coûte des Robux). Tant que l'id d'un badge vaut 0 dans `Config.Badges`, il n'est pas donné.
+
+## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*
 

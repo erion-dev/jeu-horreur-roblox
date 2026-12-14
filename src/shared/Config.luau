@@ -423,4 +423,41 @@ Config.Difficulte = {
 	},
 }
 
+-- Badges Roblox (BadgesService). Chaque badge se crée sur create.roblox.com (page du jeu,
+-- Engagement, Badges : 5 gratuits par jour, puis payants), puis son id se colle ici.
+-- Id = 0 : badge pas encore créé, on ne le donne pas. Icônes : assets/badges/*.png
+-- (python3 tools/gen_badges.py).
+Config.Badges = {
+	Actif = true,
+	Magasin = "BadgesInternat", -- DataStore des compteurs (coéquipiers libérés)
+	Liberations = 3, -- coéquipiers à libérer (en tout, sur toutes les parties) pour « Libérateur »
+	Liste = {
+		PremiereEvasion = {
+			Id = 0,
+			Nom = "Première évasion",
+			Description = "S'échapper de l'internat de Moui Barley pour la première fois.",
+		},
+		SansEgratignure = {
+			Id = 0,
+			Nom = "Sans une égratignure",
+			Description = "S'échapper sans que Moui t'ait attrapé une seule fois de la nuit.",
+		},
+		Liberateur = {
+			Id = 0,
+			Nom = "Libérateur",
+			Description = "Ouvrir la cage de 3 coéquipiers.",
+		},
+		NuitCauchemar = {
+			Id = 0,
+			Nom = "Nuit de cauchemar",
+			Description = "Gagner une partie en Cauchemar, toutes les provisions dehors.",
+		},
+		Archiviste = {
+			Id = 0,
+			Nom = "Archiviste",
+			Description = "Retrouver les 8 pages de l'internat.",
+		},
+	},
+}
+
 return Config

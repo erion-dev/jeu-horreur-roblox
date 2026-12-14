@@ -90,7 +90,9 @@ REPÈRES TECHNIQUES
   `ObjectiveService` à chaque partie, en plus du tableau à clés), PlaceReveil (places des
   réveils, `Builder:clockSpot`), SolBruyant (attribut Type « Planche » ou « Verre », zone
   invisible posée par `Builder:noisyFloor` d'après `Plan.Noisy`), Page (attribut Numero,
-  `Builder:page`), CarnetPages (liège du parloir), Telephone (`Builder:telephone`).
+  `Builder:page`), CarnetPages (liège du parloir), Telephone (`Builder:telephone`),
+  ChoixNuit (ardoises du tableau « Quelle nuit ? » du parloir, attribut Niveau,
+  `Builder:nightBoard`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -232,6 +234,26 @@ REPÈRES TECHNIQUES
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
   et `DoorService.Slam(porte)`) ; `FrissonController` (silhouette locale au bout de la ligne de
   vue, voix du téléphone).
+- Difficulté (`Config.Difficulte`, `Shared/Difficulte.luau` pur, testé par
+  `dev/tests/difficulte.test.luau`) : vote au parloir (`LobbyService` : invites `VoterNuit`
+  étiquetées `ChoixInvite`, attribut du Player `Vote`, craie « Votes » des ardoises), attribut de
+  workspace `Difficulte` posé au lancement ; `MouiService` (vitesse plafonnée par
+  `Difficulte.speed`, vue, ouïe, colère), `PileService`, `ReveilService`, `TrapService`,
+  `PowerService` lisent le niveau (`Difficulte.level`, `Difficulte.count`) ; Pile et Reveil se
+  remettent à zéro quand l'attribut change. Client : `LobbyView.setNight`,
+  `MessagesView.setIntroNight`.
+- Mode spectateur (`Config.Spectateur`, `Shared/Spectateur.luau` pur, testé par
+  `dev/tests/spectateur.test.luau`) : `SpectateController` (Etat Prisonnier ou Sorti, caméra
+  Scriptable à Camera + 3, attribut de la caméra `Spectateur` pendant qu'on regarde : le HUD
+  cache son point de visée, `FlashlightController` ne vise plus ; CAS `SpectateurBasculer`,
+  `SpectateurPrecedent`, `SpectateurSuivant`) et `Ui/SpectateView.luau` (scènes
+  `pc_spectateur`, `pc_spectateur_soi`, `mobile_spectateur` de `ui.test.luau`).
+- Badges (`Config.Badges`, ids collés à la main après création sur create.roblox.com ; 0 = pas
+  donné ; jamais créés par l'API Open Cloud, qui peut dépenser des Robux) : `BadgesService`
+  (`CageService.OnRelease(fn(sauveteur, prisonnier))`, `CageService.OnEnd(fn(résultat,
+  joueurs))`, DataStore `Config.Badges.Magasin` pour les libérations, RemoteEvent
+  `Remotes.Badges` « Badge » + nom → note de `MessageController`). Icônes :
+  `python3 tools/gen_badges.py` → `assets/badges/*.png` ; `dev/tests/badges.test.luau`.
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
   d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX

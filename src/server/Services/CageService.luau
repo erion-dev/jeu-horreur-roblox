@@ -14,6 +14,9 @@
 	  CageService.SetResult(fn) → fn() donne le résultat quand plus aucun joueur n'est libre
 	    dans l'internat : « Victoire » (la nourriture est sortie) ou « Defaite », + un détail
 	  CageService.CheckEnd() → à appeler quand un joueur sort de l'internat
+	  CageService.OnRelease(fn) → fn(sauveteur, prisonnier) quand une cage est ouverte
+	  CageService.OnEnd(fn) → fn(résultat, joueurs de la partie) quand la partie est jouée
+	    (« Victoire » ou « Defaite », avant l'écran de fin)
 	  CageService.SetReturn(fn) → à la fin de la partie, fn() ramène tout le monde au parloir
 	    (LobbyService) ; sans elle, chacun réapparaît dans l'internat
 	  Les joueurs au parloir (Etat « Attente ») ne comptent pas : la partie se joue entre ceux
@@ -61,6 +64,8 @@ local defeated = false
 local resultProvider: (() -> (string?, string?))? = nil
 local placing: { [Player]: {} } = {} -- prisonniers ancrés dans leur cage en ce moment
 local returnAll: (() -> ())? = nil
+local releaseCallbacks: { (Player, Player) -> () } = {}
+local endCallbacks: { (string, { Player }) -> () } = {}
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -181,6 +186,9 @@ local function release(cage: Cage, rescuer: Player)
 	if prisoner.Parent then
 		prisoner:SetAttribute("Etat", nil)
 		remote:FireClient(prisoner, "Libere")
+		for _, callback in releaseCallbacks do
+			task.spawn(callback, rescuer, prisoner)
+		end
 	end
 	swing(cage, OPEN_ANGLE)
 	local token = cage.Token
@@ -311,6 +319,9 @@ local function checkDefeat(leaving: Player?)
 	for _, player in inside do
 		remote:FireClient(player, kind, detail)
 	end
+	for _, callback in endCallbacks do
+		task.spawn(callback, kind, table.clone(inside))
+	end
 	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, finish)
 end
 
@@ -382,6 +393,14 @@ end
 
 function CageService.CheckEnd()
 	checkDefeat()
+end
+
+function CageService.OnRelease(callback: (Player, Player) -> ())
+	table.insert(releaseCallbacks, callback)
+end
+
+function CageService.OnEnd(callback: (string, { Player }) -> ())
+	table.insert(endCallbacks, callback)
 end
 
 function CageService.SetReturn(fn: () -> ())
