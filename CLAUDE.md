@@ -92,7 +92,8 @@ REPÈRES TECHNIQUES
   invisible posée par `Builder:noisyFloor` d'après `Plan.Noisy`), Page (attribut Numero,
   `Builder:page`), CarnetPages (liège du parloir), Telephone (`Builder:telephone`),
   ChoixNuit (ardoises du tableau « Quelle nuit ? » du parloir, attribut Niveau,
-  `Builder:nightBoard`).
+  `Builder:nightBoard`), PlaceVerre (places des bandes de verre, `Builder:glassSpot`),
+  Generateur (groupe électrogène, `Builder:generator`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -191,8 +192,15 @@ REPÈRES TECHNIQUES
   Escalier « EscalierCave » (From = 4, To = 1, trémie dans la cuisine).
 - Piles (`Config.Lampe`) : `PileService` (attribut du Player `Pile`, se vide quand la lampe est
   allumée ; paquets dans `workspace.Piles` sur les places `PlacePile` de `Plan.Piles`, invite
-  étiquetée `PilesInvite`) ; `PlayerService` refuse d'allumer une lampe vide ;
-  `FlashlightController` (grésillement local, `Charge()`), `HudView.setBattery`.
+  étiquetée `PilesInvite` ; un paquet ramassé va dans l'inventaire : attribut `Piles`, au plus
+  `Reserve` ; RemoteEvent `Remotes.Inventaire` « Piles » : changement en `Change` s, attribut
+  `ChangePiles`, lampe éteinte pendant ce temps) ; `PlayerService` refuse d'allumer une lampe
+  vide ; `FlashlightController` (grésillement local, `Charge()`), `HudView.setBattery`.
+- Inventaire : `Shared/Objets.luau` (pur : `Objets.build(kind, cf?, icon?)` = modèles Piles,
+  Conserves, Pain, Sac, Cle, partagés par la carte et les icônes ; `Objets.Kinds`) ;
+  `ObjectiveService` écrit l'attribut du Player `Sac` (objets portés) ; `Ui/InventoryView`
+  (cases en ViewportFrame) et `InventoryController` (R / croix haut / bouton PILES de
+  `TouchController` : `CanChange()`, `Change()` ; réveil tenu = case « EN MAIN »).
 - Portes battantes (`Config.Porte`) : `Builder:hangDoors(prefer)` pose, après les meubles, un
   battant ouvert sur chaque passage ordinaire (modèle « Porte » du dossier Portes, attributs
   `Charniere`, `Angle`, `Libre`, CFrame fermée `Ferme` sur chaque pièce ; ouvert = rien ne
@@ -200,8 +208,15 @@ REPÈRES TECHNIQUES
   `Blocking(position, vers)` = porte fermée que le segment traverse, `Hit`, `Break`, `Reset`) ;
   `MouiService` cogne puis défonce (attribut `Defonce` de Moui).
 - Courant (`Config.Courant`) : `PowerService` (attribut `Courant` de workspace, coupures
-  quand Moui est calme, disjoncteur étiqueté `Disjoncteur` au sous-sol : `Levier`, `Voyant`,
-  invite `DisjoncteurInvite`) ; `AmbianceController` éteint les lampes du dossier Lumieres.
+  quand Moui est calme) ; `AmbianceController` éteint les lampes du dossier Lumieres.
+  Groupe électrogène (`Config.Generateur`) : `Builder:generator` au sous-sol (modèle étiqueté
+  `Generateur`, sous-modèle « Moteur » qui vibre, `Lanceur`, `Poignee`, `Voyant` ; attributs
+  `Marche`, `Operateur`, `Rates`) ; QTE pur `Shared/Qte.luau` (`new`, `step`, `press`, testé
+  par `dev/tests/qte.test.luau`) ; `PowerService` (invite `GenerateurInvite` « Démarrer »,
+  RemoteEvent `Remotes.Generateur` : « Ouvrir »/« Fermer » vers le client, « Tirer »/« Lacher »
+  vers le serveur qui vérifie rythme, distance et état ; raté = `NoiseService.Emit`) ;
+  `Ui/QteView` et `GeneratorController` (jauge, tirage E / X / R2 / toucher, vibration,
+  pétarade, sons Generateur*). Difficulté : clé `Qte` (largeur de la zone verte).
 - Provisions (`Config.Objectifs.Provisions` = 3) : le sac de la chambre froide plus des
   modèles « Conserves » / « Pain » (dossier `workspace.Provisions`) posés à chaque partie sur
   des places `PlaceProvision` (`Plan.Provisions`) ; attribut du Player `Nourriture` = nombre
@@ -209,12 +224,12 @@ REPÈRES TECHNIQUES
   victoire si toutes sont sorties.
 - Colère de Moui (`Config.Colere`) : niveau 1 à 3 selon le temps depuis son réveil
   (attribut `Colere` de Moui) ; multiplie sa vitesse, sa vue et son ouïe (`MouiService`).
-  Client : `MenaceController` (alertes de colère et de grelots).
-- Pièges à grelots (`Config.Piege`) : places `PlacePiege` (`Plan.Pieges`, `Builder:trapSpot`)
-  vérifiées par `map.test.luau` (couloir, fil sans meuble, accessible) ; `TrapService`
-  (`SpotToLay`, `Lay`, détection des pieds sur le fil, invite `PiegeInvite`, dossier
-  `workspace.Pieges`, attribut `Declenche`) ; `MouiService` s'arrête pour le tendre (attribut
-  `Pose`).
+  Client : `MenaceController` (alertes de colère).
+- Bouts de verre (`Config.Verre`, plus de pièges à grelots) : places `PlaceVerre`
+  (`Plan.Verres`, `Builder:glassSpot`) ; `VerreService` pose à chaque partie des bandes
+  d'éclats (`Shared/Eclats.luau`, pur, testé par `dev/tests/verre.test.luau`) dans
+  `workspace.Verres`, chacune avec une zone SolBruyant de Type « Verre » (`SolService`, bruit
+  `Config.Sol.Verre`) ; difficulté : clé `Verres`.
 - Pages de l'internat (`Config.Pages`, textes `Shared/Pages.luau`, pur) : `Builder:page(cf, y, n)`
   (modèle « Page<n> » du dossier Pages, étiquette `Page`, attribut `Numero`, feuille « Feuille »
   qui luit) posée dans `Plan.furnish` ; `Builder:pageBoard` au parloir (liège étiqueté
@@ -226,9 +241,29 @@ REPÈRES TECHNIQUES
   `map.test.luau` vérifie chaque page (posée à plat sur un meuble ou le sol, rien ne la
   traverse, accessible) et le tableau du parloir ; `ui.test.luau` exporte `pc_page`, `mobile_page`.
 - Orage (`Config.Orage`) : `OrageService` (attribut de workspace `Eclair` = « heure;délai;force »,
-  `NoiseService.Mask(facteur, durée)` pendant le tonnerre) ; `OrageController` (flashs sur
-  `Lighting.Ambient` et les SurfaceLight des fenêtres « Fenetre », Highlight local sur Moui s'il
-  est visible, sons `Tonnerre` / `TonnerreLoin`, boucle `Pluie`).
+  `NoiseService.Mask(facteur, durée)` pendant le tonnerre, nuages `Terrain.Clouds`) ;
+  `OrageController` (flashs sur `Lighting.Ambient`, la brume, les nuages et les SurfaceLight
+  des fenêtres « Fenetre », Highlight local sur Moui s'il est visible, sons `Tonnerre` /
+  `TonnerreLoin`, boucle `Pluie` ; éclair en néon `Shared/Foudre.luau` (pur, testé par
+  `dev/tests/foudre.test.luau`) derrière la fenêtre la plus proche, dans l'axe du regard ;
+  pluie en ParticleEmitter devant les fenêtres proches, image `Assets.Images.Pluie`). Ciel :
+  Sky « Ciel » de Lighting (sans étoiles ni lune).
+- Fenêtres, façade et dehors : `Builder:window(cf)` perce le mur (`Builder:pierce(lo, hi,
+  axe)` découpe les pièces Mur, Soubassement, Revetement… des groupes Structure et Facade
+  autour de l'ouverture ; `Builder.Window` = taille de l'ouverture) ; `Builder:facade(rect, y0,
+  y1, opts)` (groupe « Facade » : brique, socle, bandeaux, acrotère, corniche) construite par
+  `Plan.build` avant les fenêtres (portes qui donnent dehors percées), `Builder:roofDeck`,
+  `Builder:chimney`, `Builder:roof(..., skin)` (ardoises, pignons de brique) ; `Plan.Terrain`,
+  `Plan.Facade`, `Plan.Cheminees`. Dehors : `src/server/Map/Exterieur.luau` (pur :
+  `Exterieur.build(Builder, Plan, root, parloir)` = terrain, allée, réverbères, enceinte,
+  portail, arbres morts, cimetière, balançoire, toit du parloir) construit par `MapService`
+  dans `workspace.Exterieur`. `map.test.luau` vérifie les fenêtres (murs extérieurs, ouverture
+  percée, vitre qui bloque), la façade et le dehors (rien dans les bâtiments, contre les
+  façades ni sur le perron).
+- Aperçu Blender d'un coin de la carte : `lune run dev/apercu/scene.luau sortie.json preset`
+  (generateur, verre, fenetre, parloir ; caméras avec lampe torche, appoint, flash d'éclair)
+  puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]` (~35 s
+  à 2 min par image).
 - Frissons (`Config.Frisson`) : `FrissonService` (téléphone `Builder:telephone` étiqueté
   `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
@@ -238,7 +273,7 @@ REPÈRES TECHNIQUES
   `dev/tests/difficulte.test.luau`) : vote au parloir (`LobbyService` : invites `VoterNuit`
   étiquetées `ChoixInvite`, attribut du Player `Vote`, craie « Votes » des ardoises), attribut de
   workspace `Difficulte` posé au lancement ; `MouiService` (vitesse plafonnée par
-  `Difficulte.speed`, vue, ouïe, colère), `PileService`, `ReveilService`, `TrapService`,
+  `Difficulte.speed`, vue, ouïe, colère), `PileService`, `ReveilService`, `VerreService`,
   `PowerService` lisent le niveau (`Difficulte.level`, `Difficulte.count`) ; Pile et Reveil se
   remettent à zéro quand l'attribut change. Client : `LobbyView.setNight`,
   `MessagesView.setIntroNight`.
@@ -331,7 +366,7 @@ REPÈRES TECHNIQUES
     - `python3 tools/gen_textures.py` (numpy + Pillow) génère dans `assets/textures/` les
       textures raccordables : couleur claire (multipliée par Part.Color, PNG RGB sans
       alpha), relief (normal map OpenGL), rugosité et métal. Il génère aussi les calques
-      Grain, Trame et Vignette.
+      Grain, Trame et Vignette, et la goutte Pluie (`--seulement pluie` : cette image seule).
     - `upload_assets.py` les envoie (type Image) et écrit les MaterialVariant dans le nœud
       `MaterialService` de `default.project.json`. Ce nœud est généré : ne pas le modifier
       à la main.

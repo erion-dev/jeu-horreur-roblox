@@ -49,7 +49,7 @@ Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-
   - au nord : dortoir A (apparition des joueurs), sanitaires, dortoir B ;
   - au centre : le réfectoire (8 grandes tables), la salle de retenue, puis l'infirmerie (où Moui dort, branché à ses machines) ;
   - au sud : le hall d'entrée (porte de sortie), le bureau du surveillant, la cuisine, puis la chambre froide.
-- **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont condamnées par des planches, avec un filet de clair de lune.
+- **Ambiance :** murs en plâtre avec soubassement vert d'hôpital, néons froids, nuit noire, brume légère, couleurs ternes. Certains néons grésillent et clignotent, d'autres sont éteints. Les fenêtres sont de vraies ouvertures dans les murs (croisée à six carreaux, planches clouées en travers, filet de clair de lune) : entre les planches, on voit le dehors sous l'orage (voir « Le dehors et l'orage visible »).
 - **Cages (4 au rez-de-chaussée) :** une dans chaque dortoir, deux dans la salle de retenue. Chacune a une porte (attribut `Ouverte`). Une 5e cage est à l'étage (voir « Les étages »).
 - **Cachettes :** placards des dortoirs, casiers des couloirs, lits (on se cache dessous). Voir « Les cachettes ».
 - **Nourriture :** au fond de la chambre froide. On y entre par un rideau de lanières en plastique depuis la cuisine.
@@ -73,7 +73,7 @@ Plan de référence : tableau FigJam du plan de l'internat (1er étage et grenie
   - au sud : la lingerie (draps qui pendent), la galerie (portraits, horloge), le bureau du directeur (une des places de la clé), les archives (classeurs, drap sur les meubles), la chambre du surveillant (un grand lit où se cacher).
 - **Grenier :** plancher et murs en planches, charpente apparente (chevrons, entraits, poinçons), ampoules nues au bout d'un fil, draps sur les meubles, caisses, une malle (une des places de la clé), deux placards et un lit où se cacher.
 - **Cachettes :** casiers des couloirs, placards et lits à chaque étage, et deux casiers au sous-sol (175 en tout).
-- **Sous-sol :** sous la cuisine (56 × 32 studs, sol à -13), on y descend par l'escalier de la cave, au milieu de la cuisine (trémie entourée d'un garde-corps). Deux pièces en béton : la **chaufferie** (chaudière qui rougeoie, tuyaux, deux casiers où se cacher, **le disjoncteur**) et la **cave** (étagères de bocaux, caisses). Trois ampoules nues. Moui y fait aussi sa ronde.
+- **Sous-sol :** sous la cuisine (56 × 32 studs, sol à -13), on y descend par l'escalier de la cave, au milieu de la cuisine (trémie entourée d'un garde-corps). Deux pièces en béton : la **chaufferie** (chaudière qui rougeoie, tuyaux, deux casiers où se cacher, **le groupe électrogène**) et la **cave** (étagères de bocaux, caisses). Trois ampoules nues. Moui y fait aussi sa ronde.
 - **Moui aux étages :** sa ronde passe par les trois niveaux. Il entend à travers les planchers (un étage d'écart compte comme une grande distance, et le plancher réduit le bruit comme un mur). Il ne voit pas à travers. Pour changer d'étage, il prend l'escalier le plus court, bien dans son axe. Il peut emporter un joueur dans les escaliers jusqu'à la cage choisie, à n'importe quel étage.
 
 ## L'IA de Moui Barley
@@ -271,6 +271,7 @@ Tous synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique), jou�
 - **Les cages :** la porte qu'on ouvre (loquet, gonds rouillés qui hurlent) et qui se referme toute seule (elle claque, les barreaux sonnent). Quand Moui enferme quelqu'un, la porte claque : on l'entend de loin (90 studs).
 - **Les sols bruyants :** la planche qui grince, le verre qui crisse.
 - **Les frissons et l'orage :** la feuille qu'on ramasse (**PageFeuillette**), le **tonnerre** proche (claquement puis grondement qui roule) ou lointain (**TonnerreLoin**), la **pluie** en boucle de 16 s (stéréo), la sonnerie du vieux **téléphone** (deux timbres frappés 25 fois par seconde, boucle de 4 s), le combiné qu'on **décroche**, la **voix au bout du fil** (ligne qui grésille, respiration, « Mmmoui... », on raccroche), la **rafale** de vent avant la porte qui claque, le **murmure** d'enfant de la silhouette et le **frisson** (cordes aiguës qui grincent). Le tonnerre est rééquilibré vers les médiums pour s'entendre aussi sur un téléphone.
+- **Le groupe électrogène :** le cordon qu'on tire (le moteur toussote), le **raté** (pétarade), le **démarrage** (il crachote puis prend) et le **moteur** qui tourne en boucle (2 s), en 3D au sous-sol.
 
 ## Les réveils mécaniques
 
@@ -294,8 +295,17 @@ Décision du créateur : la lampe s'use, il faut trouver des piles. Réglages da
 
 - **Charge :** pleine au début de chaque partie. Allumée, elle se vide en **2 min 30**. Éteinte, elle ne s'use pas.
 - **Presque vide** (moins de 20 %) : la lumière grésille et baisse par à-coups. **Vide** : elle s'éteint et ne se rallume plus.
-- **Paquets de piles :** 6 paquets posés au hasard à chaque partie, parmi 16 places à tous les étages (dortoirs, réfectoire, bureau, cuisine, grenier, sous-sol…). Petits paquets par terre, avec une faible lueur pour les repérer. **E pour ramasser** : la lampe regagne 60 %. Un joueur dont la lampe est pleine ne les voit pas proposés (il les laisse aux autres).
-- **HUD :** en bas à gauche, « LAMPE » et une petite pile qui se vide, rouge et « FAIBLE » sous 20 %, « VIDE » à zéro.
+- **Paquets de piles :** 5 paquets posés au hasard à chaque partie, parmi 16 places à tous les étages (dortoirs, réfectoire, bureau, cuisine, grenier, sous-sol…). Petits paquets par terre, avec une faible lueur pour les repérer. **E pour ramasser** : le paquet va **dans l'inventaire** (3 au plus ; un joueur qui en a déjà 3 ne les voit pas proposés).
+- **Changer les piles (R ; manette : croix haut ; téléphone : bouton PILES) :** quand la lampe n'est plus pleine (moins de 90 %), on utilise un paquet de l'inventaire. La lampe s'éteint 1,2 s pendant le changement (la case de l'inventaire se remplit), puis elle est **pleine**.
+- **HUD :** en bas à gauche, « LAMPE » et une petite pile qui se vide, rouge et « FAIBLE » sous 20 %, « VIDE » à zéro ; au-dessus, l'inventaire.
+
+## L'inventaire
+
+Décision du créateur : on peut stocker les piles et voir la nourriture qu'on porte ; les réveils restent à usage unique.
+
+- **Où :** une rangée de 4 cases en bas à gauche, au-dessus de la lampe (plus petite sur un petit écran). Chaque objet y est montré **en 3D** (le même modèle que dans l'internat, qui tourne doucement).
+- **Ce qu'on y voit :** les **piles de rechange** (« × 2 »), la **clé**, le **sac de provisions**, les **conserves** et le **pain** qu'on porte, et le **réveil** tenu en main (« EN MAIN » : on le lance, il ne sert qu'une fois).
+- Une note s'affiche quand on range un paquet de piles. L'inventaire se cache quand on n'est pas libre (emporté, en cage, dehors, au parloir) et pendant la cinématique.
 
 ## Les portes battantes
 
@@ -307,13 +317,15 @@ Décision du créateur : fermer une porte derrière soi ralentit Moui, qui la d�
 - **Moui défonce :** quand une porte fermée lui barre le chemin, il s'arrête et la cogne à l'épaule (gros bruit à chaque coup, le battant tremble). Au bout de **3 secondes**, elle cède avec fracas et tombe à plat. Elle reste cassée jusqu'à la partie suivante.
 - Stratégie : une porte claquée fait gagner 3 secondes, mais elle s'entend. Accroupi, c'est discret mais lent.
 
-## Le courant et le disjoncteur
+## Le courant et le groupe électrogène
 
-Décision du créateur : Moui coupe parfois le courant, il faut aller réarmer le disjoncteur au sous-sol. Réglages dans `Config.Courant`.
+Décision du créateur : Moui coupe parfois le courant ; il faut relancer le groupe électrogène du sous-sol en réussissant un QTE. Réglages dans `Config.Courant` et `Config.Generateur`.
 
 - **Coupure :** une première fois entre 1 min 30 et 2 min 30 après son réveil, puis entre 2 min 30 et 4 min après chaque retour du courant, seulement quand il ne poursuit ni n'emporte personne.
-- **Noir :** tous les néons et toutes les ampoules s'éteignent et l'image s'assombrit encore. Message « LE COURANT A SAUTÉ — le disjoncteur est au sous-sol : escalier de la cuisine ». Il ne reste que les lampes torches, la chaudière qui rougeoie et quelques lueurs (piles, clé, nourriture). Moui voit toujours de plus loin un joueur dont la lampe est allumée.
-- **Disjoncteur :** armoire électrique dans la chaufferie, manette baissée et voyant rouge pendant la coupure. **Maintenir E 2 s** pour réarmer : la manette remonte, le voyant passe au vert, les lumières reviennent… avec un claquement que Moui entend (30 studs).
+- **Noir :** tous les néons et toutes les ampoules s'éteignent et l'image s'assombrit encore. Message « LE COURANT A SAUTÉ — le groupe électrogène est au sous-sol : escalier de la cuisine ». Il ne reste que les lampes torches, la chaudière qui rougeoie et quelques lueurs (piles, clé, nourriture). Moui voit toujours de plus loin un joueur dont la lampe est allumée.
+- **Le groupe électrogène :** dans la chaufferie, contre le mur ouest. Un vieux moteur détaillé sur son châssis de tubes : bloc et cylindre à ailettes, volant à rayons, lanceur à cordon et sa poignée rouge, réservoir, filtre à air, alternateur, batterie, pot d'échappement qui monte au plafond (avec la suie), tableau de bord (cadran, aiguille, voyant, interrupteur, étiquette), jerrican et bidon d'huile. Le voyant est rouge pendant la coupure, vert quand il tourne ; en marche, le moteur vibre et ronronne (on l'entend en approchant).
+- **Le relancer (QTE) :** devant le lanceur, **E pour démarrer**. Une jauge apparaît : une aiguille va et vient, il faut **tirer (E, clic ; manette X ou R2 ; téléphone : toucher le panneau) quand elle est dans la zone verte**. **3 tirages réussis d'affilée** et il démarre : les lumières reviennent. Chaque tirage est plus dur (zone verte plus étroite, aiguille plus rapide).
+- **Bruit :** chaque tirage s'entend un peu (14 studs) ; un **raté** fait pétarader le moteur (flamme et fumée au pot), **Moui l'entend de loin** (55 studs), on repart de zéro et le moteur s'étouffe 1,4 s. Le démarrage s'entend à 30 studs. **Retour / B / LÂCHER** pour abandonner ; s'éloigner, être emporté ou se cacher arrête le QTE. Un seul joueur à la fois.
 - Pas obligatoire pour gagner, mais sans courant il faut économiser ses piles.
 
 ## La colère de Moui
@@ -325,15 +337,13 @@ Décision du créateur : plus la partie dure, plus Moui est rapide et attentif. 
 - Une alerte prévient les joueurs libres : « MOUI S'ÉNERVE », puis « MOUI EST FOU DE RAGE ».
 - Tout revient au calme à chaque nouvelle partie.
 
-## Les pièges à grelots
+## Les bouts de verre
 
-Décision du créateur : Moui tend des fils à grelots dans les couloirs ; les toucher l'alerte. Réglages dans `Config.Piege`.
+Décision du créateur : plus de pièges à grelots ; à la place, des bouts de verre qui font du bruit quand on marche dessus. Réglages dans `Config.Verre` et `Config.Sol.Verre`.
 
-- **Pose :** pendant sa ronde (jamais en poursuite), quand il passe près d'une des 13 places des couloirs (rez-de-chaussée et 1er étage), il s'arrête 1,5 s et tend un fil de mur à mur, à hauteur de cheville. Le premier une minute après son réveil, puis un toutes les 45 s au plus, **3 tendus en même temps** au maximum.
-- **Le piège :** un fil de fer entre deux pitons, garni de 7 grelots dorés qui brillent à la lampe.
-- **L'accrocher :** marcher (ou courir, ou passer accroupi) dessus fait un **vacarme** que Moui entend dans un rayon de 70 studs (moitié à travers un mur). Les grelots s'agitent, puis le fil tombe. Alerte « DES GRELOTS ! » pour celui qui l'a accroché.
-- **L'éviter :** **sauter par-dessus**, ou le **décrocher sans bruit** (maintenir E 1,5 s).
-- Tous les pièges disparaissent à chaque nouvelle partie.
+- **Où :** à chaque partie, 4 bandes d'éclats de verre et de bouteilles cassées sont posées en travers de couloirs, tirées au hasard parmi 13 places (rez-de-chaussée et 1er étage), jamais deux à moins de 20 studs.
+- **Le bruit :** marcher dessus fait **crisser le verre**, que Moui entend : 46 studs en courant, 30 en marchant, 10 accroupi. Moui y fait aussi crisser le verre (son seul).
+- **L'éviter :** regarder où l'on met les pieds, passer accroupi ou faire un détour. Les éclats brillent à la lampe.
 
 ## Les pages de l'internat (à collectionner)
 
@@ -352,6 +362,15 @@ Décision du créateur : des éclairs illuminent les fenêtres et révèlent Mou
 - **L'éclair :** deux ou trois flashs bleutés en une demi-seconde ; les fenêtres s'embrasent (la lumière passe entre les planches) et tout l'internat s'éclaire un instant. **6 fenêtres de plus** pour l'orage : au milieu des couloirs ouest et est (rez-de-chaussée et 1er étage), dans le bureau du surveillant et dans celui du directeur.
 - **Moui révélé :** si Moui est dans ton champ de vision, à moins de 75 studs et sans mur entre vous, sa silhouette s'illumine (contour blanc) pendant le flash, avec une note aiguë qui glace. Chacun voit ce que son propre regard attrape.
 - **Le tonnerre** gronde après un délai : court et fort quand l'orage est proche, long et sourd quand il est loin. **Pendant 3,5 s, il couvre les pas** : Moui entend les joueurs deux fois moins loin (c'est le moment de courir).
+
+## Le dehors et l'orage visible
+
+Décision du créateur : les fenêtres ne doivent plus avoir l'air buggées, et on doit voir l'orage dehors.
+
+- **Les fenêtres :** de vraies ouvertures dans les murs (le mur, son revêtement et la façade sont découpés autour) : ébrasement en bois, croisée à six carreaux au milieu du mur (vitre grise un peu transparente, on ne passe pas), appui et chambranle dedans, appui et linteau de pierre dehors, volets verts contre la façade (l'un pend, décroché). Les trois planches clouées en travers restent. Les fenêtres du grenier sont dans ses murs bas.
+- **La façade :** brique sombre tout autour de l'internat et du parloir, socle de pierre, bandeau entre les étages, acrotère et corniche autour du toit plat (couvert, avec 4 cheminées) ; le grenier a des ardoises et des pignons de brique ; le parloir a un toit d'ardoise à deux pans et une cheminée.
+- **Le dehors :** terrain boueux, herbe morte et flaques ; une allée de gravier du perron au portail, avec deux réverbères (un seul marche) ; un mur d'enceinte de pierre avec ses piliers et un portail de fer forgé fermé ; une quarantaine d'arbres morts (devant chaque côté de l'internat et entre l'internat et le parloir) ; un petit cimetière à l'est (tombes, croix, grille) ; une vieille balançoire rouillée à l'ouest, un siège décroché. On ne peut pas y aller (vitres, limites du perron) et Moui ne s'y déplace pas.
+- **L'orage visible :** ciel couvert sans étoiles ni lune, nuages bas et sombres. À chaque éclair, **un éclair en zigzag tombe derrière la fenêtre la plus proche** de chaque joueur, dans l'axe de son regard (plus près quand l'orage est proche), la brume et les nuages s'illuminent, le dehors sort du noir. **La pluie tombe dehors** devant les fenêtres proches (les gouttes s'éclairent au flash).
 
 ## Les frissons (événements de peur)
 
@@ -377,9 +396,10 @@ Décision du créateur : Facile, Normal ou Cauchemar, choisie au vote au parloir
 | Durée des piles | × 1,5 | × 1 | × 0,7 |
 | Coupures de courant | plus espacées (× 1,5) | normales | plus rapprochées (× 0,7) |
 | Paquets de piles / réveils | + 2 / + 2 | normal | − 2 / − 2 |
-| Pièges à grelots | − 1 | normal | + 1 |
+| Bandes de bouts de verre | − 1 | normal | + 2 |
+| QTE du groupe électrogène | zone verte × 1,3 | normale | zone verte × 0,8 |
 
-- **Toujours jouable :** Moui reste plus lent qu'un joueur qui court (vitesse plafonnée à 20, le sprint est à 21), et en Facile il rattrape quand même un joueur qui marche. Il reste au moins 2 paquets de piles, 2 réveils et 1 piège.
+- **Toujours jouable :** Moui reste plus lent qu'un joueur qui court (vitesse plafonnée à 20, le sprint est à 21), et en Facile il rattrape quand même un joueur qui marche. Il reste au moins 2 paquets de piles, 2 réveils et 1 bande de verre ; le QTE reste faisable même en Cauchemar.
 
 ## Le mode spectateur
 
