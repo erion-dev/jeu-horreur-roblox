@@ -101,6 +101,7 @@ function Builder.new(root: Instance, settings: { Height: number, Wall: number, B
 	self.count = 0
 	self.seed = 12345
 	self.groups = {} :: { [string]: Folder }
+	self.pendingDoors = {} :: { any } -- portes à poser (Builder:hangDoors)
 	return self
 end
 
@@ -338,6 +339,9 @@ function Builder:doorway(frame: (number, number) -> CFrame, d: any)
 		self:part(g, "Chambranle", Vector3.new(0.5, d.Height, depth), frame(x, d.Height / 2), mat, color)
 	end
 	self:part(g, "Chambranle", Vector3.new(d.Width, 0.5, depth), frame(d.At, d.Height - 0.25), mat, color)
+	if d.Kind == "Passage" and d.Width <= 8 and not d.NoLeaf then
+		table.insert(self.pendingDoors, { frame = frame, d = d, base = self.base, height = self.height })
+	end
 	if d.Kind == "Sortie" then
 		self:exitDoor(frame, d)
 	elseif cold then
@@ -1829,6 +1833,239 @@ function Builder:keySpot(cf: CFrame, y: number)
 	)
 	p:AddTag("PlaceCle")
 	return p
+end
+
+-- Place possible de piles pour la lampe torche (étiquette PlacePile) : au sol en (x, z), à
+-- l'étage en cours. PileService y pose des piles au hasard à chaque partie.
+function Builder:pileSpot(x: number, z: number)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlacePile",
+		Vector3.new(0.4, 0.1, 0.4),
+		CFrame.new(x, 0.05, z),
+		M.SmoothPlastic,
+		Color3.fromRGB(60, 200, 90),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlacePile")
+	return p
+end
+
+-- Chaudière de la chaufferie : grosse cuve en fonte couchée, brûleur, tuyaux qui montent
+-- au plafond. Dos au mur (+Z local).
+function Builder:boiler(cf: CFrame)
+	local m = self:furniture("Chaudiere")
+	self:box(m, "Socle", cf, Vector3.new(7, 0.6, 4), 0, 0.3, 0, M.Concrete, Color3.fromRGB(70, 68, 64))
+	self:box(m, "Cuve", cf, Vector3.new(6.4, 4.4, 3.6), 0, 2.8, 0, M.Metal, C.Fonte)
+	self:box(m, "Porte", cf, Vector3.new(1.6, 1.4, 0.2), -1.4, 2, -1.9, M.Metal, C.Rouille)
+	local glow = self:box(m, "Foyer", cf, Vector3.new(1, 0.5, 0.1), -1.4, 1.9, -2, M.Neon, Color3.fromRGB(255, 110, 40))
+	local fire = Instance.new("PointLight")
+	fire.Color = Color3.fromRGB(255, 120, 50)
+	fire.Range = 9
+	fire.Brightness = 0.7
+	fire.Parent = glow
+	self:box(m, "Manometre", cf, Vector3.new(0.7, 0.7, 0.15), 1.6, 3.6, -1.9, M.Glass, C.Papier)
+	for i, x in { -2.2, 0.4, 2.4 } do
+		local h = self.height - 5
+		self:box(m, "Tuyau", cf, Vector3.new(0.5, h, 0.5), x, 5 + h / 2, 0.6 + i * 0.2, M.Metal, C.Rouille)
+	end
+	self:box(m, "Collecteur", cf, Vector3.new(5.6, 0.6, 0.6), 0, self.height - 1.2, 1, M.Metal, C.Rouille)
+	return m
+end
+
+-- Disjoncteur (étiquette « Disjoncteur ») : armoire électrique contre le mur (dos au mur,
+-- +Z local), porte ouverte, grosse manette « Levier » et voyant « Voyant » (PowerService
+-- les bouge : manette en haut et voyant vert quand le courant passe).
+function Builder:fuseBox(cf: CFrame)
+	local m = self:furniture("Disjoncteur", "Disjoncteur")
+	self:box(m, "Armoire", cf, Vector3.new(3, 4, 0.8), 0, 4.5, 0, M.Metal, Color3.fromRGB(86, 92, 84))
+	local door =
+		self:box(m, "PorteArmoire", cf, Vector3.new(3, 4, 0.1), 0, 4.5, -0.45, M.Metal, Color3.fromRGB(96, 102, 94))
+	door.CFrame = cf * CFrame.new(-1.5, 4.5, -0.45) * CFrame.Angles(0, math.rad(110), 0) * CFrame.new(1.5, 0, 0)
+	door.CFrame += Vector3.new(0, self.base, 0)
+	for i = 0, 5 do
+		local x = -1 + (i % 3) * 0.7
+		local y = 5.6 - math.floor(i / 3) * 0.8
+		self:box(m, "Fusible", cf, Vector3.new(0.3, 0.5, 0.2), x, y, -0.45, M.SmoothPlastic, C.Papier)
+	end
+	self:box(
+		m,
+		"Etiquette",
+		cf,
+		Vector3.new(1.6, 0.35, 0.05),
+		-0.3,
+		6.15,
+		-0.42,
+		M.SmoothPlastic,
+		Color3.fromRGB(190, 150, 40)
+	)
+	self:box(m, "Axe", cf, Vector3.new(0.5, 0.5, 0.4), 0.95, 4, -0.55, M.Metal, C.Fonte)
+	self:box(m, "Levier", cf, Vector3.new(0.18, 1.3, 0.18), 0.95, 4.6, -0.75, M.Metal, Color3.fromRGB(150, 30, 26))
+	local lamp =
+		self:box(m, "Voyant", cf, Vector3.new(0.3, 0.3, 0.12), -0.9, 3.2, -0.45, M.Neon, Color3.fromRGB(60, 220, 90))
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(60, 220, 90)
+	light.Range = 5
+	light.Brightness = 0.6
+	light.Parent = lamp
+	for _, y in { 1, 9 } do
+		self:box(
+			m,
+			"Cable",
+			cf,
+			Vector3.new(0.25, 2.2, 0.25),
+			0.8,
+			if y == 1 then 1.4 else 7.6,
+			-0.1,
+			M.Rubber,
+			C.Fonte
+		)
+	end
+	return m
+end
+
+--[[
+	Portes battantes (DoorService) : chaque passage ordinaire (Kind = « Passage », 8 de large
+	au plus) reçoit un battant en bois, posé ouvert. Il faut que les meubles de l'étage soient
+	déjà là : pour chaque porte on essaie les deux charnières et les deux côtés du mur, et
+	on garde un battant ouvert qui ne traverse ni meuble ni escalier ni autre battant, du
+	côté où prefer(x, z) est vrai si possible (dans la pièce plutôt que dans le couloir).
+
+	Modèle « Porte » (étiquette « Porte ») : attributs Charniere (CFrame de l'axe), Angle
+	(radians, ouverture), Libre (un emplacement sans obstacle a été trouvé), Largeur ; chaque
+	pièce a l'attribut Ferme (sa CFrame porte fermée). Posé ouvert : rien ne touche.
+]]
+local WALLISH = { Sol = true, Plafond = true }
+
+local function aabb(cf: CFrame, size: Vector3): { number }
+	local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+	local ex = math.abs(r.X) * hx + math.abs(u.X) * hy + math.abs(l.X) * hz
+	local ey = math.abs(r.Y) * hx + math.abs(u.Y) * hy + math.abs(l.Y) * hz
+	local ez = math.abs(r.Z) * hx + math.abs(u.Z) * hy + math.abs(l.Z) * hz
+	local p = cf.Position
+	return { p.X - ex, p.Y - ey, p.Z - ez, p.X + ex, p.Y + ey, p.Z + ez }
+end
+Builder.aabb = aabb
+
+local function overlaps(a: { number }, b: { number }, margin: number): boolean
+	return a[1] < b[4] - margin
+		and a[4] > b[1] + margin
+		and a[2] < b[5] - margin
+		and a[5] > b[2] + margin
+		and a[3] < b[6] - margin
+		and a[6] > b[3] + margin
+end
+
+function Builder:hangDoors(prefer: ((number, number, number) -> boolean)?)
+	local pending = self.pendingDoors
+	self.pendingDoors = {}
+	if #pending == 0 then
+		return
+	end
+	-- Obstacles de l'étage : meubles, et ce qui est rangé en modèle dans la structure
+	-- (escaliers, garde-corps, rideaux de lanières) ; pas les murs eux-mêmes.
+	local y0, y1 = self.base, self.base + self.height
+	local boxes = {}
+	local function collect(folder: Instance?, modelsOnly: boolean)
+		if not folder then
+			return
+		end
+		for _, inst in folder:GetDescendants() do
+			if inst:IsA("BasePart") and not WALLISH[inst.Name] and (not modelsOnly or inst.Parent ~= folder) then
+				local b = aabb(inst.CFrame, inst.Size)
+				if b[5] > y0 + 0.2 and b[2] < y1 then
+					table.insert(boxes, b)
+				end
+			end
+		end
+	end
+	collect(self.groups.Mobilier, false)
+	collect(self.groups.Structure, true)
+	collect(self.groups.Portes, false)
+
+	local thick = 0.2
+	for _, pd in pending do
+		local d, frame = pd.d, pd.frame
+		local leafW = d.Width - 1
+		local h = d.Height - 0.6
+		local best, bestScore = nil, -math.huge
+		for _, hingeSide in { -1, 1 } do
+			local hingeAlong = d.At + hingeSide * (d.Width / 2 - 0.5)
+			for _, face in { -1, 1 } do
+				-- Fermée, la porte affleure la face `face` du mur ; l'axe est sur son bord.
+				local depth = face * (self.thickness / 2 - thick / 2)
+				local closed = frame(d.At, h / 2) * CFrame.new(0, 0, depth)
+				local hinge = frame(hingeAlong, 0) * CFrame.new(0, 0, face * self.thickness / 2)
+				-- On ouvre vers le côté `face` : le sens de rotation dépend de la charnière.
+				local angle = math.rad(92) * hingeSide * face
+				local open = hinge * CFrame.Angles(0, angle, 0) * hinge:Inverse() * closed
+				local world = open + Vector3.new(0, self.base, 0)
+				local b = aabb(world, Vector3.new(leafW, h, thick))
+				local free = true
+				for _, o in boxes do
+					if overlaps(b, o, 0.06) then
+						free = false
+						break
+					end
+				end
+				local c = world.Position
+				local score = (if free then 10 else 0) + (if prefer and prefer(c.X, c.Z, self.base) then 1 else 0)
+				if score > bestScore then
+					best, bestScore = { closed = closed, hinge = hinge, angle = angle, free = free, box = b }, score
+				end
+			end
+		end
+		local pick = assert(best)
+		local m = self:model(self:group("Portes"), "Porte", "Porte")
+		local leaf = self:part(m, "Battant", Vector3.new(leafW, h, thick), pick.closed, M.Wood, C.Bois)
+		local parts = { leaf }
+		-- Panneaux moulurés et poignées des deux côtés, à l'opposé de la charnière.
+		for _, side in { -1, 1 } do
+			for _, py in { h * 0.27, h * 0.68 } do
+				table.insert(
+					parts,
+					self:part(
+						m,
+						"Moulure",
+						Vector3.new(leafW - 1.4, h * 0.3, 0.06),
+						pick.closed * CFrame.new(0, py - h / 2, side * (thick / 2 + 0.02)),
+						M.Wood,
+						C.BoisSombre
+					)
+				)
+			end
+		end
+		local hingeX = (pick.hinge.Position - pick.closed.Position):Dot(pick.closed.RightVector)
+		local handleX = if hingeX > 0 then -(leafW / 2 - 0.5) else leafW / 2 - 0.5
+		for _, side in { -1, 1 } do
+			table.insert(
+				parts,
+				self:part(
+					m,
+					"Poignee",
+					Vector3.new(0.15, 0.6, 0.18),
+					pick.closed * CFrame.new(handleX, 4.2 - h / 2, side * (thick / 2 + 0.1)),
+					M.Metal,
+					C.Rouille
+				)
+			)
+		end
+		local hingeWorld = pick.hinge + Vector3.new(0, self.base, 0)
+		local turn = hingeWorld * CFrame.Angles(0, pick.angle, 0) * hingeWorld:Inverse()
+		for _, part in parts do
+			part:SetAttribute("Ferme", part.CFrame)
+			part.CFrame = turn * part.CFrame
+			part.CanCollide = false
+			part.CanQuery = false
+		end
+		m:SetAttribute("Charniere", hingeWorld)
+		m:SetAttribute("Angle", pick.angle)
+		m:SetAttribute("Largeur", leafW)
+		m:SetAttribute("Libre", pick.free)
+		m:SetAttribute("Sol", self.base)
+		table.insert(boxes, pick.box)
+	end
 end
 
 -- Place possible d'un réveil mécanique (étiquette PlaceReveil) : `cf` au sol du meuble, le

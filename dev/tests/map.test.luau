@@ -104,6 +104,10 @@ local function aabb(p: BasePart)
 end
 
 local bad, loose, outside = 0, 0, 0
+local bottom = 0 -- sol le plus bas (sous-sol)
+for _, level in Plan.Levels do
+	bottom = math.min(bottom, level.Y - 1)
+end
 local x1, z1, x2, z2 = Plan.Bounds[1], Plan.Bounds[2], Plan.Bounds[3], Plan.Bounds[4]
 local boxes: { [BasePart]: { number } } = {}
 for _, p in parts do
@@ -121,7 +125,7 @@ for _, p in parts do
 		or b[4] > x2 + 1.5
 		or b[3] < z1 - 1.5
 		or b[6] > z2 + 1.5
-		or b[2] < -2
+		or b[2] < bottom - 2
 		or b[5] > Plan.top() + 1
 	then
 		outside += 1
@@ -484,6 +488,56 @@ for _, spot in tagged("PlaceCle") do
 		`joueur : place de la clé ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
 		reaches(playerGrids[level], p.X, p.Z, 3.5)
 	)
+end
+
+-- Piles (PileService) : chaque place est au sol, accessible et pas sous un meuble.
+do
+	local spots = tagged("PlacePile")
+	check("places des piles", #spots == #Plan.Piles and #spots >= 10, tostring(#spots))
+	for _, spot in spots do
+		local p = (spot :: BasePart).CFrame.Position
+		local level = Plan.levelAt(p.Y)
+		check(
+			`joueur : piles ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
+			reaches(playerGrids[level], p.X, p.Z, 1.25)
+		)
+	end
+end
+
+-- Disjoncteur (PowerService) : un seul, au sous-sol, avec sa manette, accessible.
+do
+	local list = tagged("Disjoncteur")
+	check("1 disjoncteur", #list == 1, tostring(#list))
+	local box = list[1]
+	if box then
+		local x, z, level = center(box)
+		check("disjoncteur au sous-sol", Plan.Levels[level].Name == "SousSol", tostring(level))
+		check("manette du disjoncteur", box:FindFirstChild("Levier") ~= nil and box:FindFirstChild("Voyant") ~= nil)
+		check("joueur : disjoncteur", reaches(playerGrids[level], x, z, 3.5), `({x}, {z})`)
+	end
+end
+
+-- Portes battantes (DoorService) : chaque passage ordinaire a son battant, ouvert sans rien
+-- traverser (meuble, escalier, autre battant), et qui ne gêne rien tant qu'il est ouvert.
+do
+	local doors = tagged("Porte")
+	check("portes battantes", #doors >= 30, tostring(#doors))
+	local blocked = {}
+	for _, door in doors do
+		local leaf = door:FindFirstChild("Battant") :: BasePart?
+		if not door:GetAttribute("Libre") then
+			local x, z, level = center(door)
+			table.insert(blocked, `({math.round(x)}, {math.round(z)}, étage {level})`)
+		end
+		check(
+			"porte : attributs",
+			leaf ~= nil
+				and typeof(door:GetAttribute("Charniere")) == "CFrame"
+				and typeof(leaf:GetAttribute("Ferme")) == "CFrame"
+				and not leaf.CanCollide
+		)
+	end
+	check("portes : ouvertes sans obstacle", #blocked == 0, table.concat(blocked, " ; "))
 end
 
 -- Réveils (ReveilService) : chaque place est sur le dessus d'un meuble, le réveil posé là ne

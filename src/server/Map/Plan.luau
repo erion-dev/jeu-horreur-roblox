@@ -35,6 +35,15 @@ Plan.Levels = {
 		Roof = 8,
 		Planks = true,
 	},
+	-- Sous la cuisine : la chaufferie (disjoncteur) et la cave. Above = étage du dessus.
+	{
+		Name = "SousSol",
+		Label = "Sous-sol",
+		Y = -13,
+		Height = 12,
+		Bounds = { -8, 30, 48, 62 },
+		Above = 1,
+	},
 }
 
 -- Marches de tous les escaliers : 20 × 0,65 = 13, d'un sol au suivant.
@@ -92,6 +101,22 @@ Plan.Stairs = {
 		Top = { 72.25, -58.75 },
 		Railings = { { 68.5, -55, 68.5, -39 }, { 75.5, -55, 75.5, -39 }, { 68.5, -39, 75.5, -39 } },
 	},
+	{
+		-- Escalier de la cave : de la cave (sous-sol) à la cuisine, trémie à l'est de la cuisine.
+		Name = "EscalierCave",
+		From = 4,
+		To = 1,
+		X = 34,
+		Z = 54,
+		Dir = "N",
+		Width = 6,
+		Depth = 0.8,
+		Rail = 1,
+		Stone = true,
+		Bottom = { 34.25, 58.25 },
+		Top = { 34.25, 35.25 },
+		Railings = { { 31, 38, 31, 54 }, { 37, 38, 37, 54 }, { 31, 54, 37, 54 } },
+	},
 }
 
 -- Trémie d'un escalier (trou dans le sol de l'étage du dessus) : { x1, z1, x2, z2 }.
@@ -124,15 +149,20 @@ function Plan.holes(level: number): { { number } }
 	return list
 end
 
--- Étage d'une hauteur Y (celui dont le sol est juste en dessous).
+-- Étage d'une hauteur Y (celui dont le sol est juste en dessous ; les niveaux ne sont pas
+-- rangés par hauteur : le sous-sol est le 4e).
 function Plan.levelAt(y: number?): number
 	local value = y or 0
-	for i = #Plan.Levels, 1, -1 do
-		if value >= Plan.Levels[i].Y - 1.5 then
-			return i
+	local best, lowest = nil, 1
+	for i, level in Plan.Levels do
+		if value >= level.Y - 1.5 and (best == nil or level.Y > Plan.Levels[best].Y) then
+			best = i
+		end
+		if level.Y < Plan.Levels[lowest].Y then
+			lowest = i
 		end
 	end
-	return 1
+	return best or lowest
 end
 
 -- Le plus haut point de la carte (faîtage du toit).
@@ -223,6 +253,10 @@ Plan.Rooms = levels({
 	{
 		{ Name = "Grenier", Label = "Grenier", Rect = { 20, -62, 84, -30 }, Floor = "Plancher" },
 	},
+	{
+		{ Name = "Chaufferie", Label = "Chaufferie", Rect = { -8, 30, 20, 62 }, Floor = "Beton" },
+		{ Name = "Cave", Label = "Cave", Rect = { 20, 30, 48, 62 }, Floor = "Beton" },
+	},
 })
 
 -- Murs (lignes) et leurs portes ; Doors[].At est la position le long du mur.
@@ -277,6 +311,14 @@ Plan.Walls = levels({
 		{ From = { 20, -30 }, To = { 84, -30 } },
 		{ From = { 20, -62 }, To = { 20, -30 } },
 		{ From = { 84, -62 }, To = { 84, -30 } },
+	},
+	{
+		-- Sous-sol : chaufferie à l'ouest, cave à l'est (l'escalier arrive dans la cave).
+		{ From = { -8, 30 }, To = { 48, 30 } },
+		{ From = { -8, 62 }, To = { 48, 62 } },
+		{ From = { -8, 30 }, To = { -8, 62 } },
+		{ From = { 48, 30 }, To = { 48, 62 } },
+		{ From = { 20, 30 }, To = { 20, 62 }, Doors = { door(46) } },
 	},
 })
 
@@ -398,6 +440,12 @@ Plan.Lights = levels({
 		{ 62, -46, BULB, ON, nil, nil, 16.8, 6 },
 		{ 80, -46, BULB, BLINK, nil, nil, 16.8, 6 },
 	},
+	{
+		-- Sous-sol : ampoules nues (la chaudière rougeoie, le voyant du disjoncteur luit)
+		{ 2, 42, BULB, ON },
+		{ 10, 54, BULB, BLINK },
+		{ 30, 44, BULB, ON },
+	},
 })
 
 -- Ronde de Moui : points au sol, accessibles et loin des meubles ; { x, z, niveau? }.
@@ -457,6 +505,30 @@ Plan.Patrol = {
 	{ 36, -46, 3 },
 	{ 56, -46, 3 },
 	{ 79.5, -46, 3 },
+	-- Sous-sol
+	{ 4, 46, 4 }, -- chaufferie
+	{ 28, 46, 4 }, -- cave
+}
+
+-- Places possibles des piles de la lampe torche (Builder:pileSpot, PileService en pose
+-- quelques-unes au hasard à chaque partie) : { x, z, étage }, au sol, à l'écart des meubles.
+Plan.Piles = {
+	{ -52, -42.5, 1 }, -- dortoir A
+	{ 0, -42, 1 }, -- sanitaires
+	{ 54, -42.5, 1 }, -- dortoir B
+	{ -48, 2, 1 }, -- réfectoire
+	{ 43, 3, 1 }, -- retenue
+	{ -62, 46, 1 }, -- hall
+	{ -24, 40, 1 }, -- bureau du surveillant
+	{ 12, 36, 1 }, -- cuisine
+	{ 62, 42, 1 }, -- chambre froide
+	{ -50, -45.5, 2 }, -- salle de classe
+	{ 16, 2, 2 }, -- chapelle
+	{ -64, 48, 2 }, -- galerie
+	{ 21, 52, 2 }, -- archives
+	{ 38, -44, 3 }, -- grenier
+	{ 4, 44, 4 }, -- chaufferie
+	{ 26, 42, 4 }, -- cave
 }
 
 -- Infirmerie : centre du lit de Moui au sol (tête au nord, contre le mur). La cinématique
@@ -864,7 +936,23 @@ local function furnishAttic(b: any)
 	b:window(at(60, -62 + IN, "S"))
 end
 
-local FURNISH = { furnishGround, furnishFirst, furnishAttic }
+-- Sous-sol : la chaufferie (chaudière, disjoncteur, casiers) et la cave (étagères de bocaux).
+local function furnishCellar(b: any)
+	local at = b.at
+	-- Chaufferie
+	b:boiler(at(4, 62 - IN - 2.2, "N"))
+	b:fuseBox(at(-8 + IN + 0.4, 40, "E"))
+	b:lockers(at(10, 30 + IN + 1.15, "S"), 2)
+	b:shelf(at(-2, 30 + IN + 1.05, "S"), 6, "Caisses")
+	b:crate(at(15, 58, "N"), 2.2)
+	b:puddle(6, 50, 3, 2)
+	-- Cave
+	b:shelf(at(27, 30 + IN + 1.05, "S"), 10, "Bocaux")
+	b:shelf(at(25.5, 62 - IN - 1.05, "N"), 10, "Bocaux")
+	b:crate(at(23, 36, "N"), 1.8)
+end
+
+local FURNISH = { furnishGround, furnishFirst, furnishAttic, furnishCellar }
 
 -- Meubles de l'étage `level` (le builder doit déjà être à cet étage, Builder:level).
 function Plan.furnish(b: any, level: number)
@@ -963,7 +1051,7 @@ function Plan.build(Builder: any, root: Instance): number
 		if level.Roof then
 			b:roof(level.Bounds or Plan.Bounds, level.Roof)
 		else
-			b:ceiling(level.Bounds or Plan.Bounds, Plan.holes(i + 1))
+			b:ceiling(level.Bounds or Plan.Bounds, Plan.holes(level.Above or i + 1))
 		end
 		for _, wall in Plan.Walls do
 			if wall.Level == i then
@@ -984,6 +1072,21 @@ function Plan.build(Builder: any, root: Instance): number
 		end
 		buildStairs(b, i)
 		Plan.furnish(b, i)
+		-- Les battants des portes, une fois les meubles posés (ouverts du côté de la pièce).
+		b:hangDoors(function(x: number, z: number, y: number): boolean
+			local name = Plan.roomAt(x, z, y + 1)
+			for _, room in Plan.Rooms do
+				if room.Name == name then
+					return room.Floor ~= "Couloir"
+				end
+			end
+			return false
+		end)
+		for _, pile in Plan.Piles do
+			if pile[3] == i then
+				b:pileSpot(pile[1], pile[2])
+			end
+		end
 		for _, n in Plan.Noisy do
 			if n[3] == i then
 				b:noisyFloor(n[4], n[1], n[2], n[5])

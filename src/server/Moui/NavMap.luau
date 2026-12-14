@@ -126,13 +126,19 @@ function NavMap.build(nav: any, parts: { Instance }, options: Options): Map
 end
 
 function NavMap.levelOf(map: Map, y: number): number
+	-- Les étages ne sont pas rangés par hauteur (le sous-sol vient après le grenier) : celui
+	-- dont le sol est le plus haut sous y, sinon le plus bas de tous.
 	local levels = map.levels
-	for i = #levels, 1, -1 do
-		if y >= levels[i].y - LEVEL_MARGIN then
-			return i
+	local best, lowest = nil, 1
+	for i, level in levels do
+		if y >= level.y - LEVEL_MARGIN and (best == nil or level.y > levels[best].y) then
+			best = i
+		end
+		if level.y < levels[lowest].y then
+			lowest = i
 		end
 	end
-	return 1
+	return best or lowest
 end
 
 function NavMap.stairAt(map: Map, p: Vector3, axis: number?): any
