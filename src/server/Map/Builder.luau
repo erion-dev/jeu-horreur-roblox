@@ -347,6 +347,26 @@ end
 
 local BRASS = Color3.fromRGB(150, 120, 60)
 
+-- Place d'un modèle 3D du décor (Shared/Assets.Models, tools/gen_decor_models.py) que
+-- DecorService pose en jeu : `m` reçoit l'étiquette ModeleDecor et l'attribut Modele (sa clé),
+-- la pièce invisible « Pose » marque le milieu du dessous du modèle (devant vers -Z). Avec
+-- `hide`, les pièces simples de `m` (l'ébauche) deviennent invisibles quand le modèle arrive ;
+-- leurs collisions restent. Sans modèle chargé, l'ébauche reste telle quelle.
+function Builder:meshSpot(m: Instance, key: string, cf: CFrame, hide: boolean)
+	m:AddTag("ModeleDecor")
+	m:SetAttribute("Modele", key)
+	m:SetAttribute("Cacher", hide)
+	self:part(
+		m,
+		"Pose",
+		Vector3.new(0.2, 0.2, 0.2),
+		cf,
+		M.SmoothPlastic,
+		C.Papier,
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+end
+
 -- ------------------------------------------------------------------ structure
 
 -- Sol d'une pièce, percé des trous `holes` (vide au-dessus d'un escalier). Au rez-de-chaussée
@@ -1681,6 +1701,27 @@ function Builder:armchair(cf: CFrame)
 		M.Fabric,
 		cloth:Lerp(Color3.new(0, 0, 0), 0.25)
 	)
+	self:meshSpot(m, "FauteuilDamas", cf, true)
+	return m
+end
+
+-- Canapé ancien (dos au mur, devant vers -Z) : ébauche en pavés (collisions) et modèle
+-- « Canape » (2,7 m, licence CC-BY : CREDITS.md) quand il est chargé. 7,6 × 2,6 au sol.
+function Builder:sofa(cf: CFrame)
+	local m = self:furniture("Canape")
+	local leather, cloth = C.Cuir, Color3.fromRGB(150, 120, 84)
+	self:box(m, "Assise", cf, Vector3.new(7.4, 1.3, 2.4), 0, 0.75, 0, M.Leather, leather)
+	self:box(m, "Coussin", cf, Vector3.new(6.2, 0.45, 2.0), 0, 1.6, -0.1, M.Fabric, cloth)
+	self:box(m, "Dossier", cf, Vector3.new(7.4, 1.7, 0.6), 0, 2.2, 0.9, M.Leather, leather)
+	for _, x in { -3.45, 3.45 } do
+		self:box(m, "Accoudoir", cf, Vector3.new(0.7, 1.0, 2.4), x, 1.9, 0, M.Leather, leather)
+	end
+	for _, x in { -3.4, 3.4 } do
+		for _, z in { -1.0, 1.0 } do
+			self:box(m, "Pied", cf, Vector3.new(0.25, 0.2, 0.25), x, 0.1, z, M.Wood, C.BoisSombre)
+		end
+	end
+	self:meshSpot(m, "Canape", cf, true)
 	return m
 end
 

@@ -448,5 +448,20 @@
     "id": "106578922040673",
     "sha256": "cf345d9509c46fd5d1fc278a0be6c72f3dd08cabdc2c0a398eab8cdd1587868d",
     "file": "decals/Cadran.png"
+  },
+  "Crane": {
+    "id": "70557752267433",
+    "sha256": "716e33981408f3e66e335f2a56ae19e4422e916e05f30e358e7cdbce9e62bdc0",
+    "file": "models/decor/Crane.fbx"
+  },
+  "Canape": {
+    "id": "136607579614073",
+    "sha256": "c06d47d77ad952e298a5d4aebedc6b5633b6933b8fd18f20766c4f5f9b4c3fa2",
+    "file": "models/decor/Canape.fbx"
+  },
+  "FauteuilDamas": {
+    "id": "133441840172155",
+    "sha256": "3e80f7fb722fe5a249e842ee1f81931562a0f1decfe179a2d2bf736922ef70eb",
+    "file": "models/decor/FauteuilDamas.fbx"
   }
 }

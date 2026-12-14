@@ -44,6 +44,22 @@ FILES = {
         "model",
         'Moui Barley. Basé sur "Zombie fat" de Wili34986 (Sketchfab), licence CC-BY-4.0.',
     ),
+    # Modèles du décor préparés par tools/gen_decor_models.py (DecorService).
+    "Crane": (
+        "models/decor/Crane.fbx",
+        "model",
+        'Moui Barley : crâne. Basé sur "ScatteringSkull" de Vladimir Petkovic (Khronos glTF Sample Assets), CC0.',
+    ),
+    "Canape": (
+        "models/decor/Canape.fbx",
+        "model",
+        'Moui Barley : canapé. Basé sur "SheenWoodLeatherSofa" d\'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0.',
+    ),
+    "FauteuilDamas": (
+        "models/decor/FauteuilDamas.fbx",
+        "model",
+        'Moui Barley : fauteuil. Basé sur "ChairDamaskPurplegold" d\'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0.',
+    ),
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
     "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),

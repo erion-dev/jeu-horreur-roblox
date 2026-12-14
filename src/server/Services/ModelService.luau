@@ -19,6 +19,10 @@ local ModelService = {}
 
 local HEIGHTS = {
 	MouiBarley = Config.MouiHeight,
+	-- Modèles du décor (DecorService), d'après leur hauteur réelle (tools/gen_decor_models.py).
+	Crane = 0.8,
+	Canape = 3.1,
+	FauteuilDamas = 2.5,
 }
 
 local folder: Folder

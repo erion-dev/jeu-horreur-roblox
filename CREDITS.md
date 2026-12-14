@@ -12,6 +12,21 @@
 > Texte à recopier dans la description du jeu sur Roblox :
 > « Moui Barley est basé sur "Zombie fat" de Wili34986 (Sketchfab), sous licence CC-BY-4.0. »
 
+### Décor (Khronos glTF Sample Assets)
+
+Modèles du dépôt https://github.com/KhronosGroup/glTF-Sample-Assets, allégés, ternis et
+recolorés par `tools/gen_decor_models.py` (détails : `assets/source/khronos/README.md`) :
+
+- **Crâne** : « ScatteringSkull » par **Vladimir Petkovic**, licence **CC0**.
+- **Canapé** du parloir : « SheenWoodLeatherSofa » par **Eric Chadwick**, licence
+  **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/) ; textures de **Fran
+  Calvente** (CC0).
+- **Fauteuils** : « ChairDamaskPurplegold » par **Eric Chadwick**, licence **CC-BY-4.0**.
+
+> Texte à ajouter à la description du jeu sur Roblox :
+> « Canapé et fauteuils basés sur "SheenWoodLeatherSofa" et "ChairDamaskPurplegold"
+> d'Eric Chadwick (Khronos glTF Sample Assets), sous licence CC-BY-4.0. »
+
 ## Polices des images du décor
 
 Les écritures des images de `assets/decals/` (dessins d'enfants, inscriptions, page,

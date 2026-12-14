@@ -436,7 +436,8 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - Meubles plus fins : pommeaux et drap rabattu des lits, armoires à panneaux et fronton, casiers numérotés, chaises à barreaux, fauteuils capitonnés, horloge comtoise avec cadran peint, balancier et poids.
 - Le calendrier est arrêté au **23 novembre 1963** (la nuit où tout a basculé, à recouper avec les pages).
 - Les images (taches, dessins, affiches, tableaux) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
-- Sketchfab : prévu pour des objets (ours en peluche, poupée, cheval à bascule, horloge, piano…), seulement CC0 ou CC-BY ; en attente de la clé Sketchfab dans l'environnement.
+- **Vrais modèles 3D** (modèles libres retravaillés, voir `CREDITS.md`) : les **fauteuils** deviennent de vieux fauteuils de damas rouge sombre, le **parloir** a un canapé de cuir usé à la place d'un banc, et des **crânes jaunis** traînent dans la chapelle, les archives, le grenier et la cave. Ils sont seulement décoratifs : les collisions restent celles des formes simples d'avant (invisibles), et si un modèle ne charge pas, la forme simple reste visible.
+- Sketchfab : prévu pour d'autres objets (cheval à bascule, piano…), seulement CC0 ou CC-BY ; le téléchargement attend que la clé Sketchfab soit réenregistrée dans l'environnement. En attendant, les modèles viennent de la collection libre de Khronos (CC0 / CC-BY).
 
 ## Idées et ajustements à venir
 

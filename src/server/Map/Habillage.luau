@@ -46,7 +46,8 @@ Habillage.Settings = {
 	  Corniche (booléen), Moisi (part de moisissure parmi les salissures, 0 à 1),
 	  Horloge (horloge murale arrêtée), Ampoules (ampoules éteintes pendues au plafond),
 	  objets au sol : Chaussures, Valises, Jouets (cubes à lettres), Peluches, Poupees,
-	  Bouteilles, Seaux, Bougies (bougies allumées : une petite lumière chaude chacune).
+	  Bouteilles, Seaux, Bougies (bougies allumées : une petite lumière chaude chacune),
+	  Cranes (crâne : modèle 3D « Crane » posé par DecorService, ébauche sinon).
 ]]
 local Base = {
 	Cadres = 0,
@@ -80,6 +81,7 @@ local Base = {
 	Bouteilles = 0,
 	Seaux = 0,
 	Bougies = 0,
+	Cranes = 0,
 }
 
 Habillage.Themes = {
@@ -221,7 +223,7 @@ Habillage.Themes = {
 		Toiles = 4,
 		Tableaux = { "Portrait1", "Portrait2" },
 	},
-	Chapelle = { Bougies = 2, Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
+	Chapelle = { Cranes = 1, Bougies = 2, Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
 	Lingerie = { Seaux = 2, Chaussures = 2, Patere = "Serviettes", Taches = 7, Moisi = 0.5, Corniche = false },
 	Galerie = {
 		Bougies = 1,
@@ -241,6 +243,7 @@ Habillage.Themes = {
 		Tableaux = { "Portrait1" },
 	},
 	Archives = {
+		Cranes = 1,
 		Ampoules = 1,
 		Bougies = 1,
 		Papiers = 12,
@@ -260,6 +263,7 @@ Habillage.Themes = {
 		Papiers = 3,
 	},
 	Grenier = {
+		Cranes = 1,
 		Valises = 3,
 		Poupees = 1,
 		Peluches = 1,
@@ -302,6 +306,7 @@ Habillage.Themes = {
 		Tableaux = { "Internat", "Mer" },
 	},
 	Cave = {
+		Cranes = 1,
 		Bouteilles = 4,
 		Seaux = 1,
 		Ampoules = 2,
@@ -463,6 +468,12 @@ function Habillage.build(
 			local p = list[i]
 			if p:IsA("BasePart") then
 				index:add({ b = Builder.aabb(p.CFrame, p.Size), name = "Decor" })
+			elseif p:IsA("Model") then
+				for _, d in p:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 1 then
+						index:add({ b = Builder.aabb(d.CFrame, d.Size), name = "Decor" })
+					end
+				end
 			end
 		end
 	end
@@ -1180,6 +1191,32 @@ function Habillage.build(
 		end
 	end
 
+	-- Crâne jauni (ébauche) ; DecorService le remplace par le modèle « Crane ».
+	local function crane(parent, cf, rand)
+		local m = Instance.new("Model")
+		m.Name = "Crane"
+		m.Parent = parent
+		local bone, hole = Color3.fromRGB(196, 182, 150), Color3.fromRGB(28, 22, 18)
+		cf = cf * CFrame.Angles(0, rand(-0.4, 0.4), 0)
+		piece(m, "Os", Vector3.new(0.5, 0.48, 0.6), cf * CFrame.new(0, 0.34, 0.04), M.SmoothPlastic, bone, {
+			Shape = Enum.PartType.Ball,
+		})
+		piece(m, "Os", Vector3.new(0.36, 0.22, 0.2), cf * CFrame.new(0, 0.16, -0.2), M.SmoothPlastic, bone, FLAT)
+		for _, x in { -0.1, 0.1 } do
+			piece(
+				m,
+				"Orbite",
+				Vector3.new(0.13, 0.12, 0.05),
+				cf * CFrame.new(x, 0.3, -0.27),
+				M.SmoothPlastic,
+				hole,
+				FLAT
+			)
+		end
+		piece(m, "Nez", Vector3.new(0.06, 0.08, 0.04), cf * CFrame.new(0, 0.2, -0.3), M.SmoothPlastic, hole, FLAT)
+		b:meshSpot(m, "Crane", cf, true)
+	end
+
 	-- ---------------------------------------------------------------- sol et plafond
 
 	local function floorAt(x: number, z: number, y0: number): number?
@@ -1741,6 +1778,7 @@ function Habillage.build(
 				{ "Bouteilles", 1.8, 0.6, true, bouteilles },
 				{ "Seaux", 1.3, 1.1, true, seau },
 				{ "Bougies", 1.5, 1.0, false, bougies },
+				{ "Cranes", 1.0, 0.9, true, crane },
 			}
 		do
 			for _ = 1, t[o[1]] do

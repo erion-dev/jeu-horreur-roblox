@@ -6,6 +6,9 @@
 return {
 	Models = {
 		MouiBarley = 134337114717965,
+		Crane = 70557752267433,
+		Canape = 136607579614073,
+		FauteuilDamas = 133441840172155,
 	},
 	Images = {
 		Grain = 80477222682707,

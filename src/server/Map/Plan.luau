@@ -1098,7 +1098,7 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	b:pageBoard(at(x1 + IN + 0.1, -113.5, "E"))
 	-- À l'est : bancs, portraits des anciens directeurs, portemanteau.
 	b:bench(at(x2 - IN - 0.8, -126, "W"), 7)
-	b:bench(at(x2 - IN - 0.8, -117, "W"), 7)
+	b:sofa(at(x2 - IN - 1.35, -117, "W"))
 	b:portrait(at(x2 - IN - 0.1, -126, "W"), 7)
 	b:portrait(at(x2 - IN - 0.1, -117, "W"), 7)
 	b:coatRack(at(x2 - IN - 1.2, z2 - IN - 1.2, "W"))

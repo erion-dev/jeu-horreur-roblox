@@ -280,6 +280,17 @@ REPÈRES TECHNIQUES
   Image) ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
   (= `Assets.Images`, réglé par `MapService`) et l'attribut `Image`. Face d'un Decal : sur
   Back, l'image a sa droite vers +X local et son haut vers +Y.
+- Modèles 3D du décor : `python3 tools/gen_decor_models.py [--apercu dossier]` (Blender)
+  télécharge des modèles glTF libres (Khronos glTF Sample Assets, commit figé ; licences dans
+  `assets/source/khronos/README.md` et `CREDITS.md`), les allège, les ternit, met chaque
+  texture directement en couleur de base (seule chose que garde le FBX) et écrit
+  `assets/models/decor/<Clé>.fbx` (devant vers -Z, dessous au milieu) ; `upload_assets.py`
+  les envoie (type Model), `ModelService` (`HEIGHTS` : hauteur en studs) les charge. Sur la
+  carte, `Builder:meshSpot(modèle, clé, cf, cacher)` marque une ébauche en pavés (étiquette
+  `ModeleDecor`, attributs `Modele`, `Cacher`, pièce invisible « Pose ») ; `DecorService`
+  y pose le modèle (sans collision) et rend l'ébauche invisible (ses collisions restent).
+  Utilisés : fauteuils (`Builder:armchair`), canapé du parloir (`Builder:sofa`), crânes
+  (thème `Cranes` de l'habillage).
 - Détails des meubles : `Builder:detail` (pavé sans collision ni requête), `Builder:cylinder`
   (debout), `Builder:ball` ; `Builder.hash(cf, k)` varie un détail d'après la place du meuble
   sans toucher à `Builder:rand` (dont dépendent les autres placements). Après une création, un
