@@ -558,16 +558,34 @@ do
 	end
 end
 
--- Disjoncteur (PowerService) : un seul, au sous-sol, avec sa manette, accessible.
+-- Groupe électrogène (PowerService, GeneratorController) : un seul, au sous-sol, dans la
+-- chaufferie, avec son lanceur (invite), sa poignée, son voyant et ses pièces qui vibrent ;
+-- le joueur peut s'en approcher (QTE : Config.Generateur.Portee) devant le lanceur.
 do
-	local list = tagged("Disjoncteur")
-	check("1 disjoncteur", #list == 1, tostring(#list))
-	local box = list[1]
-	if box then
-		local x, z, level = center(box)
-		check("disjoncteur au sous-sol", Plan.Levels[level].Name == "SousSol", tostring(level))
-		check("manette du disjoncteur", box:FindFirstChild("Levier") ~= nil and box:FindFirstChild("Voyant") ~= nil)
-		check("joueur : disjoncteur", reaches(playerGrids[level], x, z, 3.5), `({x}, {z})`)
+	local list = tagged("Generateur")
+	check("1 groupe électrogène", #list == 1, tostring(#list))
+	local gen = list[1]
+	if gen then
+		local x, z, level = center(gen)
+		check("groupe électrogène au sous-sol", Plan.Levels[level].Name == "SousSol", tostring(level))
+		local room = Plan.roomAt(x, z, Plan.Levels[level].Y + 1)
+		check("groupe électrogène dans la chaufferie", room == "Chaufferie", room)
+		local starter = gen:FindFirstChild("Lanceur", true)
+		local engine = gen:FindFirstChild("Moteur")
+		check(
+			"groupe électrogène : lanceur, poignée, voyant",
+			starter ~= nil and gen:FindFirstChild("Poignee", true) ~= nil and gen:FindFirstChild("Voyant", true) ~= nil
+		)
+		check("groupe électrogène : moteur qui vibre", engine ~= nil and #engine:GetChildren() >= 30)
+		check("groupe électrogène détaillé", #gen:GetDescendants() >= 70, tostring(#gen:GetDescendants()))
+		if starter then
+			local p = (starter :: BasePart).CFrame.Position
+			check(
+				"joueur : lanceur du groupe électrogène",
+				reaches(playerGrids[level], p.X, p.Z, 3.5),
+				`({p.X}, {p.Z})`
+			)
+		end
 	end
 end
 

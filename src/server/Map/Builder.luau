@@ -1909,54 +1909,216 @@ function Builder:boiler(cf: CFrame)
 	return m
 end
 
--- Disjoncteur (étiquette « Disjoncteur ») : armoire électrique contre le mur (dos au mur,
--- +Z local), porte ouverte, grosse manette « Levier » et voyant « Voyant » (PowerService
--- les bouge : manette en haut et voyant vert quand le courant passe).
-function Builder:fuseBox(cf: CFrame)
-	local m = self:furniture("Disjoncteur", "Disjoncteur")
-	self:box(m, "Armoire", cf, Vector3.new(3, 4, 0.8), 0, 4.5, 0, M.Metal, Color3.fromRGB(86, 92, 84))
-	local door =
-		self:box(m, "PorteArmoire", cf, Vector3.new(3, 4, 0.1), 0, 4.5, -0.45, M.Metal, Color3.fromRGB(96, 102, 94))
-	door.CFrame = cf * CFrame.new(-1.5, 4.5, -0.45) * CFrame.Angles(0, math.rad(110), 0) * CFrame.new(1.5, 0, 0)
-	door.CFrame += Vector3.new(0, self.base, 0)
-	for i = 0, 5 do
-		local x = -1 + (i % 3) * 0.7
-		local y = 5.6 - math.floor(i / 3) * 0.8
-		self:box(m, "Fusible", cf, Vector3.new(0.3, 0.5, 0.2), x, y, -0.45, M.SmoothPlastic, C.Papier)
-	end
-	self:box(
-		m,
-		"Etiquette",
-		cf,
-		Vector3.new(1.6, 0.35, 0.05),
-		-0.3,
-		6.15,
-		-0.42,
-		M.SmoothPlastic,
-		Color3.fromRGB(190, 150, 40)
+--[[
+	Groupe électrogène (étiquette « Generateur ») : vieux moteur diesel de la chaufferie, dos au
+	mur (+Z local), devant vers la pièce. Châssis à patins, bloc moteur vert écaillé, deux
+	cylindres à ailettes, volant d'inertie, alternateur rouge, réservoir sur sangles,
+	silencieux et tuyau d'échappement le long du mur (suie), tableau de bord (deux cadrans,
+	voyant « Voyant », interrupteur), lanceur à cordon (« Lanceur », poignée « Poignee » :
+	on la tire pendant le QTE, GeneratorController), batterie, câbles vers un boîtier mural,
+	jerrican et flaque d'huile. Les pièces qui vibrent quand il tourne sont dans le modèle
+	« Moteur » (GeneratorController). PowerService : voyant vert quand le courant passe.
+]]
+function Builder:generator(cf: CFrame)
+	local m = self:furniture("Generateur", "Generateur")
+	local engine = Instance.new("Model")
+	engine.Name = "Moteur"
+	engine.Parent = m
+	local paint = Color3.fromRGB(64, 80, 56) -- vert militaire écaillé
+	local red = Color3.fromRGB(132, 36, 28)
+	local brass = Color3.fromRGB(176, 140, 64)
+	local function box(
+		parent: Instance,
+		name: string,
+		size: Vector3,
+		x: number,
+		y: number,
+		z: number,
+		material,
+		color,
+		props: any?
 	)
-	self:box(m, "Axe", cf, Vector3.new(0.5, 0.5, 0.4), 0.95, 4, -0.55, M.Metal, C.Fonte)
-	self:box(m, "Levier", cf, Vector3.new(0.18, 1.3, 0.18), 0.95, 4.6, -0.75, M.Metal, Color3.fromRGB(150, 30, 26))
-	local lamp =
-		self:box(m, "Voyant", cf, Vector3.new(0.3, 0.3, 0.12), -0.9, 3.2, -0.45, M.Neon, Color3.fromRGB(60, 220, 90))
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(60, 220, 90)
-	light.Range = 5
-	light.Brightness = 0.6
-	light.Parent = lamp
-	for _, y in { 1, 9 } do
-		self:box(
-			m,
-			"Cable",
-			cf,
-			Vector3.new(0.25, 2.2, 0.25),
-			0.8,
-			if y == 1 then 1.4 else 7.6,
-			-0.1,
-			M.Rubber,
-			C.Fonte
+		return self:box(parent, name, cf, size, x, y, z, material, color, props)
+	end
+	local function cyl(
+		parent: Instance,
+		name: string,
+		length: number,
+		dia: number,
+		at: CFrame,
+		axis: string,
+		material,
+		color
+	)
+		local turn = if axis == "Y"
+			then CFrame.Angles(0, 0, math.pi / 2)
+			elseif axis == "Z" then CFrame.Angles(0, math.pi / 2, 0)
+			else CFrame.identity
+		return self:part(
+			parent,
+			name,
+			Vector3.new(length, dia, dia),
+			cf * at * turn,
+			material,
+			color,
+			{ Shape = Enum.PartType.Cylinder }
 		)
 	end
+
+	-- Châssis : deux patins, deux traverses, quatre silentblocs.
+	for _, z in { -0.95, 0.95 } do
+		box(m, "Patin", Vector3.new(5.8, 0.3, 0.3), 0, 0.15, z, M.Metal, C.MetalSombre)
+	end
+	for _, x in { -2.6, 2.6 } do
+		box(m, "Traverse", Vector3.new(0.3, 0.25, 2.2), x, 0.15, 0, M.Metal, C.MetalSombre)
+	end
+	for _, x in { -1.9, 1.9 } do
+		for _, z in { -0.8, 0.8 } do
+			cyl(m, "Silentbloc", 0.25, 0.3, CFrame.new(x, 0.42, z), "Y", M.Rubber, C.Fonte)
+		end
+	end
+	-- Batterie entre les patins.
+	box(m, "Batterie", Vector3.new(0.9, 0.55, 0.55), 2.1, 0.58, -0.35, M.SmoothPlastic, Color3.fromRGB(28, 28, 30))
+	box(m, "BorneRouge", Vector3.new(0.12, 0.1, 0.12), 1.8, 0.9, -0.35, M.Metal, red)
+	box(m, "BorneNoire", Vector3.new(0.12, 0.1, 0.12), 2.4, 0.9, -0.35, M.Metal, C.Fonte)
+
+	-- Bloc moteur, cylindres à ailettes, cache-culbuteurs.
+	box(engine, "Bloc", Vector3.new(2.2, 1.5, 1.5), -0.9, 1.3, 0.05, M.Metal, paint)
+	box(engine, "Carter", Vector3.new(2.0, 0.35, 1.3), -0.9, 0.62, 0.05, M.Metal, C.MetalSombre)
+	for i, x in { -1.45, -0.4 } do
+		cyl(engine, "Cylindre", 0.95, 0.95, CFrame.new(x, 2.45, 0.05), "Y", M.Metal, C.Metal)
+		for k = 0, 5 do
+			cyl(engine, "Ailette", 0.06, 1.3, CFrame.new(x, 2.1 + k * 0.13, 0.05), "Y", M.Metal, C.Inox)
+		end
+		box(engine, "Culbuteurs", Vector3.new(0.85, 0.22, 0.85), x, 3.04, 0.05, M.Metal, paint)
+		box(engine, "Injecteur", Vector3.new(0.12, 0.3, 0.12), x + 0.25, 3.25, -0.2, M.Metal, brass)
+		box(engine, "Bougie" .. i, Vector3.new(0.06, 0.06, 0.6), x + 0.25, 3.38, 0.08, M.Metal, brass)
+	end
+	-- Volant d'inertie (côté gauche) et lanceur à cordon devant lui.
+	cyl(engine, "Volant", 0.25, 1.75, CFrame.new(-2.15, 1.35, 0.05), "X", M.Metal, C.MetalSombre)
+	cyl(engine, "Moyeu", 0.35, 0.45, CFrame.new(-2.35, 1.35, 0.05), "X", M.Metal, C.Inox)
+	for k = 0, 3 do
+		local a = k * math.pi / 2
+		box(engine, "Rayon", Vector3.new(0.05, 1.5, 0.12), -2.29, 1.35, 0.05, M.Metal, C.Metal, nil).CFrame = cf
+				* CFrame.new(-2.29, 1.35, 0.05)
+				* CFrame.Angles(a, 0, 0)
+			+ Vector3.new(0, self.base, 0)
+	end
+	cyl(engine, "Lanceur", 0.3, 0.8, CFrame.new(-1.6, 1.55, -0.86), "Z", M.Metal, red)
+	box(engine, "Cordon", Vector3.new(0.05, 0.05, 0.42), -1.6, 1.55, -1.2, M.Fabric, C.Papier)
+	local handle = box(engine, "Poignee", Vector3.new(0.5, 0.13, 0.13), -1.6, 1.55, -1.45, M.Rubber, C.Fonte)
+	handle:SetAttribute("Repos", handle.CFrame)
+
+	-- Alternateur (côté droit), plaque du fabricant.
+	cyl(engine, "Alternateur", 1.8, 1.45, CFrame.new(1.3, 1.3, 0.05), "X", M.Metal, red)
+	cyl(engine, "Flasque", 0.2, 1.55, CFrame.new(2.25, 1.3, 0.05), "X", M.Metal, C.MetalSombre)
+	for k = 0, 2 do
+		box(engine, "Aeration", Vector3.new(0.04, 0.9, 0.1), 2.36, 1.3, -0.3 + k * 0.3, M.Metal, C.Fonte)
+	end
+	box(engine, "Plaque", Vector3.new(0.6, 0.3, 0.04), 1.3, 1.45, -0.72, M.Metal, brass)
+
+	-- Réservoir sur sangles, bouchon et jauge.
+	box(engine, "Reservoir", Vector3.new(2.3, 0.85, 1.25), 1.2, 2.55, 0.05, M.Metal, red)
+	box(engine, "ArrondiAvant", Vector3.new(2.3, 0.55, 0.12), 1.2, 2.55, -0.61, M.Metal, red)
+	for _, x in { 0.4, 2.0 } do
+		box(engine, "Sangle", Vector3.new(0.12, 0.9, 1.32), x, 2.55, 0.05, M.Metal, C.MetalSombre)
+	end
+	cyl(engine, "Bouchon", 0.18, 0.38, CFrame.new(1.8, 3.06, 0.2), "Y", M.Metal, C.Inox)
+	cyl(engine, "Jauge", 0.05, 0.3, CFrame.new(0.9, 3.0, 0.2), "Y", M.Glass, C.Papier)
+	box(engine, "Durite", Vector3.new(0.1, 0.1, 1.2), 0.1, 2.3, 0.35, M.Rubber, C.Fonte)
+
+	-- Échappement : collecteur, silencieux derrière, tuyau qui monte le long du mur.
+	box(engine, "Collecteur", Vector3.new(0.25, 0.25, 0.7), -0.9, 2.5, 0.65, M.Metal, C.Rouille)
+	cyl(engine, "Silencieux", 1.5, 0.55, CFrame.new(-1.0, 2.6, 1.0), "X", M.Metal, C.Rouille)
+	local top = self.height - 0.2
+	box(m, "Echappement", Vector3.new(0.3, top - 2.6, 0.3), -1.85, (top + 2.6) / 2, 1.0, M.Metal, C.Rouille)
+	for _, y in { 4.5, 7.5 } do
+		box(m, "Collier", Vector3.new(0.45, 0.15, 0.36), -1.85, y, 1.05, M.Metal, C.MetalSombre)
+	end
+	box(
+		m,
+		"Suie",
+		Vector3.new(1.4, top - 3.0, 0.02),
+		-1.85,
+		(top + 3.0) / 2,
+		1.33,
+		M.SmoothPlastic,
+		Color3.fromRGB(16, 14, 12),
+		{ Transparency = 0.45, CanCollide = false, CastShadow = false }
+	)
+
+	-- Tableau de bord, devant l'alternateur : deux cadrans, voyant, interrupteur, étiquette.
+	for _, x in { 0.65, 1.95 } do
+		box(m, "Equerre", Vector3.new(0.1, 0.5, 0.42), x, 2.05, -0.82, M.Metal, C.MetalSombre)
+	end
+	box(m, "Tableau", Vector3.new(1.6, 0.95, 0.14), 1.3, 2.2, -1.0, M.Metal, Color3.fromRGB(42, 46, 42))
+	for _, x in { 0.85, 1.4 } do
+		cyl(m, "Cadran", 0.05, 0.4, CFrame.new(x, 2.3, -1.08), "Z", M.SmoothPlastic, C.Papier)
+		box(m, "Aiguille", Vector3.new(0.03, 0.16, 0.02), x, 2.33, -1.11, M.SmoothPlastic, Color3.fromRGB(150, 30, 26))
+	end
+	local lamp = self:part(
+		m,
+		"Voyant",
+		Vector3.new(0.2, 0.2, 0.2),
+		cf * CFrame.new(1.85, 2.4, -1.08),
+		M.Neon,
+		Color3.fromRGB(60, 220, 90),
+		{ Shape = Enum.PartType.Ball }
+	)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(60, 220, 90)
+	light.Range = 6
+	light.Brightness = 0.7
+	light.Parent = lamp
+	box(m, "Interrupteur", Vector3.new(0.12, 0.26, 0.1), 1.85, 2.0, -1.1, M.Metal, C.Inox)
+	box(m, "Etiquette", Vector3.new(1.0, 0.16, 0.03), 1.15, 2.6, -1.08, M.SmoothPlastic, brass)
+
+	-- Câbles vers un boîtier au mur, puis vers le plafond.
+	box(m, "Boitier", Vector3.new(0.9, 1.1, 0.35), 2.3, 5.2, 1.15, M.Metal, Color3.fromRGB(86, 92, 84))
+	box(m, "Cable", Vector3.new(0.14, 2.3, 0.14), 2.15, 3.35, 0.95, M.Rubber, C.Fonte)
+	box(m, "Cable", Vector3.new(0.14, self.height - 5.8, 0.14), 2.45, (self.height + 5.8) / 2, 1.15, M.Rubber, C.Fonte)
+	box(m, "Panneau", Vector3.new(0.8, 0.7, 0.02), 0.6, 5.0, 1.33, M.SmoothPlastic, Color3.fromRGB(206, 168, 40))
+	box(m, "Eclair", Vector3.new(0.12, 0.42, 0.02), 0.6, 5.0, 1.31, M.SmoothPlastic, C.Fonte)
+
+	-- Jerrican posé à côté, flaque d'huile devant.
+	local can = cf * CFrame.new(3.45, 0.72, -0.35) * CFrame.Angles(0, math.rad(-12), 0)
+	self:part(m, "Jerrican", Vector3.new(0.55, 1.4, 1.0), can, M.Metal, Color3.fromRGB(120, 30, 24))
+	self:part(m, "Anse", Vector3.new(0.14, 0.16, 0.55), can * CFrame.new(0, 0.78, 0.1), M.Metal, C.MetalSombre)
+	self:part(m, "Bec", Vector3.new(0.18, 0.25, 0.18), can * CFrame.new(0, 0.8, -0.38), M.Metal, C.Inox)
+	self:part(
+		m,
+		"Huile",
+		Vector3.new(0.02, 1.3, 1.3),
+		cf * CFrame.new(-0.9, 0.02, -1.45) * CFrame.Angles(0, 0, math.pi / 2),
+		M.SmoothPlastic,
+		Color3.fromRGB(26, 22, 16),
+		{
+			Shape = Enum.PartType.Cylinder,
+			Reflectance = 0.3,
+			Transparency = 0.25,
+			CanCollide = false,
+			CastShadow = false,
+		}
+	)
+
+	-- Cadre en tubes (protection) autour du groupe : quatre montants et deux lisses en haut.
+	for _, x in { -2.75, 2.75 } do
+		for _, z in { -1.05, 1.05 } do
+			box(m, "Montant", Vector3.new(0.14, 3.3, 0.14), x, 1.95, z, M.Metal, C.MetalSombre)
+		end
+		box(m, "Lisse", Vector3.new(0.14, 0.14, 2.24), x, 3.6, 0, M.Metal, C.MetalSombre)
+	end
+	for _, z in { -1.05, 1.05 } do
+		box(m, "Lisse", Vector3.new(5.64, 0.14, 0.14), 0, 3.6, z, M.Metal, C.MetalSombre)
+	end
+	box(m, "Anneau", Vector3.new(0.12, 0.4, 0.4), 0, 3.85, 0, M.Metal, C.Metal)
+
+	-- Filtre à air, câbles de la batterie, compteur d'heures.
+	cyl(engine, "FiltreAir", 0.45, 0.6, CFrame.new(-0.35, 1.75, -0.95), "Z", M.Metal, C.Fonte)
+	cyl(engine, "Couvercle", 0.08, 0.66, CFrame.new(-0.35, 1.75, -1.2), "Z", M.Metal, C.Inox)
+	box(m, "CableBatterie", Vector3.new(0.08, 0.08, 1.4), 1.8, 1.0, 0.3, M.Rubber, red)
+	box(m, "CableBatterie", Vector3.new(0.08, 1.2, 0.08), 2.4, 1.5, -0.62, M.Rubber, C.Fonte)
+	box(m, "Compteur", Vector3.new(0.34, 0.2, 0.05), 0.8, 1.86, -1.08, M.SmoothPlastic, C.Fonte)
 	return m
 end
 

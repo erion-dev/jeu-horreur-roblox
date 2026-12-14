@@ -24,7 +24,9 @@ de droits et reproductibles.
       CageOuvre.ogg, CageFerme.ogg : la porte d'une cage (CageService).
       Grelots.ogg : ancien piège à grelots (plus joué depuis les bouts de verre) ;
       PorteClaque.ogg, PorteCogne.ogg, PorteCasse.ogg : les portes battantes (DoorService, 3D) ;
-      Disjoncteur.ogg (PowerService, 3D) et Coupure.ogg (AmbianceController, 2D) : le courant.
+      Disjoncteur.ogg (ancien disjoncteur) et Coupure.ogg (AmbianceController, 2D) : le courant ;
+      GenerateurTirage.ogg, GenerateurRate.ogg, GenerateurDemarre.ogg (PowerService, 3D) et
+        GenerateurMoteur.ogg (boucle de 2 s, GeneratorController) : le groupe électrogène.
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -1524,6 +1526,105 @@ def whisper():
     return normalized(tail(out + 0.35 * wet * rms(out) / rms(wet), 0.2))
 
 
+def engine_pulse(rng, f=52, tau=0.05, length=0.16):
+    """Un coup de piston du diesel : une bouffée grave, l'échappement qui crache, un claquement."""
+    n = sec(length)
+    t = axis(n)
+    body = tone(n, f) * np.exp(-t / tau) + 0.6 * tone(n, f * 2.13) * np.exp(-t / (tau * 0.6))
+    click = highpass(noise(n, rng), 900) * np.exp(-t / 0.006)
+    puff = bandpass(noise(n, rng), 120, 900) * np.exp(-t / 0.035)
+    return unit(body) + 0.22 * unit(click) + 0.55 * unit(puff)
+
+
+def cord_pull(rng, dur=0.34):
+    """Le cordon du lanceur qu'on tire d'un coup : la corde qui file, le cliquet qui crépite."""
+    n = sec(dur + 0.1)
+    t = axis(n)
+    u = np.clip(t / dur, 0, 1)
+    rope = sweep_bandpass(noise(n, rng), 700 + 2800 * u**0.6, 5) * np.sin(np.pi * u) ** 0.6
+    out = unit(rope)
+    k, gap = 0.0, 0.05
+    while k < dur:
+        place(out, tick(rng, sec(0.03), 2200 + 900 * k / dur, 0.35), k)
+        k += gap
+        gap = max(0.014, gap * 0.8)
+    return out
+
+
+def generator_pull():
+    """On tire le cordon du groupe électrogène : il tousse deux ou trois fois sans partir."""
+    rng = rng_for("generateur-tirage")
+    n = sec(1.5)
+    out = np.zeros(n)
+    place(out, cord_pull(rng), 0, 0.55)
+    for t0, g, f in ((0.3, 1.0, 50), (0.44, 0.8, 47), (0.63, 0.55, 44), (0.9, 0.3, 42)):
+        place(out, engine_pulse(rng, f, 0.06), t0, g)
+    place(out, 0.25 * metal_crash(rng, 0.25, 0.5), 0.32, 1)
+    return normalized(tail(drive(out, 1.6)))
+
+
+def generator_backfire():
+    """Raté : le cordon, un coup de piston, puis le moteur pétarade (détonation dans le
+    silencieux, ferraille qui tremble) et s'étouffe en crachotant."""
+    rng = rng_for("generateur-rate")
+    n = sec(2.2)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, cord_pull(rng), 0, 0.5)
+    place(out, engine_pulse(rng, 50, 0.06), 0.3, 0.8)
+    bang_n = sec(1.6)
+    bt = axis(bang_n)
+    crack = highpass(noise(bang_n, rng), 600) * np.exp(-bt / 0.018)
+    bang = unit(boom(rng, 1.6)) + 1.2 * unit(crack) + 0.5 * metal_crash(rng, 0.6, 1.6)
+    place(out, unit(bang), 0.42, 1.4)
+    for t0, g in ((0.95, 0.35), (1.12, 0.25), (1.4, 0.15)):
+        place(out, engine_pulse(rng, 40, 0.05), t0, g)
+    out *= np.clip((2.2 - t) / 0.2, 0, 1)
+    return normalized(tail(drive(out, 2.2)))
+
+
+def generator_start():
+    """Il démarre : le cordon, des coups de piston de plus en plus rapprochés, il prend son
+    régime (la boucle GenerateurMoteur prend la suite)."""
+    rng = rng_for("generateur-demarre")
+    n = sec(2.6)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, cord_pull(rng), 0, 0.5)
+    k, gap = 0.3, 0.2
+    while k < 2.4:
+        f = 46 + 10 * min(1, (k - 0.3) / 1.2)
+        place(out, engine_pulse(rng, f, 0.05), k, 0.9 * (0.75 + 0.25 * rng.random()))
+        k += gap
+        gap = max(1 / 22, gap * 0.82)
+    whine = sum(tone(n, 100 * h) / h for h in (1, 2, 3))
+    out += 0.12 * unit(whine) * np.clip((t - 0.9) / 0.8, 0, 1)
+    out *= np.clip((2.6 - t) / 0.9, 0, 1)
+    return normalized(tail(drive(out, 1.5)))
+
+
+GENERATOR_LOOP = 2.0
+
+
+def generator_loop():
+    """Le groupe électrogène qui tourne au ralenti, boucle de 2 s sans couture : 44 coups de
+    piston (22 par seconde), le sifflement de l'alternateur, la tôle qui vibre."""
+    rng = rng_for("generateur-moteur")
+    n = sec(GENERATOR_LOOP)
+    beats = 44
+    buf = np.zeros(n + sec(0.3))
+    for k in range(beats):
+        t0 = k * GENERATOR_LOOP / beats + rng.uniform(-0.002, 0.002)
+        place(buf, engine_pulse(rng, 52 + rng.uniform(-2, 2), 0.04, 0.12), max(0.0, t0), 0.8 + 0.2 * rng.random())
+    out = fold(buf, n)
+    t = axis(n)
+    whine = sum(tone(n, 100 * h) / h for h in (1, 2, 3, 5))
+    rattle = loop_bed(n, lambda m: bandpass(noise(m, rng), 1500, 5000))
+    rattle *= 0.5 + 0.5 * np.sin(2 * np.pi * 22 * t) ** 2
+    out = unit(out) + 0.1 * unit(whine) + 0.12 * unit(rattle)
+    return normalized(highpass(out, 30), 0.8)
+
+
 GAME_SOUNDS = {
     "MouiPas": moui_step,
     "MouiSouffle": moui_breath,
@@ -1541,6 +1642,10 @@ GAME_SOUNDS = {
     "PorteCasse": door_break,
     "Disjoncteur": breaker_on,
     "Coupure": power_cut,
+    "GenerateurTirage": generator_pull,
+    "GenerateurRate": generator_backfire,
+    "GenerateurDemarre": generator_start,
+    "GenerateurMoteur": generator_loop,
     "PageFeuillette": page_rustle,
     "Tonnerre": thunder_near,
     "TonnerreLoin": thunder_far,

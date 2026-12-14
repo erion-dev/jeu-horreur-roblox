@@ -27,6 +27,7 @@ local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
+local QteView = load("src/client/Ui/QteView.luau")
 local Objets = load("src/shared/Objets.luau")
 local Reveil = load("src/shared/Reveil.luau")
 local Pages = load("src/shared/Pages.luau")
@@ -153,6 +154,25 @@ InventoryView.setHint(Kit, inventory, "", "")
 check("inventaire : rappel caché", not inventory.Hint.Visible)
 InventoryView.setCompact(inventory, true)
 check("inventaire : en haut sur téléphone", inventory.Root.AnchorPoint.Y == 0)
+
+-- QTE du groupe électrogène.
+local qte = QteView.build(Kit, root)
+QteView.setHits(Kit, qte, 1, 3)
+check(
+	"QTE : 3 voyants, 1 allumé",
+	#qte.Dots == 3 and qte.Dots[1].BackgroundTransparency == 0 and qte.Dots[2].BackgroundTransparency == 1
+)
+QteView.setGauge(Kit, qte, 0.3, 0.6, 0.2, false)
+near("QTE : aiguille", qte.Needle.Position.X.Scale, 0.3)
+near("QTE : zone", qte.Zone.Size.X.Scale, 0.2)
+QteView.setGauge(Kit, qte, 0.3, 0.6, 0.2, true)
+check("QTE : aiguille rouge pendant la pause", qte.Needle.BackgroundColor3 == C.SangVif)
+QteView.setInput(Kit, qte, "Tactile")
+check("QTE tactile : bouton LÂCHER, pas de touches", qte.Leave.Visible and not qte.Hints.Visible)
+QteView.setInput(Kit, qte, "Clavier")
+check("QTE clavier : touches", qte.Hints.Visible and not qte.Leave.Visible)
+QteView.setVisible(qte, false)
+check("QTE caché", not qte.Gui.Enabled)
 
 check("équipe cachée seul", not team.Root.Visible)
 TeamView.setRow(Kit, team, "1", 1, "Lucas", "LIBRE", C.OsPale, "")
@@ -524,6 +544,57 @@ if out then
 			{ Kind = "Pain" },
 			{ Kind = "Reveil", Held = true },
 		}, nil, false, 0.6)
+		return nil
+	end)
+
+	local function qteAt(holder, kind: string, hits: number, needle: number, paused: boolean, message: string, color)
+		local q = QteView.build(Kit, holder)
+		QteView.setInput(Kit, q, kind)
+		QteView.setHits(Kit, q, hits, 3)
+		QteView.setGauge(Kit, q, needle, 0.62, 0.2, paused)
+		QteView.setMessage(Kit, q, message, color)
+		return q
+	end
+
+	scene("pc_generateur", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 2, "MARCHE", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		HudView.setBattery(Kit, h, 0.4, true, 1)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {})
+		inventoryAt(holder, { { Kind = "Piles" }, { Kind = "Sac" } })
+		qteAt(holder, "Clavier", 1, 0.58, false, "Le moteur tousse…", C.Laiton)
+		return nil
+	end)
+
+	scene("pc_generateur_rate", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 2, "MARCHE", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		local q = qteAt(holder, "Manette", 0, 0, true, "Raté ! Le moteur pétarade et s’étouffe…", C.SangVif)
+		QteView.setShake(q, -6)
+		return nil
+	end)
+
+	scene("mobile_generateur", 844, 390, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 1, "DISCRET", false, 1)
+		HudView.setHints(Kit, h, "touch", {})
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {}, true)
+		inventoryAt(holder, { { Kind = "Sac" } }, nil, true)
+		qteAt(holder, "Tactile", 2, 0.7, false, "Il crachote… encore une fois !", C.Laiton)
 		return nil
 	end)
 

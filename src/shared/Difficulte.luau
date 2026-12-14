@@ -24,6 +24,7 @@ export type Level = {
 	Colere: number,
 	Lampe: number,
 	Coupure: number,
+	Qte: number,
 	Piles: number,
 	Reveils: number,
 	Verres: number,

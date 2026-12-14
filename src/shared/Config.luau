@@ -91,7 +91,12 @@ Config.Sons = {
 	AmbianceParloir = 0.12, -- le même, très étouffé, au parloir
 	Porte = 0.9, -- porte claquée, coups d'épaule de Moui, porte qui cède (3D)
 	PorteDistance = 110,
-	Disjoncteur = 0.9, -- on réarme le disjoncteur (3D)
+	Disjoncteur = 0.9, -- (ancien disjoncteur, plus joué)
+	GenerateurTirage = 0.9, -- on tire le cordon du groupe électrogène, il tousse (3D)
+	GenerateurRate = 1.2, -- raté : le moteur pétarade (3D, porte loin)
+	GenerateurDemarre = 1, -- il démarre (3D)
+	GenerateurMoteur = 0.45, -- il tourne (3D, en boucle)
+	GenerateurDistance = 140,
 	Coupure = 0.7, -- le courant saute (2D, chez tout le monde)
 	Page = 0.6, -- feuille qu'on prend ou qu'on tourne (2D)
 	Tonnerre = 0.9, -- coup de tonnerre (2D ; plus faible quand l'orage est loin)
@@ -275,13 +280,27 @@ Config.Porte = {
 	BruitCasse = 46,
 }
 
+-- Groupe électrogène de la chaufferie (PowerService, GeneratorController) : pendant une
+-- coupure, on le relance en tirant le cordon au bon moment, Tirages fois de suite (QTE,
+-- Shared/Qte). Un raté le fait pétarader : Moui l'entend de loin.
+Config.Generateur = {
+	Tirages = 3, -- tirages réussis d'affilée pour qu'il démarre
+	Zones = { 0.26, 0.2, 0.15 }, -- largeur de la zone verte à chaque tirage (part de la jauge)
+	Vitesses = { 0.75, 0.9, 1.1 }, -- allers de l'aiguille par seconde, à chaque tirage
+	Pause = 1.4, -- secondes : après un raté, le moteur s'étouffe (on ne peut pas tirer)
+	Intervalle = 0.3, -- secondes au moins entre deux tirages (vérifié par le serveur)
+	Portee = 9, -- studs : plus loin, on lâche le cordon (le QTE s'arrête)
+	BruitTirage = 14, -- chaque tirage : Moui l'entend de près
+	BruitRate = 55, -- raté : le moteur pétarade, Moui l'entend de loin
+	BruitDemarre = 30, -- il démarre
+}
+
 -- Courant (PowerService) : Moui coupe parfois le courant (néons et ampoules s'éteignent) ;
--- on le rétablit au disjoncteur de la chaufferie (sous-sol, escalier de la cuisine).
+-- on le rétablit en relançant le groupe électrogène de la chaufferie (sous-sol, escalier de
+-- la cuisine).
 Config.Courant = {
 	Premiere = { 90, 150 }, -- secondes après le réveil de Moui avant la 1re coupure
 	Ensuite = { 150, 240 }, -- après chaque retour du courant
-	Rearmer = 2, -- secondes à maintenir E sur la manette
-	BruitRearme = 30, -- le disjoncteur claque : Moui l'entend
 	Exposition = -0.35, -- l'image s'assombrit encore pendant la coupure (côté client)
 }
 
@@ -388,6 +407,7 @@ Config.Difficulte = {
 			Colere = 1.5, -- énervé après 6 min, fou de rage après 12 min
 			Lampe = 1.5, -- la lampe tient 3 min 45
 			Coupure = 1.5,
+			Qte = 1.3, -- zone verte du groupe électrogène plus large
 			Piles = 2,
 			Reveils = 2,
 			Verres = -1,
@@ -399,6 +419,7 @@ Config.Difficulte = {
 			Colere = 1,
 			Lampe = 1,
 			Coupure = 1,
+			Qte = 1,
 			Piles = 0,
 			Reveils = 0,
 			Verres = 0,
@@ -410,6 +431,7 @@ Config.Difficulte = {
 			Colere = 0.75, -- énervé après 3 min, fou de rage après 6 min
 			Lampe = 0.7, -- la lampe tient 1 min 45
 			Coupure = 0.7,
+			Qte = 0.8, -- zone verte plus étroite
 			Piles = -2,
 			Reveils = -2,
 			Verres = 2,

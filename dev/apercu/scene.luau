@@ -1,0 +1,180 @@
+--[[
+	Exporte un coin de la carte en JSON pour un rendu Blender (tools/apercu_scene.py) :
+	les pièces et les lampes autour d'un point, et des caméras (avec la lampe torche du
+	joueur si on veut voir comme en jeu).
+
+	  lune run dev/apercu/scene.luau <sortie.json> <preset>
+	  python3 tools/apercu_scene.py --json <sortie.json> --out <dossier>
+
+	Presets : generateur (groupe électrogène de la chaufferie), verre (bande de bouts de verre
+	dans un couloir), fenetre (une fenêtre du dortoir, vue de l'intérieur).
+]]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local load = require("../tests/lib/load")
+
+local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
+local Builder = load("src/server/Map/Builder.luau")
+local Plan = load("src/server/Map/Plan.luau")
+local Config = load("src/shared/Config.luau")
+local Eclats = load("src/shared/Eclats.luau")
+
+local out, preset = process.args[1], process.args[2] or "generateur"
+assert(out, "usage : lune run dev/apercu/scene.luau sortie.json preset")
+
+local root = Instance.new("Folder")
+root.Name = "Internat"
+Plan.build(Builder, root)
+
+local function lookAt(from: Vector3, to: Vector3): CFrame
+	local look = (to - from).Unit
+	local right = look:Cross(Vector3.yAxis).Unit
+	return CFrame.fromMatrix(from, right, right:Cross(look))
+end
+
+local function cframe(cf: CFrame): any
+	return {
+		p = { cf.Position.X, cf.Position.Y, cf.Position.Z },
+		r = { cf.RightVector.X, cf.RightVector.Y, cf.RightVector.Z },
+		u = { cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z },
+		l = { cf.LookVector.X, cf.LookVector.Y, cf.LookVector.Z },
+	}
+end
+
+local function partEntry(p: BasePart): any
+	local entry = cframe(p.CFrame)
+	entry.n = p.Name
+	entry.s = { p.Size.X, p.Size.Y, p.Size.Z }
+	entry.c = { p.Color.R, p.Color.G, p.Color.B }
+	entry.t = p.Transparency
+	entry.mat = p.Material.Name
+	entry.shape = if p:IsA("WedgePart") then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
+	return entry
+end
+
+local function bounds(cf: CFrame, size: Vector3): (Vector3, Vector3)
+	local b = Builder.aabb(cf, size)
+	return Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6])
+end
+
+-- Pièces et lampes dont la boîte touche la région (centre ± demi-taille).
+local function export(containers: { Instance }, center: Vector3, half: Vector3, cameras: { any })
+	local lo, hi = center - half, center + half
+	local parts, lights = {}, {}
+	for _, container in containers do
+		for _, d in container:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local a, b = bounds(d.CFrame, d.Size)
+				if a.X <= hi.X and b.X >= lo.X and a.Y <= hi.Y and b.Y >= lo.Y and a.Z <= hi.Z and b.Z >= lo.Z then
+					table.insert(parts, partEntry(d))
+				end
+			elseif d:IsA("Light") and d.Enabled and d.Parent and d.Parent:IsA("BasePart") then
+				local part = d.Parent :: BasePart
+				local p = part.CFrame.Position
+				local range = (d :: any).Range
+				if (p - center).Magnitude <= half.Magnitude + range then
+					local face = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then (d :: any).Face.Name else nil
+					table.insert(lights, {
+						kind = d.ClassName,
+						cf = cframe(part.CFrame),
+						size = { part.Size.X, part.Size.Y, part.Size.Z },
+						face = face,
+						c = { d.Color.R, d.Color.G, d.Color.B },
+						range = range,
+						brightness = d.Brightness,
+						angle = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then (d :: any).Angle else nil,
+					})
+				end
+			end
+		end
+	end
+	local F = Config.Flashlight
+	local list = {}
+	for _, cam in cameras do
+		table.insert(list, {
+			name = cam.Name,
+			cf = cframe(cam.CFrame),
+			fov = cam.Fov or 70,
+			lamp = if cam.Lamp
+				then {
+					c = { F.Color.R, F.Color.G, F.Color.B },
+					range = F.Range,
+					brightness = F.Brightness,
+					angle = F.Angle,
+				}
+				else nil,
+			fill = cam.Fill,
+		})
+	end
+	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, cameras = list }))
+	print(`{#parts} pièces, {#lights} lampes, {#list} caméras -> {out}`)
+end
+
+local function tagged(tag: string): { Instance }
+	local list = {}
+	for _, d in root:GetDescendants() do
+		if d:HasTag(tag) then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+if preset == "generateur" then
+	local gen = tagged("Generateur")[1] :: Model
+	local starter = gen:FindFirstChild("Lanceur", true) :: BasePart
+	local s = starter.CFrame.Position
+	-- Repère du groupe : devant vers +X (il est contre le mur ouest).
+	local floor = s.Y - 1.55
+	local c = Vector3.new(s.X + 1.0, floor + 1.8, s.Z + 1.6)
+	export({ root }, c, Vector3.new(14, 9, 14), {
+		{ Name = "generateur_joueur", CFrame = lookAt(c + Vector3.new(8, 3.0, -3), c), Fov = 70, Lamp = true },
+		{
+			Name = "generateur_detail",
+			CFrame = lookAt(c + Vector3.new(4.6, 2.4, 3.2), c + Vector3.new(0, -0.2, 0)),
+			Fov = 60,
+			Lamp = true,
+			Fill = 0.6,
+		},
+		{
+			Name = "generateur_tableau",
+			CFrame = lookAt(c + Vector3.new(4.2, 1.8, -4.4), c + Vector3.new(0, 0.3, -1.2)),
+			Fov = 55,
+			Lamp = true,
+			Fill = 0.6,
+		},
+	})
+elseif preset == "verre" then
+	-- Une bande de verre du rez-de-chaussée, vue du couloir comme un joueur qui arrive.
+	local spot: BasePart? = nil
+	for _, d in tagged("PlaceVerre") do
+		if d:IsA("BasePart") and d.CFrame.Position.Y < 1 then
+			spot = d
+			break
+		end
+	end
+	assert(spot, "pas de place de verre au rez-de-chaussée")
+	local size = spot.Size
+	local alongX = size.X >= size.Z
+	local p = spot.CFrame.Position
+	local cf = CFrame.new(p.X, p.Y - size.Y / 2, p.Z) * (if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0))
+	local glass = Instance.new("Model")
+	Eclats.build(glass, cf, (if alongX then size.X else size.Z) - 0.6, if alongX then size.Z else size.X, 4242)
+	local across = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+	local c = Vector3.new(p.X, 0, p.Z)
+	export({ root, glass }, c, Vector3.new(16, 8, 16), {
+		{ Name = "verre_joueur", CFrame = lookAt(c + across * 9 + Vector3.new(0, 4.6, 0), c), Fov = 70, Lamp = true },
+		{
+			Name = "verre_detail",
+			CFrame = lookAt(c + across * 2.5 + Vector3.new(1.5, 2.2, 0), c),
+			Fov = 60,
+			Lamp = true,
+			Fill = 0.5,
+		},
+	})
+else
+	error("preset inconnu : " .. tostring(preset))
+end

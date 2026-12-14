@@ -10,7 +10,7 @@ local D = Config.Difficulte
 -- Réglages : trois niveaux complets, du plus facile au plus dur.
 check("trois niveaux dans l'ordre", #D.Ordre == 3 and D.Ordre[1] == "Facile" and D.Ordre[3] == "Cauchemar")
 check("défaut connu", D.Niveaux[D.Defaut] ~= nil)
-local keys = { "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Piles", "Reveils", "Verres" }
+local keys = { "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Qte", "Piles", "Reveils", "Verres" }
 for _, name in D.Ordre do
 	local level = D.Niveaux[name]
 	local complete = level ~= nil
@@ -24,12 +24,14 @@ check("Normal ne change rien", normal.Vitesse == 1 and normal.Vue == 1 and norma
 check("Facile plus doux", easy.Vitesse < 1 and easy.Vue < 1 and easy.Ouie < 1 and easy.Colere > 1 and easy.Lampe > 1)
 check("Cauchemar plus dur", hard.Vitesse > 1 and hard.Vue > 1 and hard.Ouie > 1 and hard.Colere < 1 and hard.Lampe < 1)
 
--- Toujours de quoi jouer : piles, réveils, au moins un piège possible.
+-- Toujours de quoi jouer : piles, réveils, au moins une bande de verre ; un QTE faisable.
 for _, name in D.Ordre do
 	local level = D.Niveaux[name]
 	check(`{name} : des piles`, Difficulte.count(Config.Lampe.Paquets, level, "Piles") >= 2)
 	check(`{name} : des réveils`, Difficulte.count(Config.Reveil.Nombre, level, "Reveils") >= 2)
 	check(`{name} : du verre`, Difficulte.count(Config.Verre.Nombre, level, "Verres") >= 1)
+	local narrow = Config.Generateur.Zones[#Config.Generateur.Zones] * level.Qte
+	check(`{name} : zone verte du générateur jouable`, narrow >= 0.08 and narrow <= 0.4, tostring(narrow))
 end
 
 -- Vitesse : le joueur qui court échappe toujours à Moui, même fou de rage en Cauchemar.

@@ -89,6 +89,23 @@ _meshes = {}
 def template(shape):
 	if shape in _meshes:
 		return _meshes[shape]
+	if shape == "Wedge":
+		# Coin de Roblox (repère local : X droite, Y haut, Z arrière) : dessous et arrière
+		# pleins, pente du haut de l'arrière au bas de l'avant.
+		mesh = bpy.data.meshes.new("Wedge")
+		verts = [(-1, -1, -1), (1, -1, -1), (1, -1, 1), (-1, -1, 1), (-1, 1, 1), (1, 1, 1)]
+		faces = [(0, 3, 2, 1), (3, 4, 5, 2), (0, 1, 5, 4), (0, 4, 3), (1, 2, 5)]
+		mesh.from_pydata(verts, [], faces)
+		import bmesh
+
+		bm = bmesh.new()
+		bm.from_mesh(mesh)
+		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)  # normales vers l'extérieur
+		bm.to_mesh(mesh)
+		bm.free()
+		mesh.materials.append(None)
+		_meshes[shape] = mesh
+		return mesh
 	if shape == "Cylinder":
 		bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1, depth=2)
 	elif shape == "Ball":

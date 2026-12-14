@@ -35,7 +35,7 @@ Plan.Levels = {
 		Roof = 8,
 		Planks = true,
 	},
-	-- Sous la cuisine : la chaufferie (disjoncteur) et la cave. Above = étage du dessus.
+	-- Sous la cuisine : la chaufferie (groupe électrogène) et la cave. Above = étage du dessus.
 	{
 		Name = "SousSol",
 		Label = "Sous-sol",
@@ -441,7 +441,7 @@ Plan.Lights = levels({
 		{ 80, -46, BULB, BLINK, nil, nil, 16.8, 6 },
 	},
 	{
-		-- Sous-sol : ampoules nues (la chaudière rougeoie, le voyant du disjoncteur luit)
+		-- Sous-sol : ampoules nues (la chaudière rougeoie, le voyant du groupe électrogène luit)
 		{ 2, 42, BULB, ON },
 		{ 10, 54, BULB, BLINK },
 		{ 30, 44, BULB, ON },
@@ -987,12 +987,12 @@ local function furnishAttic(b: any)
 	b:window(at(60, -62 + IN, "S"))
 end
 
--- Sous-sol : la chaufferie (chaudière, disjoncteur, casiers) et la cave (étagères de bocaux).
+-- Sous-sol : la chaufferie (chaudière, groupe électrogène, casiers) et la cave (étagères de bocaux).
 local function furnishCellar(b: any)
 	local at = b.at
 	-- Chaufferie
 	b:boiler(at(4, 62 - IN - 2.2, "N"))
-	b:fuseBox(at(-8 + IN + 0.4, 40, "E"))
+	b:generator(at(-8 + IN + 1.35, 41, "E"))
 	b:lockers(at(10, 30 + IN + 1.15, "S"), 2)
 	b:shelf(at(-2, 30 + IN + 1.05, "S"), 6, "Caisses")
 	b:crate(at(15, 58, "N"), 2.2)

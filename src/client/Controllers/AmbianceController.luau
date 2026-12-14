@@ -10,7 +10,7 @@
 
 	Coupure de courant (attribut « Courant » de workspace, PowerService) : toutes les lampes
 	de la carte (dossier Lumieres de l'internat) s'éteignent, l'image s'assombrit encore
-	(Config.Courant.Exposition) et un message dit où réarmer le disjoncteur. Au retour du
+	(Config.Courant.Exposition) et un message dit où relancer le groupe électrogène. Au retour du
 	courant, chaque lampe reprend son état.
 ]]
 
@@ -174,12 +174,12 @@ local function setPower(on: boolean, announce: boolean)
 	TweenService:Create(Lighting, TweenInfo.new(if on then 0.4 else 1.2), { ExposureCompensation = goal }):Play()
 	if announce then
 		if on then
-			MessageController.Note("Le courant est revenu.")
+			MessageController.Note("Le groupe électrogène tourne : le courant est revenu.")
 		else
 			Son.play("Coupure", SoundService, Config.Sons.Coupure)
 			MessageController.Alert(
 				"LE COURANT A SAUTÉ",
-				"Moui a coupé le courant. Le disjoncteur est au sous-sol : escalier de la cuisine.",
+				"Moui a coupé le courant. Relance le groupe électrogène au sous-sol : escalier de la cuisine.",
 				Kit.Colors.SangVif,
 				6
 			)
