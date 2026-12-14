@@ -261,9 +261,22 @@ REPÈRES TECHNIQUES
   percée, vitre qui bloque), la façade et le dehors (rien dans les bâtiments, contre les
   façades ni sur le perron).
 - Aperçu Blender d'un coin de la carte : `lune run dev/apercu/scene.luau sortie.json preset`
-  (generateur, verre, fenetre, parloir ; caméras avec lampe torche, appoint, flash d'éclair)
-  puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]` (~35 s
-  à 2 min par image).
+  (generateur, verre, fenetre, parloir ; `piece <Pièce> [fill]` : 3 vues d'une pièce ;
+  `decor <Pièce> <NomDePièce> [dist]` : gros plan ; caméras avec lampe torche, appoint, flash
+  d'éclair) puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]
+  [--clair]` (`--clair` : éclairage d'atelier pour juger les formes ; ~35 s à 2 min par image ;
+  les Decal sont dessinés).
+- Habillage (décor sans collision) : `src/server/Map/Habillage.luau` (pur :
+  `Habillage.build(Builder, Plan, root, images?)`, thèmes par pièce `Habillage.Themes`,
+  réglages `Habillage.Settings`) construit par `MapService` après la carte, dans
+  `Internat.Decor/<Pièce>` : cadres, crucifix, affiches, dessins, patères, appliques, étagères,
+  taches, fissures, toiles, corniche, papiers, poussière (ParticleEmitter). Index spatial des
+  boîtes de toute la carte : rien ne se pose dans un mur, un meuble ou une place du jeu
+  (`map.test.luau` le vérifie). Images : `python3 tools/gen_decals.py [--seulement a,b]
+  [--planche fichier.png]` → `assets/decals/*.png` (envoyées par `upload_assets.py`, type
+  Image) ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
+  (= `Assets.Images`, réglé par `MapService`) et l'attribut `Image`. Face d'un Decal : sur
+  Back, l'image a sa droite vers +X local et son haut vers +Y.
 - Frissons (`Config.Frisson`) : `FrissonService` (téléphone `Builder:telephone` étiqueté
   `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
@@ -347,6 +360,9 @@ REPÈRES TECHNIQUES
   (`inspect.py`…) : `import bpy` plante.
 - Sketchfab : l'environnement « Jeux Roblox » autorise api.sketchfab.com (clé API
   injectée par le proxy), media.sketchfab.com et sketchfab-prod-media.s3.amazonaws.com.
+  La recherche marche sans clé ; le téléchargement répond « Authentication credentials were
+  not provided » tant que le secret réseau Sketchfab n'est pas (ré)enregistré dans
+  l'environnement.
   Ne prendre que des modèles CC0 ou CC-BY (jamais NC ni ND), garder l'original dans
   `assets/source/` et créditer l'auteur dans `CREDITS.md`.
 - Envoi direct dans Roblox (Open Cloud) : `python3 tools/upload_assets.py [--only Clé]`

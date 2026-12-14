@@ -1,0 +1,1126 @@
+--[[
+	Habillage de l'internat : ce qui rend les pièces vivantes sans rien changer au jeu.
+	Tout est décor (aucune collision, rien d'interrogeable), rangé dans le dossier « Decor »
+	de la carte, une sous-dossier par pièce :
+
+	  - aux murs : cadres (tableaux aux visages grattés), crucifix, affiches (règlement,
+	    calendrier, « Silence »), dessins d'enfants punaisés, inscriptions, patères avec
+	    manteaux ou serviettes, appliques éteintes, étagères ;
+	  - salissures (Decal sur une pièce invisible) : taches d'humidité, moisissure, fissures,
+	    peinture écaillée, suie, griffures, sur les murs et les plafonds ; toiles d'araignée
+	    dans les coins ;
+	  - au sol : feuilles de papier, crasse, gravats sous les murs abîmés, livres tombés ;
+	  - corniche moulurée en haut des murs des pièces propres ;
+	  - poussière qui flotte dans chaque pièce (ParticleEmitter, visible dans le faisceau de
+	    la lampe torche : elle ne brille pas toute seule).
+
+	Les places ne sont pas écrites à la main : le module sonde la vraie carte (murs, meubles,
+	portes, fenêtres, places des objets du jeu, zones de sol bruyant) et ne pose un objet
+	que là où sa boîte ne touche rien. Même résultat à chaque partie (graine par pièce).
+
+	Module pur, sans require : MapService l'appelle après Plan.build avec les ids des images
+	(Shared/Assets, clés de tools/gen_decals.py) ; les tests Lune l'appellent sans images.
+	  Habillage.build(Builder, Plan, root, images?) -> nombre de pièces posées
+]]
+
+local Habillage = {}
+
+local M = Enum.Material
+
+-- ------------------------------------------------------------------ réglages
+
+Habillage.Settings = {
+	Cell = 8, -- taille des cases de l'index des boîtes (studs)
+	Tries = 40, -- essais pour placer un objet
+	Corniche = { Height = 0.42, Depth = 0.4 },
+	Poussiere = { Density = 1 / 45, Max = 26, Lifetime = { 10, 16 }, Size = { 0.035, 0.08 } },
+}
+
+--[[
+	Thèmes : ce qu'on pose dans chaque pièce (nombre de chaque chose ; défaut = Base).
+	  Cadres, Crucifix, Reglement, Calendrier, Silence, Alphabet, Dessins (groupes de 2 à 4),
+	  Inscriptions, Patere (« Manteaux » ou « Serviettes »), Appliques, Etageres,
+	  Taches (murs), Plafond (taches du plafond), Toiles (coins), Papiers, Crasse, Livres,
+	  Corniche (booléen), Moisi (part de moisissure parmi les salissures, 0 à 1).
+]]
+local Base = {
+	Cadres = 0,
+	Crucifix = 0,
+	Reglement = 0,
+	Calendrier = 0,
+	Silence = 0,
+	Alphabet = 0,
+	Dessins = 0,
+	Inscriptions = {},
+	Patere = nil,
+	Appliques = 0,
+	Etageres = 0,
+	Taches = 5,
+	Plafond = 2,
+	Toiles = 2,
+	Papiers = 2,
+	Crasse = 2,
+	Livres = 0,
+	Corniche = true,
+	Moisi = 0.2,
+	Griffures = 0,
+	Tableaux = { "Portrait1", "Portrait2", "Internat", "Mer" },
+}
+
+Habillage.Themes = {
+	DortoirA = { Crucifix = 2, Dessins = 2, Cadres = 1, Reglement = 1, Inscriptions = { "Inscription3" }, Papiers = 3 },
+	DortoirB = { Crucifix = 2, Dessins = 2, Cadres = 1, Calendrier = 1, Papiers = 3 },
+	DortoirC = { Crucifix = 1, Dessins = 3, Cadres = 1, Inscriptions = { "Inscription1" }, Papiers = 3, Griffures = 1 },
+	Sanitaires = { Taches = 9, Moisi = 0.6, Patere = "Serviettes", Plafond = 4, Corniche = false, Papiers = 0 },
+	Douches = { Taches = 9, Moisi = 0.7, Patere = "Serviettes", Plafond = 4, Corniche = false, Papiers = 0 },
+	EscalierService = { Taches = 4, Toiles = 3, Corniche = false },
+	EscalierService1 = { Taches = 4, Toiles = 3, Corniche = false },
+	CouloirNord = { Cadres = 4, Appliques = 6, Reglement = 1, Griffures = 2, Taches = 8, Toiles = 3 },
+	CouloirOuest = { Cadres = 1, Appliques = 2, Inscriptions = { "Inscription2" }, Taches = 3 },
+	CouloirEst = { Cadres = 1, Appliques = 2, Taches = 3, Griffures = 1 },
+	CouloirSud = { Cadres = 4, Appliques = 6, Patere = "Manteaux", Taches = 8, Toiles = 3 },
+	CouloirNord1 = { Cadres = 4, Appliques = 6, Taches = 8, Griffures = 2, Toiles = 3 },
+	CouloirOuest1 = { Cadres = 1, Appliques = 2, Taches = 3 },
+	CouloirEst1 = { Cadres = 1, Appliques = 2, Taches = 3, Inscriptions = { "Inscription1" } },
+	CouloirSud1 = { Cadres = 3, Appliques = 6, Taches = 8, Toiles = 3 },
+	Refectoire = { Cadres = 3, Crucifix = 1, Calendrier = 1, Reglement = 1, Taches = 8, Plafond = 4, Papiers = 3 },
+	Retenue = {
+		Inscriptions = { "Inscription3", "Inscription2" },
+		Dessins = 1,
+		Reglement = 1,
+		Griffures = 2,
+		Corniche = false,
+		Papiers = 4,
+	},
+	Infirmerie = { Calendrier = 1, Taches = 3, Toiles = 1 },
+	Hall = { Cadres = 4, Reglement = 1, Patere = "Manteaux", Calendrier = 1, Tableaux = { "Portrait1", "Portrait2" } },
+	Bureau = { Cadres = 1, Calendrier = 1, Reglement = 1, Etageres = 1, Papiers = 4, Tableaux = { "Portrait1" } },
+	Cuisine = { Calendrier = 1, Etageres = 2, Taches = 6, Moisi = 0.4, Corniche = false, Papiers = 1 },
+	ChambreFroide = { Taches = 7, Moisi = 0.6, Corniche = false, Papiers = 0, Plafond = 3 },
+	Classe = {
+		Alphabet = 1,
+		Dessins = 3,
+		Crucifix = 1,
+		Cadres = 1,
+		Calendrier = 1,
+		Papiers = 4,
+		Tableaux = { "Internat", "Mer" },
+	},
+	Bibliotheque = {
+		Silence = 2,
+		Cadres = 3,
+		Papiers = 6,
+		Livres = 6,
+		Toiles = 4,
+		Tableaux = { "Portrait1", "Portrait2" },
+	},
+	Chapelle = { Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
+	Lingerie = { Patere = "Serviettes", Taches = 7, Moisi = 0.5, Corniche = false },
+	Galerie = {
+		Cadres = 14,
+		Griffures = 1,
+		Toiles = 3,
+		Tableaux = { "Portrait1", "Portrait2", "Portrait1", "Internat" },
+	},
+	BureauDirecteur = {
+		Cadres = 2,
+		Calendrier = 1,
+		Reglement = 1,
+		Etageres = 1,
+		Papiers = 5,
+		Tableaux = { "Portrait1" },
+	},
+	Archives = { Papiers = 12, Calendrier = 1, Toiles = 5, Livres = 4, Taches = 6, Corniche = false },
+	ChambreSurveillant = { Crucifix = 1, Cadres = 1, Calendrier = 1, Inscriptions = { "Inscription1" }, Papiers = 3 },
+	Grenier = { Toiles = 6, Papiers = 4, Dessins = 1, Taches = 2, Plafond = 0, Corniche = false, Livres = 2 },
+	Chaufferie = { Taches = 7, Moisi = 0.5, Toiles = 5, Griffures = 1, Corniche = false, Plafond = 3 },
+	Cave = { Taches = 7, Moisi = 0.6, Toiles = 6, Inscriptions = { "Inscription1" }, Griffures = 2, Corniche = false },
+}
+
+local function theme(name: string): any
+	local t = table.clone(Base)
+	for k, v in Habillage.Themes[name] or {} do
+		t[k] = v
+	end
+	return t
+end
+
+-- ------------------------------------------------------------------ outils
+
+local DECOR = { CanCollide = false, CanQuery = false, CanTouch = false }
+local FLAT = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+local HIDDEN = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }
+
+local function merge(a: { [string]: any }, b: { [string]: any }?): { [string]: any }
+	local out = table.clone(a)
+	if b then
+		for k, v in b do
+			out[k] = v
+		end
+	end
+	return out
+end
+
+-- Hasard reproductible propre à une pièce (graine tirée de son nom).
+local function newRandom(name: string): (number, number) -> number
+	local seed = 7
+	for i = 1, #name do
+		seed = (seed * 31 + string.byte(name, i)) % 2147483647
+	end
+	seed = math.max(seed, 1)
+	return function(a: number, b: number): number
+		seed = (seed * 16807) % 2147483647
+		return a + (b - a) * (seed / 2147483647)
+	end
+end
+
+local function pick<T>(rand: (number, number) -> number, list: { T }): T
+	return list[math.clamp(math.floor(rand(1, #list + 1)), 1, #list)]
+end
+
+-- ------------------------------------------------------------------ index des boîtes
+
+type Box = { number }
+type Entry = { b: Box, axis: string?, name: string }
+
+local function overlaps(a: Box, b: Box): boolean
+	return a[1] < b[4] and a[4] > b[1] and a[2] < b[5] and a[5] > b[2] and a[3] < b[6] and a[6] > b[3]
+end
+
+local Index = {}
+Index.__index = Index
+
+function Index.new(cell: number)
+	return setmetatable({ cell = cell, cells = {} :: { [string]: { Entry } } }, Index)
+end
+
+function Index:add(e: Entry)
+	local c = self.cell
+	for i = math.floor(e.b[1] / c), math.floor(e.b[4] / c) do
+		for k = math.floor(e.b[3] / c), math.floor(e.b[6] / c) do
+			local key = i .. ":" .. k
+			local list = self.cells[key]
+			if not list then
+				list = {}
+				self.cells[key] = list
+			end
+			table.insert(list, e)
+		end
+	end
+end
+
+-- Appelle fn pour chaque entrée dont la case touche la boîte (une entrée peut revenir
+-- plusieurs fois) ; s'arrête si fn renvoie true.
+function Index:each(b: Box, fn: (Entry) -> boolean?): boolean
+	local c = self.cell
+	for i = math.floor(b[1] / c), math.floor(b[4] / c) do
+		for k = math.floor(b[3] / c), math.floor(b[6] / c) do
+			local list = self.cells[i .. ":" .. k]
+			if list then
+				for _, e in list do
+					if fn(e) then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+function Index:free(b: Box): boolean
+	return not self:each(b, function(e)
+		return overlaps(b, e.b)
+	end)
+end
+
+-- ------------------------------------------------------------------ construction
+
+function Habillage.build(Builder: any, Plan: any, root: Instance, images: { [string]: number }?): number
+	local S = Habillage.Settings
+	local C = Builder.Colors
+	local b = Builder.new(root, { Height = Plan.Height, Wall = Plan.Wall, Band = Plan.Band })
+	local folder = b:group("Decor")
+	local index = Index.new(S.Cell)
+	local imgs = images or {}
+
+	-- Toutes les pièces de la carte (sauf la façade et le dehors) : obstacles. Les murs,
+	-- sols et plafonds (enfants directs de Structure) servent aussi de surfaces d'appui :
+	-- `axis` = « X » pour un mur qui court le long de X, « Z » le long de Z.
+	local structure = root:FindFirstChild("Structure")
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and not d:FindFirstAncestor("Facade") and not d:FindFirstAncestor("Decor") then
+			local box = Builder.aabb(d.CFrame, d.Size)
+			local axis = nil
+			if d.Parent == structure and d.Name ~= "Sol" and d.Name ~= "Plafond" and d.Name ~= "Chambranle" then
+				axis = if box[4] - box[1] >= box[6] - box[3] then "X" else "Z"
+			end
+			index:add({ b = box, axis = axis, name = d.Name })
+		end
+	end
+
+	local function decal(part: BasePart, key: string, face: Enum.NormalId, props: { [string]: any }?)
+		local d = Builder.decal(part, key, face, props)
+		local id = imgs[key]
+		if typeof(id) == "number" and id > 0 then
+			d.Texture = "rbxassetid://" .. id
+		end
+		return d
+	end
+
+	local function piece(parent, name, size, cf, mat, color, props)
+		return b:part(parent, name, size, cf, mat, color, merge(DECOR, props))
+	end
+
+	-- Ajoute à l'index la boîte de tout ce qu'un objet vient de poser.
+	local function remember(parent: Instance, from: number)
+		local list = parent:GetChildren()
+		for i = from + 1, #list do
+			local p = list[i]
+			if p:IsA("BasePart") then
+				index:add({ b = Builder.aabb(p.CFrame, p.Size), name = "Decor" })
+			end
+		end
+	end
+
+	-- ---------------------------------------------------------------- murs
+
+	-- Côté d'une pièce : axe du mur, coordonnée de sa ligne, sens vers l'intérieur.
+	local function sides(rect: { number }): { any }
+		local x1, z1, x2, z2 = rect[1], rect[2], rect[3], rect[4]
+		return {
+			{ axis = "X", line = z1, sign = 1, a0 = x1, a1 = x2 },
+			{ axis = "X", line = z2, sign = -1, a0 = x1, a1 = x2 },
+			{ axis = "Z", line = x1, sign = 1, a0 = z1, a1 = z2 },
+			{ axis = "Z", line = x2, sign = -1, a0 = z1, a1 = z2 },
+		}
+	end
+
+	-- Coordonnée de la face intérieure du mur derrière (u le long du mur, y), ou nil s'il
+	-- n'y a pas de mur (porte, fenêtre, pièce ouverte sur la voisine).
+	local function faceAt(side: any, u: number, y: number): number?
+		local px, pz = if side.axis == "X" then u else side.line, if side.axis == "X" then side.line else u
+		local probe = { px - 0.01, y - 0.01, pz - 0.01, px + 0.01, y + 0.01, pz + 0.01 }
+		local best: number? = nil
+		index:each(probe, function(e)
+			if e.axis ~= side.axis then
+				return
+			end
+			local bx = e.b
+			local alongLo, alongHi, nLo, nHi
+			if side.axis == "X" then
+				alongLo, alongHi, nLo, nHi = bx[1], bx[4], bx[3], bx[6]
+			else
+				alongLo, alongHi, nLo, nHi = bx[3], bx[6], bx[1], bx[4]
+			end
+			if u <= alongLo or u >= alongHi or y <= bx[2] or y >= bx[5] then
+				return
+			end
+			local inner = if side.sign > 0 then nHi else nLo
+			local offset = (inner - side.line) * side.sign
+			if offset > 0.3 and offset < 0.95 then
+				if best == nil or (inner - best :: number) * side.sign > 0 then
+					best = inner
+				end
+			end
+			return
+		end)
+		return best
+	end
+
+	-- Repère d'un objet au mur : origine sur la face, X le long du mur, Z vers la pièce.
+	local function wallFrame(side: any, u: number, y: number, face: number): CFrame
+		local n = if side.axis == "X" then Vector3.new(0, 0, side.sign) else Vector3.new(side.sign, 0, 0)
+		local pos = if side.axis == "X" then Vector3.new(u, y, face) else Vector3.new(face, y, u)
+		local up = Vector3.yAxis
+		return CFrame.fromMatrix(pos, up:Cross(n), up, n)
+	end
+
+	-- Boîte (monde) d'un objet au mur de largeur w, hauteur h, épaisseur depth.
+	local function wallBox(side: any, u: number, y: number, face: number, w: number, h: number, depth: number): Box
+		local n0, n1 = face + side.sign * 0.004, face + side.sign * depth
+		local lo, hi = math.min(n0, n1), math.max(n0, n1)
+		if side.axis == "X" then
+			return { u - w / 2, y - h / 2, lo, u + w / 2, y + h / 2, hi }
+		end
+		return { lo, y - h / 2, u - w / 2, hi, y + h / 2, u + w / 2 }
+	end
+
+	-- Cherche une place libre au mur ; renvoie le repère, ou nil.
+	local function findWall(
+		rand: (number, number) -> number,
+		rect: { number },
+		w: number,
+		h: number,
+		depth: number,
+		y0: number,
+		y1: number,
+		fixed: { any }?,
+		hang: { backH: number, standoff: number }?
+	): CFrame?
+		local list = sides(rect)
+		for _ = 1, S.Tries do
+			local side, u, y
+			if fixed then
+				side, u, y = fixed[1], fixed[2], fixed[3]
+			else
+				side = pick(rand, list)
+				local lo, hi = side.a0 + w / 2 + 0.7, side.a1 - w / 2 - 0.7
+				if hi <= lo then
+					continue
+				end
+				u, y = rand(lo, hi), rand(y0, math.max(y0, y1))
+			end
+			-- Mur plat derrière tout l'objet (coins, milieux des bords et centre) ; pour un
+			-- objet suspendu (`hang`), seulement derrière sa partie haute de hauteur backH.
+			local face: number? = nil
+			local ok = true
+			local fy, fh = y, h
+			if hang then
+				fy, fh = y + h / 2 - hang.backH / 2, hang.backH
+			end
+			for _, s in
+				{ { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 }, { 0, 1 }, { 0, -1 }, { -1, 0 }, { 1, 0 } }
+			do
+				local f = faceAt(side, u + s[1] * (w / 2 - 0.05), fy + s[2] * (fh / 2 - 0.05))
+				if f == nil or (face ~= nil and math.abs(f - face) > 0.03) then
+					ok = false
+					break
+				end
+				face = if face == nil then f else (if (f - face) * side.sign > 0 then f else face)
+			end
+			if ok and face and hang then
+				local back = wallBox(side, u, fy, face, w + 0.1, fh + 0.1, depth)
+				local front =
+					wallBox(side, u, y, face + side.sign * hang.standoff, w + 0.1, h + 0.1, depth - hang.standoff)
+				if index:free(back) and index:free(front) then
+					return wallFrame(side, u, y, face)
+				end
+			elseif ok and face and index:free(wallBox(side, u, y, face, w + 0.1, h + 0.1, depth)) then
+				return wallFrame(side, u, y, face)
+			end
+			if fixed then
+				return nil
+			end
+		end
+		return nil
+	end
+
+	-- ---------------------------------------------------------------- objets du mur
+	-- Chacun construit dans le repère cf (X le long du mur, Y vers le haut, Z vers la pièce).
+
+	local GILT = Color3.fromRGB(112, 88, 46)
+
+	local function cadre(parent, cf, w, h, key, rand)
+		local t, d = 0.24, 0.16
+		local gold = rand(0, 1) < 0.4
+		local mat, col = if gold then M.Metal else M.Wood, if gold then GILT else C.BoisSombre
+		local tilt = rand(-0.05, 0.05) + (if rand(0, 1) < 0.15 then rand(-0.2, 0.2) else 0)
+		local f = cf * CFrame.Angles(0, 0, tilt)
+		piece(parent, "Cadre", Vector3.new(w, t, d), f * CFrame.new(0, h / 2 - t / 2, d / 2), mat, col)
+		piece(parent, "Cadre", Vector3.new(w, t, d), f * CFrame.new(0, -h / 2 + t / 2, d / 2), mat, col)
+		piece(parent, "Cadre", Vector3.new(t, h - 2 * t, d), f * CFrame.new(-w / 2 + t / 2, 0, d / 2), mat, col)
+		piece(parent, "Cadre", Vector3.new(t, h - 2 * t, d), f * CFrame.new(w / 2 - t / 2, 0, d / 2), mat, col)
+		local canvas = piece(
+			parent,
+			"Toile",
+			Vector3.new(w - 2 * t + 0.06, h - 2 * t + 0.06, 0.05),
+			f * CFrame.new(0, 0, 0.05),
+			M.Fabric,
+			Color3.fromRGB(40, 32, 24),
+			{ CastShadow = false }
+		)
+		decal(canvas, key, Enum.NormalId.Back)
+	end
+
+	local function crucifix(parent, cf, s)
+		local col = Color3.fromRGB(46, 32, 22)
+		piece(parent, "Crucifix", Vector3.new(0.22 * s, 2.0 * s, 0.14), cf * CFrame.new(0, 0, 0.07), M.Wood, col)
+		piece(parent, "Crucifix", Vector3.new(1.1 * s, 0.22 * s, 0.14), cf * CFrame.new(0, 0.42 * s, 0.07), M.Wood, col)
+	end
+
+	local function affiche(parent, cf, w, h, key, rand)
+		local f = cf * CFrame.Angles(0, 0, rand(-0.03, 0.03))
+		local paper = piece(
+			parent,
+			"Affiche",
+			Vector3.new(w, h, 0.02),
+			f * CFrame.new(0, 0, 0.012),
+			M.SmoothPlastic,
+			C.Papier,
+			FLAT
+		)
+		decal(paper, key, Enum.NormalId.Back)
+		for _, x in { -1, 1 } do
+			piece(
+				parent,
+				"Punaise",
+				Vector3.new(0.12, 0.12, 0.12),
+				f * CFrame.new(x * (w / 2 - 0.15), h / 2 - 0.15, 0.04),
+				M.Metal,
+				Color3.fromRGB(150, 40, 36),
+				merge(FLAT, { Shape = Enum.PartType.Ball })
+			)
+		end
+	end
+
+	local function dessin(parent, cf, key, rand)
+		local f = cf * CFrame.Angles(0, 0, rand(-0.12, 0.12))
+		local paper = piece(
+			parent,
+			"Dessin",
+			Vector3.new(1.6, 1.25, 0.02),
+			f * CFrame.new(0, 0, 0.012),
+			M.SmoothPlastic,
+			C.Papier,
+			FLAT
+		)
+		decal(paper, key, Enum.NormalId.Back)
+		for _, x in { -1, 1 } do
+			piece(
+				parent,
+				"Scotch",
+				Vector3.new(0.4, 0.12, 0.01),
+				f * CFrame.new(x * 0.72, 0.58, 0.026) * CFrame.Angles(0, 0, x * -0.6),
+				M.SmoothPlastic,
+				Color3.fromRGB(214, 200, 160),
+				merge(FLAT, { Transparency = 0.35 })
+			)
+		end
+	end
+
+	local function sticker(parent, cf, w, h, key, props)
+		local p =
+			piece(parent, key, Vector3.new(w, h, 0.02), cf * CFrame.new(0, 0, 0.012), M.SmoothPlastic, C.Papier, HIDDEN)
+		decal(p, key, Enum.NormalId.Back, props)
+		return p
+	end
+
+	local COATS = {
+		Color3.fromRGB(42, 40, 44),
+		Color3.fromRGB(58, 46, 36),
+		Color3.fromRGB(40, 48, 58),
+		Color3.fromRGB(70, 30, 28),
+	}
+
+	local function patere(parent, cf, len, kind, rand)
+		piece(parent, "Patere", Vector3.new(len, 0.45, 0.12), cf * CFrame.new(0, 0, 0.06), M.Wood, C.BoisSombre)
+		local count = math.max(2, math.floor(len / 1.2))
+		for i = 1, count do
+			local x = -len / 2 + (i - 0.5) * len / count
+			piece(parent, "Crochet", Vector3.new(0.08, 0.08, 0.32), cf * CFrame.new(x, 0, 0.26), M.Metal, C.MetalSombre)
+			if rand(0, 1) < 0.7 then
+				if kind == "Serviettes" then
+					local col = Color3.fromRGB(170, 168, 156):Lerp(Color3.fromRGB(120, 128, 120), rand(0, 1))
+					piece(
+						parent,
+						"Serviette",
+						Vector3.new(0.85, 1.7, 0.1),
+						cf * CFrame.new(x, -0.85, 0.36),
+						M.Fabric,
+						col
+					)
+				else
+					local col = pick(rand, COATS)
+					local long = rand(2.0, 2.5)
+					local swing = CFrame.Angles(rand(-0.06, 0.02), 0, rand(-0.05, 0.05))
+					local top = cf * CFrame.new(x, -0.12, 0.42) * swing
+					-- Épaules (cylindre couché), corps qui s'évase, manches pendantes, col.
+					piece(
+						parent,
+						"Manteau",
+						Vector3.new(1.0, 0.36, 0.36),
+						top * CFrame.new(0, -0.22, 0),
+						M.Fabric,
+						col,
+						{ Shape = Enum.PartType.Cylinder }
+					)
+					piece(
+						parent,
+						"Manteau",
+						Vector3.new(0.92, long * 0.55, 0.34),
+						top * CFrame.new(0, -0.22 - long * 0.27, 0),
+						M.Fabric,
+						col
+					)
+					piece(
+						parent,
+						"Manteau",
+						Vector3.new(1.04, long * 0.5, 0.3),
+						top * CFrame.new(0, -0.22 - long * 0.75, 0.01),
+						M.Fabric,
+						col
+					)
+					for _, sx in { -1, 1 } do
+						piece(
+							parent,
+							"Manche",
+							Vector3.new(0.24, long * 0.6, 0.26),
+							top * CFrame.new(sx * 0.56, -0.25 - long * 0.3, 0.05) * CFrame.Angles(0, 0, sx * 0.06),
+							M.Fabric,
+							col:Lerp(Color3.new(0, 0, 0), 0.1)
+						)
+					end
+					piece(
+						parent,
+						"Col",
+						Vector3.new(0.5, 0.28, 0.4),
+						top * CFrame.new(0, -0.05, 0.02),
+						M.Fabric,
+						col:Lerp(Color3.new(0, 0, 0), 0.25)
+					)
+				end
+			end
+		end
+	end
+
+	local function applique(parent, cf)
+		local brass = Color3.fromRGB(96, 78, 46)
+		piece(parent, "Applique", Vector3.new(0.4, 0.62, 0.1), cf * CFrame.new(0, 0, 0.05), M.Metal, brass)
+		piece(parent, "Applique", Vector3.new(0.1, 0.1, 0.5), cf * CFrame.new(0, 0.05, 0.3), M.Metal, brass)
+		piece(
+			parent,
+			"Globe",
+			Vector3.new(0.55, 0.55, 0.55),
+			cf * CFrame.new(0, 0.3, 0.55),
+			M.Glass,
+			Color3.fromRGB(200, 186, 150),
+			{ Shape = Enum.PartType.Ball, Transparency = 0.25, CastShadow = false }
+		)
+	end
+
+	local JARS = { Color3.fromRGB(70, 90, 70), Color3.fromRGB(110, 80, 50), Color3.fromRGB(90, 90, 100) }
+	local BOOKS = {
+		Color3.fromRGB(80, 30, 28),
+		Color3.fromRGB(36, 48, 70),
+		Color3.fromRGB(46, 62, 40),
+		Color3.fromRGB(96, 76, 50),
+		Color3.fromRGB(40, 36, 34),
+	}
+
+	local function etagere(parent, cf, len, rand)
+		piece(parent, "Etagere", Vector3.new(len, 0.12, 0.7), cf * CFrame.new(0, 0, 0.35), M.Wood, C.Bois)
+		for _, x in { -1, 1 } do
+			piece(
+				parent,
+				"Console",
+				Vector3.new(0.1, 0.5, 0.55),
+				cf * CFrame.new(x * (len / 2 - 0.4), -0.3, 0.29),
+				M.Metal,
+				C.MetalSombre
+			)
+		end
+		local x = -len / 2 + 0.3
+		while x < len / 2 - 0.4 do
+			local r = rand(0, 1)
+			if r < 0.45 then
+				local h = rand(0.7, 0.95)
+				local t = rand(0.15, 0.25)
+				piece(
+					parent,
+					"Livre",
+					Vector3.new(t, h, 0.55),
+					cf * CFrame.new(x + t / 2, 0.06 + h / 2, 0.36),
+					M.SmoothPlastic,
+					pick(rand, BOOKS)
+				)
+				x += t + 0.02
+			elseif r < 0.75 then
+				local h = rand(0.4, 0.65)
+				piece(
+					parent,
+					"Bocal",
+					Vector3.new(h, 0.36, 0.36),
+					cf * CFrame.new(x + 0.2, 0.06 + h / 2, 0.36) * CFrame.Angles(0, 0, math.pi / 2),
+					M.Glass,
+					pick(rand, JARS),
+					{ Shape = Enum.PartType.Cylinder, Transparency = 0.3, CastShadow = false }
+				)
+				x += 0.45
+			else
+				x += rand(0.3, 0.7)
+			end
+		end
+	end
+
+	-- ---------------------------------------------------------------- sol et plafond
+
+	local function floorAt(x: number, z: number, y0: number): number?
+		local probe = { x - 0.01, y0 - 1, z - 0.01, x + 0.01, y0 + 0.6, z + 0.01 }
+		local top: number? = nil
+		index:each(probe, function(e)
+			if e.name == "Sol" and x > e.b[1] and x < e.b[4] and z > e.b[3] and z < e.b[6] then
+				if math.abs(e.b[5] - y0) < 0.3 then
+					top = e.b[5]
+				end
+			end
+			return
+		end)
+		return top
+	end
+
+	local function ceilingAt(x: number, z: number, y1: number): number?
+		local probe = { x - 0.01, y1 - 0.6, z - 0.01, x + 0.01, y1 + 1, z + 0.01 }
+		local bottom: number? = nil
+		index:each(probe, function(e)
+			if e.name == "Plafond" and x > e.b[1] and x < e.b[4] and z > e.b[3] and z < e.b[6] then
+				if math.abs(e.b[2] - y1) < 0.3 then
+					bottom = e.b[2]
+				end
+			end
+			return
+		end)
+		return bottom
+	end
+
+	-- Place libre au sol (carré de côté s, hauteur h), sol présent sous les 4 coins.
+	local function findFloor(rand, rect, s, h, y0, nearWall: boolean?): (number?, number?, number?)
+		local x1, z1, x2, z2 =
+			rect[1] + 0.6 + s / 2, rect[2] + 0.6 + s / 2, rect[3] - 0.6 - s / 2, rect[4] - 0.6 - s / 2
+		if x2 <= x1 or z2 <= z1 then
+			return nil
+		end
+		for _ = 1, S.Tries do
+			local x, z = rand(x1, x2), rand(z1, z2)
+			if nearWall then
+				local side = math.floor(rand(0, 4))
+				if side == 0 then
+					x = x1
+				elseif side == 1 then
+					x = x2
+				elseif side == 2 then
+					z = z1
+				else
+					z = z2
+				end
+			end
+			local top = floorAt(x, z, y0)
+			if top then
+				local half = s / 2
+				local okCorners = floorAt(x - half, z - half, y0)
+					and floorAt(x + half, z - half, y0)
+					and floorAt(x - half, z + half, y0)
+					and floorAt(x + half, z + half, y0)
+				if okCorners and index:free({ x - half, top + 0.003, z - half, x + half, top + h, z + half }) then
+					return x, top, z
+				end
+			end
+		end
+		return nil
+	end
+
+	local function findCeiling(rand, rect, s, y1): (number?, number?, number?)
+		local x1, z1, x2, z2 =
+			rect[1] + 0.8 + s / 2, rect[2] + 0.8 + s / 2, rect[3] - 0.8 - s / 2, rect[4] - 0.8 - s / 2
+		if x2 <= x1 or z2 <= z1 then
+			return nil
+		end
+		for _ = 1, S.Tries do
+			local x, z = rand(x1, x2), rand(z1, z2)
+			local bottom = ceilingAt(x, z, y1)
+			local half = s / 2
+			if
+				bottom
+				and ceilingAt(x - half, z - half, y1)
+				and ceilingAt(x + half, z - half, y1)
+				and ceilingAt(x - half, z + half, y1)
+				and ceilingAt(x + half, z + half, y1)
+				and index:free({ x - half, bottom - 0.4, z - half, x + half, bottom - 0.003, z + half })
+			then
+				return x, bottom, z
+			end
+		end
+		return nil
+	end
+
+	-- ---------------------------------------------------------------- corniche
+
+	local function corniche(parent, rect, height)
+		local K = S.Corniche
+		local y = height - K.Height / 2
+		for _, side in sides(rect) do
+			-- Pas de 0,25 le long du mur : morceaux où le mur est présent et rien ne gêne.
+			local runs = {}
+			local cur: any = nil
+			local u = side.a0
+			while u <= side.a1 do
+				local face = faceAt(side, u, y)
+				local ok = face ~= nil
+					and index:free(wallBox(side, u, y, face :: number, 0.25, K.Height - 0.01, K.Depth))
+				if ok and cur and math.abs(face :: number - cur.face) < 0.02 then
+					cur.u1 = u
+				elseif ok then
+					cur = { u0 = u, u1 = u, face = face }
+					table.insert(runs, cur)
+				else
+					cur = nil
+				end
+				u += 0.25
+			end
+			for _, r in runs do
+				local u0, u1 = r.u0 - 0.12, r.u1 + 0.12
+				if u1 - u0 >= 1 then
+					local cf = wallFrame(side, (u0 + u1) / 2, y, r.face)
+					local len = u1 - u0
+					piece(
+						parent,
+						"Corniche",
+						Vector3.new(len, K.Height * 0.55, K.Depth * 0.45),
+						cf * CFrame.new(0, K.Height * 0.225, K.Depth * 0.225),
+						M.Plaster,
+						C.Plafond
+					)
+					piece(
+						parent,
+						"Corniche",
+						Vector3.new(len, K.Height * 0.3, K.Depth),
+						cf * CFrame.new(0, K.Height * 0.35, K.Depth / 2),
+						M.Plaster,
+						C.Plafond
+					)
+					piece(
+						parent,
+						"Corniche",
+						Vector3.new(len, 0.08, K.Depth * 0.75),
+						cf * CFrame.new(0, -K.Height * 0.08, K.Depth * 0.375),
+						M.Wood,
+						C.BoisSombre
+					)
+					local from = #parent:GetChildren() - 3
+					remember(parent, from)
+				end
+			end
+		end
+	end
+
+	-- ---------------------------------------------------------------- poussière
+
+	local function poussiere(parent, rect, y0, height)
+		local P = S.Poussiere
+		local w, d = rect[3] - rect[1] - 1.2, rect[4] - rect[2] - 1.2
+		if w <= 2 or d <= 2 then
+			return
+		end
+		local p = b:part(
+			parent,
+			"Poussiere",
+			Vector3.new(w, height - 1.5, d),
+			CFrame.new((rect[1] + rect[3]) / 2, y0 + 0.5 + (height - 1.5) / 2, (rect[2] + rect[4]) / 2),
+			M.SmoothPlastic,
+			Color3.new(1, 1, 1),
+			HIDDEN
+		)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Poussiere"
+		local id = imgs.Poussiere
+		if typeof(id) == "number" and id > 0 then
+			e.Texture = "rbxassetid://" .. id
+		end
+		-- Pas dans toutes les versions du format (les tests Lune) : sans danger si absent.
+		pcall(function()
+			e.Shape = Enum.ParticleEmitterShape.Box
+			e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		end)
+		e.Rate = math.min(P.Max, w * d * P.Density)
+		e.Lifetime = NumberRange.new(P.Lifetime[1], P.Lifetime[2])
+		e.Speed = NumberRange.new(0.03, 0.15)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = Vector3.new(0, -0.01, 0)
+		e.Drag = 0.3
+		e.RotSpeed = NumberRange.new(-20, 20)
+		e.Size = NumberSequence.new(P.Size[1], P.Size[2])
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.45),
+			NumberSequenceKeypoint.new(0.8, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Color = ColorSequence.new(Color3.fromRGB(220, 214, 200))
+		e.LightInfluence = 1
+		e.LightEmission = 0
+		e.Parent = p
+	end
+
+	-- Quart de tour au hasard, à peine décalé : une tache carrée tournée ainsi reste dans
+	-- la place cherchée (côté × 1,1), alors qu'un angle quelconque la ferait déborder.
+	local function quarter(rand: (number, number) -> number): number
+		return math.floor(rand(0, 4)) * math.pi / 2 + rand(-0.06, 0.06)
+	end
+
+	-- ---------------------------------------------------------------- pièces
+
+	local MESS = { "Tache1", "Tache2", "Fissure1", "Fissure2", "Ecaille", "Suie" }
+
+	for _, room in Plan.Rooms do
+		local level = Plan.Levels[room.Level]
+		local y0 = level.Y
+		local height = level.Height or Plan.Height
+		local rect = room.Rect
+		local t = theme(room.Name)
+		local rand = newRandom(room.Name)
+		local parent = Instance.new("Folder")
+		parent.Name = room.Name
+		parent.Parent = folder
+
+		local function wall(w, h, depth, ya, yb, build, hang)
+			local cf = findWall(rand, rect, w, h, depth, y0 + ya, y0 + yb, nil, hang)
+			if cf then
+				local from = #parent:GetChildren()
+				build(cf)
+				remember(parent, from)
+			end
+			return cf
+		end
+
+		if t.Corniche and not level.Planks and not level.Roof then
+			corniche(parent, rect, y0 + height)
+		end
+		-- Grands objets d'abord (ils ont besoin de place), salissures ensuite.
+		if t.Patere then
+			local len = rand(4, 6)
+			-- Planche collée au mur au-dessus de la cimaise, vêtements devant elle.
+			wall(len, 3.1, 0.75, 4.2, 4.4, function(cf)
+				patere(parent, cf * CFrame.new(0, 1.3, 0), len, t.Patere, rand)
+			end, { backH = 0.6, standoff = 0.2 })
+		end
+		for _ = 1, t.Alphabet do
+			wall(7, 1.6, 0.05, 9.3, 9.8, function(cf)
+				affiche(parent, cf, 7, 1.6, "Alphabet", rand)
+			end)
+		end
+		for i = 1, t.Cadres do
+			local key = t.Tableaux[(i - 1) % #t.Tableaux + 1]
+			local portrait = key == "Portrait1" or key == "Portrait2"
+			local s = rand(0.9, 1.25)
+			local w, h = if portrait then 2.5 * s else 3.6 * s, if portrait then 3.1 * s else 2.7 * s
+			wall(w + 0.6, h + 0.6, 0.3, 6.2, 8.2, function(cf)
+				cadre(parent, cf, w, h, key, rand)
+			end)
+		end
+		for _ = 1, t.Crucifix do
+			local s = rand(0.9, 1.3)
+			wall(1.3 * s, 2.2 * s, 0.2, 6.8, 8.4, function(cf)
+				crucifix(parent, cf, s)
+			end)
+		end
+		for _ = 1, t.Reglement do
+			wall(2.2, 3.1, 0.08, 5.9, 6.8, function(cf)
+				affiche(parent, cf, 2, 2.8, "Reglement", rand)
+			end)
+		end
+		for _ = 1, t.Calendrier do
+			wall(1.8, 2.3, 0.08, 5.8, 6.8, function(cf)
+				affiche(parent, cf, 1.6, 2.0, "Calendrier", rand)
+			end)
+		end
+		for _ = 1, t.Silence do
+			wall(3.4, 1.3, 0.08, 7.6, 8.8, function(cf)
+				affiche(parent, cf, 3.2, 1.06, "Silence", rand)
+			end)
+		end
+		for _ = 1, t.Dessins do
+			local n = math.floor(rand(2, 5))
+			local w = n * 1.8
+			wall(w, 1.5, 0.06, 5.2, 6.6, function(cf)
+				for k = 1, n do
+					local key = pick(rand, { "Dessin1", "Dessin2", "Dessin3" })
+					dessin(parent, cf * CFrame.new(-w / 2 + (k - 0.5) * 1.8, rand(-0.1, 0.1), 0), key, rand)
+				end
+			end)
+		end
+		for _ = 1, t.Appliques do
+			wall(0.8, 1.2, 0.9, 7.2, 7.4, function(cf)
+				applique(parent, cf)
+			end)
+		end
+		for _ = 1, t.Etageres do
+			local len = rand(3, 4.5)
+			wall(len, 1.5, 0.8, 6.2, 7, function(cf)
+				etagere(parent, cf * CFrame.new(0, -0.2, 0), len, rand)
+			end)
+		end
+		for _, key in t.Inscriptions do
+			local w, h = if key == "Inscription3" then 3.6 else 5, if key == "Inscription3" then 1.35 else 1.9
+			wall(w, h, 0.03, 4.8, 7.2, function(cf)
+				sticker(parent, cf * CFrame.Angles(0, 0, rand(-0.06, 0.06)), w, h, key, { Transparency = 0.12 })
+			end)
+		end
+		for _ = 1, t.Griffures do
+			wall(1.8, 2.6, 0.03, 4.6, 7.4, function(cf)
+				sticker(
+					parent,
+					cf * CFrame.Angles(0, 0, rand(-0.3, 0.3)),
+					1.6,
+					2.4,
+					"Griffures",
+					{ Transparency = 0.1 }
+				)
+			end)
+		end
+		-- Salissures des murs ; un peu de gravats au pied des murs abîmés.
+		for _ = 1, t.Taches do
+			local moldy = rand(0, 1) < t.Moisi
+			local key = if moldy then "Moisissure" else pick(rand, MESS)
+			local low = moldy and rand(0, 1) < 0.5
+			-- Sous la cimaise (moisissure qui remonte du sol) ou au-dessus, sous la corniche.
+			local s = if low then rand(1.2, 2.6) else rand(2, 4.2)
+			local span = s * 1.1
+			local ya, yb =
+				if low then 0.75 + span / 2 else 4.35 + span / 2,
+				if low then 3.8 - span / 2 else height - 0.55 - span / 2
+			if key == "Suie" then
+				ya, yb = height - 0.6 - span / 2, height - 0.5 - span / 2
+			end
+			local cf = wall(span, span, 0.02, ya, yb, function(cf)
+				sticker(parent, cf * CFrame.Angles(0, 0, if key == "Suie" then 0 else quarter(rand)), s, s, key, {
+					Transparency = rand(0.05, 0.3),
+				})
+			end)
+			if cf and (key == "Ecaille" or key == "Fissure1" or key == "Fissure2") then
+				local foot = cf.Position + cf.LookVector * -0.5
+				local fy = floorAt(foot.X, foot.Z, y0)
+				if fy then
+					for _ = 1, math.floor(rand(3, 7)) do
+						local s2 = rand(0.12, 0.4)
+						local p = Vector3.new(foot.X + rand(-1, 1), fy + s2 / 2, foot.Z + rand(-1, 1))
+						local box = { p.X - s2, fy + 0.003, p.Z - s2, p.X + s2, fy + s2, p.Z + s2 }
+						if floorAt(p.X, p.Z, y0) and index:free(box) then
+							piece(
+								parent,
+								"Gravats",
+								Vector3.new(s2, s2 * 0.6, s2 * rand(0.7, 1.2)),
+								CFrame.new(p.X, fy + s2 * 0.3, p.Z)
+									* CFrame.Angles(rand(-0.4, 0.4), rand(0, 6.28), rand(-0.4, 0.4)),
+								M.Plaster,
+								C.Platre:Lerp(Color3.new(1, 1, 1), 0.2),
+								FLAT
+							)
+							index:add({ b = box, name = "Decor" })
+						end
+					end
+				end
+			end
+		end
+		-- Toiles d'araignée dans les coins hauts (contre les deux murs et le plafond).
+		if t.Toiles > 0 then
+			local corners = {}
+			for _, side in sides(rect) do
+				table.insert(corners, { side, side.a0, false })
+				table.insert(corners, { side, side.a1, true })
+			end
+			local placed = 0
+			for _ = 1, #corners do
+				if placed >= t.Toiles then
+					break
+				end
+				local c = table.remove(corners, math.clamp(math.floor(rand(1, #corners + 1)), 1, #corners))
+				local s = rand(2.2, 3.6)
+				local top = if level.Roof or level.Planks then height - 1 else height - 0.06
+				if t.Corniche and not level.Planks and not level.Roof then
+					top = height - S.Corniche.Height - 0.08
+				end
+				for _, inset in { 0.52, 0.68, 0.9 } do
+					local u = if c[3] then c[2] - inset - s / 2 else c[2] + inset + s / 2
+					local cf = findWall(rand, rect, s, s, 0.02, 0, 0, { c[1], u, y0 + top - 0.06 - s / 2 })
+					if cf then
+						local turn = if c[3] then CFrame.Angles(0, 0, -math.pi / 2) else CFrame.identity
+						local from = #parent:GetChildren()
+						sticker(parent, cf * turn, s, s, "Toile", { Transparency = 0.15 })
+						remember(parent, from)
+						placed += 1
+						break
+					end
+				end
+			end
+		end
+		-- Plafond.
+		if not level.Roof then
+			for _ = 1, t.Plafond do
+				local s = rand(3, 6.5)
+				local x, bottom, z = findCeiling(rand, rect, s * 1.1, y0 + height)
+				if x then
+					local key = if rand(0, 1) < t.Moisi
+						then "Moisissure"
+						else pick(rand, { "Tache1", "Tache2", "Fissure1" })
+					local p = piece(
+						parent,
+						key,
+						Vector3.new(s, 0.02, s),
+						CFrame.new(x, (bottom :: number) - 0.012, z :: number) * CFrame.Angles(0, quarter(rand), 0),
+						M.SmoothPlastic,
+						C.Plafond,
+						HIDDEN
+					)
+					decal(p, key, Enum.NormalId.Bottom, { Transparency = rand(0.05, 0.3) })
+					index:add({ b = Builder.aabb(p.CFrame, p.Size), name = "Decor" })
+				end
+			end
+		end
+		-- Sol : crasse, papiers, livres tombés.
+		for _ = 1, t.Crasse do
+			local s = rand(3, 5.5)
+			local x, top, z = findFloor(rand, rect, s * 1.1, 0.04, y0, rand(0, 1) < 0.6)
+			if x then
+				local p = piece(
+					parent,
+					"Crasse",
+					Vector3.new(s, 0.02, s),
+					CFrame.new(x, (top :: number) + 0.012, z :: number) * CFrame.Angles(0, quarter(rand), 0),
+					M.SmoothPlastic,
+					C.Plafond,
+					HIDDEN
+				)
+				decal(p, "Crasse", Enum.NormalId.Top, { Transparency = rand(0.1, 0.35) })
+				index:add({ b = Builder.aabb(p.CFrame, p.Size), name = "Decor" })
+			end
+		end
+		for _ = 1, t.Papiers do
+			local x, top, z = findFloor(rand, rect, 2, 0.1, y0)
+			if x then
+				local count = math.floor(rand(1, 4))
+				for k = 1, count do
+					local p = piece(
+						parent,
+						"Papier",
+						Vector3.new(1.0, 0.02, 1.25),
+						CFrame.new(
+							x :: number + rand(-0.15, 0.15),
+							(top :: number) + 0.012 + k * 0.012,
+							z :: number + rand(-0.15, 0.15)
+						) * CFrame.Angles(0, rand(0, 6.28), 0),
+						M.SmoothPlastic,
+						C.Papier,
+						FLAT
+					)
+					decal(p, "Papier", Enum.NormalId.Top)
+				end
+				index:add({ b = { x - 1, top, z - 1, x + 1, top + 0.1, z + 1 }, name = "Decor" })
+			end
+		end
+		for _ = 1, t.Livres do
+			local x, top, z = findFloor(rand, rect, 1.6, 0.6, y0, true)
+			if x then
+				local from = #parent:GetChildren()
+				for k = 1, math.floor(rand(1, 4)) do
+					piece(
+						parent,
+						"Livre",
+						Vector3.new(0.75, 0.18, 0.95),
+						CFrame.new(
+							x :: number + rand(-0.15, 0.15),
+							(top :: number) + 0.09 + (k - 1) * 0.18,
+							z :: number + rand(-0.15, 0.15)
+						) * CFrame.Angles(0, rand(0, 6.28), 0),
+						M.SmoothPlastic,
+						pick(rand, BOOKS)
+					)
+				end
+				remember(parent, from)
+			end
+		end
+		poussiere(parent, rect, y0, height)
+	end
+	return b.count
+end
+
+return Habillage

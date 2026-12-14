@@ -26,6 +26,7 @@ local Config = load("src/shared/Config.luau")
 local Eclats = load("src/shared/Eclats.luau")
 local Exterieur = load("src/server/Map/Exterieur.luau")
 local Foudre = load("src/shared/Foudre.luau")
+local Habillage = load("src/server/Map/Habillage.luau")
 
 local out, preset = process.args[1], process.args[2] or "generateur"
 assert(out, "usage : lune run dev/apercu/scene.luau sortie.json preset")
@@ -33,6 +34,7 @@ assert(out, "usage : lune run dev/apercu/scene.luau sortie.json preset")
 local root = Instance.new("Folder")
 root.Name = "Internat"
 Plan.build(Builder, root)
+Habillage.build(Builder, Plan, root)
 
 local function lookAt(from: Vector3, to: Vector3): CFrame
 	local look = (to - from).Unit
@@ -57,6 +59,16 @@ local function partEntry(p: BasePart): any
 	entry.t = p.Transparency
 	entry.mat = p.Material.Name
 	entry.shape = if p:IsA("WedgePart") then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
+	-- Images collées (Decal) : face et clé de l'image (assets/decals/<clé>.png).
+	local decals = {}
+	for _, d in p:GetChildren() do
+		if d:IsA("Decal") then
+			table.insert(decals, { face = d.Face.Name, key = d:GetAttribute("Image") or d.Name, t = d.Transparency })
+		end
+	end
+	if #decals > 0 then
+		entry.decals = decals
+	end
 	return entry
 end
 
@@ -71,7 +83,7 @@ local function export(containers: { Instance }, center: Vector3, half: Vector3, 
 	local parts, lights = {}, {}
 	for _, container in containers do
 		for _, d in container:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 1 then
+			if d:IsA("BasePart") and (d.Transparency < 1 or d:FindFirstChildOfClass("Decal")) then
 				local a, b = bounds(d.CFrame, d.Size)
 				if a.X <= hi.X and b.X >= lo.X and a.Y <= hi.Y and b.Y >= lo.Y and a.Z <= hi.Z and b.Z >= lo.Z then
 					table.insert(parts, partEntry(d))
@@ -268,6 +280,50 @@ elseif preset == "fenetre" or preset == "parloir" then
 			},
 		})
 	end
+elseif preset == "piece" then
+	-- Une pièce vue par un joueur (lampe torche et appoint) depuis deux coins opposés, et
+	-- d'en haut depuis un troisième : `lune run dev/apercu/scene.luau sortie.json piece Nom`.
+	local name = process.args[3]
+	local room: any = nil
+	for _, r in Plan.Rooms do
+		if r.Name == name then
+			room = r
+		end
+	end
+	assert(room, "pièce inconnue : " .. tostring(name))
+	local x1, z1, x2, z2 = table.unpack(room.Rect)
+	local level = Plan.Levels[room.Level]
+	local y = level.Y
+	local h = level.Height or Plan.Height
+	local c = Vector3.new((x1 + x2) / 2, y + h / 2, (z1 + z2) / 2)
+	local inset = 2.2
+	local a = Vector3.new(x1 + inset, y + 5, z1 + inset)
+	local b = Vector3.new(x2 - inset, y + 5, z2 - inset)
+	local d = Vector3.new(x2 - inset, y + h - 1.5, z1 + inset)
+	local fill = tonumber(process.args[4]) or 0.8
+	export({ root }, c, Vector3.new((x2 - x1) / 2 + 3, h / 2 + 2, (z2 - z1) / 2 + 3), {
+		{ Name = name .. "_a", CFrame = lookAt(a, Vector3.new(c.X, y + 3.5, c.Z)), Fov = 75, Lamp = true, Fill = fill },
+		{ Name = name .. "_b", CFrame = lookAt(b, Vector3.new(c.X, y + 3.5, c.Z)), Fov = 75, Lamp = true, Fill = fill },
+		{ Name = name .. "_haut", CFrame = lookAt(d, Vector3.new(c.X, y, c.Z)), Fov = 80, Fill = fill * 1.5 },
+	})
+elseif preset == "decor" then
+	-- Gros plan sur un objet de l'habillage : `... decor Piece Nom [distance]` (le premier
+	-- objet de ce nom dans Decor/Piece, vu de face à `distance` studs).
+	local room, name = process.args[3], process.args[4]
+	local dist = tonumber(process.args[5]) or 7
+	local folder = (root:FindFirstChild("Decor") :: Instance):FindFirstChild(room)
+	assert(folder, "pièce sans habillage : " .. tostring(room))
+	local target = folder:FindFirstChild(name) :: BasePart
+	assert(target, "objet introuvable : " .. tostring(name))
+	local p = target.CFrame.Position
+	local out = -target.CFrame.LookVector
+	if math.abs(out.Y) > 0.9 then
+		out = Vector3.new(0.6, 0, 0.8)
+	end
+	local eye = p + out * dist + Vector3.new(0, 0.5, 0)
+	export({ root }, p, Vector3.new(dist + 4, 7, dist + 4), {
+		{ Name = room .. "_" .. name, CFrame = lookAt(eye, p), Fov = 60, Lamp = true, Fill = 0.8 },
+	})
 else
 	error("preset inconnu : " .. tostring(preset))
 end

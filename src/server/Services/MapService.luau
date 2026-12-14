@@ -14,6 +14,8 @@
 	  si Config.Attente.Actif. Le dehors (Map/Exterieur : terrain, enceinte, arbres morts,
 	  cimetière, toit du parloir) dans workspace.Exterieur : on le voit par les fenêtres.
 	  Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
+	  L'habillage (Map/Habillage : cadres, affiches, salissures, poussière, sans collision)
+	  est posé dans workspace.Internat.Decor une fois la carte construite.
 
 	Le matériel médical de l'infirmerie (Shared/Infirmerie) est posé tel que Moui le laisse
 	en se réveillant (fin de la cinématique, Shared/Cinematique) : chaque client le cache et
@@ -22,6 +24,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Assets = require(ReplicatedStorage.Shared.Assets)
 local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Infirmerie = require(ReplicatedStorage.Shared.Infirmerie)
@@ -30,6 +33,7 @@ local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
 local Map = script.Parent.Parent:WaitForChild("Map")
 local Builder = require(Map:WaitForChild("Builder"))
 local Exterieur = require(Map:WaitForChild("Exterieur"))
+local Habillage = require(Map:WaitForChild("Habillage"))
 local Plan = require(Map:WaitForChild("Plan"))
 
 local MapService = {}
@@ -37,9 +41,13 @@ local MapService = {}
 local function build(): (Folder, number)
 	local root = Instance.new("Folder")
 	root.Name = "Internat"
+	Builder.Images = Assets.Images
 	local count = Plan.build(Builder, root)
 	local set = Infirmerie.build(root, Cinematique.Origin, false)
 	Infirmerie.apply(set, Cinematique.new(MouiPose, Infirmerie).final())
+	-- Habillage (cadres, affiches, salissures, poussière) : décor sans collision, posé
+	-- là où la carte construite laisse de la place.
+	count += Habillage.build(Builder, Plan, root, Assets.Images)
 	return root, count
 end
 

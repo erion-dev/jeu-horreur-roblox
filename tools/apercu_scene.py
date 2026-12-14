@@ -8,7 +8,8 @@ Usage :
 
 Chaque caméra donne <nom>.png. « lamp » : la lampe torche du joueur (SpotLight tenu un peu
 à droite et sous les yeux, comme en jeu) ; « fill » : lumière d'appoint douce pour voir
-les détails dans le noir (pas dans le jeu). Réutilise les pièces, lampes et l'étalonnage
+les détails dans le noir (pas dans le jeu). « --clair » : lumière d'atelier uniforme pour juger les
+formes (pas l'ambiance du jeu). Réutilise les pièces, lampes et l'étalonnage
 de tools/apercu_cinematique.py.
 """
 
@@ -25,6 +26,70 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import apercu_cinematique as base  # noqa: E402
 
 
+DECALS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "decals")
+# Face d'un Decal (repère local de Roblox) : normale, droite et haut de l'image vue de face.
+DECAL_AXES = {
+	"Back": ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
+	"Front": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)),
+	"Right": ((1, 0, 0), (0, 0, -1), (0, 1, 0)),
+	"Left": ((-1, 0, 0), (0, 0, 1), (0, 1, 0)),
+	"Top": ((0, 1, 0), (1, 0, 0), (0, 0, -1)),
+	"Bottom": ((0, -1, 0), (-1, 0, 0), (0, 0, -1)),
+}
+_decal_mats = {}
+
+
+def decal_material(key, transparency):
+	name = f"Decal_{key}_{transparency:.2f}"
+	if name in _decal_mats:
+		return _decal_mats[name]
+	path = os.path.join(DECALS, key + ".png")
+	if not os.path.exists(path):
+		return None
+	mat = bpy.data.materials.new(name)
+	mat.use_nodes = True
+	if hasattr(mat, "surface_render_method"):
+		mat.surface_render_method = "DITHERED"
+	nodes, links = mat.node_tree.nodes, mat.node_tree.links
+	bsdf = nodes["Principled BSDF"]
+	tex = nodes.new("ShaderNodeTexImage")
+	tex.image = bpy.data.images.load(path, check_existing=True)
+	tex.extension = "CLIP"
+	mul = nodes.new("ShaderNodeMath")
+	mul.operation = "MULTIPLY"
+	mul.inputs[1].default_value = 1 - transparency
+	links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+	links.new(tex.outputs["Alpha"], mul.inputs[0])
+	links.new(mul.outputs[0], bsdf.inputs["Alpha"])
+	bsdf.inputs["Roughness"].default_value = 0.9
+	_decal_mats[name] = mat
+	return mat
+
+
+def add_decals(p, collection):
+	m = base.roblox_matrix(p)
+	sx, sy, sz = p["s"]
+	half = Vector((sx / 2, sy / 2, sz / 2))
+	for d in p["decals"]:
+		mat = decal_material(d["key"], d["t"])
+		if not mat:
+			continue
+		n, r, u = (Vector(v) for v in DECAL_AXES[d["face"]])
+		center = Vector((n.x * half.x, n.y * half.y, n.z * half.z)) + n * 0.004
+		w = abs(r.x) * sx + abs(r.y) * sy + abs(r.z) * sz
+		h = abs(u.x) * sx + abs(u.y) * sy + abs(u.z) * sz
+		corners = [center + r * (w / 2 * a) + u * (h / 2 * b) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+		mesh = bpy.data.meshes.new("Decal")
+		mesh.from_pydata([tuple(c) for c in corners], [], [(0, 1, 2, 3)])
+		uv = mesh.uv_layers.new()
+		for i, (a, b) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+			uv.data[i].uv = (a, b)
+		obj = bpy.data.objects.new("Decal", mesh)
+		obj.data.materials.append(mat)
+		collection.objects.link(obj)
+		obj.matrix_world = m
+
+
 def main():
 	argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
 	parser = argparse.ArgumentParser()
@@ -32,6 +97,9 @@ def main():
 	parser.add_argument("--out", required=True)
 	parser.add_argument("--res", default="960x540")
 	parser.add_argument("--only", help="noms des caméras à rendre (a,b)")
+	parser.add_argument(
+		"--clair", action="store_true", help="éclairage d'atelier uniforme (juger les formes, pas l'ambiance)"
+	)
 	args = parser.parse_args(argv)
 	with open(args.json, encoding="utf-8") as f:
 		data = json.load(f)
@@ -43,10 +111,15 @@ def main():
 	static = bpy.data.collections.new("Carte")
 	bpy.context.scene.collection.children.link(static)
 	for p in data["parts"]:
-		base.add_part(p, static)
+		if p["t"] < 1:
+			base.add_part(p, static)
+		if p.get("decals"):
+			add_decals(p, static)
 	for light in data["lights"]:
 		base.add_light(light, static)
 
+	if args.clair:
+		bpy.context.scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.55, 0.58, 1)
 	only = set(args.only.split(",")) if args.only else None
 	for c in data["cameras"]:
 		if only and c["name"] not in only:

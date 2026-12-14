@@ -313,5 +313,135 @@
     "id": "108505217627392",
     "sha256": "d1e6b339435c99afbc5ecb83bcad70c6d2bcbd5f9daff18e978cf6284de09f60",
     "file": "sounds/GenerateurMoteur.ogg"
+  },
+  "Tache1": {
+    "id": "100877958509922",
+    "sha256": "91982685b32566e2730599e5fe040e624fe114e81b51fc8a3b9fe969ce5d1ee6",
+    "file": "decals/Tache1.png"
+  },
+  "Tache2": {
+    "id": "130228194350893",
+    "sha256": "9c2f793aef19f3a175a2e98c5d5fbed4b327e7e15bb114ad386f4b9ff8707f09",
+    "file": "decals/Tache2.png"
+  },
+  "Moisissure": {
+    "id": "113150065121344",
+    "sha256": "760f85aa40aa1f4b7ad07e1c2c5cce8eff280d685831a04c7964ef75776fef76",
+    "file": "decals/Moisissure.png"
+  },
+  "Fissure1": {
+    "id": "119397935618492",
+    "sha256": "069eb394f36f05a405276947fa375801ed9090042ed662ab3883e6d74542fef6",
+    "file": "decals/Fissure1.png"
+  },
+  "Fissure2": {
+    "id": "92032397504382",
+    "sha256": "0f79ebf407919b42fb35e5dc2f624de50d47248ab0ae3c9cd87ca3c2654d6788",
+    "file": "decals/Fissure2.png"
+  },
+  "Ecaille": {
+    "id": "122828075489515",
+    "sha256": "fffa13d6014b26a73b05685ae8388006cbb8525abed1a5887150cb0f20476f6a",
+    "file": "decals/Ecaille.png"
+  },
+  "Suie": {
+    "id": "126683029282478",
+    "sha256": "2c4b222966709b6ab6d561503cc90766c0ea1ccae771dfa298571ff95671023c",
+    "file": "decals/Suie.png"
+  },
+  "Griffures": {
+    "id": "95367519146536",
+    "sha256": "537d547815ba61e2f5c5074f130fbe9d28c79906f25231be8cb9c645b8193550",
+    "file": "decals/Griffures.png"
+  },
+  "Crasse": {
+    "id": "85800837459902",
+    "sha256": "5c25a7e7e5604e95ca091fa4180de5d1cab645de0b92895c3b5729e3d65ccc61",
+    "file": "decals/Crasse.png"
+  },
+  "Toile": {
+    "id": "110685220108912",
+    "sha256": "cf07e5735539bc4d9b644c0d6cd23157e707c4c08ea6b5e336d68e0d35c88a30",
+    "file": "decals/Toile.png"
+  },
+  "Papier": {
+    "id": "94140649903423",
+    "sha256": "821b44adef18afcaf6457b4403cda82496e58fbf1ced36de18b08d65fbca710d",
+    "file": "decals/Papier.png"
+  },
+  "Dessin1": {
+    "id": "118934327035142",
+    "sha256": "57a478e9bb33a3fd0b675451c0d1aa02de2f1d7e26692fa1f56e3343d3b92f0d",
+    "file": "decals/Dessin1.png"
+  },
+  "Dessin2": {
+    "id": "72803634272771",
+    "sha256": "de9cd12be7ca845b8006ef6df9325ebaecb440ad6da72d3248d5ce3473b27ebf",
+    "file": "decals/Dessin2.png"
+  },
+  "Dessin3": {
+    "id": "136395219548309",
+    "sha256": "26331ec8fb9143a9d2e68426bfd0f0cfdafc7cd48c1ccfc64bde2ab6c7978fef",
+    "file": "decals/Dessin3.png"
+  },
+  "Inscription1": {
+    "id": "70620017993732",
+    "sha256": "3cf593dd8509caa110d7adff2266a5e4afb11777f6e77deda84dca250b1e77db",
+    "file": "decals/Inscription1.png"
+  },
+  "Inscription2": {
+    "id": "72168005113221",
+    "sha256": "bd9fb182d901b8bd395aa6ab5ef4761ad1dc8388df568df0cb26fb780e1ef8ef",
+    "file": "decals/Inscription2.png"
+  },
+  "Inscription3": {
+    "id": "132348380949614",
+    "sha256": "3b5ae476f0ce177ebc53b734972a4732cf55e4cb175f375cf4001e6bbcf2fa18",
+    "file": "decals/Inscription3.png"
+  },
+  "Reglement": {
+    "id": "97653210574016",
+    "sha256": "15ef276ef3f79629e6d5dce43cd5de05891803e4121d6e16a49e6a0f307deab7",
+    "file": "decals/Reglement.png"
+  },
+  "Calendrier": {
+    "id": "73254446653257",
+    "sha256": "87f433d2e5daadd69e77d41d758cc6899c21323a28837ccb3a9fe4d5ca9e8c2c",
+    "file": "decals/Calendrier.png"
+  },
+  "Silence": {
+    "id": "113572420452868",
+    "sha256": "b9e25379341067aae6c79c6baa1c1de8b240bdb4b45f82b7a296d40fab219166",
+    "file": "decals/Silence.png"
+  },
+  "Alphabet": {
+    "id": "87493223581637",
+    "sha256": "705b0c5a3b5249aa3cf890f663ff4913d680e3473503733c36985f8f557db49c",
+    "file": "decals/Alphabet.png"
+  },
+  "Portrait1": {
+    "id": "110713112856720",
+    "sha256": "7fe20aff78f40f5e5773f8efd7a071f2b53156e4fadc5d8158175a84f1f27e68",
+    "file": "decals/Portrait1.png"
+  },
+  "Portrait2": {
+    "id": "101103612249357",
+    "sha256": "ab135682146f8d8b4b01049c9d7388c132999400b4d92424e087fa9bbbad0786",
+    "file": "decals/Portrait2.png"
+  },
+  "Internat": {
+    "id": "84567056973609",
+    "sha256": "bb45f9d9a8ac46f35432384e30aa847859e58279cc38babe81f378c68ce2dc89",
+    "file": "decals/Internat.png"
+  },
+  "Mer": {
+    "id": "90026732787337",
+    "sha256": "dbdbe83f79b8f88c338b0bf90cd73694050e6b8de72f41a22bc31d718f130f33",
+    "file": "decals/Mer.png"
+  },
+  "Poussiere": {
+    "id": "125764459278858",
+    "sha256": "9b64722dfff2d154580bb790a347b06deafd0b6fd501612c272b6064376aee3d",
+    "file": "decals/Poussiere.png"
   }
 }

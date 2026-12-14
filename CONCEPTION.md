@@ -423,6 +423,19 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - Un badge gagné affiche aussi une note en laiton dans le jeu (« Badge gagné : Libérateur »).
 - Les badges sont **créés par le créateur** sur create.roblox.com (jamais par script : au-delà de 5 par jour, la création coûte des Robux). Tant que l'id d'un badge vaut 0 dans `Config.Badges`, il n'est pas donné.
 
+## L'habillage des pièces (le décor)
+
+- But : des pièces qui ont l'air habitées puis abandonnées, plus des boîtes nues. Tout ce décor est **sans collision** (on passe au travers, Moui et ses chemins ne le voient pas) et ne touche jamais les places du jeu (piles, provisions, clé, réveils, pages, verre, sols bruyants).
+- Posé par script à chaque construction de la carte (`Map/Habillage`), au hasard mais **toujours pareil** pour une pièce donnée (graine tirée de son nom). Chaque pièce a son thème :
+  - **dortoirs** : patères à manteaux, dessins d'enfants scotchés, crucifix, traits comptés gravés au mur, « IL ENTEND TOUT » ;
+  - **classe** : frise de l'alphabet, panneau « Silence », règlement ; **réfectoire** : règlement, calendrier ; **sanitaires et douches** : patères à serviettes, moisissure ;
+  - **galerie et bureau du directeur** : tableaux dorés (portraits sans visage, l'internat la nuit, la mer en tempête) ; **bibliothèque, archives** : livres et papiers par terre ;
+  - **cave, chaufferie, grenier** : toiles d'araignée, suie, crasse.
+- Partout : corniche moulurée sous le plafond (sauf grenier, cave et pièces sous les toits), appliques en laiton, étagères avec livres et bocaux, taches d'humidité, fissures avec des gravats au pied du mur, peinture écaillée, taches au plafond, crasse au sol, toiles d'araignée dans les coins hauts, **poussière qui flotte** dans la lumière.
+- Le calendrier est arrêté au **23 novembre 1963** (la nuit où tout a basculé, à recouper avec les pages).
+- Les images (taches, dessins, affiches, tableaux) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
+- Sketchfab : prévu pour des objets (ours en peluche, poupée, cheval à bascule, horloge, piano…), seulement CC0 ou CC-BY ; en attente de la clé Sketchfab dans l'environnement.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*

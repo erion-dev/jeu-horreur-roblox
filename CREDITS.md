@@ -11,3 +11,10 @@
 
 > Texte à recopier dans la description du jeu sur Roblox :
 > « Moui Barley est basé sur "Zombie fat" de Wili34986 (Sketchfab), sous licence CC-BY-4.0. »
+
+## Polices des images du décor
+
+Les écritures des images de `assets/decals/` (dessins d'enfants, inscriptions, page,
+règlement) utilisent des polices Google Fonts sous licence **SIL Open Font License 1.1**
+(https://openfontlicense.org) : **Caveat**, **Rock Salt**, **Gochi Hand** et
+**Special Elite**. Seules les images sont dans le jeu, pas les polices.

@@ -6,6 +6,7 @@
 	    cachettes, la ronde ;
 	  - aucun meuble ne traverse un mur de son étage (il se verrait de l'autre côté) ;
 	  - escaliers : marches régulières, rampe par les nez de marche, hauteur libre au-dessus ;
+	  - habillage (Map/Habillage) : sans collision, hors des murs et des places du jeu ;
 	  - chemins sur une grille de 0,5 stud par étage (les trémies sont du vide), reliées par
 	    les escaliers : depuis l'apparition, un joueur atteint la nourriture, la sortie, les
 	    cages, les cachettes, les places de la clé et toute la ronde, aux trois étages ; Moui
@@ -1228,6 +1229,90 @@ do
 			local gap = (found.CFrame.Position - Vector3.new(reg[1], found.CFrame.Position.Y, reg[2])).Magnitude
 			check(`parloir : ardoise {name} loin du registre`, gap >= 8, `{gap}`)
 		end
+	end
+end
+
+-- ------------------------------------------------------------------ habillage
+
+-- Décor sans collision posé par Map/Habillage sur la carte construite (en dernier : les
+-- vérifications plus haut ne le voient pas).
+do
+	local Habillage = load("src/server/Map/Habillage.luau")
+	-- Places et zones du jeu, avant l'habillage : rien du décor ne doit les toucher.
+	local reserved = {}
+	for _, tag in { "PlacePile", "PlaceProvision", "PlaceCle", "PlaceReveil", "PlaceVerre", "SolBruyant", "Page" } do
+		for _, inst in tagged(tag) do
+			local list = if inst:IsA("BasePart") then { inst } else inst:GetDescendants()
+			for _, d in list do
+				if d:IsA("BasePart") then
+					table.insert(reserved, { tag = tag, b = Builder.aabb(d.CFrame, d.Size) })
+				end
+			end
+		end
+	end
+	local t0 = os.clock()
+	local okH, count = pcall(Habillage.build, Builder, Plan, root)
+	check("habillage : construction sans erreur", okH, tostring(count))
+	if okH then
+		print(`Habillage : {count} éléments en {math.round((os.clock() - t0) * 1000)} ms.`)
+		local decor = root:FindFirstChild("Decor") :: Instance
+		check("habillage : au moins 1200 éléments", count >= 1200, tostring(count))
+		local solid, crossing, touching, emitters, thin = {}, {}, {}, 0, {}
+		local walls = {}
+		local structure = root:FindFirstChild("Structure") :: Instance
+		for _, w in structure:GetChildren() do
+			if w:IsA("BasePart") and (w.Name == "Mur" or w.Name == "Soubassement") then
+				table.insert(walls, Builder.aabb(w.CFrame, w.Size))
+			end
+		end
+		local function inter(a, c, m)
+			return a[1] < c[4] - m
+				and a[4] > c[1] + m
+				and a[2] < c[5] - m
+				and a[5] > c[2] + m
+				and a[3] < c[6] - m
+				and a[6] > c[3] + m
+		end
+		for _, room in decor:GetChildren() do
+			local n = 0
+			for _, d in room:GetDescendants() do
+				if d:IsA("ParticleEmitter") then
+					emitters += 1
+				elseif d:IsA("BasePart") then
+					n += 1
+					if d.CanCollide or d.CanQuery or d.CanTouch then
+						table.insert(solid, `{room.Name}/{d.Name}`)
+					end
+					if d.Name ~= "Poussiere" then
+						local box = Builder.aabb(d.CFrame, d.Size)
+						for _, w in walls do
+							if inter(box, w, 0.03) then
+								table.insert(crossing, `{room.Name}/{d.Name}`)
+								break
+							end
+						end
+						for _, r in reserved do
+							if inter(box, r.b, 0) then
+								table.insert(touching, `{room.Name}/{d.Name} sur {r.tag}`)
+								break
+							end
+						end
+					end
+				end
+			end
+			if n < 6 then
+				table.insert(thin, `{room.Name} ({n})`)
+			end
+		end
+		check(
+			"habillage : rien ne bloque (ni collision, ni requête, ni contact)",
+			#solid == 0,
+			table.concat(solid, " ; ")
+		)
+		check("habillage : rien n'entre dans un mur", #crossing == 0, table.concat(crossing, " ; "))
+		check("habillage : rien sur les places et zones du jeu", #touching == 0, table.concat(touching, " ; "))
+		check("habillage : chaque pièce est habillée", #thin == 0, table.concat(thin, " ; "))
+		check("habillage : poussière dans chaque pièce", emitters == #Plan.Rooms, `{emitters} / {#Plan.Rooms}`)
 	end
 end
 

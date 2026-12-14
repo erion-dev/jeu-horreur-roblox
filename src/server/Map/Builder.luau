@@ -66,6 +66,29 @@ local C = {
 }
 Builder.Colors = C
 
+-- Ids des images du décor (clés de tools/gen_decals.py), posés par MapService avant la
+-- construction (Shared/Assets.Images) ; vides dans les tests Lune.
+Builder.Images = {} :: { [string]: number }
+
+-- Image collée sur une face d'une pièce (attribut Image = sa clé, pour les aperçus).
+function Builder.decal(part: BasePart, key: string, face: Enum.NormalId, props: { [string]: any }?): Decal
+	local d = Instance.new("Decal")
+	d.Name = key
+	d.Face = face
+	local id = Builder.Images[key]
+	if typeof(id) == "number" and id > 0 then
+		d.Texture = "rbxassetid://" .. id
+	end
+	d:SetAttribute("Image", key)
+	if props then
+		for k, v in props do
+			(d :: any)[k] = v
+		end
+	end
+	d.Parent = part
+	return d
+end
+
 local FLOORS = {
 	Couloir = { M.CeramicTiles, Color3.fromRGB(92, 88, 80) },
 	Parquet = { M.WoodPlanks, Color3.fromRGB(82, 60, 42) },
@@ -1987,10 +2010,16 @@ function Builder:portrait(cf: CFrame, height: number?)
 	local m = self:furniture("Portrait")
 	local y = height or 6
 	local c = cf * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(self:rand(-4, 4)))
-	self:box(m, "Cadre", c, Vector3.new(2.6, 3.3, 0.2), 0, 0, 0, M.Wood, Color3.fromRGB(110, 84, 40))
-	self:box(m, "Toile", c, Vector3.new(2.1, 2.8, 0.06), 0, 0, -0.12, M.SmoothPlastic, Color3.fromRGB(42, 34, 28))
-	self:box(m, "Visage", c, Vector3.new(0.8, 1, 0.04), 0, 0.45, -0.16, M.SmoothPlastic, Color3.fromRGB(120, 96, 76))
-	self:box(m, "Habit", c, Vector3.new(1.7, 0.9, 0.04), 0, -0.85, -0.16, M.SmoothPlastic, Color3.fromRGB(24, 22, 22))
+	local gilt = Color3.fromRGB(110, 84, 40)
+	self:box(m, "Cadre", c, Vector3.new(2.6, 3.3, 0.2), 0, 0, 0, M.Wood, gilt)
+	-- Moulure du cadre (baguettes en relief) et tableau au visage gratté (tools/gen_decals.py).
+	for _, side in { -1, 1 } do
+		self:box(m, "Moulure", c, Vector3.new(2.6, 0.14, 0.1), 0, side * 1.58, -0.14, M.Metal, gilt)
+		self:box(m, "Moulure", c, Vector3.new(0.14, 3.02, 0.1), side * 1.23, 0, -0.14, M.Metal, gilt)
+	end
+	local canvas =
+		self:box(m, "Toile", c, Vector3.new(2.1, 2.8, 0.06), 0, 0, -0.12, M.SmoothPlastic, Color3.fromRGB(42, 34, 28))
+	Builder.decal(canvas, if self:rand(0, 1) < 0.5 then "Portrait1" else "Portrait2", Enum.NormalId.Front)
 	return m
 end
 
