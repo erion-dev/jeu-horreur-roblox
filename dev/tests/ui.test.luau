@@ -24,6 +24,8 @@ local PromptView = load("src/client/Ui/PromptView.luau")
 local MessagesView = load("src/client/Ui/MessagesView.luau")
 local TouchView = load("src/client/Ui/TouchView.luau")
 local LobbyView = load("src/client/Ui/LobbyView.luau")
+local NoteView = load("src/client/Ui/NoteView.luau")
+local Pages = load("src/shared/Pages.luau")
 local C = Kit.Colors
 
 -- Kit ---------------------------------------------------------------------------------
@@ -161,6 +163,30 @@ for i = 1, #placed do
 end
 TouchView.place(touch, jump, 70, { "Courir" })
 check("boutons non demandés cachés", not touch.Buttons.Lampe.Visible)
+
+-- Pages de l'internat (Shared/Pages) et leur lecture (NoteView).
+check("8 pages", #Pages == 8, tostring(#Pages))
+for n, page in Pages do
+	check(
+		`page {n} : titre, lieu et texte`,
+		page.Titre ~= "" and page.Lieu ~= "" and #page.Texte > 80 and utf8.len(page.Texte) <= 380,
+		tostring(utf8.len(page.Texte))
+	)
+end
+local note = NoteView.build(Kit, root)
+check("page cachée au départ", not note.Gui.Enabled)
+NoteView.set(Kit, note, Pages[5], 5, #Pages, 3, true, true, false)
+check("page : titre et texte", note.Title.Text == Pages[5].Titre and note.Body.Text == Pages[5].Texte)
+check("page : nouvelle", note.New.Visible)
+check("page : précédente seulement", note.Prev.Frame.Visible and not note.Next.Frame.Visible)
+check("page : compte des pages trouvées", string.find(note.Count.Text, "3", 1, true) ~= nil)
+check("page : lieu en capitales", string.find(note.Ref.Text, "I", 1, true) ~= nil)
+NoteView.set(Kit, note, Pages[6], 6, #Pages, 3, false, false, true)
+check("page sans signature", not note.Sign.Visible and not note.New.Visible)
+NoteView.setKeys(Kit, note, true)
+check("page : flèches au téléphone", (note.Prev.Key :: any).Lettre.Text == "‹")
+NoteView.setKeys(Kit, note, false)
+check("page : touches au clavier", string.find((note.Close.Key :: any).Lettre.Text, "E", 1, true) ~= nil)
 
 -- Polices : seulement les trois familles, jamais d'espace fine en Special Elite.
 local families = {
@@ -482,6 +508,25 @@ if out then
 		local l = LobbyView.build(Kit, holder)
 		LobbyView.setRows(Kit, l, { { Name = "Toi", Ready = false, Me = true } })
 		LobbyView.setFooter(Kit, l, "encours", {})
+		return nil
+	end)
+
+	scene("pc_page", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		local v = NoteView.build(Kit, holder)
+		v.Gui.Enabled = true
+		NoteView.set(Kit, v, Pages[5], 5, #Pages, 5, true, true, true)
+		NoteView.setKeys(Kit, v, false)
+		return nil
+	end)
+
+	scene("mobile_page", 844, 390, function(holder)
+		local v = NoteView.build(Kit, holder)
+		v.Gui.Enabled = true
+		NoteView.set(Kit, v, Pages[8], 8, #Pages, 2, false, true, false)
+		NoteView.setKeys(Kit, v, true)
+		NoteView.setFit(v, 0.62)
 		return nil
 	end)
 

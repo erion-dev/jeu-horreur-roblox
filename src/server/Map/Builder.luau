@@ -2120,6 +2120,118 @@ function Builder:clockSpot(cf: CFrame, y: number)
 	return p
 end
 
+-- Page de l'internat n° `n` (Shared/Pages, NoteService) posée à plat sur un meuble ou par terre,
+-- `y` = hauteur du dessus qui la porte : une feuille jaunie, des lignes tapées à la machine, la
+-- marge rouge, et une faible lueur pour la repérer dans le noir. Rien ne la touche.
+-- Modèle « Page<n> » du dossier Pages, étiquette « Page », attribut « Numero ».
+local INK = Color3.fromRGB(40, 34, 28)
+
+function Builder:page(cf: CFrame, y: number, n: number): Model
+	local m = self:model(self:group("Pages"), "Page" .. n, "Page")
+	m:SetAttribute("Numero", n)
+	local show = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	local at = cf * CFrame.new(0, y + 0.012, 0)
+	local sheet = self:part(m, "Feuille", Vector3.new(1, 0.02, 1.35), at, M.SmoothPlastic, C.Papier, {
+		CanCollide = false,
+		CanTouch = false,
+		CastShadow = false,
+	})
+	for i = 0, 6 do
+		local w = if i == 6 then 0.3 elseif i % 3 == 1 then 0.56 else 0.66
+		local line = at * CFrame.new(-0.27 + w / 2, 0.011, -0.5 + i * 0.15)
+		self:part(m, "Ligne", Vector3.new(w, 0.004, 0.035), line, M.SmoothPlastic, INK, show)
+	end
+	self:part(
+		m,
+		"Marge",
+		Vector3.new(0.025, 0.004, 1.3),
+		at * CFrame.new(-0.36, 0.011, 0),
+		M.SmoothPlastic,
+		C.Sang,
+		show
+	)
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 226, 170)
+	glow.Range = 4.5
+	glow.Brightness = 0.35
+	glow.Shadows = false
+	glow.Parent = sheet
+	m.PrimaryPart = sheet
+	return m
+end
+
+-- Vieux téléphone à cadran en bakélite noire, posé sur un meuble (`cf` au niveau du dessus) :
+-- socle, cadran ivoire, fourche, combiné (3 pièces « Combine » que FrissonService fait trembler
+-- quand il sonne). Modèle « Telephone » étiqueté « Telephone » ; rien ne touche.
+function Builder:telephone(cf: CFrame): Model
+	local m = self:furniture("Telephone", "Telephone")
+	local black = Color3.fromRGB(22, 20, 19)
+	local ivory = Color3.fromRGB(206, 196, 168)
+	local show = { CanCollide = false, CanTouch = false, Reflectance = 0.08 }
+	local base = self:box(m, "Socle", cf, Vector3.new(1, 0.36, 0.8), 0, 0.18, 0.05, M.SmoothPlastic, black, show)
+	local slope = self:box(m, "Pente", cf, Vector3.new(0.9, 0.08, 0.42), 0, 0.33, -0.22, M.SmoothPlastic, black, show)
+	slope.CFrame *= CFrame.Angles(math.rad(22), 0, 0)
+	local dial = slope.CFrame * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local cyl = { CanCollide = false, CanTouch = false, Shape = Enum.PartType.Cylinder }
+	self:part(
+		m,
+		"Cadran",
+		Vector3.new(0.04, 0.4, 0.4),
+		dial - Vector3.new(0, self.base, 0),
+		M.SmoothPlastic,
+		ivory,
+		cyl
+	)
+	self:part(m, "Moyeu", Vector3.new(0.05, 0.14, 0.14), dial - Vector3.new(0, self.base, 0), M.Metal, C.Metal, cyl)
+	for _, x in { -0.38, 0.38 } do
+		self:box(m, "Fourche", cf, Vector3.new(0.08, 0.2, 0.1), x, 0.45, 0.2, M.SmoothPlastic, black, show)
+	end
+	self:box(m, "Combine", cf, Vector3.new(1.1, 0.12, 0.18), 0, 0.6, 0.2, M.SmoothPlastic, black, show)
+	for _, x in { -0.5, 0.5 } do
+		local ends = cf * CFrame.new(x, 0.53, 0.2) * CFrame.Angles(0, 0, math.pi / 2)
+		self:part(m, "Combine", Vector3.new(0.16, 0.3, 0.3), ends, M.SmoothPlastic, black, cyl)
+	end
+	self:box(m, "Fil", cf, Vector3.new(0.05, 0.05, 0.5), 0.62, 0.2, 0.35, M.SmoothPlastic, black, show)
+	m.PrimaryPart = base
+	return m
+end
+
+-- Tableau de liège du parloir où l'on relit les pages trouvées (étiquette « CarnetPages » sur
+-- le liège, NoteService y pose l'invite « Relire »), contre un mur : cadre, liège, quelques
+-- feuilles épinglées de travers.
+function Builder:pageBoard(cf: CFrame)
+	local m = self:furniture("TableauPages")
+	self:box(m, "Cadre", cf, Vector3.new(3.8, 2.8, 0.12), 0, 5.2, 0, M.Wood, C.BoisSombre)
+	local cork = self:box(m, "Liege", cf, Vector3.new(3.4, 2.4, 0.1), 0, 5.2, -0.05, M.Fabric, C.Lieges)
+	cork:AddTag("CarnetPages")
+	for i, spot in { { -1, 5.6, 8 }, { 0.15, 5.4, -5 }, { 1.1, 5.7, 12 }, { -0.5, 4.6, -10 }, { 0.8, 4.5, 4 } } do
+		local sheet = self:box(
+			m,
+			"Feuille",
+			cf,
+			Vector3.new(0.75, 0.95, 0.02),
+			spot[1],
+			spot[2],
+			-0.11,
+			M.SmoothPlastic,
+			C.Papier
+		)
+		sheet.CFrame *= CFrame.Angles(0, 0, math.rad(spot[3]))
+		self:box(
+			m,
+			"Punaise",
+			cf,
+			Vector3.new(0.1, 0.1, 0.06),
+			spot[1],
+			spot[2] + 0.4,
+			-0.13,
+			M.Metal,
+			if i % 2 == 0 then C.Sang else C.Metal
+		)
+	end
+	return m
+end
+
 -- Sol qui fait du bruit sous les pas (étiquette SolBruyant, attribut Type) : SolService fait
 -- grincer les planches ou crisser le verre quand on y marche. On le reconnaît en regardant
 -- par terre : planches plus sombres, disjointes, clous qui dépassent ; éclats de verre qui

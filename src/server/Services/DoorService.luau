@@ -292,6 +292,52 @@ function DoorService.Break(door: Door, from: Vector3)
 	refreshPrompt(door)
 end
 
+-- Une porte ouverte devant quelqu'un (en `position`, regard `look`) : même étage, à une
+-- distance entre minD et maxD, dans un cône de 40° autour du regard, encadrement libre.
+function DoorService.Ahead(position: Vector3, look: Vector3, minD: number, maxD: number): Door?
+	local forward = flat(look)
+	if forward.Magnitude < 0.1 then
+		return nil
+	end
+	forward = forward.Unit
+	local best, bestDistance = nil, math.huge
+	for _, door in doors do
+		if door.Fermee or door.Cassee or moving[door] or math.abs(door.Floor - position.Y) > 6 then
+			continue
+		end
+		local offset = flat(door.Center - position)
+		local distance = offset.Magnitude
+		if distance < minD or distance > maxD or offset.Unit:Dot(forward) < math.cos(math.rad(40)) then
+			continue
+		end
+		if distance < bestDistance and not doorwayBusy(door) then
+			best, bestDistance = door, distance
+		end
+	end
+	return best
+end
+
+-- La porte claque toute seule (FrissonService) : un courant d'air, puis elle se ferme d'un
+-- coup. Elle se rouvre normalement. Moui ne l'entend pas (ce n'est la faute de personne).
+function DoorService.Slam(door: Door)
+	if door.Fermee or door.Cassee then
+		return
+	end
+	Son.play("Rafale", door.Leaf, Config.Sons.Rafale, Config.Sons.PorteDistance)
+	task.delay(0.35, function()
+		if door.Fermee or door.Cassee or doorwayBusy(door) then
+			return
+		end
+		door.Fermee = true
+		door.Last = os.clock()
+		door.Model:SetAttribute("Fermee", true)
+		setSolid(door, true)
+		animate(door, 0, 0.16)
+		Son.play("PorteClaque", door.Leaf, Config.Sons.Porte * 1.25, Config.Sons.PorteDistance, 0.92)
+		refreshPrompt(door)
+	end)
+end
+
 -- Nouvelle partie : toutes les portes ouvertes et entières.
 function DoorService.Reset()
 	for _, door in doors do

@@ -95,6 +95,16 @@ Config.Sons = {
 	GrelotsDistance = 140,
 	Disjoncteur = 0.9, -- on réarme le disjoncteur (3D)
 	Coupure = 0.7, -- le courant saute (2D, chez tout le monde)
+	Page = 0.6, -- feuille qu'on prend ou qu'on tourne (2D)
+	Tonnerre = 0.9, -- coup de tonnerre (2D ; plus faible quand l'orage est loin)
+	Pluie = 0.22, -- pluie sur les vitres et le toit (2D, en boucle)
+	Frisson = 0.45, -- note aiguë qui glace (Moui révélé par l'éclair, silhouette disparue)
+	Telephone = 0.9, -- sonnerie du téléphone du bureau (3D, en boucle)
+	TelephoneDistance = 120,
+	Decroche = 0.8, -- on décroche le combiné (3D)
+	TelephoneVoix = 0.8, -- au bout du fil (2D, chez celui qui a décroché)
+	Rafale = 0.7, -- courant d'air avant qu'une porte claque toute seule (3D)
+	Murmure = 0.55, -- chuchotement quand la silhouette disparaît (3D)
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -294,6 +304,58 @@ Config.Rendu = {
 	Vignette = 0.3, -- coins assombris
 	-- Pendant une poursuite, l'image se durcit (ajouté à l'étalonnage de Lighting).
 	Danger = { Contrast = 0.12, Saturation = -0.2, TintColor = Color3.fromRGB(255, 226, 220) },
+}
+
+-- Pages de l'internat à collectionner (NoteService, NoteController, textes dans Shared/Pages).
+Config.Pages = {
+	Actif = true,
+	Portee = 7, -- invite « Lire » (studs)
+	Sauvegarde = 6, -- secondes après une page trouvée avant d'écrire le DataStore
+	Magasin = "PagesInternat", -- nom du DataStore (une liste de numéros par joueur)
+}
+
+-- Orage (OrageService, OrageController) : des éclairs illuminent les fenêtres et l'internat,
+-- et révèlent Moui une fraction de seconde ; le tonnerre couvre les pas des joueurs.
+Config.Orage = {
+	Actif = true,
+	Premier = { 28, 45 }, -- secondes après le début de la partie (cinématique comprise) avant le 1er éclair
+	Intervalle = { 35, 75 }, -- entre deux éclairs pendant la partie
+	Parloir = { 45, 90 }, -- entre deux éclairs au parloir
+	Tonnerre = { 0.5, 3 }, -- délai entre l'éclair et le tonnerre : orage proche → loin
+	Couvre = 0.5, -- pendant le tonnerre, Moui entend les pas des joueurs moitié moins loin
+	DureeCouvre = 3.5, -- secondes
+	Revele = 75, -- Moui visible à moins de tant de studs : sa silhouette s'illumine
+	Silhouette = 0.35, -- secondes
+	Fenetre = 9, -- luminosité de la lumière des fenêtres au plus fort de l'éclair
+	Ambiant = Color3.fromRGB(110, 120, 150), -- lueur de l'éclair dans tout l'internat (pic)
+}
+
+-- Événements de peur (FrissonService, FrissonController), une seule fois par partie chacun
+-- (la porte : Porte.Max fois), jamais pendant une poursuite.
+Config.Frisson = {
+	Actif = true,
+	Debut = 40, -- secondes de partie avant le premier événement
+	Telephone = {
+		Rayon = 28, -- un joueur passe à moins de tant de studs du téléphone (même étage)…
+		Hasard = { 150, 260 }, -- … ou il sonne tout seul au bout de tant de secondes de partie
+		Duree = 18, -- il sonne au plus tant de secondes (ou jusqu'à ce qu'on décroche)
+		Portee = 7, -- invite « Décrocher » (studs)
+		Bruit = 34, -- Moui entend la sonnerie à tant de studs (il vient voir)
+	},
+	Porte = {
+		Max = 2, -- portes qui claquent toutes seules par partie
+		Ecart = 70, -- secondes au moins entre deux
+		Distance = { 7, 24 }, -- la porte est devant le joueur, à cette distance
+		Calme = 35, -- Moui à plus de tant de studs du joueur
+	},
+	Silhouette = {
+		Max = 1, -- par partie et par joueur (chacun voit la sienne)
+		Chance = 0.06, -- chance par seconde quand tout s'y prête
+		Distance = { 26, 70 }, -- au bout du couloir, à cette distance
+		Duree = 5, -- elle disparaît au plus tard après tant de secondes…
+		Regard = 0.35, -- … ou dès qu'on la fixe tant de secondes
+		Approche = 16, -- … ou quand on s'approche à tant de studs
+	},
 }
 
 return Config

@@ -671,6 +671,71 @@ do
 	end
 end
 
+-- Pages de l'internat (NoteService) : une page par texte de Shared/Pages, chacune à plat sur
+-- un meuble ou par terre, dans une pièce, sans rien qui la traverse, à portée du joueur.
+do
+	local Pages = load("src/shared/Pages.luau")
+	local pages = tagged("Page")
+	check("une page posée par texte", #pages == #Pages, `{#pages} / {#Pages}`)
+	local solid = {}
+	for _, part in parts do
+		local p = part :: BasePart
+		if p.Transparency < 1 and p.Size.Y > 0.06 and not p:IsA("SpawnLocation") then
+			table.insert(solid, p)
+		end
+	end
+	local seen = {}
+	for _, model in pages do
+		local n = model:GetAttribute("Numero")
+		local sheet = model:FindFirstChild("Feuille") :: BasePart
+		check(
+			`page {n} : numéro et feuille`,
+			typeof(n) == "number" and Pages[n] ~= nil and not seen[n] and sheet ~= nil
+		)
+		if not (typeof(n) == "number" and sheet) then
+			continue
+		end
+		seen[n] = true
+		local cf = sheet.CFrame
+		local p = cf.Position
+		local level = Plan.levelAt(p.Y - 0.5)
+		local name = `page {n} ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		local bottom = p.Y - sheet.Size.Y / 2
+		-- Le dessus d'un meuble (ou le sol) juste sous la feuille, qui la porte en entier.
+		local support = nil
+		for _, part in solid do
+			local q = part.CFrame:PointToObjectSpace(Vector3.new(p.X, bottom, p.Z))
+			local s = part.Size / 2
+			if math.abs(q.Y - s.Y) < 0.05 and math.abs(q.X) <= s.X - 0.2 and math.abs(q.Z) <= s.Z - 0.2 then
+				support = part
+				break
+			end
+		end
+		check(`{name} : posée sur un meuble ou le sol`, support ~= nil)
+		check(`{name} : dans une pièce`, Plan.roomAt(p.X, p.Z, p.Y) ~= nil)
+		check(`{name} : à plat`, cf.UpVector.Y > 0.999)
+		-- Aucun meuble ne traverse la feuille (coins, bords et centre, juste au-dessus).
+		local hit = nil
+		for _, part in solid do
+			if part ~= support and (part.CFrame.Position - p).Magnitude < 8 then
+				for ix = -2, 2 do
+					for iz = -2, 2 do
+						local point = cf * Vector3.new(ix * 0.24, 0.02, iz * 0.33)
+						local q = part.CFrame:PointToObjectSpace(point)
+						local s = part.Size / 2
+						if math.abs(q.X) < s.X and math.abs(q.Y) < s.Y and math.abs(q.Z) < s.Z then
+							hit = part
+						end
+					end
+				end
+			end
+		end
+		check(`{name} : rien ne la traverse`, hit == nil, if hit then hit:GetFullName() else "")
+		-- Invite à 7 studs (NoteService) : on l'atteint en tendant le bras par-dessus un meuble.
+		check(`joueur : {name}`, reaches(playerGrids[level], p.X, p.Z, 4.5))
+	end
+end
+
 -- Sols bruyants (SolService) : planches dans une pièce en parquet, verre dans un couloir, en
 -- plein passage (le joueur peut y marcher), loin des apparitions et des trémies.
 do
@@ -824,6 +889,7 @@ do
 	local r = P.Rect
 	check("parloir : loin de l'internat", r[4] <= Plan.Bounds[2] - 20 or r[2] >= Plan.Bounds[4] + 20)
 	local lobbyParts, lobbySpawns, books = {}, {}, {}
+	local boards = 0
 	for _, inst in lobbyRoot:GetDescendants() do
 		if inst:IsA("SpawnLocation") then
 			table.insert(lobbySpawns, inst)
@@ -833,8 +899,12 @@ do
 		if inst:HasTag("Registre") then
 			table.insert(books, inst)
 		end
+		if inst:HasTag("CarnetPages") then
+			boards += 1
+		end
 	end
 	check("parloir : 4 apparitions", #lobbySpawns == 4, tostring(#lobbySpawns))
+	check("parloir : un tableau des pages trouvées", boards == 1, tostring(boards))
 	check("parloir : un registre", #books == 1 and books[1]:IsA("BasePart"), tostring(#books))
 	local out, unanchored = 0, 0
 	for _, p in lobbyParts do

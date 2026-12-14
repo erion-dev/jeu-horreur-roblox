@@ -7,6 +7,8 @@
 
 	  NoiseService.GetSources() → { { Position, Radius, Player? } } bruits du moment
 	  NoiseService.Emit(position, radius, duration?) → bruit ponctuel (porte, objet...)
+	  NoiseService.Mask(facteur, durée) → un grand bruit (le tonnerre) couvre les pas des
+	    joueurs : leur rayon est multiplié par `facteur` pendant `durée` secondes
 ]]
 
 local Players = game:GetService("Players")
@@ -21,6 +23,11 @@ local NoiseService = {}
 
 local players: { [Player]: Source } = {}
 local events: { { Position: Vector3, Radius: number, Expires: number } } = {}
+local maskFactor, maskUntil = 1, 0
+
+function NoiseService.Mask(factor: number, duration: number)
+	maskFactor, maskUntil = factor, os.clock() + duration
+end
 
 function NoiseService.Emit(position: Vector3, radius: number, duration: number?)
 	table.insert(events, { Position = position, Radius = radius, Expires = os.clock() + (duration or 1) })
@@ -28,12 +35,20 @@ end
 
 function NoiseService.GetSources(): { Source }
 	local list = {}
+	local now = os.clock()
+	local mask = if now < maskUntil then maskFactor else 1
 	for _, source in players do
 		if source.Radius > 0 then
-			table.insert(list, source)
+			if mask ~= 1 then
+				table.insert(
+					list,
+					{ Position = source.Position, Radius = source.Radius * mask, Player = source.Player }
+				)
+			else
+				table.insert(list, source)
+			end
 		end
 	end
-	local now = os.clock()
 	for i = #events, 1, -1 do
 		local e = events[i]
 		if e.Expires < now then

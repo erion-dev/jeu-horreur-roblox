@@ -657,6 +657,8 @@ local function furnishGround(b: any)
 		South = { -79, -72, -65, -44, -37, -30 },
 		Stands = { -75.5, -61.5, -47.5 },
 	})
+	-- Page 1 (règlement) sur la 2e table de chevet du dortoir A.
+	b:page(at(-61.5, -62 + IN + 0.9, "S") * CFrame.new(-0.3, 0, 0.05) * CFrame.Angles(0, math.rad(-14), 0), 2.2, 1)
 	dormitory(b, 20, 68, 52, 25.5, {
 		North = { 35, 42, 49, 56, 63 },
 		South = { 25, 32, 39, 60 },
@@ -687,6 +689,9 @@ local function furnishGround(b: any)
 		b:lockers(at(-84 + IN + 1.15, z, "E"), 4)
 		b:lockers(at(84 - IN - 1.15, z, "W"), 4)
 	end
+	-- Une fenêtre au milieu de chaque façade : l'orage y passe (OrageController).
+	b:window(at(-84 + IN, 0, "E"))
+	b:window(at(84 - IN, 0, "W"))
 
 	-- Couloir sud
 	zN, zS = 18 + IN, 30 - IN
@@ -715,6 +720,7 @@ local function furnishGround(b: any)
 	b:chair(at(49.5, 5, "W"))
 	b:clockSpot(at(49.5, 5, "W") * CFrame.Angles(0, math.rad(-25), 0), 1.9) -- sur la chaise
 	b:bucket(at(50.5, 14.5, "W"))
+	b:page(at(44.5, -1, "W") * CFrame.Angles(0, math.rad(23), 0), 0, 2) -- page de cahier, par terre
 
 	-- Infirmerie : le lit géant de Moui (le matériel médical qui l'entoure est posé par
 	-- MapService avec Shared/Infirmerie), un lit d'élève, la pharmacie, un rideau.
@@ -726,6 +732,7 @@ local function furnishGround(b: any)
 	b:shelf(at(72 - IN - 1.05, 11.5, "W"), 5, "Bocaux")
 	b:curtain(at(60.5, 8.4, "N"), 7, 0.5)
 	b:wheelchair(at(55.9, 12.5, "E"))
+	b:page(at(60.5, 0.5, "N") * CFrame.Angles(0, math.rad(-31), 0), 0, 5) -- fiche tombée par terre
 
 	-- Hall d'entrée : bancs, panneau d'affichage, loge du concierge, sortie au sud ; le
 	-- grand escalier longe le mur est (placard sous le palier).
@@ -742,6 +749,7 @@ local function furnishGround(b: any)
 
 	-- Bureau du surveillant (Moui)
 	b:desk(at(-26, 53, "N"))
+	b:telephone(at(-26, 53, "N") * CFrame.new(-1.2, 3.15, -0.45) * CFrame.Angles(0, math.rad(-10), 0)) -- FrissonService
 	b:clockSpot(at(-26, 53, "N") * CFrame.new(2.2, 0, -0.5) * CFrame.Angles(0, math.rad(-18), 0), 3.15)
 	b:chair(at(-26, 56.5, "N"))
 	b:cabinet(at(-44 + IN + 1.15, 40, "E"))
@@ -750,6 +758,7 @@ local function furnishGround(b: any)
 	b:cot(at(-12, 55, "W"))
 	b:armchair(at(-38, 56, "E"))
 	b:shelf(at(-33, 62 - IN - 1.05, "N"), 8, "Classeurs")
+	b:window(at(-19, 62 - IN, "N"))
 
 	-- Cuisine : fourneaux et plans de travail au sud, îlot central, évier à l'ouest.
 	zS = 62 - IN
@@ -830,6 +839,7 @@ local function furnishFirst(b: any)
 		South = { 25, 32, 53, 60 },
 		Stands = { 38.5, 52.5 },
 	}, -2)
+	b:page(at(52.5, -62 + IN + 0.9, "S") * CFrame.new(-0.3, 0, 0.05) * CFrame.Angles(0, math.rad(9), 0), 2.2, 4)
 	b:bucket(at(82.5, -32, "N"))
 
 	-- Couloirs : casiers, radiateurs, désordre.
@@ -846,6 +856,8 @@ local function furnishFirst(b: any)
 		b:lockers(at(-84 + IN + 1.15, z, "E"), 4)
 		b:lockers(at(84 - IN - 1.15, z, "W"), 4)
 	end
+	b:window(at(-84 + IN, 0, "E"))
+	b:window(at(84 - IN, 0, "W"))
 	zN, zS = 18 + IN, 30 - IN
 	for _, x in { -50, -8, 40, 66 } do
 		b:lockers(at(x, zN + 1.15, "S"), 5)
@@ -874,6 +886,7 @@ local function furnishFirst(b: any)
 		b:bench(at(x, 11, "E"), 8)
 	end
 	b:altar(at(32, 0, "W"))
+	b:page(at(32, 0, "W") * CFrame.new(0, 0, 0.7) * CFrame.Angles(0, math.rad(6), 0), 3.78, 7)
 	b:rug(18, 0, 22, 4)
 	b:portrait(at(36 - IN - 0.1, -10, "W"), 6.5)
 	b:portrait(at(36 - IN - 0.1, 10, "W"), 6.5)
@@ -908,10 +921,12 @@ local function furnishFirst(b: any)
 	b:desk(at(-26, 52, "N"))
 	b:chair(at(-26, 55.5, "N"))
 	b:keySpot(at(-26, 52, "N") * CFrame.new(-1.3, 0, 0.5) * CFrame.Angles(0, math.rad(25), 0), 3.16)
+	b:page(at(-26, 52, "N") * CFrame.new(0.6, 0, -0.4) * CFrame.Angles(0, math.rad(-12), 0), 3.19, 3)
 	b:shelf(at(-38, 62 - IN - 1.05, "N"), 8, "Livres", true)
 	b:cabinet(at(-44 + IN + 1.15, 38, "E"))
 	b:cabinet(at(-44 + IN + 1.15, 41, "E"))
 	b:portrait(at(-26, 62 - IN - 0.1, "N"), 6.8)
+	b:window(at(-15, 62 - IN, "N"))
 	b:armchair(at(-14, 40, "W"))
 	b:rug(-26, 42, 12, 9)
 
@@ -926,6 +941,7 @@ local function furnishFirst(b: any)
 	b:wardrobe(at(48 - IN - 1.55, 56, "W"))
 	b:crate(at(4, 58, "N"), 2.6)
 	b:crate(at(7, 58.5, "N"), 2)
+	b:page(at(7, 58.5, "N") * CFrame.Angles(0, math.rad(17), 0), 2, 6)
 	b:clockSpot(at(4, 58, "N") * CFrame.Angles(0, math.rad(8), 0), 2.6)
 	b:shroud(at(14, 58.5, "N"), 4, 3, 2.5)
 
@@ -959,6 +975,7 @@ local function furnishAttic(b: any)
 	b:crate(at(24, -58, "S"), 3)
 	b:crate(at(24.5, -54.6, "S"), 2.4)
 	b:crate(at(44, -58.5, "S"), 2.2)
+	b:page(at(44, -58.5, "S") * CFrame.Angles(0, math.rad(-20), 0), 2.2, 8)
 	b:crate(at(64, -34, "N"), 2.6)
 	b:clockSpot(at(64, -34, "N") * CFrame.Angles(0, math.rad(-30), 0), 2.6)
 	b:crate(at(62, -59, "S"), 2.4)
@@ -1052,6 +1069,8 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	-- À l'ouest : le règlement à la craie, un banc dessous.
 	b:blackboard(at(x1 + IN + 0.1, -122, "E"), p.Reglement)
 	b:bench(at(x1 + IN + 0.8, -122, "E"), 9)
+	-- Le tableau des pages trouvées (NoteService : « Relire »).
+	b:pageBoard(at(x1 + IN + 0.1, -113.5, "E"))
 	-- À l'est : bancs, portraits des anciens directeurs, portemanteau.
 	b:bench(at(x2 - IN - 0.8, -126, "W"), 7)
 	b:bench(at(x2 - IN - 0.8, -117, "W"), 7)

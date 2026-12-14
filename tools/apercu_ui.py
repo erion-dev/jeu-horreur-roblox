@@ -92,15 +92,18 @@ def plain(text, rich):
 
 
 def wrap(text, font, width):
-    words, lines, cur = text.split(" "), [], ""
-    for w in words:
-        test = w if not cur else cur + " " + w
-        if font.getlength(test) <= width or not cur:
-            cur = test
-        else:
-            lines.append(cur)
-            cur = w
-    lines.append(cur)
+    """Coupe en lignes (retours à la ligne gardés, puis mot à mot à la largeur)."""
+    lines = []
+    for paragraph in text.split("\n"):
+        cur = ""
+        for w in paragraph.split(" "):
+            test = w if not cur else cur + " " + w
+            if not cur or font.getlength(test) <= width:
+                cur = test
+            else:
+                lines.append(cur)
+                cur = w
+        lines.append(cur)
     return lines
 
 
