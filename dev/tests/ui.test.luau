@@ -75,6 +75,14 @@ near("jauge : remplissage", hud.GaugeFill.Size.X.Scale, 0.2)
 HudView.setGauge(Kit, hud, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
 check("jauge pleine cachée", not hud.Gauge.Visible)
 HudView.setHints(Kit, hud, "move", { { "MAJ", "Courir" }, { "C", "S’accroupir" } })
+HudView.setBattery(Kit, hud, 0.6, true, 1)
+check("pile visible", hud.Battery.Visible and hud.BatteryState.Text == "")
+HudView.setBattery(Kit, hud, 0.1, false, 1)
+check("pile faible", hud.BatteryState.Text ~= "" and hud.BatteryFill.BackgroundColor3 == C.Sang)
+HudView.setBattery(Kit, hud, 0, false, 1)
+check("pile vide", hud.BatteryFill.BackgroundTransparency == 1)
+HudView.setBattery(Kit, hud, 1, false, 0)
+check("pile cachée", not hud.Battery.Visible)
 check("rappel : 2 touches", #hud.Hints:GetChildren() == 3) -- + UIListLayout
 
 ObjectivesView.set(Kit, objectives, {

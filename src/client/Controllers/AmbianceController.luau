@@ -7,6 +7,11 @@
 
 	Fond sonore (son « AmbianceInternat », 2D, en boucle : vent, bâtiment qui craque, tuyaux) :
 	Config.Sons.Ambiance dans l'internat, très bas au parloir, coupé pendant la cinématique.
+
+	Coupure de courant (attribut « Courant » de workspace, PowerService) : toutes les lampes
+	de la carte (dossier Lumieres de l'internat) s'éteignent, l'image s'assombrit encore
+	(Config.Courant.Exposition) et un message dit où réarmer le disjoncteur. Au retour du
+	courant, chaque lampe reprend son état.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -14,9 +19,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Assets = require(ReplicatedStorage.Shared.Assets)
+local Kit = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Kit"))
+local MessageController = require(script.Parent.MessageController)
 
 local AmbianceController = {}
 
@@ -24,6 +33,23 @@ local TAG = "Clignote"
 local OFF_COLOR = Color3.fromRGB(86, 86, 82) -- même gris que les lampes éteintes de la carte
 
 local running: { [BasePart]: boolean } = {}
+local powered = true
+local saved: { [BasePart]: { Material: Enum.Material, Color: Color3, Lit: boolean } } = {}
+
+-- Lampes de la carte : les pièces lumineuses (néon, ampoule) du dossier Lumieres.
+local function lamps(): { BasePart }
+	local list = {}
+	local map = workspace:FindFirstChild("Internat")
+	local folder = map and map:FindFirstChild("Lumieres")
+	if folder then
+		for _, part in folder:GetDescendants() do
+			if part:IsA("BasePart") and part:GetAttribute("Couleur") ~= nil then
+				table.insert(list, part)
+			end
+		end
+	end
+	return list
+end
 
 local function flicker(part: BasePart)
 	local rng = Random.new()
@@ -51,17 +77,20 @@ local function flicker(part: BasePart)
 		if not running[part] then
 			break
 		end
+		if not powered then
+			continue -- pas de courant : la lampe reste éteinte
+		end
 		for _ = 1, rng:NextInteger(2, 7) do
 			set(0)
 			task.wait(rng:NextNumber(0.03, 0.14))
-			set(rng:NextNumber(0.35, 1))
+			set(if powered then rng:NextNumber(0.35, 1) else 0)
 			task.wait(rng:NextNumber(0.03, 0.2))
 		end
 		if rng:NextNumber() < 0.25 then
 			set(0)
 			task.wait(rng:NextNumber(0.6, 2.5))
 		end
-		set(1)
+		set(if powered then 1 else 0)
 	end
 end
 
@@ -103,7 +132,66 @@ local function startAmbience()
 	end)
 end
 
+local OFF = Color3.fromRGB(86, 86, 82)
+local exposure: number? = nil
+
+local function setPower(on: boolean, announce: boolean)
+	if on == powered then
+		return
+	end
+	powered = on
+	if not on then
+		for _, part in lamps() do
+			local light = part:FindFirstChildOfClass("PointLight")
+			saved[part] = { Material = part.Material, Color = part.Color, Lit = light ~= nil and light.Enabled }
+			part.Material = if part.Shape == Enum.PartType.Ball
+				then Enum.Material.Glass
+				else Enum.Material.SmoothPlastic
+			part.Color = OFF
+			if light then
+				light.Enabled = false
+			end
+		end
+	else
+		for part, state in saved do
+			if part.Parent then
+				-- Une lampe qui clignote reprend sa couleur (son clignotement continue).
+				local color = part:GetAttribute("Couleur")
+				part.Material = state.Material
+				part.Color = if running[part] and typeof(color) == "Color3" then color else state.Color
+				local light = part:FindFirstChildOfClass("PointLight")
+				if light then
+					light.Enabled = state.Lit or running[part] == true
+				end
+			end
+		end
+		table.clear(saved)
+	end
+	-- L'image s'assombrit encore pendant la coupure.
+	exposure = exposure or Lighting.ExposureCompensation
+	local goal = (exposure :: number) + (if on then 0 else Config.Courant.Exposition)
+	TweenService:Create(Lighting, TweenInfo.new(if on then 0.4 else 1.2), { ExposureCompensation = goal }):Play()
+	if announce then
+		if on then
+			MessageController.Note("Le courant est revenu.")
+		else
+			MessageController.Alert(
+				"LE COURANT A SAUTÉ",
+				"Moui a coupé le courant. Le disjoncteur est au sous-sol : escalier de la cuisine.",
+				Kit.Colors.SangVif,
+				6
+			)
+		end
+	end
+end
+
 function AmbianceController.Start()
+	workspace:GetAttributeChangedSignal("Courant"):Connect(function()
+		setPower(workspace:GetAttribute("Courant") ~= false, true)
+	end)
+	if workspace:GetAttribute("Courant") == false then
+		setPower(false, false)
+	end
 	task.spawn(startAmbience)
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)

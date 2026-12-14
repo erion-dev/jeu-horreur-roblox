@@ -212,6 +212,41 @@ Config.Flashlight = {
 	Color = Color3.fromRGB(255, 236, 205),
 }
 
+-- Piles de la lampe torche (PileService) : allumée, la lampe s'use ; des paquets de piles
+-- traînent dans l'internat (places Plan.Piles, tirées au hasard à chaque partie).
+Config.Lampe = {
+	Max = 100,
+	Duree = 150, -- secondes de lumière d'une lampe pleine
+	Recharge = 60, -- rendu par un paquet de piles
+	Paquets = 6, -- paquets posés à chaque partie
+	Faible = 0.2, -- en dessous (part de Max) : la lampe grésille
+}
+
+-- Portes battantes (DoorService) : E pour fermer ou ouvrir. Fermer debout la claque (on
+-- l'entend de loin), accroupi on la referme doucement. Moui défonce une porte fermée.
+Config.Porte = {
+	Claque = 26, -- rayon du bruit d'une porte claquée (studs)
+	Doux = 7, -- refermée accroupi
+	Fermeture = 0.18, -- durée du mouvement (secondes)
+	Ouverture = 0.45,
+	Delai = 0.6, -- entre deux actions sur la même porte
+	Portee = 4.6, -- Moui cogne une porte fermée devant lui à moins de tant (studs)
+	Coup = 0.75, -- secondes entre deux coups d'épaule
+	Defonce = 3, -- secondes de coups avant qu'elle cède
+	BruitCoup = 34,
+	BruitCasse = 46,
+}
+
+-- Courant (PowerService) : Moui coupe parfois le courant (néons et ampoules s'éteignent) ;
+-- on le rétablit au disjoncteur de la chaufferie (sous-sol, escalier de la cuisine).
+Config.Courant = {
+	Premiere = { 90, 150 }, -- secondes après le réveil de Moui avant la 1re coupure
+	Ensuite = { 150, 240 }, -- après chaque retour du courant
+	Rearmer = 2, -- secondes à maintenir E sur la manette
+	BruitRearme = 30, -- le disjoncteur claque : Moui l'entend
+	Exposition = -0.35, -- l'image s'assombrit encore pendant la coupure (côté client)
+}
+
 -- Rendu « pellicule » (RenduController) : calques posés sur l'image 3D, sous le HUD. Les
 -- transparences vont de 0 (opaque) à 1 (invisible) ; les images sont dans Assets.Images.
 Config.Rendu = {

@@ -2,7 +2,8 @@
 	HUD du joueur (maquettes Figma « UI v2 — Registre ») :
 	  - le point de visée, qui devient un petit cercle devant un objet utilisable ;
 	  - en bas au centre, « le corps » : la jauge (endurance, ou souffle dans une
-	    cachette), le bruit (5 barres) et le rappel des touches.
+	    cachette), le bruit (5 barres) et le rappel des touches ;
+	  - en bas à gauche, la pile de la lampe torche (petite pile qui se vide).
 	build(Kit, parent) construit l'écran ; les fonctions set* le mettent à jour.
 	Aucun require ni service (dev/tests/ui.test.luau le construit avec Lune).
 ]]
@@ -148,6 +149,59 @@ function HudView.build(Kit, parent: Instance?)
 		Text = Kit.track("SILENCE"),
 	}, noise)
 
+	-- Pile de la lampe : « LAMPE », une petite pile qui se vide, et l'état (VIDE, FAIBLE).
+	local battery = Kit.make("Frame", {
+		Name = "Pile",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -HudView.NoiseBottom),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 14),
+		BackgroundTransparency = 1,
+	}, gui)
+	Kit.list(battery, true, 7, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	view.Battery = battery
+	view.BatteryName = Kit.label({
+		Name = "Nom",
+		LayoutOrder = 1,
+		FontFace = F.Gras,
+		TextSize = 10,
+		TextTransparency = 0.4,
+		Text = Kit.track("LAMPE"),
+	}, battery)
+	local body = Kit.make("Frame", {
+		Name = "Corps",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(26, 11),
+		BackgroundTransparency = 1,
+	}, battery)
+	view.BatteryStroke = Kit.stroke(body, C.Os, 0.4, 1)
+	Kit.corner(body, UDim.new(0, 2))
+	view.BatteryTip = Kit.make("Frame", {
+		Name = "Borne",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 1, 0.5, 0),
+		Size = UDim2.fromOffset(2, 5),
+		BackgroundColor3 = C.Os,
+		BackgroundTransparency = 0.4,
+		BorderSizePixel = 0,
+	}, body)
+	view.BatteryFill = Kit.make("Frame", {
+		Name = "Charge",
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = C.Os,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+	}, body)
+	view.BatteryState = Kit.label({
+		Name = "Etat",
+		LayoutOrder = 3,
+		FontFace = F.Gras,
+		TextSize = 10,
+		TextColor3 = C.Sang,
+		Text = "",
+	}, battery)
+
 	-- Rappel des touches (rempli par setHints).
 	view.Hints = Kit.make("Frame", {
 		Name = "Touches",
@@ -242,6 +296,24 @@ function HudView.setNoise(Kit, view, lit: number, label: string, red: boolean, a
 	view.NoiseLabel.Text = Kit.track(label)
 	view.NoiseLabel.TextColor3 = if red then C.Sang else C.Os
 	view.NoiseLabel.TextTransparency = 1 - (if red then 1 else 0.6) * alpha
+end
+
+-- Pile de la lampe : ratio 0..1, lampe allumée ou non, alpha (0 = cachée).
+function HudView.setBattery(Kit, view, ratio: number, lit: boolean, alpha: number)
+	local C = Kit.Colors
+	local r = math.clamp(ratio, 0, 1)
+	local low = r < 0.2
+	local a = math.clamp(alpha, 0, 1) * (if lit or low then 1 else 0.6)
+	view.Battery.Visible = a > 0.01
+	view.BatteryName.TextTransparency = 1 - 0.6 * a
+	view.BatteryStroke.Transparency = 1 - 0.6 * a
+	view.BatteryTip.BackgroundTransparency = 1 - 0.6 * a
+	view.BatteryFill.Size = UDim2.new(r, -4 * r, 1, -4)
+	view.BatteryFill.BackgroundColor3 = if low then C.Sang else C.Os
+	view.BatteryFill.BackgroundTransparency = if r <= 0 then 1 else 1 - 0.8 * a
+	local state = if r <= 0 then "VIDE" elseif low then "FAIBLE" else ""
+	view.BatteryState.Text = if state ~= "" then Kit.track(state) else ""
+	view.BatteryState.TextTransparency = 1 - a
 end
 
 -- Rappel des touches : pairs = { { "MAJ", "Courir" }, ... } ; key évite de tout refaire.

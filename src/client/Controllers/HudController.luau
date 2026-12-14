@@ -22,6 +22,7 @@ local Ui = script.Parent.Parent:WaitForChild("Ui")
 local HudView = require(Ui.HudView)
 local Kit = require(Ui.Kit)
 local Scale = require(Ui.Scale)
+local FlashlightController = require(script.Parent.FlashlightController)
 local HideController = require(script.Parent.HideController)
 local MovementController = require(script.Parent.MovementController)
 
@@ -55,6 +56,7 @@ local prompts: { [ProximityPrompt]: boolean } = {}
 local target = 0
 local gaugeAlpha = 0
 local noiseAlpha = 1
+local batteryAlpha = 0
 local hintsAlpha = 0
 local hintUntil = 0
 local fullFor = 0
@@ -167,6 +169,10 @@ local function update(dt: number)
 		end
 		HudView.setNoise(Kit, view, LIT[shownLevel], string.upper(Noise.Names[shownLevel]), shownLevel == 3, noiseAlpha)
 	end
+
+	-- Pile de la lampe torche.
+	batteryAlpha = approach(batteryAlpha, if free and not hidden then 1 else 0, 5, dt)
+	HudView.setBattery(Kit, view, FlashlightController.Charge(), FlashlightController.IsOn(), batteryAlpha)
 
 	-- Rappel des touches : 12 s après l'apparition, et tant qu'on est caché.
 	local kind = inputKind()

@@ -538,6 +538,28 @@ do
 		)
 	end
 	check("portes : ouvertes sans obstacle", #blocked == 0, table.concat(blocked, " ; "))
+	-- Refermé autour de son axe (comme DoorService), chaque battant retombe sur sa position
+	-- « Ferme », debout, dans l'épaisseur du mur.
+	local wrong = 0
+	for _, door in doors do
+		local leaf = door:FindFirstChild("Battant") :: BasePart?
+		local hinge, angle = door:GetAttribute("Charniere"), door:GetAttribute("Angle")
+		local closed = leaf and leaf:GetAttribute("Ferme")
+		if leaf and typeof(hinge) == "CFrame" and typeof(angle) == "number" and typeof(closed) == "CFrame" then
+			local turn = hinge * CFrame.Angles(0, angle, 0) * hinge:Inverse()
+			local back = turn:Inverse() * leaf.CFrame
+			local delta = (back.Position - closed.Position).Magnitude
+			local upright = math.abs(closed.UpVector.Y) > 0.999
+			local inWall = math.abs((closed.Position - hinge.Position):Dot(closed.LookVector)) < 0.6
+			if delta > 0.01 or not upright or not inWall then
+				wrong += 1
+			end
+		else
+			wrong += 1
+		end
+	end
+	check("portes : battant fermé dans l'encadrement", wrong == 0, tostring(wrong))
+	print(`Portes : {#doors}.`)
 end
 
 -- Réveils (ReveilService) : chaque place est sur le dessus d'un meuble, le réveil posé là ne

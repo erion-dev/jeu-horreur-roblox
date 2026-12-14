@@ -183,6 +183,22 @@ REPÈRES TECHNIQUES
   grognement, cri ; muet pendant la cinématique), `DangerController` (son 2D « Coeur »,
   vignette rouge calée sur les battements), `AmbianceController` (boucle 2D
   « AmbianceInternat »), `CageService` (`doorSound` : CageOuvre, CageFerme).
+- Sous-sol (niveau 4 de `Plan.Levels`, Y = -13, `Above = 1`) : les niveaux ne sont plus
+  rangés par hauteur, `Plan.levelAt` et `NavMap.levelOf` prennent le sol le plus haut sous y.
+  Escalier « EscalierCave » (From = 4, To = 1, trémie dans la cuisine).
+- Piles (`Config.Lampe`) : `PileService` (attribut du Player `Pile`, se vide quand la lampe est
+  allumée ; paquets dans `workspace.Piles` sur les places `PlacePile` de `Plan.Piles`, invite
+  étiquetée `PilesInvite`) ; `PlayerService` refuse d'allumer une lampe vide ;
+  `FlashlightController` (grésillement local, `Charge()`), `HudView.setBattery`.
+- Portes battantes (`Config.Porte`) : `Builder:hangDoors(prefer)` pose, après les meubles, un
+  battant ouvert sur chaque passage ordinaire (modèle « Porte » du dossier Portes, attributs
+  `Charniere`, `Angle`, `Libre`, CFrame fermée `Ferme` sur chaque pièce ; ouvert = rien ne
+  touche) ; `DoorService` (invite `PorteInvite`, attributs `Fermee`, `Cassee`, `Coups` ;
+  `Blocking(position, vers)` = porte fermée que le segment traverse, `Hit`, `Break`, `Reset`) ;
+  `MouiService` cogne puis défonce (attribut `Defonce` de Moui).
+- Courant (`Config.Courant`) : `PowerService` (attribut `Courant` de workspace, coupures
+  quand Moui est calme, disjoncteur étiqueté `Disjoncteur` au sous-sol : `Levier`, `Voyant`,
+  invite `DisjoncteurInvite`) ; `AmbianceController` éteint les lampes du dossier Lumieres.
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).

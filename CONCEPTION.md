@@ -44,7 +44,7 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
 
 Plan de référence : tableau FigJam « Moui Barley – Plan de l'internat (rez-de-chaussée) ». La carte est construite au lancement de la partie par `src/server/Map` (Plan = données, Builder = construction).
 
-- **Bâtiment :** 168 × 124 studs, plafond à 12 (Moui fait 8,2). Les portes font 7 de large et 10 de haut, et restent ouvertes. Les couloirs font 12 de large et forment une boucle autour du réfectoire et de la salle de retenue, pour qu'on puisse semer Moui en tournant.
+- **Bâtiment :** 168 × 124 studs, plafond à 12 (Moui fait 8,2). Les portes font 7 de large et 10 de haut ; les passages ordinaires ont un battant qu'on peut fermer (voir « Les portes battantes »). Les couloirs font 12 de large et forment une boucle autour du réfectoire et de la salle de retenue, pour qu'on puisse semer Moui en tournant.
 - **Pièces :**
   - au nord : dortoir A (apparition des joueurs), sanitaires, dortoir B ;
   - au centre : le réfectoire (8 grandes tables), la salle de retenue, puis l'infirmerie (où Moui dort, branché à ses machines) ;
@@ -72,7 +72,8 @@ Plan de référence : tableau FigJam du plan de l'internat (1er étage et grenie
   - au centre : la bibliothèque (rayonnages pleins de livres), la chapelle (bancs, autel aux bougies, sol en pierre) ;
   - au sud : la lingerie (draps qui pendent), la galerie (portraits, horloge), le bureau du directeur (une des places de la clé), les archives (classeurs, drap sur les meubles), la chambre du surveillant (un grand lit où se cacher).
 - **Grenier :** plancher et murs en planches, charpente apparente (chevrons, entraits, poinçons), ampoules nues au bout d'un fil, draps sur les meubles, caisses, une malle (une des places de la clé), deux placards et un lit où se cacher.
-- **Cachettes :** casiers des couloirs, placards et lits à chaque étage (173 en tout).
+- **Cachettes :** casiers des couloirs, placards et lits à chaque étage, et deux casiers au sous-sol (175 en tout).
+- **Sous-sol :** sous la cuisine (56 × 32 studs, sol à -13), on y descend par l'escalier de la cave, au milieu de la cuisine (trémie entourée d'un garde-corps). Deux pièces en béton : la **chaufferie** (chaudière qui rougeoie, tuyaux, deux casiers où se cacher, **le disjoncteur**) et la **cave** (étagères de bocaux, caisses). Trois ampoules nues. Moui y fait aussi sa ronde.
 - **Moui aux étages :** sa ronde passe par les trois niveaux. Il entend à travers les planchers (un étage d'écart compte comme une grande distance, et le plancher réduit le bruit comme un mur). Il ne voit pas à travers. Pour changer d'étage, il prend l'escalier le plus court, bien dans son axe. Il peut emporter un joueur dans les escaliers jusqu'à la cage choisie, à n'importe quel étage.
 
 ## L'IA de Moui Barley
@@ -107,7 +108,7 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
   - course à 21 (Maj), avec environ 5 s d'endurance ;
   - à bout de souffle (jauge rouge), il faut récupérer jusqu'à 30 % avant de recourir ;
   - accroupi à 6 (C) : la vue descend et on ne saute plus.
-- **Lampe torche (F) :** un faisceau tenu en main qui suit le regard. Tous les joueurs voient la lampe des autres. Moui voit de plus loin un joueur dont la lampe est allumée.
+- **Lampe torche (F) :** un faisceau tenu en main qui suit le regard. Tous les joueurs voient la lampe des autres. Moui voit de plus loin un joueur dont la lampe est allumée. Elle marche sur piles (voir « Les piles de la lampe torche »).
 - **Bruit :** Moui entend un joueur dans un rayon de 6 studs accroupi, 20 en marchant et 48 en courant (moitié moins à travers un mur). Immobile, on ne fait aucun bruit.
 - **HUD :** voir « L'interface » plus bas (point de visée, jauge d'endurance, bruit, rappel des touches).
 
@@ -284,7 +285,38 @@ Une distraction pour attirer Moui ailleurs, inspirée des objets qu'on lance pou
 - **Sons :** synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique) : la sonnerie (boucle de 2 s, marteau à 18 coups par seconde sur deux cloches de laiton), le lancer (on remonte la clé, souffle), le choc au sol, l'écrasement (pied, tôle froissée, verre, ressort, derniers coups de marteau). Joués en 3D, entendus jusqu'à 110 studs.
 - **Interface (Figma, page « UI v2 — Registre », « PC — réveil en main » et « Mobile — réveil en main ») :** étiquette RÉVEIL dans les objets portés, touche « CLIC — Lancer le réveil » ajoutée au rappel des touches (R2 à la manette), bouton LANCER sur l'anneau extérieur des boutons tactiles.
 
+## Les piles de la lampe torche
+
+Décision du créateur : la lampe s'use, il faut trouver des piles. Réglages dans `Config.Lampe`.
+
+- **Charge :** pleine au début de chaque partie. Allumée, elle se vide en **2 min 30**. Éteinte, elle ne s'use pas.
+- **Presque vide** (moins de 20 %) : la lumière grésille et baisse par à-coups. **Vide** : elle s'éteint et ne se rallume plus.
+- **Paquets de piles :** 6 paquets posés au hasard à chaque partie, parmi 16 places à tous les étages (dortoirs, réfectoire, bureau, cuisine, grenier, sous-sol…). Petits paquets par terre, avec une faible lueur pour les repérer. **E pour ramasser** : la lampe regagne 60 %. Un joueur dont la lampe est pleine ne les voit pas proposés (il les laisse aux autres).
+- **HUD :** en bas à gauche, « LAMPE » et une petite pile qui se vide, rouge et « FAIBLE » sous 20 %, « VIDE » à zéro.
+
+## Les portes battantes
+
+Décision du créateur : fermer une porte derrière soi ralentit Moui, qui la défonce. Réglages dans `Config.Porte`.
+
+- **Battants :** chaque passage ordinaire (7 de large) a une porte en bois à panneaux moulurés (31 portes). Elles commencent ouvertes, plaquées du côté de la pièce, sans gêner le passage ni traverser un meuble.
+- **E pour fermer / ouvrir.** Debout, on **claque** la porte : on l'entend à 26 studs, donc Moui aussi. **Accroupi**, on la referme doucement (7 studs). On ne peut pas fermer une porte sur quelqu'un.
+- **Fermée**, elle bloque les joueurs, Moui, sa vue, et réduit le bruit comme un mur.
+- **Moui défonce :** quand une porte fermée lui barre le chemin, il s'arrête et la cogne à l'épaule (gros bruit à chaque coup, le battant tremble). Au bout de **3 secondes**, elle cède avec fracas et tombe à plat. Elle reste cassée jusqu'à la partie suivante.
+- Stratégie : une porte claquée fait gagner 3 secondes, mais elle s'entend. Accroupi, c'est discret mais lent.
+
+## Le courant et le disjoncteur
+
+Décision du créateur : Moui coupe parfois le courant, il faut aller réarmer le disjoncteur au sous-sol. Réglages dans `Config.Courant`.
+
+- **Coupure :** une première fois entre 1 min 30 et 2 min 30 après son réveil, puis entre 2 min 30 et 4 min après chaque retour du courant, seulement quand il ne poursuit ni n'emporte personne.
+- **Noir :** tous les néons et toutes les ampoules s'éteignent et l'image s'assombrit encore. Message « LE COURANT A SAUTÉ — le disjoncteur est au sous-sol : escalier de la cuisine ». Il ne reste que les lampes torches, la chaudière qui rougeoie et quelques lueurs (piles, clé, nourriture). Moui voit toujours de plus loin un joueur dont la lampe est allumée.
+- **Disjoncteur :** armoire électrique dans la chaufferie, manette baissée et voyant rouge pendant la coupure. **Maintenir E 2 s** pour réarmer : la manette remonte, le voyant passe au vert, les lumières reviennent… avec un claquement que Moui entend (30 studs).
+- Pas obligatoire pour gagner, mais sans courant il faut économiser ses piles.
+
 ## Idées et ajustements à venir
+
+- Déjà validés pour plus tard : nourriture en plusieurs morceaux, Moui qui s'énerve avec le temps, pièges à grelots, événements de peur, orage, notes de l'internat, mode spectateur, difficulté au parloir, badges.
+- Sons à ajouter : porte qui claque, coups d'épaule, porte qui cède, disjoncteur.
 
 *(À compléter au fil des échanges.)*
 

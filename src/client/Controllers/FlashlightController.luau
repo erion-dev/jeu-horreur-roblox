@@ -4,18 +4,33 @@
 	La lumière est un SpotLight dans la tête (créé par PlayerService) : le serveur
 	l'allume pour que tout le monde la voie. On l'allume aussi tout de suite ici (pas
 	d'attente réseau) et on la vise chaque image là où regarde la caméra.
+
+	Piles (attribut « Pile » du Player, PileService) : sans piles elle ne s'allume plus ;
+	presque vide (Config.Lampe.Faible), elle grésille. Invites « Ramasser » des piles
+	(étiquette « PilesInvite ») cachées quand la lampe est déjà pleine.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local MessageController = require(script.Parent.MessageController)
 
 local FlashlightController = {}
 
 local player = Players.LocalPlayer
 local remote: RemoteEvent? = nil
 local on = false
+local flicker = 1 -- intensité du grésillement (1 = normal)
+local lastCharge: number? = nil
+
+local function charge(): number
+	local value = player:GetAttribute("Pile")
+	return if typeof(value) == "number" then value else Config.Lampe.Max
+end
 
 local function getAttachment(): Attachment?
 	local character = player.Character
@@ -34,6 +49,10 @@ end
 
 -- Allume ou éteint (touche F, ou bouton « Lampe » de TouchController).
 function FlashlightController.Toggle()
+	if not on and charge() <= 0 then
+		MessageController.Note("Plus de piles… Il en traîne dans l’internat.")
+		return
+	end
 	on = not on
 	apply()
 	if remote then
@@ -52,6 +71,35 @@ function FlashlightController.IsOn(): boolean
 	return on
 end
 
+-- Charge de la lampe, entre 0 et 1.
+function FlashlightController.Charge(): number
+	return math.clamp(charge() / Config.Lampe.Max, 0, 1)
+end
+
+local function refreshPilePrompts()
+	local full = charge() >= Config.Lampe.Max - 1
+	local free = player:GetAttribute("Etat") == nil
+	for _, prompt in CollectionService:GetTagged("PilesInvite") do
+		if prompt:IsA("ProximityPrompt") then
+			prompt.Enabled = free and not full
+		end
+	end
+end
+
+local function onCharge()
+	local value = charge()
+	if value <= 0 and on then
+		on = false -- le serveur l'a éteinte
+		apply()
+		MessageController.Note("Ta lampe s’est éteinte : plus de piles.")
+	end
+	if lastCharge and value > lastCharge + 5 then
+		MessageController.Note(`Piles : lampe chargée à {math.round(value / Config.Lampe.Max * 100)} %`)
+	end
+	lastCharge = value
+	refreshPilePrompts()
+end
+
 function FlashlightController.Start()
 	remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("LampeTorche") :: RemoteEvent
 	-- Nouveau personnage : la lampe repart éteinte.
@@ -61,12 +109,29 @@ function FlashlightController.Start()
 
 	ContextActionService:BindAction("Lampe", onToggle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
 
+	player:GetAttributeChangedSignal("Pile"):Connect(onCharge)
+	player:GetAttributeChangedSignal("Etat"):Connect(refreshPilePrompts)
+	CollectionService:GetInstanceAddedSignal("PilesInvite"):Connect(refreshPilePrompts)
+	lastCharge = charge()
+
 	-- La lampe suit le regard (un peu à droite et sous les yeux, comme tenue en main).
-	RunService:BindToRenderStep("ViserLampe", Enum.RenderPriority.Camera.Value + 1, function()
+	local rng = Random.new()
+	RunService:BindToRenderStep("ViserLampe", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local attachment = getAttachment()
 		local camera = workspace.CurrentCamera
 		if attachment and camera then
 			attachment.WorldCFrame = camera.CFrame * CFrame.new(0.6, -0.5, -0.4)
+		end
+		-- Presque vide : la lumière grésille et baisse par à-coups (seulement chez soi).
+		local light = attachment and attachment:FindFirstChild("Faisceau")
+		if light and light:IsA("SpotLight") then
+			local low = FlashlightController.Charge() < Config.Lampe.Faible
+			if low and rng:NextNumber() < dt * 6 then
+				flicker = if rng:NextNumber() < 0.3 then 0.08 else rng:NextNumber(0.35, 0.8)
+			else
+				flicker += ((if low then 0.7 else 1) - flicker) * math.min(1, dt * 10)
+			end
+			light.Brightness = Config.Flashlight.Brightness * flicker
 		end
 	end)
 end

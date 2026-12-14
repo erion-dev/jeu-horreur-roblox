@@ -42,6 +42,7 @@ local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
+local DoorService = require(script.Parent:WaitForChild("DoorService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
@@ -105,6 +106,8 @@ type Carry = {
 	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
 }
 local carry: Carry? = nil
+-- Porte fermée qu'il est en train de défoncer.
+local bash: { door: any, started: number, last: number }? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
 
 local function groundOf(position: Vector3, height: number): Vector3
@@ -731,6 +734,46 @@ local function think(dt: number)
 	end
 	if carry then
 		decision.goal = carry.cage.Drop
+	end
+
+	-- Une porte fermée lui barre le chemin : il s'arrête, la cogne, puis la défonce.
+	local door = nil
+	if decision.goal and decision.speed > 0 then
+		door = DoorService.Blocking(position, moveTarget or decision.goal)
+			or DoorService.Blocking(position, decision.goal)
+	end
+	if door then
+		local b = bash
+		if not b or b.door ~= door then
+			b = { door = door, started = now, last = 0 }
+			bash = b
+		end
+		assert(b)
+		humanoid.AutoRotate = false
+		humanoid.WalkSpeed = 0
+		stop()
+		decision.face = door.Center
+		progressAt, progressTime = position, now -- il n'est pas coincé, il cogne
+		if now - b.last >= Config.Porte.Coup then
+			b.last = now
+			DoorService.Hit(door)
+		end
+		if now - b.started >= Config.Porte.Defonce then
+			DoorService.Break(door, position)
+			bash = nil
+		end
+		model:SetAttribute("Defonce", true)
+		model:SetAttribute("Etat", decision.state)
+		local victim = decision.target
+		model:SetAttribute(
+			"Cible",
+			if typeof(victim) == "Instance" and victim:IsA("Player") then victim.UserId else nil
+		)
+		return
+	end
+	bash = nil
+	if model:GetAttribute("Defonce") then
+		model:SetAttribute("Defonce", nil)
 	end
 
 	humanoid.AutoRotate = decision.face == nil
