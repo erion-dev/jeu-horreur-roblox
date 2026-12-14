@@ -19,6 +19,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Son = require(ReplicatedStorage.Shared.Son)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
@@ -198,7 +199,9 @@ function TrapService.SpotToLay(position: Vector3): Spot?
 	if not awakeSince or now - awakeSince < T.Premier or now - lastLay < T.Intervalle then
 		return nil
 	end
-	if active() >= T.Max then
+	-- Plus ou moins de pièges en même temps selon la difficulté (attribut « Difficulte »).
+	local level = Difficulte.level(Config.Difficulte, workspace:GetAttribute("Difficulte"))
+	if active() >= Difficulte.count(T.Max, level, "Pieges") then
 		return nil
 	end
 	local best, bestDistance = nil, T.Approche

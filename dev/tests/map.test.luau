@@ -888,7 +888,7 @@ do
 	local P = Plan.Parloir
 	local r = P.Rect
 	check("parloir : loin de l'internat", r[4] <= Plan.Bounds[2] - 20 or r[2] >= Plan.Bounds[4] + 20)
-	local lobbyParts, lobbySpawns, books = {}, {}, {}
+	local lobbyParts, lobbySpawns, books, nights = {}, {}, {}, {}
 	local boards = 0
 	for _, inst in lobbyRoot:GetDescendants() do
 		if inst:IsA("SpawnLocation") then
@@ -901,6 +901,9 @@ do
 		end
 		if inst:HasTag("CarnetPages") then
 			boards += 1
+		end
+		if inst:HasTag("ChoixNuit") then
+			table.insert(nights, inst)
 		end
 	end
 	check("parloir : 4 apparitions", #lobbySpawns == 4, tostring(#lobbySpawns))
@@ -994,6 +997,34 @@ do
 	if books[1] then
 		local d = (books[1].CFrame.Position - Vector3.new(sx, 3, sz)).Magnitude
 		check("parloir : invite du registre à portée", d <= 6, `{d}`)
+	end
+	-- Tableau « Quelle nuit ? » : une ardoise par niveau de Config.Difficulte, chacune
+	-- atteignable (on se tient devant, à portée de l'invite), assez loin du registre pour
+	-- que les invites ne se gênent pas.
+	local order = Config.Difficulte.Ordre
+	check("parloir : une ardoise par difficulté", #nights == #order, tostring(#nights))
+	for _, name in order do
+		local found = nil
+		for _, board in nights do
+			if board:GetAttribute("Niveau") == name then
+				found = board
+			end
+		end
+		check(`parloir : ardoise {name}`, found ~= nil)
+		if found then
+			local front = (found.CFrame * CFrame.new(0, 0, -2.5)).Position
+			local near = math.huge
+			for k, v in reached do
+				if v then
+					local x = gx1 + ((k - 1) % nx + 0.5) * CELL
+					local z = gz1 + ((k - 1) // nx + 0.5) * CELL
+					near = math.min(near, math.sqrt((x - front.X) ^ 2 + (z - front.Z) ^ 2))
+				end
+			end
+			check(`parloir : on atteint l'ardoise {name}`, near <= 1, `{near}`)
+			local gap = (found.CFrame.Position - Vector3.new(reg[1], found.CFrame.Position.Y, reg[2])).Magnitude
+			check(`parloir : ardoise {name} loin du registre`, gap >= 8, `{gap}`)
+		end
 	end
 end
 

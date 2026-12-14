@@ -25,6 +25,7 @@ local MessagesView = load("src/client/Ui/MessagesView.luau")
 local TouchView = load("src/client/Ui/TouchView.luau")
 local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
+local SpectateView = load("src/client/Ui/SpectateView.luau")
 local Pages = load("src/shared/Pages.luau")
 local C = Kit.Colors
 
@@ -121,6 +122,18 @@ check("registre : pied d'attente", lobbyView.Wait.Visible and not lobbyView.Big.
 LobbyView.setFooter(Kit, lobbyView, "depart", { Left = 3.2, MeReady = true })
 check("registre : compte à rebours arrondi", string.find(lobbyView.Big.Text, "dans 4", 1, true) ~= nil)
 check("registre : pied de départ", not lobbyView.Wait.Visible and lobbyView.Big.Visible)
+LobbyView.setNight(Kit, lobbyView, { Level = "Cauchemar", Votes = 2, Total = 3, Mine = nil })
+check(
+	"registre : nuit choisie",
+	lobbyView.NightName.Text == "Cauchemar" and lobbyView.NightName.TextColor3 == C.SangVif
+)
+check("registre : voix", string.find(lobbyView.NightCount.Text, "2 votes sur 3", 1, true) ~= nil)
+check("registre : où voter", string.find(lobbyView.NightHelp.Text, "Quelle nuit", 1, true) ~= nil)
+LobbyView.setNight(Kit, lobbyView, { Level = "Normal", Votes = 1, Total = 1, Mine = "Facile" })
+check("registre : un seul vote", string.find(lobbyView.NightCount.Text, "1 vote sur 1", 1, true) ~= nil)
+check("registre : ton vote", string.find(lobbyView.NightHelp.Text, "Ton vote : Facile", 1, true) ~= nil)
+LobbyView.setNight(Kit, lobbyView, { Level = "Facile", Votes = 0, Total = 2, InGame = true })
+check("registre : nuit de la partie en cours", string.find(lobbyView.NightCount.Text, "en cours", 1, true) ~= nil)
 LobbyView.setBlack(lobbyView, 0)
 check("voile caché", not lobbyView.Black.Visible)
 LobbyView.setBlack(lobbyView, 1)
@@ -187,6 +200,35 @@ NoteView.setKeys(Kit, note, true)
 check("page : flèches au téléphone", (note.Prev.Key :: any).Lettre.Text == "‹")
 NoteView.setKeys(Kit, note, false)
 check("page : touches au clavier", string.find((note.Close.Key :: any).Lettre.Text, "E", 1, true) ~= nil)
+
+-- Mode spectateur (SpectateView).
+local spec = SpectateView.build(Kit, root)
+check("spectateur caché au départ", not spec.Gui.Enabled)
+SpectateView.set(Kit, spec, { Watching = true, Name = "Inès", State = "Cache", Index = 2, Count = 3 })
+check("spectateur : nom", spec.Name.Text == "Inès" and spec.Row.Visible)
+check(
+	"spectateur : rang",
+	string.find(spec.Top.Text, "2", 1, true) ~= nil and string.find(spec.Top.Text, "3", 1, true) ~= nil
+)
+check("spectateur : en cachette", (spec.State :: any).Texte.TextColor3 == C.Souffle)
+check("spectateur : revenir à soi", spec.Toggle.Label.Text == "Revenir à toi")
+check("spectateur : précédent et suivant", spec.Prev.Frame.Visible and spec.Next.Frame.Visible)
+SpectateView.set(Kit, spec, { Watching = true, Name = "Lucas", State = "Emporte", Index = 1, Count = 1 })
+check("spectateur : sur son épaule", (spec.State :: any).Texte.TextColor3 == C.Sang)
+check("spectateur : un seul coéquipier", not spec.Prev.Frame.Visible and not spec.Next.Frame.Visible)
+SpectateView.setKeys(Kit, spec, "Tactile")
+check(
+	"spectateur : flèches au téléphone",
+	(spec.Prev.Key :: any).Lettre.Text == "‹" and (spec.Toggle.Key :: any).Lettre.Text == "×"
+)
+check("spectateur : aide au doigt", string.find(spec.Help.Text, "doigt", 1, true) ~= nil)
+SpectateView.set(Kit, spec, { Watching = false })
+SpectateView.setKeys(Kit, spec, "Manette")
+check(
+	"spectateur : sa propre vue",
+	not spec.Row.Visible and not spec.Top.Visible and spec.Toggle.Label.Text == "Regarder tes coéquipiers"
+)
+check("spectateur : touche Y", string.find((spec.Toggle.Key :: any).Lettre.Text, "Y", 1, true) ~= nil)
 
 -- Polices : seulement les trois familles, jamais d'espace fine en Special Elite.
 local families = {
@@ -489,6 +531,7 @@ if out then
 	scene("pc_parloir", 1280, 720, function(holder)
 		local l = LobbyView.build(Kit, holder)
 		LobbyView.setRows(Kit, l, LOBBY)
+		LobbyView.setNight(Kit, l, { Level = "Cauchemar", Votes = 2, Total = 3, Mine = "Cauchemar" })
 		LobbyView.setFooter(Kit, l, "attente", { Ready = 2, Total = 3, MeReady = false, Left = 42 })
 		local p = promptAt(holder, "Registre", "Signer", 0.4, false)
 		p.Gui.Parent = nil
@@ -500,6 +543,7 @@ if out then
 		local rows = table.clone(LOBBY)
 		rows[1] = { Name = "Toi", Ready = true, Me = true }
 		LobbyView.setRows(Kit, l, rows)
+		LobbyView.setNight(Kit, l, { Level = "Normal", Votes = 0, Total = 3 })
 		LobbyView.setFooter(Kit, l, "depart", { Left = 3.4, MeReady = true })
 		return nil
 	end)
@@ -507,6 +551,7 @@ if out then
 	scene("pc_parloir_encours", 1280, 720, function(holder)
 		local l = LobbyView.build(Kit, holder)
 		LobbyView.setRows(Kit, l, { { Name = "Toi", Ready = false, Me = true } })
+		LobbyView.setNight(Kit, l, { Level = "Facile", Votes = 0, Total = 1, InGame = true })
 		LobbyView.setFooter(Kit, l, "encours", {})
 		return nil
 	end)
@@ -530,8 +575,62 @@ if out then
 		return nil
 	end)
 
+	scene("pc_spectateur", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 0, "SILENCE", false, 0)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		teamRows(TeamView.build(Kit, holder), { { "Lucas", "LIBRE", C.OsPale }, { "Inès", "EN CACHETTE", C.Souffle } })
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		local v = SpectateView.build(Kit, holder)
+		v.Gui.Enabled = true
+		SpectateView.set(Kit, v, { Watching = true, Name = "Inès", State = "Cache", Index = 2, Count = 2 })
+		SpectateView.setKeys(Kit, v, "Clavier")
+		return nil
+	end)
+
+	scene("pc_spectateur_soi", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DEHORS", "Tu as quitté l’internat. Attends tes coéquipiers…", C.Laiton)
+		m.Band.Visible = true
+		local v = SpectateView.build(Kit, holder)
+		v.Gui.Enabled = true
+		SpectateView.set(Kit, v, { Watching = false })
+		SpectateView.setKeys(Kit, v, "Clavier")
+		return nil
+	end)
+
+	scene("mobile_spectateur", 844, 390, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, false)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 0, "SILENCE", false, 0)
+		HudView.setHints(Kit, h, "touch", {})
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		local t = TouchView.build(Kit, holder)
+		for _, name in { "Courir", "Accroupi", "Lampe" } do
+			TouchView.button(Kit, t, name, string.upper(name))
+		end
+		TouchView.place(t, Vector2.new(844 - 60, 390 - 55), 70, { "Courir", "Accroupi", "Lampe" })
+		local v = SpectateView.build(Kit, holder)
+		v.Gui.Enabled = true
+		SpectateView.set(Kit, v, { Watching = true, Name = "Lucas", State = "Emporte", Index = 1, Count = 2 })
+		SpectateView.setKeys(Kit, v, "Tactile")
+		return nil
+	end)
+
 	scene("intro", 1280, 720, function(holder)
 		local m = MessagesView.build(Kit, holder)
+		MessagesView.setIntroNight(Kit, m, "Cauchemar")
 		m.Intro.Visible = true
 		return nil
 	end)

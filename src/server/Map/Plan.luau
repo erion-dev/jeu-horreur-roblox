@@ -1044,6 +1044,13 @@ Plan.Parloir = {
 	},
 	Reglement = "RÈGLEMENT DE L'INTERNAT\n1. Silence dans les couloirs.\n2. Extinction des feux à 21 h.\n"
 		.. "3. La chambre froide est interdite.\n4. Le surveillant voit tout.",
+	-- Tableau « Quelle nuit ? » (vote de la difficulté, LobbyService) : niveau (comme
+	-- Config.Difficulte.Ordre), titre et détail à la craie, rouge ou non.
+	Nuits = {
+		{ "Facile", "FACILE", "Moui plus lent, plus de piles" },
+		{ "Normal", "NORMAL", "La nuit habituelle" },
+		{ "Cauchemar", "CAUCHEMAR", "Moui plus vif, moins de piles", true },
+	},
 }
 
 function Plan.buildLobby(Builder: any, root: Instance): number
@@ -1064,7 +1071,10 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	-- Au nord : la grande porte de l'internat (fermée), l'horloge, le registre.
 	b:doubleDoor(at(0, z1 + IN, "S"), "INTERNAT")
 	b:clock(at(-8, z1 + IN + 0.75, "S"))
-	b:plant(at(9, z1 + IN + 1.2, "S"))
+	-- À droite de la porte : le tableau « Quelle nuit ? » (vote de la difficulté), la plante
+	-- dans le coin.
+	b:nightBoard(at(9.6, z1 + IN + 0.1, "S"), p.Nuits)
+	b:plant(at(14.4, z1 + IN + 1.2, "S"))
 	b:registry(at(p.Registre[1], p.Registre[2], "S"))
 	-- À l'ouest : le règlement à la craie, un banc dessous.
 	b:blackboard(at(x1 + IN + 0.1, -122, "E"), p.Reglement)

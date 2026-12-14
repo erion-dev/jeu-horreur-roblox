@@ -248,7 +248,31 @@ function MessagesView.build(Kit, parent: Instance?)
 		Text = "Vole la nourriture et sors sans te faire attraper.",
 		ZIndex = 6,
 	}, introColumn, introParts)
+	view.IntroNight = centered(Kit, {
+		Name = "Nuit",
+		LayoutOrder = 5,
+		Size = UDim2.fromOffset(960, 18),
+		FontFace = F.Gras,
+		TextSize = 12,
+		TextColor3 = C.OsPale,
+		TextTransparency = 0.1,
+		Text = "",
+		ZIndex = 6,
+	}, introColumn, introParts)
 	return view
+end
+
+-- Difficulté de la partie sous la carte d'introduction (nil : rien).
+function MessagesView.setIntroNight(Kit, view, level: string?)
+	local C = Kit.Colors
+	view.IntroNight.Visible = level ~= nil
+	if level then
+		view.IntroNight.Text = Kit.track(`DIFFICULTÉ · {string.upper(level)}`)
+		view.IntroNight.TextColor3 = if level == "Cauchemar"
+			then C.SangVif
+			elseif level == "Facile" then C.Souffle
+			else C.OsPale
+	end
 end
 
 -- Alerte : big = « COURS ! » (64, rouge vif), sinon titre de 40.

@@ -16,6 +16,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Son = require(ReplicatedStorage.Shared.Son)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
@@ -53,8 +54,11 @@ local function show()
 	end
 end
 
+-- Délai tiré au hasard, plus court en Cauchemar et plus long en Facile (attribut
+-- « Difficulte » de workspace).
 local function between(range: { number }): number
-	return rng:NextNumber(range[1], range[2])
+	local level = Difficulte.level(Config.Difficulte, workspace:GetAttribute("Difficulte"))
+	return rng:NextNumber(range[1], range[2]) * level.Coupure
 end
 
 function PowerService.IsOn(): boolean

@@ -5,7 +5,8 @@
 	  Band(titre, détail, couleur) / ClearBand() : bandeau d'état en haut, tant qu'il dure ;
 	  Note(texte, couleur?) : petite note en bas, 4 s (3 au plus à la fois) ;
 	  ShowEnd(victoire, phrase, détail, secondes) / HideEnd() : écran de fin ;
-	  Intro() : carte « MOUI BARLEY » au début de chaque partie.
+	  Intro() : carte « MOUI BARLEY » au début de chaque partie (avec la difficulté votée,
+	    attribut « Difficulte » de workspace).
 	Les autres contrôleurs l'appellent ; l'écran est construit au premier appel.
 ]]
 
@@ -15,6 +16,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local Fade = require(Ui.Fade)
 local Kit = require(Ui.Kit)
@@ -193,6 +195,13 @@ function MessageController.Intro()
 	local v = ensure()
 	introToken += 1
 	local token = introToken
+	MessagesView.setIntroNight(
+		Kit,
+		v,
+		if Config.Difficulte.Actif
+			then Difficulte.name(Config.Difficulte, workspace:GetAttribute("Difficulte"))
+			else nil
+	)
 	v.Intro.Visible = true
 	Fade.set(groups.Intro, 0)
 	Fade.to(groups.Intro, 1, 1.2)

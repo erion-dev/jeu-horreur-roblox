@@ -358,4 +358,69 @@ Config.Frisson = {
 	},
 }
 
+-- Mode spectateur (SpectateController, Shared/Spectateur) : en cage ou dehors, on regarde
+-- un coéquipier encore dans l'internat (caméra derrière lui, qu'on tourne à la souris, au
+-- doigt ou au joystick ; sa vue s'il est caché).
+Config.Spectateur = {
+	Actif = true,
+	Delai = 2.5, -- secondes en cage (ou dehors) avant de passer sur un coéquipier
+	Distance = 7, -- la caméra se tient à tant de studs derrière lui
+	Hauteur = 1.8, -- point visé au-dessus de son centre (sa tête)
+	Inclinaison = -14, -- degrés : on le voit un peu d'en haut
+	PitchMin = -65,
+	PitchMax = 30,
+	Sensibilite = 0.25, -- degrés par pixel de souris (ou de doigt)
+	Manette = 160, -- degrés par seconde au joystick droit
+	Suivi = 3, -- vitesse à laquelle la caméra revient derrière lui quand on ne la tourne pas
+	Changement = 1.5, -- secondes avant de passer à un autre quand le coéquipier regardé est pris
+}
+
+-- Difficulté de la partie, votée au parloir sur le tableau « Quelle nuit ? » (LobbyService,
+-- Shared/Difficulte). Égalité ou aucun vote : Defaut. Chaque niveau multiplie la vitesse, la
+-- vue et l'ouïe de Moui, les paliers de sa colère (plus petit = plus tôt), la durée de la
+-- lampe et le délai entre deux coupures de courant ; Piles, Reveils et Pieges s'ajoutent
+-- (ou s'enlèvent) aux nombres normaux (Config.Lampe.Paquets, Config.Reveil.Nombre,
+-- Config.Piege.Max).
+Config.Difficulte = {
+	Actif = true,
+	Defaut = "Normal",
+	Ordre = { "Facile", "Normal", "Cauchemar" },
+	VitesseMax = 20, -- Moui ne va jamais plus vite (le joueur qui court, à 21, lui échappe)
+	Niveaux = {
+		Facile = {
+			Vitesse = 0.85, -- poursuite à 13,6 (un joueur qui marche, à 12, se fait rattraper)
+			Vue = 0.8,
+			Ouie = 0.75,
+			Colere = 1.5, -- énervé après 6 min, fou de rage après 12 min
+			Lampe = 1.5, -- la lampe tient 3 min 45
+			Coupure = 1.5,
+			Piles = 2,
+			Reveils = 2,
+			Pieges = -1,
+		},
+		Normal = {
+			Vitesse = 1,
+			Vue = 1,
+			Ouie = 1,
+			Colere = 1,
+			Lampe = 1,
+			Coupure = 1,
+			Piles = 0,
+			Reveils = 0,
+			Pieges = 0,
+		},
+		Cauchemar = {
+			Vitesse = 1.1, -- poursuite à 17,6 (au plus 20 quand il est fou de rage)
+			Vue = 1.2,
+			Ouie = 1.25,
+			Colere = 0.75, -- énervé après 3 min, fou de rage après 6 min
+			Lampe = 0.7, -- la lampe tient 1 min 45
+			Coupure = 0.7,
+			Piles = -2,
+			Reveils = -2,
+			Pieges = 1,
+		},
+	},
+}
+
 return Config

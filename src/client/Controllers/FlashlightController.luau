@@ -119,7 +119,8 @@ function FlashlightController.Start()
 	RunService:BindToRenderStep("ViserLampe", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local attachment = getAttachment()
 		local camera = workspace.CurrentCamera
-		if attachment and camera then
+		-- (pas pendant le mode spectateur : la caméra est chez un coéquipier)
+		if attachment and camera and camera:GetAttribute("Spectateur") ~= true then
 			attachment.WorldCFrame = camera.CFrame * CFrame.new(0.6, -0.5, -0.4)
 		end
 		-- Presque vide : la lumière grésille et baisse par à-coups (seulement chez soi).

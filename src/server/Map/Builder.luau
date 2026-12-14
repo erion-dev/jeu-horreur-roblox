@@ -2352,6 +2352,63 @@ end
 
 -- ------------------------------------------------------------------ parloir
 
+-- Écrit à la craie sur une ardoise (SurfaceGui sur sa face avant, -Z local).
+local CHALK = Color3.fromRGB(205, 205, 194)
+local function chalk(board: BasePart, name: string, text: string, y: number, h: number, color: Color3?)
+	local gui = board:FindFirstChild("Craie")
+	if not gui then
+		gui = Instance.new("SurfaceGui")
+		gui.Name = "Craie"
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.LightInfluence = 1
+		gui.Parent = board
+	end
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(0.88, h)
+	label.Position = UDim2.fromScale(0.06, y)
+	label.Text = text
+	label.TextColor3 = color or CHALK
+	label.TextTransparency = 0.15
+	label.TextScaled = true
+	label.TextWrapped = true
+	label.FontFace = Font.new("rbxasset://fonts/families/PatrickHand.json")
+	label.Parent = gui
+	return label
+end
+
+-- Tableau « Quelle nuit ? » du parloir : trois ardoises (étiquette « ChoixNuit », attribut
+-- « Niveau ») où l'on vote pour la difficulté (LobbyService y pose les invites et écrit les
+-- voix à la craie, dans le texte « Votes »). `choices` = { { niveau, titre, détail, rouge? } }.
+-- Le tableau est accroché au mur, face vers -Z local.
+function Builder:nightBoard(cf: CFrame, choices: { { any } })
+	local m = self:furniture("TableauNuits")
+	local slate = Color3.fromRGB(34, 44, 38)
+	self:box(m, "Cadre", cf, Vector3.new(7.4, 4.6, 0.12), 0, 5.9, 0, M.Wood, C.BoisSombre)
+	local head = self:box(m, "Titre", cf, Vector3.new(7, 0.9, 0.1), 0, 7.6, -0.08, M.Slate, slate)
+	chalk(head, "Texte", "QUELLE NUIT ?", 0.1, 0.8)
+	local step = 2.35
+	for i, choice in choices do
+		local x = (i - (#choices + 1) / 2) * step
+		local board = self:box(m, "Choix", cf, Vector3.new(2.15, 2.95, 0.1), x, 5.35, -0.08, M.Slate, slate)
+		board:SetAttribute("Niveau", choice[1])
+		board:AddTag("ChoixNuit")
+		chalk(board, "Nom", choice[2], 0.05, 0.2, if choice[4] then Color3.fromRGB(205, 96, 84) else nil)
+		chalk(board, "Detail", choice[3], 0.28, 0.26)
+		chalk(board, "Votes", "", 0.6, 0.3)
+		-- Une craie posée dans l'auget, devant chaque ardoise.
+		self:box(m, "Craie", cf, Vector3.new(0.35, 0.09, 0.09), x + 0.4, 3.87, -0.32, M.SmoothPlastic, C.Papier)
+	end
+	for _, x in { -3.6, 3.6 } do
+		self:box(m, "Montant", cf, Vector3.new(0.2, 4.8, 0.25), x, 5.9, -0.08, M.Wood, C.BoisSombre)
+	end
+	self:box(m, "Auget", cf, Vector3.new(7.2, 0.15, 0.5), 0, 3.75, -0.3, M.Wood, C.BoisSombre)
+	return m
+end
+
 -- Registre des entrées ouvert sur un pupitre, avec une lampe à huile : on le signe pour se
 -- dire prêt (étiquette « Registre » sur le livre : LobbyService y pose l'invite). Le
 -- signataire se tient devant (-Z local).

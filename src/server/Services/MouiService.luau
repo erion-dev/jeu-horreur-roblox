@@ -40,6 +40,7 @@ local RunService = game:GetService("RunService")
 
 local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local DoorService = require(script.Parent:WaitForChild("DoorService"))
@@ -58,6 +59,11 @@ local SCALE = Config.MouiHeight / 8.2 -- le modèle a été construit pour 8,2 s
 local ROOT_SIZE = Vector3.new(3, 5, 2.6) * SCALE
 local HIP = 2 * SCALE
 local GROUND = HIP + ROOT_SIZE.Y / 2 -- du sol au centre de la HumanoidRootPart
+
+-- Difficulté de la partie (attribut « Difficulte » de workspace, votée au parloir).
+local function night(): Difficulte.Level
+	return Difficulte.level(Config.Difficulte, workspace:GetAttribute("Difficulte"))
+end
 -- Joueur emporté : couché en travers de l'épaule gauche, tête dans le dos.
 local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
 local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule)
@@ -348,6 +354,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			local lampOn = light ~= nil and light:IsA("SpotLight") and light.Enabled
 			local range = Brain.sightRange(C, lampOn, character:GetAttribute("Accroupi") == true)
 				* Config.Colere.Vue[anger]
+				* night().Vue
 			if distance <= range and Brain.inCone(eye, look, hrp.Position, C.SightAngle) then
 				for _, target in targets do
 					if clear(eye, target) then
@@ -370,7 +377,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			continue -- un prisonnier qui s'agite ne l'attire pas
 		end
 		local distance = Brain.flat(source.Position, position)
-		local radius = source.Radius * Config.Colere.Ouie[anger]
+		local radius = source.Radius * Config.Colere.Ouie[anger] * night().Ouie
 		if distance > radius then
 			continue
 		end
@@ -680,8 +687,9 @@ local function think(dt: number)
 	-- Colère : plus la partie dure, plus il est rapide et attentif.
 	local elapsed = os.clock() - awakeSince
 	local level = 1
+	local calm = night().Colere -- les paliers arrivent plus tôt (Cauchemar) ou plus tard
 	for _, threshold in Config.Colere.Paliers do
-		if elapsed >= threshold then
+		if elapsed >= threshold * calm then
 			level += 1
 		end
 	end
@@ -833,7 +841,7 @@ local function think(dt: number)
 	if hunting and decision.state == "Alerte" then
 		speed = math.max(speed, C.TraqueSpeed)
 	end
-	move(position, decision.goal, speed * Config.Colere.Vitesse[anger])
+	move(position, decision.goal, Difficulte.speed(Config.Difficulte, speed * Config.Colere.Vitesse[anger], night()))
 
 	model:SetAttribute("Etat", decision.state)
 	local cible = decision.target

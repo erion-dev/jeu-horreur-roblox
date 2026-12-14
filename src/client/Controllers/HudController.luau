@@ -103,7 +103,9 @@ local function update(dt: number)
 		end
 	end
 	target = approach(target, if next(prompts) then 1 else 0, 14, dt)
-	HudView.setTarget(view, target, not hidden and etat ~= "Emporte")
+	local camera = workspace.CurrentCamera
+	local spectating = camera ~= nil and camera:GetAttribute("Spectateur") == true -- SpectateController
+	HudView.setTarget(view, target, not hidden and etat ~= "Emporte" and not spectating)
 
 	-- Jauge : souffle dans une cachette, sinon endurance (effacée quand elle reste pleine).
 	if hidden then

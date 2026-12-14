@@ -5,9 +5,11 @@
 	  - « attente »  : [E] Signe le registre · 2 / 3 prêts, et l'aide ;
 	  - « depart »   : TOUT LE MONDE A SIGNÉ, « L'internat ouvre ses portes dans 4 » ;
 	  - « encours »  : PARTIE EN COURS (un joueur arrivé pendant une partie attend la suivante).
+	Sous les signatures, la nuit choisie au vote (tableau « Quelle nuit ? ») : NUIT Cauchemar
+	· 2 votes sur 3, et ce qu'on a voté soi-même.
 	Plus un voile noir plein écran pour le fondu du départ.
-	build(Kit, parent) ; setRows(Kit, view, rows) ; setFooter(Kit, view, mode, info) ;
-	setBlack(view, opacité). Aucun require ni service.
+	build(Kit, parent) ; setRows(Kit, view, rows) ; setNight(Kit, view, info) ;
+	setFooter(Kit, view, mode, info) ; setBlack(view, opacité). Aucun require ni service.
 ]]
 
 local LobbyView = {}
@@ -94,10 +96,59 @@ function LobbyView.build(Kit, parent: Instance?)
 	Kit.list(view.List, false, 8)
 	rule(Kit, body, 5)
 
+	-- La nuit choisie : NUIT  Cauchemar  ·  2 votes sur 3, puis ton vote.
+	local night = Kit.make("Frame", {
+		Name = "Nuit",
+		LayoutOrder = 6,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromOffset(WIDTH, 0),
+		BackgroundTransparency = 1,
+	}, body)
+	Kit.list(night, false, 3)
+	local nightLine = Kit.make("Frame", {
+		Name = "Ligne",
+		LayoutOrder = 1,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+	}, night)
+	Kit.list(nightLine, true, 8, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	Kit.label({
+		Name = "Etiquette",
+		LayoutOrder = 1,
+		FontFace = F.Gras,
+		TextSize = 11,
+		TextTransparency = 0.45,
+		Text = Kit.track("NUIT"),
+	}, nightLine)
+	view.NightName = Kit.label({
+		Name = "Niveau",
+		LayoutOrder = 2,
+		FontFace = F.Note,
+		TextSize = 18,
+		Text = "Normal",
+	}, nightLine)
+	view.NightCount = Kit.label({
+		Name = "Voix",
+		LayoutOrder = 3,
+		FontFace = F.Moyen,
+		TextSize = 13,
+		TextTransparency = 0.4,
+	}, nightLine)
+	view.NightHelp = Kit.label({
+		Name = "Aide",
+		LayoutOrder = 2,
+		FontFace = F.Note,
+		TextSize = 13,
+		TextColor3 = C.OsPale,
+		TextTransparency = 0.25,
+	}, night)
+	view.Night = night
+
 	-- Pied « attente » : [E] Signe le registre · 2 / 3 prêts.
 	local wait = Kit.make("Frame", {
 		Name = "PiedAttente",
-		LayoutOrder = 6,
+		LayoutOrder = 7,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
@@ -117,19 +168,19 @@ function LobbyView.build(Kit, parent: Instance?)
 	-- Pied « depart » / « encours » : statut, grande ligne.
 	view.Status = Kit.label({
 		Name = "Statut",
-		LayoutOrder = 7,
+		LayoutOrder = 8,
 		FontFace = F.Gras,
 		TextSize = 11,
 	}, body)
 	view.Big = Kit.label({
 		Name = "Annonce",
-		LayoutOrder = 8,
+		LayoutOrder = 9,
 		FontFace = F.Titre,
 		TextSize = 20,
 	}, body)
 	view.Help = Kit.label({
 		Name = "Aide",
-		LayoutOrder = 9,
+		LayoutOrder = 10,
 		FontFace = F.Note,
 		TextSize = 13,
 		TextColor3 = C.OsPale,
@@ -147,8 +198,38 @@ function LobbyView.build(Kit, parent: Instance?)
 		BorderSizePixel = 0,
 		Visible = false,
 	}, black)
+	LobbyView.setNight(Kit, view, { Level = "Normal", Votes = 0, Total = 1 })
 	LobbyView.setFooter(Kit, view, "attente", { Ready = 0, Total = 1 })
 	return view
+end
+
+-- Couleur d'un niveau de difficulté : bleu pâle (Facile), os (Normal), rouge (Cauchemar).
+function LobbyView.nightColor(Kit, level: string): Color3
+	local C = Kit.Colors
+	return if level == "Facile" then C.Souffle elseif level == "Cauchemar" then C.SangVif else C.Os
+end
+
+--[[
+	La nuit choisie au vote. info = {
+	  Level   : niveau qui l'emporte (ou celui de la partie en cours) ;
+	  Votes   : joueurs qui ont voté ; Total : joueurs au parloir ;
+	  Mine    : ce que tu as voté (nil : pas encore voté) ;
+	  InGame  : vrai pendant une partie (on ne vote pas) }
+]]
+function LobbyView.setNight(Kit, view, info: any)
+	view.NightName.Text = info.Level
+	view.NightName.TextColor3 = LobbyView.nightColor(Kit, info.Level)
+	if info.InGame then
+		view.NightCount.Text = "·  partie en cours"
+		view.NightHelp.Text = "Tu pourras voter pour la prochaine nuit au tableau."
+		return
+	end
+	view.NightCount.Text = if info.Votes == 0
+		then "·  personne n’a voté"
+		else `·  {info.Votes} vote{if info.Votes > 1 then "s" else ""} sur {info.Total}`
+	view.NightHelp.Text = if info.Mine
+		then `Ton vote : {info.Mine}. Égalité : Normal.`
+		else "Vote au tableau « Quelle nuit ? », à droite de la porte."
 end
 
 export type Row = { Name: string, Ready: boolean, Me: boolean }

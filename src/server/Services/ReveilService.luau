@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Reveil = require(ReplicatedStorage.Shared.Reveil)
 local CageService = require(script.Parent:WaitForChild("CageService"))
@@ -413,7 +414,10 @@ function ReveilService.Reset()
 		local j = rng:NextInteger(1, i)
 		order[i], order[j] = order[j], order[i]
 	end
-	for i = 1, math.min(R.Nombre, #order) do
+	-- Plus ou moins de réveils selon la difficulté (attribut « Difficulte » de workspace).
+	local count =
+		Difficulte.count(R.Nombre, Difficulte.level(Config.Difficulte, workspace:GetAttribute("Difficulte")), "Reveils")
+	for i = 1, math.min(count, #order) do
 		place(Reveil.restOn(spots[order[i]]))
 	end
 end
@@ -483,6 +487,8 @@ function ReveilService.Start()
 
 	ReveilService.Reset()
 	CageService.OnDefeat(ReveilService.Reset)
+	-- La difficulté est choisie au départ de la partie (LobbyService) : réveils remis.
+	workspace:GetAttributeChangedSignal("Difficulte"):Connect(ReveilService.Reset)
 	print(`[ReveilService] {math.min(R.Nombre, #spots)} réveils posés ({#spots} places).`)
 
 	RunService.Heartbeat:Connect(function(dt)

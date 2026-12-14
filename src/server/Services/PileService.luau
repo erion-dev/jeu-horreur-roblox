@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 
 local L = Config.Lampe
@@ -23,6 +24,12 @@ local PileService = {}
 
 local folder: Folder
 local rng = Random.new()
+
+-- Difficulté de la partie (attribut « Difficulte » de workspace) : plus ou moins de paquets,
+-- une lampe qui dure plus ou moins longtemps.
+local function night(): Difficulte.Level
+	return Difficulte.level(Config.Difficulte, workspace:GetAttribute("Difficulte"))
+end
 
 local function lightOf(player: Player): SpotLight?
 	local character = player.Character
@@ -113,7 +120,7 @@ local function spawnPacks()
 		local j = rng:NextInteger(1, i)
 		spots[i], spots[j] = spots[j], spots[i]
 	end
-	for i = 1, math.min(L.Paquets, #spots) do
+	for i = 1, math.min(Difficulte.count(L.Paquets, night(), "Piles"), #spots) do
 		local spot = spots[i]
 		if not spot:IsA("BasePart") then
 			continue
@@ -156,10 +163,12 @@ function PileService.Start()
 	end)
 	PileService.Reset()
 	CageService.OnDefeat(PileService.Reset)
+	-- La difficulté est choisie au départ de la partie (LobbyService) : paquets remis.
+	workspace:GetAttributeChangedSignal("Difficulte"):Connect(PileService.Reset)
 
-	local drain = L.Max / L.Duree
 	while true do
 		local dt = task.wait(0.25)
+		local drain = L.Max / (L.Duree * night().Lampe)
 		for _, player in Players:GetPlayers() do
 			local light = lightOf(player)
 			if light and light.Enabled then
