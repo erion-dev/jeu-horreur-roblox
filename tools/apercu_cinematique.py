@@ -70,7 +70,8 @@ def material(color, mat, transparency):
 	bsdf.inputs["Metallic"].default_value = metal
 	alpha = 1 - transparency
 	if mat == "Glass":
-		alpha = min(alpha, 0.35)
+		# Vitre opaque dans Roblox (Transparency 0) : un peu transparente ici ; sinon telle quelle.
+		alpha = min(alpha, 0.35) if transparency == 0 else alpha
 	if mat == "Neon":
 		bsdf.inputs["Emission Color"].default_value = (*lin, 1)
 		bsdf.inputs["Emission Strength"].default_value = 6

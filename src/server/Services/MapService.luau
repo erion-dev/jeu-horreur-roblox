@@ -11,7 +11,8 @@
 	  MapService.GetBounds() → { x1, z1, x2, z2 } limites du bâtiment
 	  MapService.GetNavigation() → étages, trémies et escaliers pour Moui/NavMap
 	  Le parloir (salle d'attente, Plan.buildLobby) est construit à part dans workspace.Parloir,
-	  si Config.Attente.Actif.
+	  si Config.Attente.Actif. Le dehors (Map/Exterieur : terrain, enceinte, arbres morts,
+	  cimetière, toit du parloir) dans workspace.Exterieur : on le voit par les fenêtres.
 	  Les objets utiles portent des étiquettes CollectionService (voir Map/Builder).
 
 	Le matériel médical de l'infirmerie (Shared/Infirmerie) est posé tel que Moui le laisse
@@ -28,6 +29,7 @@ local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
 
 local Map = script.Parent.Parent:WaitForChild("Map")
 local Builder = require(Map:WaitForChild("Builder"))
+local Exterieur = require(Map:WaitForChild("Exterieur"))
 local Plan = require(Map:WaitForChild("Plan"))
 
 local MapService = {}
@@ -71,7 +73,7 @@ function MapService.GetNavigation(): any
 end
 
 function MapService.Init()
-	for _, name in { "Internat", "Parloir" } do
+	for _, name in { "Internat", "Parloir", "Exterieur" } do
 		local old = workspace:FindFirstChild(name)
 		if old then
 			old:Destroy()
@@ -88,6 +90,11 @@ function MapService.Init()
 		lobby.Parent = workspace
 		print(`[MapService] Parloir construit : {n} éléments.`)
 	end
+	local outside = Instance.new("Folder")
+	outside.Name = "Exterieur"
+	local n = Exterieur.build(Builder, Plan, outside, Config.Attente.Actif)
+	outside.Parent = workspace
+	print(`[MapService] Dehors construit : {n} éléments.`)
 end
 
 return MapService

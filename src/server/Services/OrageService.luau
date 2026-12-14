@@ -7,6 +7,8 @@
 	(0,5 à 1 ; proche = fort). Pendant la partie : un 1er éclair Premier s après le départ, puis
 	toutes les Intervalle s ; au parloir, toutes les Parloir s.
 	Le tonnerre couvre les pas : NoiseService.Mask(Couvre, DureeCouvre) quand il gronde.
+	Ciel d'orage : nuages bas et sombres (Terrain.Clouds, Config.Orage.Nuages), vus par les
+	fenêtres ; OrageController les illumine à chaque éclair.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,10 +38,23 @@ local function strike()
 	end)
 end
 
+local function clouds()
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain or terrain:FindFirstChildOfClass("Clouds") then
+		return
+	end
+	local c = Instance.new("Clouds")
+	c.Cover = O.Nuages.Couverture
+	c.Density = O.Nuages.Densite
+	c.Color = O.Nuages.Couleur
+	c.Parent = terrain
+end
+
 function OrageService.Start()
 	if not O.Actif then
 		return
 	end
+	clouds()
 	local phase = workspace:GetAttribute("Phase")
 	local nextAt = os.clock() + between(O.Parloir)
 	while true do

@@ -141,13 +141,34 @@ local function levelOfBox(b: { number }): number
 	return Plan.levelAt(b[2] + 0.05)
 end
 
+-- Ouvertures des fenêtres (Builder:window) : boîte de la vitre élargie à l'ébrasement.
+local mobilier = root:FindFirstChild("Mobilier")
+local windowList: { { box: { number }, model: Instance, glass: BasePart } } = {}
+for _, m in (if mobilier then mobilier:GetChildren() else {}) do
+	local glass = m.Name == "Fenetre" and m:FindFirstChild("Vitre")
+	if glass and glass:IsA("BasePart") then
+		local b = table.clone(boxes[glass])
+		local alongX = b[6] - b[3] < b[4] - b[1]
+		local grow = (Builder.Window.Width - glass.Size.X) / 2
+		b[2] -= grow
+		b[5] += grow
+		if alongX then
+			b[1] -= grow
+			b[4] += grow
+		else
+			b[3] -= grow
+			b[6] += grow
+		end
+		table.insert(windowList, { box = b, model = m, glass = glass })
+	end
+end
+
 -- Meubles qui traversent un mur de leur étage (dépassent des deux faces sur une partie
--- pleine du mur).
+-- pleine du mur ; les fenêtres sont percées : leurs pièces passent dans l'ouverture).
 local half = Plan.Wall / 2
 local crossings = {}
-local mobilier = root:FindFirstChild("Mobilier")
 for _, p in (if mobilier then mobilier:GetDescendants() else {}) do
-	if not p:IsA("BasePart") then
+	if not p:IsA("BasePart") or (p.Parent and p.Parent.Name == "Fenetre") then
 		continue
 	end
 	local b = boxes[p]
@@ -188,6 +209,79 @@ for _, p in (if mobilier then mobilier:GetDescendants() else {}) do
 	end
 end
 check("aucun meuble ne traverse un mur", #crossings == 0, table.concat(crossings, " ; "))
+
+-- Fenêtres : sur un mur extérieur, ouverture dégagée (murs, revêtements et façade percés de
+-- part en part), vitre qui bloque le passage, rien de la structure dans l'ouverture.
+do
+	local attic = Plan.Levels[3].Bounds
+	local function onEdge(v: number, list: { number }): boolean
+		for _, e in list do
+			if math.abs(v - e) < 0.01 then
+				return true
+			end
+		end
+		return false
+	end
+	local inner, blocked, solid = {}, {}, 0
+	local blockers = {}
+	for _, name in { "Structure", "Facade" } do
+		local g = root:FindFirstChild(name)
+		for _, p in (if g then g:GetDescendants() else {}) do
+			if p:IsA("BasePart") and p.CanCollide then
+				table.insert(blockers, p)
+			end
+		end
+	end
+	for _, w in windowList do
+		local b = w.box
+		local alongX = b[6] - b[3] < b[4] - b[1]
+		local pos = w.glass.CFrame.Position
+		local axis = if alongX then pos.Z else pos.X
+		local edges = if alongX
+			then { Plan.Bounds[2], Plan.Bounds[4], attic[2], attic[4], Plan.Parloir.Rect[2], Plan.Parloir.Rect[4] }
+			else { Plan.Bounds[1], Plan.Bounds[3], attic[1], attic[3] }
+		if not onEdge(axis, edges) then
+			table.insert(inner, `({math.round(pos.X)}, {math.round(pos.Z)})`)
+		end
+		if w.glass.CanCollide then
+			solid += 1
+		end
+		-- Ouverture, rétrécie de 0,05, sur toute l'épaisseur du mur et de la façade.
+		local o = { b[1] + 0.05, b[2] + 0.05, b[3] + 0.05, b[4] - 0.05, b[5] - 0.05, b[6] - 0.05 }
+		if alongX then
+			o[3], o[6] = axis - half - 0.9, axis + half + 0.9
+		else
+			o[1], o[4] = axis - half - 0.9, axis + half + 0.9
+		end
+		for _, p in blockers do
+			local q = boxes[p]
+			if q[1] < o[4] and q[4] > o[1] and q[2] < o[5] and q[5] > o[2] and q[3] < o[6] and q[6] > o[3] then
+				table.insert(blocked, `{p.Name} dans la fenêtre ({math.round(pos.X)}, {math.round(pos.Z)})`)
+			end
+		end
+	end
+	check("fenêtres : au moins 20", #windowList >= 20, tostring(#windowList))
+	check("fenêtres : sur des murs extérieurs", #inner == 0, table.concat(inner, " ; "))
+	check("fenêtres : ouverture percée dans le mur et la façade", #blocked == 0, table.concat(blocked, " ; "))
+	check("fenêtres : la vitre bloque le passage", solid == #windowList, `{solid}/{#windowList}`)
+	-- La façade fait le tour de l'internat et la grande porte y est percée.
+	local facade = root:FindFirstChild("Facade")
+	local skins, door = 0, true
+	local exit = tagged("Sortie")[1]
+	local leaf = exit and exit:FindFirstChild("Battant")
+	local exitAt = if leaf and leaf:IsA("BasePart") then leaf.CFrame.Position else Vector3.zero
+	for _, p in (if facade then facade:GetChildren() else {}) do
+		if p:IsA("BasePart") and p.Name == "Facade" then
+			skins += 1
+			local q = boxes[p]
+			if q[1] < exitAt.X + 2 and q[4] > exitAt.X - 2 and q[2] < 6 and q[6] > Plan.Bounds[4] then
+				door = false
+			end
+		end
+	end
+	check("façade : peau de brique autour de l'internat", skins >= 8, tostring(skins))
+	check("façade : la grande porte donne dehors", door)
+end
 
 -- ------------------------------------------------------------------ escaliers
 
@@ -896,6 +990,96 @@ end
 print(`Surface libre atteinte : joueur {share(playerGrids)} %, Moui {share(mouiGrids)} %.`)
 
 -- ------------------------------------------------------------------ parloir
+
+-- Dehors (Map/Exterieur) : rien dans les bâtiments ni sur le perron, aucune branche contre
+-- les façades, les arbres dans l'enceinte.
+do
+	local Exterieur = load("src/server/Map/Exterieur.luau")
+	local outside = Instance.new("Folder")
+	outside.Name = "Exterieur"
+	local okOut, n = pcall(Exterieur.build, Builder, Plan, outside, true)
+	check("dehors : construction sans erreur", okOut, tostring(n))
+	local outParts = {}
+	for _, inst in outside:GetDescendants() do
+		if inst:IsA("BasePart") then
+			table.insert(outParts, inst)
+		end
+	end
+	check("dehors : compte des éléments", n == #outParts, `{n} comptés, {#outParts} pièces`)
+	local B, P = Plan.Bounds, Plan.Parloir.Rect
+	local function hits(q: { number }, r: { number }): boolean
+		return q[1] < r[4] - 0.01
+			and q[4] > r[1] + 0.01
+			and q[2] < r[5] - 0.01
+			and q[5] > r[2] + 0.01
+			and q[3] < r[6] - 0.01
+			and q[6] > r[3] + 0.01
+	end
+	-- Intérieurs (sous les plafonds), façades (avec ce qui en dépasse), perron.
+	local inside = {
+		{ B[1] + 0.5, -14, B[2] + 0.5, B[3] - 0.5, Plan.top(), B[4] - 0.5 },
+		{ P[1] + 0.5, 0, P[2] + 0.5, P[3] - 0.5, Plan.Parloir.Height - 0.5, P[4] - 0.5 },
+	}
+	local walls = {
+		{ B[1] - 1.5, Plan.Terrain + 0.2, B[2] - 1.5, B[3] + 1.5, Plan.top(), B[4] + 1.5 },
+		{ P[1] - 1.5, Plan.Terrain + 0.2, P[2] - 1.5, P[3] + 1.5, Plan.Parloir.Height + 0.4, P[4] + 1.5 },
+	}
+	local exitX = 0
+	for _, w in Plan.Walls do
+		for _, d in w.Doors or {} do
+			if d.Kind == "Sortie" then
+				exitX = d.At
+			end
+		end
+	end
+	local porch = { exitX - 11, 0.05, B[4] + 0.5, exitX + 11, 14, B[4] + 14.5 }
+	local intruders, touching, onPorch, astray = {}, {}, {}, {}
+	local E = Exterieur.Enceinte
+	for _, p in outParts do
+		local q = aabb(p)
+		local group = p.Parent
+		while group and group.Parent ~= outside do
+			group = group.Parent
+		end
+		local gname = if group then group.Name else ""
+		for _, r in inside do
+			if hits(q, r) then
+				table.insert(intruders, `{gname}/{p.Name}`)
+			end
+		end
+		if gname ~= "Sol" and gname ~= "Parloir" and gname ~= "Facade" then
+			for _, r in walls do
+				if hits(q, r) then
+					table.insert(touching, `{gname}/{p.Name} ({math.round(q[1])}, {math.round(q[3])})`)
+				end
+			end
+			if hits(q, porch) then
+				table.insert(onPorch, `{gname}/{p.Name}`)
+			end
+		end
+		if p.Name == "Tronc" then
+			local c = p.CFrame.Position
+			if c.X < E[1] or c.X > E[3] or c.Z < E[2] or c.Z > E[4] then
+				table.insert(astray, `({math.round(c.X)}, {math.round(c.Z)})`)
+			end
+		end
+		if not p.Anchored then
+			table.insert(astray, `{p.Name} pas ancré`)
+		end
+	end
+	check("dehors : rien dans l'internat ni le parloir", #intruders == 0, table.concat(intruders, " ; "))
+	check("dehors : rien contre les façades", #touching == 0, table.concat(touching, " ; "))
+	check("dehors : perron dégagé", #onPorch == 0, table.concat(onPorch, " ; "))
+	check("dehors : arbres dans l'enceinte, tout ancré", #astray == 0, table.concat(astray, " ; "))
+	local trees = 0
+	for _, m in outside:GetDescendants() do
+		if m.Name == "Arbre" then
+			trees += 1
+		end
+	end
+	check("dehors : des arbres morts", trees >= #Exterieur.Arbres + Exterieur.Hasard - 2, tostring(trees))
+	print(`Dehors : {n} éléments, {trees} arbres.`)
+end
 
 -- Salle d'attente (Plan.buildLobby) : une pièce fermée, loin de l'internat, 4 apparitions
 -- libres, le registre atteignable (son invite à portée du signataire).

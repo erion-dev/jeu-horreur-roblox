@@ -341,6 +341,19 @@ Config.Orage = {
 	Silhouette = 0.35, -- secondes
 	Fenetre = 9, -- luminosité de la lumière des fenêtres au plus fort de l'éclair
 	Ambiant = Color3.fromRGB(110, 120, 150), -- lueur de l'éclair dans tout l'internat (pic)
+	-- Dehors (OrageController) : l'éclair tombe en néon (Shared/Foudre) derrière la fenêtre la
+	-- plus proche (à moins de Proche studs), dans l'axe du regard au travers de la vitre (±Ecart
+	-- radians), à Distance studs ; sinon autour de l'internat. La brume et les nuages
+	-- s'illuminent (Ciel).
+	Proche = 60,
+	Distance = { 70, 115 },
+	Ecart = 0.18,
+	Autour = { 170, 230 },
+	Hauteur = 170,
+	Ciel = Color3.fromRGB(150, 160, 195),
+	Nuages = { Couverture = 0.86, Densite = 0.62, Couleur = Color3.fromRGB(32, 34, 42) },
+	-- Pluie dehors devant les fenêtres à moins de Portee studs (ParticleEmitter, image Pluie).
+	Pluie = { Portee = 55, Debit = 70, Vitesse = 55 },
 }
 
 -- Événements de peur (FrissonService, FrissonController), une seule fois par partie chacun

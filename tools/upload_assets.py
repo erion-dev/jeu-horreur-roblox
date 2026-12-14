@@ -47,6 +47,7 @@ FILES = {
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
     "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),
+    "Pluie": ("textures/Pluie.png", "image", "Moui Barley : goutte de pluie (particule de l'orage)."),
     # Sons générés par tools/gen_sons.py (type Audio).
     "CinematiqueReveil": (
         "sounds/CinematiqueReveil.ogg",

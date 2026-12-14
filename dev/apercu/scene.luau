@@ -7,7 +7,10 @@
 	  python3 tools/apercu_scene.py --json <sortie.json> --out <dossier>
 
 	Presets : generateur (groupe électrogène de la chaufferie), verre (bande de bouts de verre
-	dans un couloir), fenetre (une fenêtre du dortoir, vue de l'intérieur).
+	dans un couloir), fenetre (une fenêtre de l'ouest vue de l'intérieur, sans puis avec un
+	éclair ; la façade vue du dehors), parloir (l'internat vu par une fenêtre du parloir).
+	« flash » d'une caméra : l'éclair éclaire le dehors (soleil bleuté de cette direction et
+	ciel plus clair dans le rendu).
 ]]
 
 local fs = require("@lune/fs")
@@ -21,6 +24,8 @@ local Builder = load("src/server/Map/Builder.luau")
 local Plan = load("src/server/Map/Plan.luau")
 local Config = load("src/shared/Config.luau")
 local Eclats = load("src/shared/Eclats.luau")
+local Exterieur = load("src/server/Map/Exterieur.luau")
+local Foudre = load("src/shared/Foudre.luau")
 
 local out, preset = process.args[1], process.args[2] or "generateur"
 assert(out, "usage : lune run dev/apercu/scene.luau sortie.json preset")
@@ -107,6 +112,8 @@ local function export(containers: { Instance }, center: Vector3, half: Vector3, 
 				}
 				else nil,
 			fill = cam.Fill,
+			flash = cam.Flash,
+			flashCf = if cam.FlashFrom then cframe(lookAt(cam.FlashFrom, cam.FlashTo)) else nil,
 		})
 	end
 	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, cameras = list }))
@@ -175,6 +182,92 @@ elseif preset == "verre" then
 			Fill = 0.5,
 		},
 	})
+elseif preset == "fenetre" or preset == "parloir" then
+	local outside = Instance.new("Folder")
+	outside.Name = "Exterieur"
+	Exterieur.build(Builder, Plan, outside, true)
+	local lobby = Instance.new("Folder")
+	lobby.Name = "Parloir"
+	Plan.buildLobby(Builder, lobby)
+	-- Éclair en néon (comme OrageController) derrière la vitre, dans l'axe du regard de `eye`,
+	-- à `distance` studs.
+	local function strike(glass: BasePart, eye: Vector3, distance: number, seed: number): (Folder, Vector3)
+		local g = glass.CFrame.Position
+		local out = Vector3.new(g.X - eye.X, 0, g.Z - eye.Z).Unit
+		local foot = g + out * distance
+		foot = Vector3.new(foot.X, 0, foot.Z)
+		local folder = Instance.new("Folder")
+		for _, s in Foudre.bolt(foot, Config.Orage.Hauteur, seed) do
+			local p = Instance.new("Part")
+			p.Name = "Eclair"
+			p.Material = roblox.Enum.Material.Neon
+			p.Color = roblox.Color3.fromRGB(205, 218, 255)
+			p.Size = Vector3.new(s.w, s.w, (s.b - s.a).Magnitude + s.w * 0.5)
+			p.CFrame = lookAt((s.a + s.b) / 2, s.b)
+			p.Parent = folder
+		end
+		return folder, foot
+	end
+	local function glassAt(container: Instance, x: number, z: number, y: number): BasePart
+		for _, d in container:GetDescendants() do
+			if d.Name == "Vitre" and d:IsA("BasePart") then
+				local p = d.CFrame.Position
+				if math.abs(p.X - x) < 1 and math.abs(p.Z - z) < 1 and math.abs(p.Y - y) < 2 then
+					return d
+				end
+			end
+		end
+		error(`pas de vitre en ({x}, {z})`)
+	end
+	if preset == "fenetre" then
+		local glass = glassAt(root, -84, 0, 7)
+		local eye = Vector3.new(-77.5, 5, 2.2)
+		local bolt, foot = strike(glass, eye, 95, 5150)
+		local target = Vector3.new(-84, 6.9, 0)
+		export({ root, outside, bolt }, Vector3.new(-125, 60, 0), Vector3.new(80, 120, 90), {
+			{ Name = "fenetre_nuit", CFrame = lookAt(eye, target), Fov = 70, Lamp = true },
+			{
+				Name = "fenetre_eclair",
+				CFrame = lookAt(eye, target),
+				Fov = 70,
+				Lamp = true,
+				Flash = 1,
+				FlashFrom = foot + Vector3.new(0, 120, 0),
+				FlashTo = Vector3.new(-84, 0, 0),
+			},
+			{
+				Name = "fenetre_dehors",
+				CFrame = lookAt(Vector3.new(-122, 16, 34), Vector3.new(-84, 9, -2)),
+				Fov = 60,
+				Flash = 1,
+				FlashFrom = Vector3.new(-200, 160, 60),
+				FlashTo = Vector3.new(-84, 0, 0),
+			},
+		})
+	else
+		local glass = glassAt(lobby, 9, -110, 7)
+		local eye = Vector3.new(6.8, 5, -115.5)
+		local bolt, foot = strike(glass, eye, 100, 777)
+		export({ root, lobby, outside, bolt }, Vector3.new(0, 60, -70), Vector3.new(95, 120, 70), {
+			{
+				Name = "parloir_eclair",
+				CFrame = lookAt(eye, Vector3.new(9.6, 6.7, -110)),
+				Fov = 70,
+				Lamp = true,
+				Flash = 1,
+				FlashFrom = foot + Vector3.new(0, 120, 0),
+				FlashTo = Vector3.new(0, 0, -100),
+			},
+			{
+				Name = "parloir_dehors",
+				CFrame = lookAt(Vector3.new(36, 18, -150), Vector3.new(0, 8, -96)),
+				Fov = 65,
+				Flash = 1,
+				FlashFrom = Vector3.new(120, 160, -200),
+				FlashTo = Vector3.new(0, 0, -100),
+			},
+		})
+	end
 else
 	error("preset inconnu : " .. tostring(preset))
 end

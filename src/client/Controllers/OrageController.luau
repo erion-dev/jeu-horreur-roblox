@@ -6,6 +6,10 @@
 	à moins de Config.Orage.Revele studs et sans mur entre nous, sa silhouette s'illumine une
 	fraction de seconde (Highlight local, caché derrière les murs). La pluie tombe en boucle
 	(son 2D « Pluie »). Rien pendant la cinématique.
+	Dehors, vu par les fenêtres : l'éclair tombe en néon (Shared/Foudre, local à chaque joueur)
+	devant la fenêtre la plus proche, plus près quand l'orage est proche ; la brume
+	(Atmosphere) et les nuages (Terrain.Clouds) s'illuminent. La pluie tombe dehors devant les
+	fenêtres proches (ParticleEmitter, image « Pluie »).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -17,6 +21,7 @@ local SoundService = game:GetService("SoundService")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Foudre = require(ReplicatedStorage.Shared.Foudre)
 local Son = require(ReplicatedStorage.Shared.Son)
 
 local O = Config.Orage
@@ -32,21 +37,42 @@ local player = Players.LocalPlayer
 type Window = { Light: SurfaceLight, Glass: BasePart, Brightness: number, Range: number, Color: Color3, Tint: Color3 }
 local windows: { Window } = {}
 local baseAmbient: Color3, baseOutdoor: Color3
+local atmosphere: Atmosphere? = nil
+local baseHaze: Color3, baseDecay: Color3 = Color3.new(), Color3.new()
+local clouds: Clouds? = nil
+local baseClouds = Color3.new()
 local flashAt: number? = nil -- os.clock() du flash en cours
 local strength = 1
+local bolt: { BasePart } = {} -- néons de l'éclair en cours
+local boltFolder: Folder? = nil
 
 local function inCinematic(): boolean
 	local camera = workspace.CurrentCamera
 	return camera ~= nil and camera:GetAttribute("Cinematique") == true
 end
 
+-- Relève les fenêtres (sans toucher celles déjà connues : leurs valeurs de repos restent).
 local function collectWindows()
-	table.clear(windows)
+	local known: { [BasePart]: boolean } = {}
+	for i = #windows, 1, -1 do
+		local w = windows[i]
+		if w.Glass.Parent and w.Light.Parent then
+			known[w.Glass] = true
+		else
+			table.remove(windows, i)
+		end
+	end
 	for _, name in { "Internat", "Parloir" } do
 		local root = workspace:FindFirstChild(name)
 		if root then
 			for _, part in root:GetDescendants() do
-				if part.Name == "Vitre" and part:IsA("BasePart") and part.Parent and part.Parent.Name == "Fenetre" then
+				if
+					part.Name == "Vitre"
+					and part:IsA("BasePart")
+					and not known[part]
+					and part.Parent
+					and part.Parent.Name == "Fenetre"
+				then
 					local light = part:FindFirstChildOfClass("SurfaceLight")
 					if light then
 						table.insert(windows, {
@@ -79,6 +105,20 @@ end
 local function apply(value: number)
 	Lighting.Ambient = baseAmbient:Lerp(O.Ambiant, value)
 	Lighting.OutdoorAmbient = baseOutdoor:Lerp(O.Ambiant, value * 0.8)
+	if atmosphere then
+		atmosphere.Color = baseHaze:Lerp(O.Ciel, value * 0.85)
+		atmosphere.Decay = baseDecay:Lerp(O.Ciel, value * 0.6)
+	end
+	if not (clouds and clouds.Parent) then
+		local terrain = workspace:FindFirstChildOfClass("Terrain")
+		clouds = terrain and terrain:FindFirstChildOfClass("Clouds")
+		if clouds then
+			baseClouds = clouds.Color
+		end
+	end
+	if clouds then
+		clouds.Color = baseClouds:Lerp(O.Ciel, value)
+	end
 	for _, w in windows do
 		if w.Light.Parent then
 			w.Light.Brightness = w.Brightness + value * O.Fenetre
@@ -142,7 +182,74 @@ local function reveal(moui: Model)
 	end)
 end
 
-local function flash(power: number)
+-- Pied de l'éclair : derrière la fenêtre la plus proche de la caméra, dans l'axe du regard
+-- au travers de la vitre (de ±Ecart), plus près quand l'orage est fort ; sinon quelque part
+-- autour de l'internat.
+local function boltSpot(power: number, seed: number): Vector3
+	local rng = Random.new(seed)
+	local near = math.clamp((1 - power) / 0.5, 0, 1) -- 0 = orage tout proche
+	local camera = workspace.CurrentCamera
+	local best: BasePart? = nil
+	local from = if camera then camera.CFrame.Position else Vector3.zero
+	if camera then
+		local bestDistance = O.Proche
+		for _, w in windows do
+			local d = (w.Glass.Position - from).Magnitude
+			if w.Glass.Parent and d < bestDistance then
+				best, bestDistance = w.Glass, d
+			end
+		end
+	end
+	if best then
+		-- Le devant de la vitre regarde la pièce : dehors = derrière.
+		local look = best.CFrame.LookVector
+		local out = Vector3.new(-look.X, 0, -look.Z).Unit
+		local sight = Vector3.new(best.Position.X - from.X, 0, best.Position.Z - from.Z)
+		if sight.Magnitude > 0.5 and sight.Unit:Dot(out) > 0.35 then
+			out = sight.Unit
+		end
+		out = CFrame.Angles(0, rng:NextNumber(-O.Ecart, O.Ecart), 0):VectorToWorldSpace(out)
+		local p = best.Position + out * (O.Distance[1] + (O.Distance[2] - O.Distance[1]) * near)
+		return Vector3.new(p.X, 0, p.Z)
+	end
+	local a = rng:NextNumber(0, math.pi * 2)
+	local d = rng:NextNumber(O.Autour[1], O.Autour[2])
+	return Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+end
+
+local function clearBolt()
+	if boltFolder then
+		boltFolder:Destroy()
+		boltFolder = nil
+	end
+	table.clear(bolt)
+end
+
+local function drawBolt(power: number, seed: number)
+	clearBolt()
+	local folder = Instance.new("Folder")
+	folder.Name = "EclairCiel"
+	for _, s in Foudre.bolt(boltSpot(power, seed), O.Hauteur, seed) do
+		local p = Instance.new("Part")
+		p.Name = "Eclair"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Material = Enum.Material.Neon
+		p.Color = FLASH
+		p.Transparency = 1
+		p.Size = Vector3.new(s.w, s.w, (s.b - s.a).Magnitude + s.w * 0.5)
+		p.CFrame = CFrame.lookAt((s.a + s.b) / 2, s.b)
+		p.Parent = folder
+		table.insert(bolt, p)
+	end
+	folder.Parent = workspace
+	boltFolder = folder
+end
+
+local function flash(power: number, seed: number)
 	if inCinematic() then
 		return
 	end
@@ -151,6 +258,7 @@ local function flash(power: number)
 	end
 	strength = power
 	flashAt = os.clock()
+	drawBolt(power, seed)
 	task.delay(PULSES[2][1], function()
 		local moui = visibleMoui()
 		if moui then
@@ -181,7 +289,7 @@ local function onStrike()
 	if wait < -1 then
 		return -- ancien éclair (on vient d'arriver)
 	end
-	task.delay(math.max(0, wait), flash, p)
+	task.delay(math.max(0, wait), flash, p, math.floor(t0 * 1000) % 1000003)
 	task.delay(math.max(0, wait + d), thunder, p)
 end
 
@@ -203,11 +311,84 @@ local function startRain()
 	end)
 end
 
+-- Pluie dehors : une averse (ParticleEmitter) devant chaque fenêtre, allumée quand la caméra
+-- en est à moins de Pluie.Portee studs (les fenêtres arrivent avec la carte : relevées de
+-- temps en temps).
+local function rainOutside()
+	local id = (Assets.Images :: any).Pluie
+	if typeof(id) ~= "number" or id == 0 then
+		return
+	end
+	local R = O.Pluie
+	local folder = Instance.new("Folder")
+	folder.Name = "Averses"
+	folder.Parent = workspace
+	local showers: { [BasePart]: ParticleEmitter } = {}
+	local function add(glass: BasePart)
+		local box = Instance.new("Part")
+		box.Name = "Averse"
+		box.Anchored = true
+		box.CanCollide = false
+		box.CanQuery = false
+		box.CanTouch = false
+		box.CastShadow = false
+		box.Transparency = 1
+		box.Size = Vector3.new(10, 0.2, 8)
+		box.CFrame = glass.CFrame * CFrame.new(0, 6, 4.8) -- dehors : +Z local de la vitre
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = `rbxassetid://{id}`
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.Orientation = Enum.ParticleOrientation.VelocityParallel
+		e.Speed = NumberRange.new(R.Vitesse - 6, R.Vitesse + 6)
+		e.Lifetime = NumberRange.new(0.26, 0.36)
+		e.Acceleration = Vector3.new(3, -25, 0)
+		e.Size = NumberSequence.new(1.7)
+		e.Transparency = NumberSequence.new(0.35)
+		e.Color = ColorSequence.new(Color3.fromRGB(176, 186, 206))
+		e.LightEmission = 0.2
+		e.LightInfluence = 0.75
+		e.Rate = R.Debit
+		e.Enabled = false
+		e.Parent = box
+		box.Parent = folder
+		showers[glass] = e
+	end
+	local refresh = 0
+	while true do
+		task.wait(0.5)
+		refresh -= 0.5
+		if refresh <= 0 then
+			refresh = 15
+			collectWindows()
+			for _, w in windows do
+				if not showers[w.Glass] then
+					add(w.Glass)
+				end
+			end
+		end
+		local camera = workspace.CurrentCamera
+		local from = if camera then camera.CFrame.Position else Vector3.zero
+		local hidden = inCinematic()
+		for glass, e in showers do
+			if not glass.Parent then
+				(e.Parent :: Instance):Destroy()
+				showers[glass] = nil
+			else
+				e.Enabled = not hidden and (glass.Position - from).Magnitude <= R.Portee
+			end
+		end
+	end
+end
+
 function OrageController.Start()
 	if not O.Actif then
 		return
 	end
 	baseAmbient, baseOutdoor = Lighting.Ambient, Lighting.OutdoorAmbient
+	atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere then
+		baseHaze, baseDecay = atmosphere.Color, atmosphere.Decay
+	end
 	RunService.RenderStepped:Connect(function()
 		if not flashAt then
 			return
@@ -216,12 +397,18 @@ function OrageController.Start()
 		if t > LENGTH then
 			flashAt = nil
 			apply(0)
+			clearBolt()
 		else
-			apply(level(t) * strength)
+			local v = level(t)
+			apply(v * strength)
+			for _, part in bolt do
+				part.Transparency = 1 - math.min(1, v * 1.4)
+			end
 		end
 	end)
 	workspace:GetAttributeChangedSignal("Eclair"):Connect(onStrike)
 	task.spawn(startRain)
+	task.spawn(rainOutside)
 end
 
 return OrageController

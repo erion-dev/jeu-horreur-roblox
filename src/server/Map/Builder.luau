@@ -454,6 +454,187 @@ function Builder:lining(rect: { number }, height: number, material: Enum.Materia
 	end
 end
 
+-- ------------------------------------------------------------------ ouvertures et façade
+
+-- Teintes du dehors : brique, pierre de taille, ardoise.
+local DEHORS = {
+	Brique = Color3.fromRGB(86, 54, 44),
+	Pierre = Color3.fromRGB(104, 100, 92),
+	Ardoise = Color3.fromRGB(46, 48, 54),
+	Toit = Color3.fromRGB(40, 40, 42),
+	Volet = Color3.fromRGB(56, 70, 62),
+	Peinture = Color3.fromRGB(118, 114, 102),
+}
+Builder.Dehors = DEHORS
+
+-- Boîte alignée sur les axes du monde (coins bas et haut) d'un pavé (Builder.aabb).
+function Builder.worldBox(cf: CFrame, size: Vector3): (Vector3, Vector3)
+	local b = Builder.aabb(cf, size)
+	return Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6])
+end
+
+-- Pièces des murs et de la façade que Builder:pierce découpe autour d'une ouverture.
+local PIERCED = {
+	Mur = true,
+	Soubassement = true,
+	Cimaise = true,
+	Plinthe = true,
+	Linteau = true,
+	Revetement = true,
+	Facade = true,
+	Socle = true,
+	Bandeau = true,
+	Corniche = true,
+	Acrotere = true,
+}
+
+-- Copie de `p` (même orientation) qui remplit la boîte du monde (lo, hi).
+local function slab(p: BasePart, lo: Vector3, hi: Vector3)
+	local cf = p.CFrame
+	local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+	local s = hi - lo
+	local c = p:Clone()
+	c.Size = Vector3.new(
+		math.abs(r00) * s.X + math.abs(r10) * s.Y + math.abs(r20) * s.Z,
+		math.abs(r01) * s.X + math.abs(r11) * s.Y + math.abs(r21) * s.Z,
+		math.abs(r02) * s.X + math.abs(r12) * s.Y + math.abs(r22) * s.Z
+	)
+	c.CFrame = (cf - cf.Position) + (lo + hi) / 2
+	c.Parent = p.Parent
+end
+
+--[[
+	Perce une ouverture (boîte du monde lo..hi, hauteurs absolues) : les pièces des murs, des
+	revêtements et de la façade qu'elle traverse de part en part (`through` = axe "X" ou "Z" de
+	l'épaisseur) sont remplacées par leurs morceaux autour (gauche, droite, dessous, dessus).
+]]
+function Builder:pierce(lo: Vector3, hi: Vector3, through: string)
+	local eps = 0.01
+	local alongX = through == "Z"
+	for _, name in { "Structure", "Facade" } do
+		local g = self.groups[name]
+		if not g then
+			continue
+		end
+		for _, p in g:GetChildren() do
+			if not (p:IsA("Part") and PIERCED[p.Name]) then
+				continue
+			end
+			local a, b = Builder.worldBox(p.CFrame, p.Size)
+			if
+				a.X >= hi.X - eps
+				or b.X <= lo.X + eps
+				or a.Y >= hi.Y - eps
+				or b.Y <= lo.Y + eps
+				or a.Z >= hi.Z - eps
+				or b.Z <= lo.Z + eps
+			then
+				continue
+			end
+			-- Seulement une pièce que l'ouverture traverse sur toute son épaisseur.
+			if alongX and (a.Z < lo.Z - eps or b.Z > hi.Z + eps) then
+				continue
+			elseif not alongX and (a.X < lo.X - eps or b.X > hi.X + eps) then
+				continue
+			end
+			local function piece(u0: number, u1: number, y0: number, y1: number)
+				if u1 - u0 > 0.02 and y1 - y0 > 0.02 then
+					if alongX then
+						slab(p, Vector3.new(u0, y0, a.Z), Vector3.new(u1, y1, b.Z))
+					else
+						slab(p, Vector3.new(a.X, y0, u0), Vector3.new(b.X, y1, u1))
+					end
+					self.count += 1
+				end
+			end
+			local u0, u1 = if alongX then a.X else a.Z, if alongX then b.X else b.Z
+			local h0, h1 = if alongX then lo.X else lo.Z, if alongX then hi.X else hi.Z
+			piece(u0, math.min(h0, u1), a.Y, b.Y)
+			piece(math.max(h1, u0), u1, a.Y, b.Y)
+			local m0, m1 = math.max(u0, h0), math.min(u1, h1)
+			piece(m0, m1, a.Y, math.min(lo.Y, b.Y))
+			piece(m0, m1, math.max(hi.Y, a.Y), b.Y)
+			p:Destroy()
+			self.count -= 1
+		end
+	end
+end
+
+--[[
+	Façade d'un bâtiment dont `rect` = axes de ses murs extérieurs, de y0 à y1 (hauteurs
+	absolues, à construire avec `self.base` = 0) : peau de brique collée aux murs (épaisseur
+	`opts.Skin`), socle de pierre en bas (`opts.Socle` = son dessus), bandeaux de pierre aux
+	hauteurs `opts.Bands`, corniche en haut. `opts.Parapet` = dessus du toit plat : l'acrotère
+	le borde, posé sur les murs. Les portes et les fenêtres la percent ensuite (Builder:pierce).
+]]
+function Builder:facade(rect: { number }, y0: number, y1: number, opts: { [string]: any }?)
+	local o = opts or {}
+	local g = self:group("Facade")
+	local x1, z1, x2, z2 = rect[1], rect[2], rect[3], rect[4]
+	local t = self.thickness / 2
+	local skin = o.Skin or 0.4
+	-- Couche hors des murs, de d0 à d1 comptés depuis leur face extérieure, entre ya et yb.
+	local function ring(d0: number, d1: number, ya: number, yb: number, name: string, mat: Enum.Material, color: Color3)
+		local o0, o1 = t + d0, t + d1
+		local ym, h = (ya + yb) / 2, yb - ya
+		for _, side in { -1, 1 } do
+			-- Nord et sud sur toute la longueur (coins compris), est et ouest entre les deux.
+			local zc = if side < 0 then z1 - (o0 + o1) / 2 else z2 + (o0 + o1) / 2
+			self:part(g, name, Vector3.new(x2 - x1 + 2 * o1, h, o1 - o0), CFrame.new((x1 + x2) / 2, ym, zc), mat, color)
+			local xc = if side < 0 then x1 - (o0 + o1) / 2 else x2 + (o0 + o1) / 2
+			self:part(g, name, Vector3.new(o1 - o0, h, z2 - z1 + 2 * o0), CFrame.new(xc, ym, (z1 + z2) / 2), mat, color)
+		end
+	end
+	local top = if o.Parapet then y1 - 0.3 else y1 - 0.4
+	ring(0, skin, y0, top, "Facade", M.Brick, DEHORS.Brique)
+	if o.Socle then
+		ring(0, skin + 0.15, y0, o.Socle, "Socle", M.Slate, DEHORS.Pierre)
+	end
+	for _, y in o.Bands or {} do
+		ring(0, skin + 0.2, y - 0.35, y + 0.35, "Bandeau", M.Slate, DEHORS.Pierre)
+	end
+	if o.Parapet then
+		-- Acrotère posé sur les murs (sans toucher leur face intérieure), chaperon de pierre.
+		ring(-2 * t + 0.1, 0, o.Parapet, top, "Acrotere", M.Brick, DEHORS.Brique)
+		ring(-2 * t + 0.1, skin + 0.4, top, y1, "Corniche", M.Slate, DEHORS.Pierre)
+	else
+		ring(0, skin + 0.4, top, y1, "Corniche", M.Slate, DEHORS.Pierre)
+	end
+end
+
+-- Couverture d'un toit plat (dessus à `y` + 0,12), percée des rectangles `holes`.
+function Builder:roofDeck(rect: { number }, y: number, holes: { { number } }?)
+	for _, r in Builder.cut(rect, holes) do
+		self:part(
+			self:group("Facade"),
+			"Couverture",
+			Vector3.new(r[3] - r[1], 0.12, r[4] - r[2]),
+			CFrame.new((r[1] + r[3]) / 2, y + 0.06, (r[2] + r[4]) / 2),
+			M.Asphalt,
+			DEHORS.Toit
+		)
+	end
+end
+
+-- Souche de cheminée en brique sur un toit plat (pied à la hauteur y).
+function Builder:chimney(x: number, z: number, y: number, h: number)
+	local g = self:model(self:group("Facade"), "Cheminee")
+	self:part(g, "Souche", Vector3.new(3.2, h, 2.2), CFrame.new(x, y + h / 2, z), M.Brick, DEHORS.Brique)
+	self:part(g, "Bandeau", Vector3.new(3.5, 0.3, 2.5), CFrame.new(x, y + h - 0.9, z), M.Slate, DEHORS.Pierre)
+	self:part(g, "Chapeau", Vector3.new(3.6, 0.35, 2.6), CFrame.new(x, y + h + 0.175, z), M.Slate, DEHORS.Pierre)
+	for _, dx in { -0.75, 0.75 } do
+		self:part(
+			g,
+			"Mitron",
+			Vector3.new(1.2, 0.7, 0.7),
+			CFrame.new(x + dx, y + h + 0.95, z) * CFrame.Angles(0, 0, math.pi / 2),
+			M.Concrete,
+			Color3.fromRGB(110, 72, 56),
+			{ Shape = Enum.PartType.Cylinder }
+		)
+	end
+end
+
 -- ------------------------------------------------------------------ lumières
 
 --[[
@@ -514,18 +695,80 @@ function Builder:light(x: number, z: number, l: any)
 	return lamp
 end
 
--- Fenêtre condamnée sur un mur extérieur ; cf posé contre le mur, devant vers la pièce.
+--[[
+	Fenêtre percée dans un mur extérieur (`cf` posé sur la face intérieure du mur, +Z local
+	vers le dehors) : le mur, ses revêtements et la façade sont découpés (Builder:pierce),
+	ébrasement de bois dans l'épaisseur, croisée à six carreaux au milieu du mur, appui et
+	chambranle dedans, appui et linteau de pierre dehors, volets contre la façade. Trois
+	planches clouées condamnent la fenêtre : entre elles, on voit la cour, la pluie et l'orage.
+	Builder.Window = taille de l'ouverture (hauteurs comptées depuis le sol de l'étage).
+]]
+Builder.Window = { Width = 3.5, Bottom = 4.7, Top = 9.3 }
+
 function Builder:window(cf: CFrame)
+	local W, y0, y1 = Builder.Window.Width, Builder.Window.Bottom, Builder.Window.Top
+	local hw, h, ym = W / 2, y1 - y0, (y0 + y1) / 2
+	local d = self.thickness
+	local x, _, z, _, _, _, _, _, _, _, _, r22 = cf:GetComponents()
+	local lo, hi = Builder.worldBox(cf * CFrame.new(0, ym + self.base, d / 2 + 0.3), Vector3.new(W, h, d + 2.6))
+	self:pierce(lo, hi, if math.abs(r22) > 0.5 then "Z" else "X")
+
 	local w = self:furniture("Fenetre")
-	local glass = self:box(w, "Vitre", cf, Vector3.new(3, 4, 0.1), 0, 7, 0.05, M.Glass, C.Vitre, { Reflectance = 0.15 })
-	for _, x in { -1.6, 1.6 } do
-		self:box(w, "Cadre", cf, Vector3.new(0.3, 4.6, 0.3), x, 7, -0.1, M.Wood, C.BoisSombre)
+	local dark, paint, stone = C.BoisSombre, DEHORS.Peinture, DEHORS.Pierre
+	-- Ébrasement : planches qui habillent l'épaisseur du mur.
+	for _, sx in { -1, 1 } do
+		self:box(w, "Ebrasement", cf, Vector3.new(0.2, h, d), sx * (hw - 0.1), ym, d / 2, M.Wood, dark)
 	end
-	for _, y in { 4.85, 9.15 } do
-		self:box(w, "Cadre", cf, Vector3.new(3.5, 0.3, 0.4), 0, y, -0.15, M.Wood, C.BoisSombre)
+	for _, y in { y0 + 0.1, y1 - 0.1 } do
+		self:box(w, "Ebrasement", cf, Vector3.new(W - 0.4, 0.2, d), 0, y, d / 2, M.Wood, dark)
 	end
+	-- Croisée au milieu du mur : vitre, dormant, meneau, petits bois (3 rangs de 2 carreaux).
+	local sw, sh, zc = W - 0.4, h - 0.4, d / 2
+	local glass = self:box(
+		w,
+		"Vitre",
+		cf,
+		Vector3.new(sw, sh, 0.06),
+		0,
+		ym,
+		zc,
+		M.Glass,
+		Color3.fromRGB(84, 98, 110),
+		{ Transparency = 0.65, Reflectance = 0.1, CastShadow = false }
+	)
+	for _, sx in { -1, 1 } do
+		self:box(w, "Croisee", cf, Vector3.new(0.18, sh, 0.22), sx * (sw / 2 - 0.09), ym, zc, M.Wood, paint)
+	end
+	for _, y in { y0 + 0.29, y1 - 0.29 } do
+		self:box(w, "Croisee", cf, Vector3.new(sw - 0.36, 0.18, 0.22), 0, y, zc, M.Wood, paint)
+	end
+	self:box(w, "Meneau", cf, Vector3.new(0.14, sh - 0.36, 0.2), 0, ym, zc, M.Wood, paint)
+	for k = 1, 2 do
+		self:box(w, "PetitBois", cf, Vector3.new(sw - 0.36, 0.1, 0.16), 0, y0 + 0.2 + k * sh / 3, zc, M.Wood, paint)
+	end
+	-- Dedans : chambranle et appui.
+	for _, sx in { -1, 1 } do
+		self:box(w, "Cadre", cf, Vector3.new(0.3, h + 0.6, 0.2), sx * (hw + 0.15), ym + 0.15, -0.1, M.Wood, dark)
+	end
+	self:box(w, "Cadre", cf, Vector3.new(W + 0.6, 0.3, 0.2), 0, y1 + 0.15, -0.1, M.Wood, dark)
+	self:box(w, "Appui", cf, Vector3.new(W + 0.9, 0.16, 0.6), 0, y0 - 0.08, -0.2, M.Wood, dark)
+	-- Dehors : appui et linteau de pierre, volets contre la façade (l'un pend, décroché).
+	self:box(w, "Rebord", cf, Vector3.new(W + 0.8, 0.3, 0.9), 0, y0 - 0.15, d + 0.25, M.Slate, stone)
+	self:box(w, "Plateband", cf, Vector3.new(W + 0.8, 0.55, 0.6), 0, y1 + 0.275, d + 0.2, M.Slate, stone)
+	local hang = math.floor(math.abs(x * 7 + z * 13 + self.base * 3)) % 4 -- 0 : volet gauche décroché
+	for _, sx in { -1, 1 } do
+		local v = cf * CFrame.new(sx * (hw + 0.95), ym, d + 0.47)
+		if hang == 0 and sx < 0 then
+			v *= CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, math.rad(-9))
+		end
+		self:part(w, "Volet", Vector3.new(1.75, h + 0.2, 0.12), v, M.WoodPlanks, DEHORS.Volet)
+		for _, y in { -h / 2 + 0.6, h / 2 - 0.6 } do
+			self:part(w, "Penture", Vector3.new(1.5, 0.14, 0.05), v * CFrame.new(0, y, 0.085), M.Metal, C.Rouille)
+		end
+	end
+	-- Planches clouées en travers.
 	for i, y in { 5.6, 7.1, 8.4 } do
-		local p = self:box(w, "Planche", cf, Vector3.new(3.8, 0.55, 0.18), 0, y, -0.35, M.WoodPlanks, C.BoisClair)
+		local p = self:box(w, "Planche", cf, Vector3.new(W + 0.9, 0.55, 0.18), 0, y, -0.35, M.WoodPlanks, C.BoisClair)
 		p.CFrame *= CFrame.Angles(0, 0, math.rad(if i == 2 then -12 else 6))
 	end
 	-- Un filet de clair de lune passe entre les planches.
@@ -1472,7 +1715,9 @@ end
 	au milieu, `rise` plus haut que les murs bas (self.height). Pignons en WedgePart aux deux
 	bouts, charpente apparente : entraits posés sur les murs, poinçons, chevrons, faîtière.
 ]]
-function Builder:roof(rect: { number }, rise: number)
+-- `skin` (facultatif) : épaisseur de la façade ; le toit reçoit alors ses ardoises et des
+-- pignons de brique dehors.
+function Builder:roof(rect: { number }, rise: number, skin: number?)
 	local g = self:model(self:group("Structure"), "Toit")
 	local x1, z1, x2, z2 = rect[1], rect[2], rect[3], rect[4]
 	local wallTop = self.height
@@ -1491,6 +1736,16 @@ function Builder:roof(rect: { number }, rise: number)
 			M.WoodPlanks,
 			planks
 		)
+		if skin then
+			self:part(
+				self:group("Facade"),
+				"Ardoise",
+				Vector3.new(x2 - x1 + 2 * skin + 1.6, 0.3, slant + 1.6),
+				mid * CFrame.new(0, 1.15, 0),
+				M.Slate,
+				DEHORS.Ardoise
+			)
+		end
 		local x = x1 + 2
 		while x < x2 - 1 do
 			self:part(
@@ -1512,6 +1767,19 @@ function Builder:roof(rect: { number }, rise: number)
 				cf *= CFrame.Angles(0, math.pi, 0)
 			end
 			self:part(g, "Pignon", Vector3.new(self.thickness, rise, run), cf, M.Plaster, C.Platre, nil, "WedgePart")
+			if skin then
+				local out = (self.thickness + skin) / 2 * (if wx == x1 then -1 else 1)
+				self:part(
+					self:group("Facade"),
+					"Pignon",
+					Vector3.new(skin, rise, run),
+					cf + Vector3.new(out, 0, 0),
+					M.Brick,
+					DEHORS.Brique,
+					nil,
+					"WedgePart"
+				)
+			end
 		end
 	end
 	self:part(g, "Faitage", Vector3.new(x2 - x1, 0.8, 0.8), CFrame.new(xm, h + rise - 0.5, zr), M.Wood, C.BoisSombre)

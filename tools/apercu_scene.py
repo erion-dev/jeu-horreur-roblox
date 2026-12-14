@@ -80,10 +80,25 @@ def main():
 			bpy.context.scene.collection.objects.link(obj)
 			obj.matrix_world = m @ Matrix.Translation((-2.5, 2.5, 1.5))
 			extra.append(obj)
+		flash = c.get("flash")
+		background = bpy.context.scene.world.node_tree.nodes["Background"].inputs["Color"]
+		night = tuple(background.default_value)
+		if flash:
+			# Éclair : ciel plus clair et lumière bleutée venue de l'éclair (OrageController).
+			background.default_value = (0.06 * flash, 0.065 * flash, 0.09 * flash, 1)
+			data_s = bpy.data.lights.new("Eclair", "SUN")
+			data_s.energy = 1.6 * flash
+			data_s.color = (0.78, 0.84, 1.0)
+			data_s.angle = math.radians(8)
+			obj = bpy.data.objects.new("Eclair", data_s)
+			bpy.context.scene.collection.objects.link(obj)
+			obj.matrix_world = base.roblox_matrix(c["flashCf"])
+			extra.append(obj)
 		path = os.path.join(args.out, c["name"] + ".png")
 		bpy.context.scene.render.filepath = path
 		bpy.ops.render.render(write_still=True)
 		base.grade(path)
+		background.default_value = night
 		print("rendu :", path, flush=True)
 		for obj in extra:
 			light = obj.data

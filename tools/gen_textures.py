@@ -8,12 +8,14 @@ répètent sans couture) :
     Roblox les multiplie par la couleur de chaque pièce, donc les murs, sols et meubles
     gardent leurs teintes ;
   - effets d'écran (RenduController) : grain de pellicule, trame (lignes et points),
-    vignette.
+    vignette ;
+  - goutte de pluie (particule de OrageController, dehors devant les fenêtres).
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_textures.py                 écrit tout dans assets/textures/
   python3 tools/gen_textures.py --heights DIR   écrit aussi les cartes de hauteur et la
                                                 pente du relief par pixel (aperçus Blender)
+  python3 tools/gen_textures.py --seulement pluie,grain   seulement ces images
 
 Le résultat est toujours le même (graines fixes) : relancer ne change rien tant que le
 script ne change pas.
@@ -410,6 +412,18 @@ def vignette():
     save("Vignette", np.stack([zero, zero, zero, alpha], -1), "RGBA")
 
 
+def pluie():
+    """Goutte de pluie qui tombe (particule carrée de OrageController) : trait vertical fin et
+    flou, qui s'efface aux deux bouts."""
+    n = 128
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    u = (xx + 0.5 - n / 2) / 2.2
+    v = (yy + 0.5) / n
+    alpha = np.exp(-u * u) * smooth(0.0, 0.3, v) * (1 - smooth(0.65, 1.0, v)) * 0.9
+    one = np.ones((n, n))
+    save("Pluie", np.stack([one, one, one, alpha], -1), "RGBA")
+
+
 def main():
     global heights_dir
     args = sys.argv[1:]
@@ -417,7 +431,11 @@ def main():
         heights_dir = args[args.index("--heights") + 1]
         os.makedirs(heights_dir, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
-    for make in (platre, carrelage, parquet, bois, metal, beton, tissu, grain, trame, vignette):
+    makers = (platre, carrelage, parquet, bois, metal, beton, tissu, grain, trame, vignette, pluie)
+    if "--seulement" in args:
+        names = args[args.index("--seulement") + 1].split(",")
+        makers = tuple(m for m in makers if m.__name__ in names)
+    for make in makers:
         make()
         print("ok", make.__name__, flush=True)
     total = sum(os.path.getsize(p) for p in written)

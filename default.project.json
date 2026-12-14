@@ -43,13 +43,20 @@
       "$properties": {
         "Technology": "Future",
         "Ambient": [0.045, 0.045, 0.05],
-        "OutdoorAmbient": [0.03, 0.03, 0.045],
+        "OutdoorAmbient": [0.045, 0.048, 0.065],
         "Brightness": 0,
         "ClockTime": 0,
         "GlobalShadows": true,
         "EnvironmentDiffuseScale": 0.1,
         "EnvironmentSpecularScale": 0.4,
         "ExposureCompensation": 0.1
+      },
+      "Ciel": {
+        "$className": "Sky",
+        "$properties": {
+          "StarCount": 0,
+          "CelestialBodiesShown": false
+        }
       },
       "Brume": {
         "$className": "Atmosphere",

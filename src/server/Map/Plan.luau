@@ -20,6 +20,13 @@ Plan.Height = 12 -- hauteur sous plafond (Moui fait 8,2)
 Plan.Wall = 1 -- épaisseur des murs
 Plan.Band = 4 -- hauteur du soubassement peint en vert
 Plan.Bounds = { -84, -62, 84, 62 } -- x1, z1, x2, z2
+-- Dehors (Map/Exterieur) : dessus du terrain autour de l'internat et du parloir (les sols
+-- des bâtiments et le perron sont à 0).
+Plan.Terrain = -0.6
+-- Façade de brique (Builder:facade) : épaisseur de la peau, hauteur du socle de pierre
+-- au-dessus du terrain. Cheminées sur le toit plat : x, z, hauteur.
+Plan.Facade = { Skin = 0.4, Socle = 1.8 }
+Plan.Cheminees = { { -60, -48, 8 }, { 4, -50, 9 }, { -24, 40, 7 }, { 56, 14, 8 } }
 
 -- Y = hauteur du sol ; Height = sous plafond (au grenier : murs bas, Roof = hauteur du
 -- faîtage au-dessus) ; Bounds = emprise (celle du bâtiment si absente).
@@ -981,8 +988,8 @@ local function furnishAttic(b: any)
 	b:clockSpot(at(64, -34, "N") * CFrame.Angles(0, math.rad(-30), 0), 2.6)
 	b:crate(at(62, -59, "S"), 2.4)
 	b:puddle(48, -42, 3, 2)
-	b:window(at(20 + IN, -46, "E") * CFrame.new(0, 5, 0))
-	b:window(at(84 - IN, -46, "W") * CFrame.new(0, 5, 0))
+	b:window(at(20 + IN, -46, "E"))
+	b:window(at(84 - IN, -46, "W"))
 	b:window(at(44, -62 + IN, "S"))
 	b:window(at(60, -62 + IN, "S"))
 end
@@ -1062,6 +1069,13 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	local at = b.at
 	b:floor(r, "Parquet")
 	b:ceiling(r)
+	-- Façade de brique (le toit est dehors : Map/Exterieur), avant les fenêtres qui la percent.
+	b:facade(
+		r,
+		Plan.Terrain - 0.6,
+		p.Height + 0.5,
+		{ Skin = Plan.Facade.Skin, Socle = Plan.Terrain + Plan.Facade.Socle }
+	)
 	b:wall({ From = { x1, z1 }, To = { x2, z1 } })
 	b:wall({ From = { x1, z2 }, To = { x2, z2 } })
 	b:wall({ From = { x1, z1 }, To = { x1, z2 } })
@@ -1100,8 +1114,53 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	return b.count
 end
 
+-- Haut du toit plat de l'internat (dessus du plafond du 1er étage).
+function Plan.roofTop(): number
+	local upper = Plan.Levels[2]
+	return upper.Y + upper.Height + 0.5
+end
+
+-- Façade de l'internat et de son grenier (avant les fenêtres, qui la percent), portes qui
+-- donnent dehors, toit plat (couverture, cheminées).
+local function buildFacade(b: any)
+	local F = Plan.Facade
+	local top = Plan.roofTop()
+	local x1, z1, x2, z2 = Plan.Bounds[1], Plan.Bounds[2], Plan.Bounds[3], Plan.Bounds[4]
+	b:facade(Plan.Bounds, Plan.Terrain - 0.6, top + 1.5, {
+		Skin = F.Skin,
+		Socle = Plan.Terrain + F.Socle,
+		Bands = { Plan.Levels[2].Y - 0.25 },
+		Parapet = top,
+	})
+	local attic = Plan.Levels[3]
+	b:facade(attic.Bounds, top, attic.Y + attic.Height, { Skin = F.Skin + 0.08 })
+	for _, w in Plan.Walls do
+		local alongX = w.From[2] == w.To[2]
+		local c = if alongX then w.From[2] else w.From[1]
+		local outer = if alongX then c == z1 or c == z2 else c == x1 or c == x2
+		if w.Level == 1 and w.Doors and outer then
+			local out = if c == z1 or c == x1 then -1 else 1
+			local n0, n1 = math.min(c, c + out * 2.5), math.max(c, c + out * 2.5)
+			for _, d in w.Doors do
+				local a0, a1 = d.At - d.Width / 2, d.At + d.Width / 2
+				if alongX then
+					b:pierce(Vector3.new(a0, -5, n0), Vector3.new(a1, d.Height, n1), "Z")
+				else
+					b:pierce(Vector3.new(n0, -5, a0), Vector3.new(n1, d.Height, a1), "X")
+				end
+			end
+		end
+	end
+	local a = attic.Bounds
+	b:roofDeck({ x1 - 0.5, z1 - 0.5, x2 + 0.5, z2 + 0.5 }, top, { { a[1] - 0.5, a[2] - 0.5, a[3] + 0.5, a[4] + 0.5 } })
+	for _, c in Plan.Cheminees do
+		b:chimney(c[1], c[2], top + 0.12, c[3])
+	end
+end
+
 function Plan.build(Builder: any, root: Instance): number
 	local b = Builder.new(root, { Height = Plan.Height, Wall = Plan.Wall, Band = Plan.Band })
+	buildFacade(b)
 	for i, level in Plan.Levels do
 		b:level(level.Y, level.Height)
 		b.planks = level.Planks == true
@@ -1112,7 +1171,7 @@ function Plan.build(Builder: any, root: Instance): number
 			end
 		end
 		if level.Roof then
-			b:roof(level.Bounds or Plan.Bounds, level.Roof)
+			b:roof(level.Bounds or Plan.Bounds, level.Roof, Plan.Facade.Skin + 0.08)
 		else
 			b:ceiling(level.Bounds or Plan.Bounds, Plan.holes(level.Above or i + 1))
 		end
