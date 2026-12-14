@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Son = require(ReplicatedStorage.Shared.Son)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -121,6 +122,13 @@ local function setClosed(door: Door, closed: boolean, quiet: boolean)
 		setSolid(door, true)
 		animate(door, 0, P.Fermeture)
 		NoiseService.Emit(door.Center, if quiet then P.Doux else P.Claque, 0.6)
+		Son.play(
+			"PorteClaque",
+			door.Leaf,
+			Config.Sons.Porte * (if quiet then 0.25 else 1),
+			Config.Sons.PorteDistance,
+			if quiet then 1.15 else 1
+		)
 	else
 		setSolid(door, false)
 		animate(door, door.OpenAngle, P.Ouverture)
@@ -248,6 +256,7 @@ function DoorService.Hit(door: Door)
 	local hits = door.Model:GetAttribute("Coups")
 	door.Model:SetAttribute("Coups", (if typeof(hits) == "number" then hits else 0) + 1)
 	NoiseService.Emit(door.Center, P.BruitCoup, 0.4)
+	Son.play("PorteCogne", door.Leaf, Config.Sons.Porte, Config.Sons.PorteDistance)
 	moving[door] = nil
 	pose(door, (if math.random() < 0.5 then -1 else 1) * math.rad(3))
 	task.delay(0.08, function()
@@ -279,6 +288,7 @@ function DoorService.Break(door: Door, from: Vector3)
 		end
 	end
 	NoiseService.Emit(door.Center, P.BruitCasse, 0.8)
+	Son.play("PorteCasse", door.Leaf, Config.Sons.Porte, Config.Sons.PorteDistance)
 	refreshPrompt(door)
 end
 

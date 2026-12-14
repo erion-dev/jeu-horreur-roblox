@@ -24,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Assets = require(ReplicatedStorage.Shared.Assets)
+local Son = require(ReplicatedStorage.Shared.Son)
 local Kit = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Kit"))
 local MessageController = require(script.Parent.MessageController)
 
@@ -175,6 +176,7 @@ local function setPower(on: boolean, announce: boolean)
 		if on then
 			MessageController.Note("Le courant est revenu.")
 		else
+			Son.play("Coupure", SoundService, Config.Sons.Coupure)
 			MessageController.Alert(
 				"LE COURANT A SAUTÉ",
 				"Moui a coupé le courant. Le disjoncteur est au sous-sol : escalier de la cuisine.",

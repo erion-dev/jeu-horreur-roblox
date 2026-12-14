@@ -68,6 +68,12 @@ FILES = {
     "VerreCrisse": ("sounds/VerreCrisse.ogg", "sound", "Moui Barley : des éclats de verre écrasés."),
     "CageOuvre": ("sounds/CageOuvre.ogg", "sound", "Moui Barley : la porte d'une cage qui s'ouvre."),
     "CageFerme": ("sounds/CageFerme.ogg", "sound", "Moui Barley : la porte d'une cage qui claque."),
+    "Grelots": ("sounds/Grelots.ogg", "sound", "Moui Barley : un piège à grelots qu'on accroche."),
+    "PorteClaque": ("sounds/PorteClaque.ogg", "sound", "Moui Barley : une porte en bois qu'on claque."),
+    "PorteCogne": ("sounds/PorteCogne.ogg", "sound", "Moui Barley : un coup d'épaule dans une porte."),
+    "PorteCasse": ("sounds/PorteCasse.ogg", "sound", "Moui Barley : une porte qui cède."),
+    "Disjoncteur": ("sounds/Disjoncteur.ogg", "sound", "Moui Barley : on réarme le disjoncteur."),
+    "Coupure": ("sounds/Coupure.ogg", "sound", "Moui Barley : le courant saute."),
 }
 
 # Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un

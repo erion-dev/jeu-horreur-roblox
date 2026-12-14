@@ -199,6 +199,21 @@ REPÈRES TECHNIQUES
 - Courant (`Config.Courant`) : `PowerService` (attribut `Courant` de workspace, coupures
   quand Moui est calme, disjoncteur étiqueté `Disjoncteur` au sous-sol : `Levier`, `Voyant`,
   invite `DisjoncteurInvite`) ; `AmbianceController` éteint les lampes du dossier Lumieres.
+- Provisions (`Config.Objectifs.Provisions` = 3) : le sac de la chambre froide plus des
+  modèles « Conserves » / « Pain » (dossier `workspace.Provisions`) posés à chaque partie sur
+  des places `PlaceProvision` (`Plan.Provisions`) ; attribut du Player `Nourriture` = nombre
+  porté ; attributs de workspace `Provisions`, `ProvisionsTrouvees`, `ProvisionsSorties` ;
+  victoire si toutes sont sorties.
+- Colère de Moui (`Config.Colere`) : niveau 1 à 3 selon le temps depuis son réveil
+  (attribut `Colere` de Moui) ; multiplie sa vitesse, sa vue et son ouïe (`MouiService`).
+  Client : `MenaceController` (alertes de colère et de grelots).
+- Pièges à grelots (`Config.Piege`) : places `PlacePiege` (`Plan.Pieges`, `Builder:trapSpot`)
+  vérifiées par `map.test.luau` (couloir, fil sans meuble, accessible) ; `TrapService`
+  (`SpotToLay`, `Lay`, détection des pieds sur le fil, invite `PiegeInvite`, dossier
+  `workspace.Pieges`, attribut `Declenche`) ; `MouiService` s'arrête pour le tendre (attribut
+  `Pose`).
+- `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
+  d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
   (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
   ces poses quand on lui passe un chemin).

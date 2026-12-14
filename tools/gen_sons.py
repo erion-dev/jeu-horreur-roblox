@@ -22,6 +22,9 @@ de droits et reproductibles.
       AmbianceInternat.ogg : boucle stéréo de 32 s (vent, bâtiment qui craque, tuyaux) ;
       PlancheGrince.ogg, VerreCrisse.ogg : les sols bruyants (SolService) ;
       CageOuvre.ogg, CageFerme.ogg : la porte d'une cage (CageService).
+      Grelots.ogg : un piège à grelots qu'on accroche (TrapService, 3D) ;
+      PorteClaque.ogg, PorteCogne.ogg, PorteCasse.ogg : les portes battantes (DoorService, 3D) ;
+      Disjoncteur.ogg (PowerService, 3D) et Coupure.ogg (AmbianceController, 2D) : le courant.
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -1169,6 +1172,120 @@ def cage_close():
     return normalized(out)
 
 
+def tail(x, seconds=0.3):
+    """Fondu de sortie (pas de clic à la fin du son)."""
+    k = min(len(x), sec(seconds))
+    x = x.copy()
+    x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+    return x
+
+
+def jingle_bells():
+    """Le fil à grelots qu'on accroche : une gerbe de grelots qui s'agitent, le fil qui
+    vibre, puis les grelots qui retombent et roulent par terre."""
+    rng = rng_for("grelots")
+    n = sec(2.6)
+    out = np.zeros(n)
+    m = sec(0.5)
+    for i in range(90):
+        if i < 60:
+            t0 = rng.exponential(0.25)
+        else:
+            t0 = 1.0 + rng.uniform(0, 1.2)
+        if t0 > 2.2:
+            continue
+        f = rng.uniform(2300, 4200)
+        modes = [(f, 0.12, 1), (f * 1.52, 0.08, 0.6), (f * 2.41, 0.05, 0.35)]
+        hit = modal(m, [(fr, tau, a) for fr, tau, a in modes if fr < 18000], rng, 0.0003)
+        hit = unit(hit) + 0.3 * highpass(noise(m, rng), 4000) * np.exp(-axis(m) / 0.003)
+        gain = rng.uniform(0.35, 1) * (np.exp(-t0 / 0.9) if i < 60 else 0.35 * np.exp(-(t0 - 1) / 0.6))
+        place(out, hit, t0, gain)
+    k = sec(0.9)
+    wire = modal(k, [(180, 0.4, 1), (362, 0.3, 0.6), (545, 0.2, 0.4), (1210, 0.1, 0.3)], rng)
+    place(out, unit(wire), 0, 0.35)
+    return normalized(tail(out))
+
+
+def door_slam():
+    """Une porte en bois qu'on claque : le battant contre le chambranle, le pêne, la vitre
+    du couloir qui tremble à peine."""
+    rng = rng_for("porte-claque")
+    n = sec(1.3)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, thud(rng, 160, 70, 0.16, 1.2), 0, 1.0)
+    wood = modal(n, [(196, 0.25, 1), (311, 0.18, 0.7), (467, 0.12, 0.5), (820, 0.06, 0.3)], rng)
+    out += 0.6 * unit(wood)
+    out += 0.5 * bandpass(noise(n, rng), 400, 4000) * np.exp(-t / 0.02)
+    place(out, tick(rng, sec(0.06), 2900), 0.012, 0.45)
+    out += 0.12 * unit(crackle(n, rng, 120, 1500, 6000)) * np.exp(-t / 0.3)
+    return normalized(tail(out))
+
+
+def door_bang():
+    """Moui donne un coup d'épaule dans une porte fermée : choc sourd, le battant qui
+    tremble dans ses gonds."""
+    rng = rng_for("porte-cogne")
+    n = sec(1.1)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, thud(rng, 120, 48, 0.22, 1.1), 0, 1.2)
+    wood = modal(n, [(150, 0.3, 1), (240, 0.2, 0.7), (390, 0.14, 0.5), (640, 0.08, 0.3)], rng)
+    out += 0.7 * unit(wood)
+    out += 0.35 * unit(crackle(n, rng, 400, 800, 5000)) * np.exp(-t / 0.12)
+    out += 0.4 * lowpass(noise(n, rng), 900) * np.exp(-t / 0.04)
+    return normalized(tail(drive(out, 1.6)))
+
+
+def door_break():
+    """La porte cède : le bois éclate, les gonds sautent, le battant tombe à plat."""
+    rng = rng_for("porte-casse")
+    n = sec(2.4)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, thud(rng, 130, 45, 0.25, 1.2), 0, 1.2)
+    splinter = unit(crackle(n, rng, 1800, 700, 9000)) * np.exp(-t / 0.18)
+    out += 0.9 * splinter
+    out += 0.6 * highpass(noise(n, rng), 1200) * np.exp(-t / 0.05)
+    place(out, metal_crash(rng, 0.4, 0.8), 0.05, 0.35)  # les gonds
+    place(out, thud(rng, 90, 40, 0.3, 1.2), 0.75, 1.1)  # le battant à plat
+    place(out, 0.4 * unit(crackle(sec(0.8), rng, 300, 500, 4000)) * np.exp(-axis(sec(0.8)) / 0.2), 0.78, 1.0)
+    return normalized(tail(drive(out, 1.4)))
+
+
+def breaker_on():
+    """On réarme le disjoncteur : la grosse manette claque, puis le courant revient
+    (bourdonnement à 50 Hz qui monte, néons qui grésillent)."""
+    rng = rng_for("disjoncteur")
+    n = sec(2.2)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, metal_crash(rng, 0.35, 0.7), 0, 0.8)
+    place(out, tick(rng, sec(0.05), 1800), 0, 0.8)
+    hum = sum(tone(n, 50 * k) / k for k in (1, 2, 3, 4, 6))
+    swell = np.clip((t - 0.15) / 0.5, 0, 1) * np.exp(-np.maximum(t - 1.2, 0) / 0.5)
+    out += 0.35 * unit(hum) * swell
+    buzz = bandpass(noise(n, rng), 3000, 7000) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 100 * t)))
+    out += 0.12 * unit(buzz) * swell
+    return normalized(tail(out))
+
+
+def power_cut():
+    """Le courant saute : un claquement lointain, le bourdonnement qui s'effondre, puis le
+    silence."""
+    rng = rng_for("coupure")
+    n = sec(2.4)
+    t = axis(n)
+    out = np.zeros(n)
+    place(out, lowpass(metal_crash(rng, 0.6, 0.9), 2500), 0, 0.6)
+    f = 50 * np.exp(-t / 0.6) + 8
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    hum = sum(np.sin(k * phase) / k for k in (1, 2, 3, 5))
+    out += 0.5 * unit(hum) * np.exp(-t / 0.7)
+    out += 0.15 * unit(bandpass(noise(n, rng), 2000, 6000)) * np.exp(-t / 0.15)
+    return normalized(tail(out))
+
+
 AMBIENCE_LOOP = 32.0
 
 
@@ -1223,6 +1340,12 @@ GAME_SOUNDS = {
     "VerreCrisse": glass_crunch,
     "CageOuvre": cage_open,
     "CageFerme": cage_close,
+    "Grelots": jingle_bells,
+    "PorteClaque": door_slam,
+    "PorteCogne": door_bang,
+    "PorteCasse": door_break,
+    "Disjoncteur": breaker_on,
+    "Coupure": power_cut,
 }
 
 

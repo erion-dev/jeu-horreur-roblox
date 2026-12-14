@@ -43,6 +43,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local DoorService = require(script.Parent:WaitForChild("DoorService"))
+local TrapService = require(script.Parent:WaitForChild("TrapService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
@@ -106,6 +107,11 @@ type Carry = {
 	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
 }
 local carry: Carry? = nil
+-- Colère (Config.Colere) : niveau 1 à 3 selon le temps depuis son réveil.
+local awakeSince = 0
+local anger = 1
+-- Piège à grelots qu'il est en train de tendre.
+local laying: { spot: any, started: number }? = nil
 -- Porte fermée qu'il est en train de défoncer.
 local bash: { door: any, started: number, last: number }? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
@@ -341,6 +347,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			local light = attachment and attachment:FindFirstChild("Faisceau")
 			local lampOn = light ~= nil and light:IsA("SpotLight") and light.Enabled
 			local range = Brain.sightRange(C, lampOn, character:GetAttribute("Accroupi") == true)
+				* Config.Colere.Vue[anger]
 			if distance <= range and Brain.inCone(eye, look, hrp.Position, C.SightAngle) then
 				for _, target in targets do
 					if clear(eye, target) then
@@ -363,7 +370,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			continue -- un prisonnier qui s'agite ne l'attire pas
 		end
 		local distance = Brain.flat(source.Position, position)
-		local radius = source.Radius
+		local radius = source.Radius * Config.Colere.Ouie[anger]
 		if distance > radius then
 			continue
 		end
@@ -670,6 +677,19 @@ local function think(dt: number)
 	refreshFilter()
 	local position = mouiGround()
 
+	-- Colère : plus la partie dure, plus il est rapide et attentif.
+	local elapsed = os.clock() - awakeSince
+	local level = 1
+	for _, threshold in Config.Colere.Paliers do
+		if elapsed >= threshold then
+			level += 1
+		end
+	end
+	if level ~= anger then
+		anger = level
+		model:SetAttribute("Colere", anger)
+	end
+
 	if carry then
 		local c = carry
 		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent and c.weld.Parent) then
@@ -776,12 +796,44 @@ local function think(dt: number)
 		model:SetAttribute("Defonce", nil)
 	end
 
+	-- Pendant sa ronde, il tend parfois un fil à grelots en travers d'un couloir.
+	if not carry and decision.state == "Ronde" then
+		local l = laying
+		if not l then
+			local spot = TrapService.SpotToLay(position)
+			if spot then
+				l = { spot = spot, started = now }
+				laying = l
+			end
+		end
+		if l then
+			humanoid.AutoRotate = false
+			humanoid.WalkSpeed = 0
+			stop()
+			decision.face = l.spot.Center
+			progressAt, progressTime = position, now
+			if now - l.started >= Config.Piege.Pose then
+				TrapService.Lay(l.spot)
+				laying = nil
+			end
+			model:SetAttribute("Pose", true)
+			model:SetAttribute("Etat", decision.state)
+			model:SetAttribute("Cible", nil)
+			return
+		end
+	else
+		laying = nil
+	end
+	if model:GetAttribute("Pose") then
+		model:SetAttribute("Pose", nil)
+	end
+
 	humanoid.AutoRotate = decision.face == nil
 	local speed = decision.speed
 	if hunting and decision.state == "Alerte" then
 		speed = math.max(speed, C.TraqueSpeed)
 	end
-	move(position, decision.goal, speed)
+	move(position, decision.goal, speed * Config.Colere.Vitesse[anger])
 
 	model:SetAttribute("Etat", decision.state)
 	local cible = decision.target
@@ -839,6 +891,10 @@ local function begin()
 	decision = { state = "Attente", speed = 0 }
 	model:SetAttribute("Etat", "Attente")
 	model:SetAttribute("Cible", nil)
+	anger, laying, bash = 1, nil, nil
+	model:SetAttribute("Colere", 1)
+	model:SetAttribute("Pose", nil)
+	model:SetAttribute("Defonce", nil)
 	task.spawn(function()
 		local cinematic = Config.Cinematique
 		local function waiting(): boolean
@@ -864,6 +920,7 @@ local function begin()
 		task.wait(calm)
 		if gen == generation then
 			progressAt, progressTime = mouiGround(), os.clock()
+			awakeSince = os.clock()
 			active = true
 			if cinematic.Actif then
 				huntUntil = os.clock() + C.Traque

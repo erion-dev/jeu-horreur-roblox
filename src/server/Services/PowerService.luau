@@ -16,6 +16,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Son = require(ReplicatedStorage.Shared.Son)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -78,6 +79,7 @@ function PowerService.Restore(quiet: boolean?)
 	show()
 	if not quiet and lever then
 		NoiseService.Emit(lever.Position, K.BruitRearme, 1)
+		Son.play("Disjoncteur", lever, Config.Sons.Disjoncteur, Config.Sons.PorteDistance)
 	end
 end
 

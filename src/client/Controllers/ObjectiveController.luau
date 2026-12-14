@@ -2,9 +2,10 @@
 	Objectifs, côté joueur (le serveur décide tout : ObjectiveService).
 
 	  Liste en haut à gauche (vue Ui/ObjectivesView), cochée au fur et à mesure (attributs
-	  de workspace) : voler la nourriture (chambre froide), trouver la clé du cadenas
+	  de workspace) : voler les provisions (3 : le sac de la chambre froide, et deux autres
+	  posées au hasard ; le compte s'affiche), trouver la clé du cadenas
 	  (posée au hasard : bureau du surveillant, bureau du directeur ou grenier), ouvrir la
-	  grande porte du hall, s'enfuir avec la nourriture.
+	  grande porte du hall, s'enfuir avec toutes les provisions.
 	  L'objectif en cours montre son lieu ; sur petit écran, il est seul affiché. Les objets
 	  portés (attributs Cle / Nourriture du Player) sont dans des étiquettes laiton, avec
 	  une note quand on les ramasse. La liste se cache quand on est emporté, en cage ou dehors.
@@ -28,14 +29,29 @@ local player = Players.LocalPlayer
 local COMPACT_HEIGHT = 500 -- écran moins haut que ça (téléphone) : objectif en cours seul
 
 local STEPS = {
-	{ Attribute = "NourritureVolee", Text = "Voler la nourriture", Where = "chambre froide" },
+	{
+		Attribute = "NourritureVolee",
+		Text = "Voler les provisions",
+		Where = "chambre froide, et ailleurs…",
+		Count = "ProvisionsTrouvees",
+	},
 	{ Attribute = "CleTrouvee", Text = "Trouver la clé du cadenas", Where = "un bureau ou le grenier" },
 	{ Attribute = "SortieOuverte", Text = "Ouvrir la grande porte du hall" },
-	{ Attribute = "NourritureSortie", Text = "S’enfuir avec la nourriture" },
+	{ Attribute = "NourritureSortie", Text = "S’enfuir avec les provisions", Count = "ProvisionsSorties" },
 }
 
+local function count(name: string): number
+	local value = workspace:GetAttribute(name)
+	return if typeof(value) == "number" then value else 0
+end
+
+local function food(): number
+	local value = player:GetAttribute("Nourriture")
+	return if typeof(value) == "number" then value elseif value then 1 else 0
+end
+
 local view: any
-local had = { Cle = false, Nourriture = false }
+local had = { Cle = false, Nourriture = 0 }
 
 local function compact(): boolean
 	local camera = workspace.CurrentCamera
@@ -53,11 +69,16 @@ local function refreshList()
 		elseif not current then
 			state, current = "actuel", true
 		end
-		steps[i] = { Text = step.Text, Where = step.Where, State = state }
+		local text = step.Text
+		if step.Count then
+			text ..= ` ({count(step.Count)}/{math.max(count("Provisions"), 1)})`
+		end
+		steps[i] = { Text = text, Where = step.Where, State = state }
 	end
 	local carried = {}
-	if player:GetAttribute("Nourriture") then
-		table.insert(carried, "NOURRITURE")
+	local n = food()
+	if n > 0 then
+		table.insert(carried, if n > 1 then `PROVISIONS ×{n}` else "PROVISION")
 	end
 	if player:GetAttribute("Cle") then
 		table.insert(carried, "CLÉ DU CADENAS")
@@ -71,14 +92,19 @@ end
 
 -- Une note quand on ramasse un objet.
 local function noticePickups()
-	local key, food = player:GetAttribute("Cle") == true, player:GetAttribute("Nourriture") == true
+	local key, n = player:GetAttribute("Cle") == true, food()
 	if key and not had.Cle then
 		MessageController.Note("Tu as la clé du cadenas. La grande porte est dans le hall.", Kit.Colors.Laiton)
 	end
-	if food and not had.Nourriture then
-		MessageController.Note("Tu portes la nourriture. Ne te fais pas attraper !", Kit.Colors.Laiton)
+	if n > had.Nourriture then
+		local total = math.max(count("Provisions"), 1)
+		local found = count("ProvisionsTrouvees")
+		local rest = if found >= total
+			then "Toutes les provisions sont trouvées !"
+			else `Encore {total - found} à trouver.`
+		MessageController.Note(`Tu portes {n} {if n > 1 then "provisions" else "provision"}. {rest}`, Kit.Colors.Laiton)
 	end
-	had.Cle, had.Nourriture = key, food
+	had.Cle, had.Nourriture = key, n
 end
 
 local function free(): boolean
@@ -111,7 +137,11 @@ function ObjectiveController.Start()
 	Scale.attach(view.Gui)
 	for _, step in STEPS do
 		workspace:GetAttributeChangedSignal(step.Attribute):Connect(refresh)
+		if step.Count then
+			workspace:GetAttributeChangedSignal(step.Count):Connect(refresh)
+		end
 	end
+	workspace:GetAttributeChangedSignal("Provisions"):Connect(refresh)
 	for _, name in { "Etat", "Cache", "Cle", "Nourriture", "ReveilEnMain" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
@@ -128,7 +158,7 @@ function ObjectiveController.Start()
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	watchCamera()
 	had.Cle = player:GetAttribute("Cle") == true
-	had.Nourriture = player:GetAttribute("Nourriture") == true
+	had.Nourriture = food()
 	refresh()
 end
 

@@ -156,15 +156,15 @@ Mécanique inspirée des jeux d'horreur qui marchent (se cacher, retenir son sou
 
 Une petite liste en haut à gauche se coche au fur et à mesure. Réglages dans `Config.Objectifs`.
 
-1. **Voler la nourriture :** un sac de provisions posé sur la caisse de la chambre froide (E, « Voler »).
+1. **Voler les provisions (3 morceaux, décision du créateur) :** le sac posé sur la caisse de la chambre froide, plus un cageot de conserves et un panier de pain posés au hasard à chaque partie, sur 10 places à tous les étages (réfectoire, infirmerie, cuisine, douches, lingerie, chambre du surveillant, bureau du directeur, grenier, chaufferie, cave ; le plus possible à des étages différents). Chacun luit faiblement. E, « Voler ». La liste affiche le compte : « Voler les provisions (1/3) ».
 2. **Trouver la clé du cadenas :** placée au hasard à chaque partie au tableau à clés du bureau du surveillant, sur le bureau du directeur (1er étage) ou sur la malle du grenier (E, « Prendre »). La liste indique « un bureau ou le grenier ».
 3. **Ouvrir la grande porte du hall :** maintenir E 3 s sur le cadenas avec la clé. **La chaîne cliquette** pendant l'ouverture : Moui l'entend dans un rayon de 36 studs. Les planches tombent et les battants s'ouvrent.
 4. **S'enfuir :** passer la porte. Un joueur sorti attend sur le perron, Moui ne peut plus rien contre lui.
 
-- **Objets portés :** n'importe quel joueur peut porter la clé ou la nourriture (ou les deux). S'il se fait attraper, il **lâche ce qu'il portait là où il a été pris** : un coéquipier peut aller le ramasser.
+- **Objets portés :** n'importe quel joueur peut porter la clé et une ou plusieurs provisions (« PROVISIONS ×2 »). S'il se fait attraper, il **lâche ce qu'il portait là où il a été pris** : un coéquipier peut aller le ramasser.
 - **Fin de partie :** quand plus personne n'est libre dans l'internat :
-  - **victoire** si le porteur de la nourriture s'est enfui (même si des joueurs sont restés en cage, l'écran le dit) ;
-  - **défaite** sinon (tout le monde attrapé, ou des joueurs sortis sans la nourriture).
+  - **victoire** si les **3 provisions** sont sorties avec ceux qui se sont enfuis (même si des joueurs sont restés en cage, l'écran le dit) ;
+  - **défaite** sinon (tout le monde attrapé, ou des joueurs sortis sans toutes les provisions : « Il manquait 1 provision »).
 - **Écran de victoire** « ÉCHAPPÉS » pendant 8 s, puis retour au parloir comme après une défaite (objets à leur place, porte refermée).
 
 ## L'interface (« Registre de l'internat »)
@@ -256,6 +256,8 @@ Un piège sonore, inspiré des parquets qui craquent des jeux d'infiltration et 
 
 ## Les sons du jeu
 
+- Nouveaux sons synthétisés (`tools/gen_sons.py --jeu`) : **Grelots** (piège accroché), **PorteClaque** (plus doux et plus aigu quand on la referme accroupi), **PorteCogne** (coup d'épaule de Moui), **PorteCasse** (la porte cède), **Disjoncteur** (on le réarme, le courant revient en bourdonnant), **Coupure** (le courant saute, entendu par tout le monde).
+
 Tous synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique), joués en 3D sauf le cœur et l'ambiance. Volumes et distances : `Config.Sons`.
 
 - **Moui :**
@@ -313,10 +315,28 @@ Décision du créateur : Moui coupe parfois le courant, il faut aller réarmer l
 - **Disjoncteur :** armoire électrique dans la chaufferie, manette baissée et voyant rouge pendant la coupure. **Maintenir E 2 s** pour réarmer : la manette remonte, le voyant passe au vert, les lumières reviennent… avec un claquement que Moui entend (30 studs).
 - Pas obligatoire pour gagner, mais sans courant il faut économiser ses piles.
 
+## La colère de Moui
+
+Décision du créateur : plus la partie dure, plus Moui est rapide et attentif. Réglages dans `Config.Colere`.
+
+- **3 niveaux**, comptés depuis son réveil : calme (début), **énervé** après 4 min, **fou de rage** après 8 min.
+- Chaque niveau augmente sa **vitesse** (×1,1 puis ×1,2 : en poursuite 16 → 17,6 → 19,2 ; un joueur qui court, à 21, lui échappe encore), la **portée de sa vue** et celle de son **ouïe** (×1,15 puis ×1,3).
+- Une alerte prévient les joueurs libres : « MOUI S'ÉNERVE », puis « MOUI EST FOU DE RAGE ».
+- Tout revient au calme à chaque nouvelle partie.
+
+## Les pièges à grelots
+
+Décision du créateur : Moui tend des fils à grelots dans les couloirs ; les toucher l'alerte. Réglages dans `Config.Piege`.
+
+- **Pose :** pendant sa ronde (jamais en poursuite), quand il passe près d'une des 13 places des couloirs (rez-de-chaussée et 1er étage), il s'arrête 1,5 s et tend un fil de mur à mur, à hauteur de cheville. Le premier une minute après son réveil, puis un toutes les 45 s au plus, **3 tendus en même temps** au maximum.
+- **Le piège :** un fil de fer entre deux pitons, garni de 7 grelots dorés qui brillent à la lampe.
+- **L'accrocher :** marcher (ou courir, ou passer accroupi) dessus fait un **vacarme** que Moui entend dans un rayon de 70 studs (moitié à travers un mur). Les grelots s'agitent, puis le fil tombe. Alerte « DES GRELOTS ! » pour celui qui l'a accroché.
+- **L'éviter :** **sauter par-dessus**, ou le **décrocher sans bruit** (maintenir E 1,5 s).
+- Tous les pièges disparaissent à chaque nouvelle partie.
+
 ## Idées et ajustements à venir
 
-- Déjà validés pour plus tard : nourriture en plusieurs morceaux, Moui qui s'énerve avec le temps, pièges à grelots, événements de peur, orage, notes de l'internat, mode spectateur, difficulté au parloir, badges.
-- Sons à ajouter : porte qui claque, coups d'épaule, porte qui cède, disjoncteur.
+- Déjà validés pour plus tard : événements de peur, orage, notes de l'internat, mode spectateur, difficulté au parloir, badges.
 
 *(À compléter au fil des échanges.)*
 

@@ -29,5 +29,11 @@ return {
 		VerreCrisse = 96825375921763,
 		CageOuvre = 127308606375302,
 		CageFerme = 73795802382775,
+		Grelots = 82618028920989,
+		PorteClaque = 83477279962800,
+		PorteCogne = 140455202546954,
+		PorteCasse = 124143864080927,
+		Disjoncteur = 118755705789630,
+		Coupure = 112283628701210,
 	},
 }

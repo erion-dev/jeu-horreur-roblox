@@ -21,6 +21,7 @@ local ORDER = {
 	"PileService",
 	"DoorService",
 	"PowerService",
+	"TrapService",
 }
 
 local loaded = {}

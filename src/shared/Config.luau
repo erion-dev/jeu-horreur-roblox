@@ -89,6 +89,12 @@ Config.Sons = {
 	Coeur = 0.7, -- battements de cœur quand il est proche ou te poursuit (2D)
 	Ambiance = 0.35, -- fond sonore de l'internat (2D, en boucle : vent, craquements)
 	AmbianceParloir = 0.12, -- le même, très étouffé, au parloir
+	Porte = 0.9, -- porte claquée, coups d'épaule de Moui, porte qui cède (3D)
+	PorteDistance = 110,
+	Grelots = 1, -- piège à grelots accroché (3D)
+	GrelotsDistance = 140,
+	Disjoncteur = 0.9, -- on réarme le disjoncteur (3D)
+	Coupure = 0.7, -- le courant saute (2D, chez tout le monde)
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.

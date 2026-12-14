@@ -1,8 +1,11 @@
 --[[
 	Objectifs d'une partie : voler la nourriture, trouver la clé, ouvrir la sortie, s'enfuir.
 
-	  Objets à porter : la clé du cadenas (étiquette « Cle ») et un sac de provisions posé
-	  sur la caisse de nourriture de la chambre froide. À chaque partie, la clé est posée au
+	  Objets à porter : la clé du cadenas (étiquette « Cle ») et les provisions
+	  (Config.Objectifs.Provisions, 3) : le sac posé sur la caisse de nourriture de la
+	  chambre froide, plus des conserves et du pain posés à chaque partie sur des places
+	  « PlaceProvision » tirées au hasard (Plan.Provisions, autant d'étages différents que
+	  possible). Le porteur a l'attribut Nourriture = nombre de provisions qu'il porte. À chaque partie, la clé est posée au
 	  hasard sur le tableau à clés du bureau du surveillant (sa place dans la carte) ou à une
 	  des places étiquetées « PlaceCle » (bureau du directeur, malle du grenier). Invite « Prendre » / « Voler » (E). Le porteur a l'attribut Cle ou
 	  Nourriture (Player). Attrapé par Moui, il lâche ce qu'il porte là où il a été pris :
@@ -10,12 +13,13 @@
 	  Sortie (étiquette « Sortie ») : maintenir E sur le cadenas avec la clé. La chaîne
 	  cliquette pendant l'ouverture : Moui l'entend de loin (Config.Objectifs.UnlockNoise).
 	  Les planches tombent, les battants s'ouvrent sur le perron.
-	  S'enfuir : passer la façade par la porte ouverte (Etat = « Sorti »). La nourriture est
-	  sortie quand son porteur s'enfuit. Quand plus personne n'est libre dans l'internat :
-	  victoire si la nourriture est sortie, sinon défaite (CageService).
+	  S'enfuir : passer la façade par la porte ouverte (Etat = « Sorti »). Les provisions
+	  portées sortent avec lui. Quand plus personne n'est libre dans l'internat : victoire si
+	  toutes les provisions sont sorties, sinon défaite (CageService).
 
-	Attributs de workspace pour le HUD : NourritureVolee, CleTrouvee, SortieOuverte,
-	NourritureSortie. RemoteEvent Remotes.Partie : « PasDeCle », « SortieOuverte »,
+	Attributs de workspace pour le HUD : NourritureVolee (toutes trouvées), CleTrouvee,
+	SortieOuverte, NourritureSortie (toutes sorties), Provisions (nombre à trouver),
+	ProvisionsTrouvees, ProvisionsSorties. RemoteEvent Remotes.Partie : « PasDeCle », « SortieOuverte »,
 	« Sorti » (+ nom du joueur, avec ou sans nourriture), « Lache » (+ objet).
 ]]
 
@@ -38,6 +42,8 @@ type Item = {
 	Prompt: ProximityPrompt,
 	Carrier: Player?,
 	Taken: string, -- attribut de workspace mis à true la première fois qu'on le prend
+	Found: boolean, -- déjà pris une fois pendant cette partie
+	Out: boolean, -- sorti de l'internat avec son porteur
 }
 
 local ObjectiveService = {}
@@ -46,7 +52,7 @@ local remote: RemoteEvent
 local items: { Item } = {}
 local store: Folder
 local lastGround: { [Player]: Vector3 } = {}
-local foodOut = false
+local provisionSpots: { BasePart } = {}
 local doorOpen = false
 local exitDoor: Model? = nil
 local doorSaved: { [BasePart]: { CFrame: CFrame, Transparency: number, CanCollide: boolean } } = {}
@@ -69,10 +75,46 @@ local function mainPart(model: Model): BasePart?
 	return best
 end
 
-local function setState(name: string, value: boolean)
+local function setState(name: string, value: any)
 	if workspace:GetAttribute(name) ~= value then
 		workspace:SetAttribute(name, value)
 	end
+end
+
+-- Attributs du porteur : Cle (true) et Nourriture (nombre de provisions portées).
+local function updateCarry(player: Player)
+	if not player.Parent then
+		return
+	end
+	local key, food = false, 0
+	for _, item in items do
+		if item.Carrier == player and not item.Out then
+			if item.Key == "Cle" then
+				key = true
+			elseif item.Key == "Nourriture" then
+				food += 1
+			end
+		end
+	end
+	player:SetAttribute("Cle", if key then true else nil)
+	player:SetAttribute("Nourriture", if food > 0 then food else nil)
+end
+
+-- Compte des provisions trouvées et sorties (liste des objectifs).
+local function updateFood()
+	local total, found, out = 0, 0, 0
+	for _, item in items do
+		if item.Key == "Nourriture" then
+			total += 1
+			found += if item.Found then 1 else 0
+			out += if item.Out then 1 else 0
+		end
+	end
+	setState("Provisions", total)
+	setState("ProvisionsTrouvees", found)
+	setState("ProvisionsSorties", out)
+	setState("NourritureVolee", total > 0 and found >= total)
+	setState("NourritureSortie", total > 0 and out >= total)
 end
 
 ---------------------------------------------------------------------------------------
@@ -88,9 +130,14 @@ local function pickUp(item: Item, player: Player)
 		return
 	end
 	item.Carrier = player
+	item.Found = true
 	item.Model.Parent = store
-	player:SetAttribute(item.Key, true)
-	setState(item.Taken, true)
+	updateCarry(player)
+	if item.Key == "Nourriture" then
+		updateFood()
+	else
+		setState(item.Taken, true)
+	end
 end
 
 -- Le porteur est pris (ou s'en va) : l'objet tombe là où il était.
@@ -100,9 +147,7 @@ local function drop(item: Item, at: Vector3?)
 		return
 	end
 	item.Carrier = nil
-	if carrier.Parent then
-		carrier:SetAttribute(item.Key, nil)
-	end
+	updateCarry(carrier)
 	if not at then
 		item.Model:PivotTo(item.Home)
 		item.Model.Parent = item.HomeParent
@@ -116,7 +161,7 @@ end
 
 local function dropAll(player: Player)
 	for _, item in items do
-		if item.Carrier == player then
+		if item.Carrier == player and not item.Out then
 			drop(item, lastGround[player])
 		end
 	end
@@ -147,6 +192,8 @@ local function makeItem(key: string, model: Model, action: string, object: strin
 		Prompt = prompt,
 		Carrier = nil,
 		Taken = taken,
+		Found = false,
+		Out = false,
 	}
 	prompt.Triggered:Connect(function(player)
 		pickUp(item, player)
@@ -217,6 +264,91 @@ local function buildSack(crate: Model): Model?
 	sack.PrimaryPart = body
 	sack.Parent = crate
 	return sack
+end
+
+-- Une provision posée par terre : un cageot de conserves, ou un panier de pain. Une petite
+-- lueur pour la repérer.
+local function buildProvision(kind: string): Model
+	local m = Instance.new("Model")
+	m.Name = kind
+	local function part(
+		name: string,
+		size: Vector3,
+		cf: CFrame,
+		material: Enum.Material,
+		color: Color3,
+		shape: Enum.PartType?
+	)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cf
+		p.Material = material
+		p.Color = color
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		if shape then
+			p.Shape = shape
+		end
+		p.Parent = m
+		return p
+	end
+	local body
+	if kind == "Conserves" then
+		body = part(
+			"Cageot",
+			Vector3.new(1.8, 0.6, 1.2),
+			CFrame.new(0, 0.3, 0),
+			Enum.Material.WoodPlanks,
+			Color3.fromRGB(128, 100, 70)
+		)
+		for i, x in { -0.5, 0, 0.5 } do
+			local can = CFrame.new(x, 0.85, if i == 2 then 0.15 else -0.1) * CFrame.Angles(0, 0, math.rad(90))
+			part(
+				"Conserve",
+				Vector3.new(0.6, 0.45, 0.45),
+				can,
+				Enum.Material.Metal,
+				Color3.fromRGB(150, 154, 156),
+				Enum.PartType.Cylinder
+			)
+			part(
+				"Etiquette",
+				Vector3.new(0.3, 0.47, 0.47),
+				can,
+				Enum.Material.SmoothPlastic,
+				Color3.fromRGB(150, 50, 40),
+				Enum.PartType.Cylinder
+			)
+		end
+	else
+		body = part(
+			"Panier",
+			Vector3.new(1.6, 0.55, 1.1),
+			CFrame.new(0, 0.28, 0),
+			Enum.Material.Fabric,
+			Color3.fromRGB(120, 92, 56)
+		)
+		part(
+			"Torchon",
+			Vector3.new(1.4, 0.06, 0.9),
+			CFrame.new(0, 0.58, 0),
+			Enum.Material.Fabric,
+			Color3.fromRGB(190, 182, 160)
+		)
+		for i, x in { -0.4, 0.35 } do
+			local loaf = CFrame.new(x, 0.75, if i == 1 then -0.1 else 0.15) * CFrame.Angles(0, math.rad(20 * i), 0)
+			part("Pain", Vector3.new(0.9, 0.4, 0.5), loaf, Enum.Material.Sand, Color3.fromRGB(176, 128, 72))
+		end
+	end
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 210, 150)
+	glow.Range = 6
+	glow.Brightness = 0.5
+	glow.Parent = body
+	m.PrimaryPart = body
+	return m
 end
 
 ---------------------------------------------------------------------------------------
@@ -354,7 +486,7 @@ local function setupExit(door: Model)
 		end
 		-- La clé reste dans le cadenas.
 		key.Carrier = nil
-		player:SetAttribute("Cle", nil)
+		updateCarry(player)
 		NoiseService.Emit(padlock.Position, O.UnlockNoise, 1.5)
 		openDoor()
 	end)
@@ -401,12 +533,15 @@ end
 
 local function escape(player: Player)
 	player:SetAttribute("Etat", "Sorti")
-	local food = carries(player, "Nourriture")
-	if food then
-		foodOut = true
-		setState("NourritureSortie", true)
+	local count = 0
+	for _, item in items do
+		if item.Key == "Nourriture" and item.Carrier == player and not item.Out then
+			item.Out = true
+			count += 1
+		end
 	end
-	remote:FireAllClients("Sorti", player.DisplayName, food ~= nil)
+	updateFood()
+	remote:FireAllClients("Sorti", player.DisplayName, count > 0)
 	CageService.CheckEnd()
 end
 
@@ -420,7 +555,14 @@ local function result(): (string?, string?)
 			prisoners += 1
 		end
 	end
-	if foodOut then
+	local total, out = 0, 0
+	for _, item in items do
+		if item.Key == "Nourriture" then
+			total += 1
+			out += if item.Out then 1 else 0
+		end
+	end
+	if total > 0 and out >= total then
 		if prisoners == 0 then
 			return "Victoire", "Tout le monde est sorti avec la nourriture."
 		end
@@ -430,7 +572,11 @@ local function result(): (string?, string?)
 				else "joueur est resté"} dans les cages.`
 	end
 	if escaped > 0 then
-		return "Defaite", "La nourriture est restée dans l'internat."
+		local missing = total - out
+		return "Defaite",
+			if out == 0
+				then "La nourriture est restée dans l'internat."
+				else `Il manquait {missing} {if missing > 1 then "provisions" else "provision"}.`
 	end
 	return nil, nil
 end
@@ -451,23 +597,63 @@ local function watch()
 end
 
 -- Nouvelle partie : objets à leur place (la clé à une place tirée au hasard), porte refermée.
-function ObjectiveService.Reset()
-	for _, item in items do
-		if item.Carrier and item.Carrier.Parent then
-			item.Carrier:SetAttribute(item.Key, nil)
+-- Places des provisions de cette partie : tirées au hasard, sur des étages différents tant
+-- que possible.
+local function pickProvisionSpots(count: number): { BasePart }
+	local list = table.clone(provisionSpots)
+	for i = #list, 2, -1 do
+		local j = math.random(1, i)
+		list[i], list[j] = list[j], list[i]
+	end
+	local picked, levels = {}, {}
+	for pass = 1, 2 do
+		for _, spot in list do
+			if #picked >= count then
+				break
+			end
+			local level = math.round(spot.Position.Y / 13)
+			if not table.find(picked, spot) and (pass == 2 or not levels[level]) then
+				table.insert(picked, spot)
+				levels[level] = true
+			end
 		end
+	end
+	return picked
+end
+
+function ObjectiveService.Reset()
+	local extra = {}
+	for _, item in items do
+		if item.Key == "Nourriture" and item.Model.Name ~= "SacDeProvisions" then
+			table.insert(extra, item)
+		end
+	end
+	local spots = pickProvisionSpots(#extra)
+	for i, item in extra do
+		local spot = spots[i]
+		if spot then
+			local height = item.Model:GetExtentsSize().Y
+			item.Home = CFrame.new(spot.Position + Vector3.new(0, height / 2 - 0.05, 0))
+				* CFrame.Angles(0, math.random() * 2 * math.pi, 0)
+		end
+	end
+	for _, item in items do
 		item.Carrier = nil
+		item.Found, item.Out = false, false
 		if item.Key == "Cle" and #keyHomes > 0 then
 			item.Home = keyHomes[math.random(1, #keyHomes)]
 		end
 		item.Model:PivotTo(item.Home)
 		item.Model.Parent = item.HomeParent
 	end
+	for _, player in Players:GetPlayers() do
+		updateCarry(player)
+	end
 	closeDoor()
-	foodOut = false
-	for _, name in { "NourritureVolee", "CleTrouvee", "SortieOuverte", "NourritureSortie" } do
+	for _, name in { "CleTrouvee", "SortieOuverte" } do
 		setState(name, false)
 	end
+	updateFood()
 end
 
 function ObjectiveService.Init()
@@ -494,7 +680,22 @@ function ObjectiveService.Start()
 	local crate = CollectionService:GetTagged("Nourriture")[1]
 	local sack = crate and crate:IsA("Model") and buildSack(crate)
 	if sack then
-		makeItem("Nourriture", sack, "Voler", "Nourriture", "NourritureVolee")
+		makeItem("Nourriture", sack, "Voler", "Provisions", "NourritureVolee")
+	end
+	-- Les autres provisions : conserves et pain, posés au hasard à chaque partie.
+	for _, spot in CollectionService:GetTagged("PlaceProvision") do
+		if spot:IsA("BasePart") then
+			table.insert(provisionSpots, spot)
+		end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Provisions"
+	folder.Parent = workspace
+	local kinds = { "Conserves", "Pain" }
+	for i = 2, O.Provisions do
+		local model = buildProvision(kinds[(i - 2) % #kinds + 1])
+		model.Parent = folder
+		makeItem("Nourriture", model, "Voler", "Provisions", "NourritureVolee")
 	end
 	local door = CollectionService:GetTagged("Sortie")[1]
 	if door and door:IsA("Model") then

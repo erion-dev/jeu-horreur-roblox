@@ -208,5 +208,35 @@
     "id": "73795802382775",
     "sha256": "a2da75830d2da24a9e5cf54862c70b772954ca83e4d78afe1574558239a5cd68",
     "file": "sounds/CageFerme.ogg"
+  },
+  "Grelots": {
+    "id": "82618028920989",
+    "sha256": "cd638352304ac8308900a515346938ec13adc2bc14c954f43ba01e8129c864ff",
+    "file": "sounds/Grelots.ogg"
+  },
+  "PorteClaque": {
+    "id": "83477279962800",
+    "sha256": "d230a79fd5a6d0606aa4b710dd11dfa6d91626ede1bb8f0ee7340e4f068d32dc",
+    "file": "sounds/PorteClaque.ogg"
+  },
+  "PorteCogne": {
+    "id": "140455202546954",
+    "sha256": "eb0b0e8daa05eaa7b6f018b61e95a78dd09c81731ccdbd4e0f8470b729a3c73d",
+    "file": "sounds/PorteCogne.ogg"
+  },
+  "PorteCasse": {
+    "id": "124143864080927",
+    "sha256": "ad7df1f5daef8b4dc2d1260733daeb40df9659f5699d75c8e995d5bc1359fe2e",
+    "file": "sounds/PorteCasse.ogg"
+  },
+  "Disjoncteur": {
+    "id": "118755705789630",
+    "sha256": "eac5a3a37b0a8c23dc93bcfbd68df915d46b410e8a46a947256277e1d002ac07",
+    "file": "sounds/Disjoncteur.ogg"
+  },
+  "Coupure": {
+    "id": "112283628701210",
+    "sha256": "583b31e46ce6b573526719f1859584f60f69bfc67889c361d5d940d277df48bc",
+    "file": "sounds/Coupure.ogg"
   }
 }
