@@ -251,6 +251,102 @@ function Builder:furniture(name: string, tag: string?): Model
 	return m
 end
 
+-- Petit détail d'un meuble (poignée, pommeau, moulure...) : ne bloque rien, ni les pas, ni
+-- les rayons, ni les chemins de Moui.
+local DETAIL = { CanCollide = false, CanQuery = false, CanTouch = false }
+
+local function withDetail(props: { [string]: any }?): { [string]: any }
+	local out = table.clone(DETAIL)
+	if props then
+		for k, v in props do
+			out[k] = v
+		end
+	end
+	return out
+end
+
+function Builder:detail(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	size: Vector3,
+	x: number,
+	y: number,
+	z: number,
+	material: Enum.Material,
+	color: Color3,
+	props: { [string]: any }?
+): Part
+	return self:box(parent, name, cf, size, x, y, z, material, color, withDetail(props))
+end
+
+-- Cylindre debout (axe Y local) de hauteur h et de diamètre d, centré en (x, y, z).
+function Builder:cylinder(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	h: number,
+	d: number,
+	x: number,
+	y: number,
+	z: number,
+	material: Enum.Material,
+	color: Color3,
+	props: { [string]: any }?
+): Part
+	local all = { Shape = Enum.PartType.Cylinder }
+	if props then
+		for k, v in props do
+			all[k] = v
+		end
+	end
+	return self:part(
+		parent,
+		name,
+		Vector3.new(h, d, d),
+		cf * CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2),
+		material,
+		color,
+		all
+	)
+end
+
+-- Boule de diamètre d (détail : ne bloque rien).
+function Builder:ball(
+	parent: Instance,
+	name: string,
+	cf: CFrame,
+	d: number,
+	x: number,
+	y: number,
+	z: number,
+	material: Enum.Material,
+	color: Color3
+): Part
+	return self:box(
+		parent,
+		name,
+		cf,
+		Vector3.new(d, d, d),
+		x,
+		y,
+		z,
+		material,
+		color,
+		withDetail({ Shape = Enum.PartType.Ball })
+	)
+end
+
+-- Nombre entre 0 et 1 tiré de la place d'un meuble (et de k) : varie les détails sans
+-- toucher au hasard de la carte (Builder:rand), dont dépendent les autres placements.
+function Builder.hash(cf: CFrame, k: number): number
+	local p = cf.Position
+	local v = math.sin(p.X * 12.9898 + p.Z * 78.233 + p.Y * 3.17 + k * 37.719) * 43758.5453
+	return v - math.floor(v)
+end
+
+local BRASS = Color3.fromRGB(150, 120, 60)
+
 -- ------------------------------------------------------------------ structure
 
 -- Sol d'une pièce, percé des trous `holes` (vide au-dessus d'un escalier). Au rez-de-chaussée
@@ -868,14 +964,62 @@ function Builder:bed(cf: CFrame)
 	for _, x in { -0.8, 0, 0.8 } do
 		self:box(m, "Barreau", cf, Vector3.new(0.1, 1.2, 0.1), x, 2.4, 3.5, M.Metal, C.MetalSombre)
 	end
+	-- Pommeaux des montants, drap rabattu sur la couverture.
+	for _, x in { -1.68, 1.68 } do
+		self:ball(m, "Pommeau", cf, 0.34, x, 3.3, 3.5, M.Metal, C.MetalSombre)
+		self:ball(m, "Pommeau", cf, 0.32, x, 2.3, -3.5, M.Metal, C.MetalSombre)
+	end
+	local fold = self:detail(m, "Revers", cf, Vector3.new(3.4, 0.05, 0.55), 0, 0, 0, M.Fabric, C.Drap)
+	fold.CFrame = cover.CFrame * CFrame.new(0, 0.085, 1.88)
+	-- Un lit sur quatre ou cinq : un vieil ours en peluche assis contre l'oreiller.
+	if Builder.hash(cf, 1) < 0.22 then
+		self:teddy(
+			m,
+			cf
+				* CFrame.new(if Builder.hash(cf, 2) < 0.5 then -0.85 else 0.85, 1.915, 2.05)
+				* CFrame.Angles(0, (Builder.hash(cf, 3) - 0.5) * 0.8, 0)
+		)
+	end
 	return m
+end
+
+-- Vieil ours en peluche assis (repère au creux de son assise, il regarde vers -Z) : il lui
+-- manque un œil.
+function Builder:teddy(parent: Instance, cf: CFrame)
+	local fur = Color3.fromRGB(104, 78, 54)
+	local pale = Color3.fromRGB(150, 122, 92)
+	local dark = Color3.fromRGB(20, 18, 16)
+	self:ball(parent, "Peluche", cf, 0.6, 0, 0.29, 0, M.Fabric, fur)
+	self:ball(parent, "Peluche", cf, 0.36, 0, 0.27, -0.16, M.Fabric, pale) -- ventre
+	self:ball(parent, "Peluche", cf, 0.46, 0, 0.78, -0.02, M.Fabric, fur) -- tête
+	for _, x in { -0.17, 0.17 } do
+		self:ball(parent, "Peluche", cf, 0.17, x, 0.98, 0, M.Fabric, fur) -- oreilles
+		self:ball(parent, "Peluche", cf, 0.24, x * 1.9, 0.36, -0.1, M.Fabric, fur) -- bras
+		self:ball(parent, "Peluche", cf, 0.27, x * 1.2, 0.12, -0.3, M.Fabric, fur) -- jambes
+	end
+	self:ball(parent, "Peluche", cf, 0.2, 0, 0.72, -0.22, M.Fabric, pale) -- museau
+	self:ball(parent, "Peluche", cf, 0.07, 0, 0.76, -0.31, M.SmoothPlastic, dark) -- truffe
+	self:ball(parent, "Peluche", cf, 0.065, -0.09, 0.85, -0.22, M.SmoothPlastic, dark) -- œil restant
+	self:detail(parent, "Peluche", cf, Vector3.new(0.012, 0.09, 0.012), 0.09, 0.8, -0.23, M.Fabric, dark) -- fil
 end
 
 function Builder:nightstand(cf: CFrame)
 	local m = self:furniture("TableDeChevet")
-	self:box(m, "Caisson", cf, Vector3.new(1.6, 2.2, 1.5), 0, 1.1, 0, M.Wood, C.Bois)
-	self:box(m, "Tiroir", cf, Vector3.new(1.4, 0.5, 0.06), 0, 1.75, -0.78, M.Wood, C.BoisSombre)
-	self:box(m, "Bougie", cf, Vector3.new(0.2, 0.4, 0.2), 0.3, 2.4, 0.1, M.SmoothPlastic, C.Papier)
+	self:box(m, "Caisson", cf, Vector3.new(1.5, 1.9, 1.4), 0, 1.2, 0, M.Wood, C.Bois)
+	self:box(m, "Dessus", cf, Vector3.new(1.66, 0.08, 1.56), 0, 2.16, 0, M.Wood, C.BoisSombre)
+	for _, x in { -0.62, 0.62 } do
+		for _, z in { -0.56, 0.56 } do
+			self:box(m, "Pied", cf, Vector3.new(0.16, 0.26, 0.16), x, 0.13, z, M.Wood, C.BoisSombre)
+		end
+	end
+	self:detail(m, "Tiroir", cf, Vector3.new(1.3, 0.45, 0.05), 0, 1.8, -0.72, M.Wood, C.BoisSombre)
+	self:detail(m, "Porte", cf, Vector3.new(1.3, 1.05, 0.05), 0, 0.97, -0.72, M.Wood, C.BoisSombre)
+	self:ball(m, "Bouton", cf, 0.12, 0, 1.8, -0.78, M.Metal, BRASS)
+	self:ball(m, "Bouton", cf, 0.1, 0.48, 1.0, -0.77, M.Metal, BRASS)
+	-- Bougie à moitié fondue dans son bougeoir.
+	self:cylinder(m, "Bougeoir", cf, 0.05, 0.34, 0.45, 2.225, 0.3, M.Metal, BRASS, DETAIL)
+	local wax = 0.4 - Builder.hash(cf, 4) * 0.15
+	self:cylinder(m, "Bougie", cf, wax, 0.18, 0.45, 2.25 + wax / 2, 0.3, M.SmoothPlastic, C.Papier)
 	return m
 end
 
@@ -886,11 +1030,23 @@ function Builder:wardrobe(cf: CFrame)
 	self:box(m, "Caisson", cf, Vector3.new(5, 7.6, 2.4), 0, 4.1, 0.1, M.Wood, C.Bois)
 	self:box(m, "Corniche", cf, Vector3.new(5.4, 0.4, 2.8), 0, 8.1, 0.1, M.Wood, C.BoisSombre)
 	self:box(m, "Socle", cf, Vector3.new(5.2, 0.3, 2.6), 0, 0.15, 0.1, M.Wood, C.BoisSombre)
+	-- Corniche à deux ressauts et petit fronton.
+	self:detail(m, "Corniche", cf, Vector3.new(5.7, 0.12, 3.0), 0, 8.36, 0.1, M.Wood, C.BoisSombre)
+	self:detail(m, "Fronton", cf, Vector3.new(2.2, 0.35, 0.12), 0, 8.6, -1.2, M.Wood, C.BoisSombre)
+	self:ball(m, "Pommeau", cf, 0.3, 0, 8.86, -1.2, M.Wood, C.BoisSombre)
 	for _, x in { -1.24, 1.24 } do
 		self:box(m, "Porte", cf, Vector3.new(2.38, 7, 0.12), x, 4.1, -1.16, M.Wood, C.BoisClair)
-		self:box(m, "Moulure", cf, Vector3.new(1.8, 5.6, 0.06), x, 4.1, -1.24, M.Wood, C.Bois)
+		-- Deux panneaux moulurés par porte (haut et bas).
+		self:box(m, "Moulure", cf, Vector3.new(1.8, 3.1, 0.06), x, 5.25, -1.24, M.Wood, C.Bois)
+		self:box(m, "Moulure", cf, Vector3.new(1.8, 2.2, 0.06), x, 2.3, -1.24, M.Wood, C.Bois)
+		self:detail(m, "Panneau", cf, Vector3.new(1.5, 2.8, 0.03), x, 5.25, -1.28, M.Wood, C.BoisClair)
+		self:detail(m, "Panneau", cf, Vector3.new(1.5, 1.9, 0.03), x, 2.3, -1.28, M.Wood, C.BoisClair)
 		self:box(m, "Poignee", cf, Vector3.new(0.14, 0.6, 0.14), x * 0.2, 4.2, -1.3, M.Metal, C.Rouille)
+		for _, y in { 1.4, 6.8 } do
+			self:detail(m, "Charniere", cf, Vector3.new(0.1, 0.4, 0.08), x * 1.95, y, -1.25, M.Metal, C.Fonte)
+		end
 	end
+	self:detail(m, "Serrure", cf, Vector3.new(0.22, 0.34, 0.03), -0.22, 4.75, -1.24, M.Metal, BRASS)
 	return m
 end
 
@@ -911,7 +1067,43 @@ function Builder:lockers(cf: CFrame, count: number)
 			self:box(m, "Aeration", cf, Vector3.new(1.2, 0.08, 0.04), x, 5.9 - k * 0.25, -1.18, M.Metal, C.Fonte)
 		end
 		self:box(m, "Poignee", cf, Vector3.new(0.12, 0.7, 0.14), x + 0.7, 3.4, -1.2, M.Metal, C.Metal)
-		self:box(m, "Etiquette", cf, Vector3.new(0.6, 0.3, 0.04), x, 6.6, -1.17, M.SmoothPlastic, C.Papier)
+		local label =
+			self:box(m, "Etiquette", cf, Vector3.new(0.6, 0.3, 0.04), x, 6.6, -1.17, M.SmoothPlastic, C.Papier)
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Numero"
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.LightInfluence = 1
+		local text = Instance.new("TextLabel")
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.fromScale(1, 1)
+		text.Text = tostring(math.floor(Builder.hash(cf, i) * 90) + 10)
+		text.TextColor3 = Color3.fromRGB(40, 34, 30)
+		text.TextScaled = true
+		text.FontFace = Font.new("rbxasset://fonts/families/SpecialElite.json")
+		text.Parent = gui
+		gui.Parent = label
+		for _, y in { 1.2, 5.8 } do
+			self:detail(
+				m,
+				"Charniere",
+				cf,
+				Vector3.new(0.08, 0.35, 0.08),
+				x - (width - 0.35) / 2,
+				y,
+				-1.17,
+				M.Metal,
+				C.Fonte
+			)
+		end
+		for k = 0, 2 do
+			self:detail(m, "Aeration", cf, Vector3.new(1.2, 0.08, 0.04), x, 1.2 + k * 0.25, -1.18, M.Metal, C.Fonte)
+		end
+		-- Un casier sur cinq a gardé son cadenas.
+		if Builder.hash(cf, i + 20) < 0.2 then
+			self:detail(m, "Cadenas", cf, Vector3.new(0.22, 0.28, 0.1), x + 0.7, 2.85, -1.24, M.Metal, C.Rouille)
+		end
 	end
 end
 
@@ -990,6 +1182,10 @@ function Builder:table(cf: CFrame, length: number)
 	for _, x in { -length / 2 + 0.6, 0, length / 2 - 0.6 } do
 		self:box(m, "Pied", cf, Vector3.new(0.4, 2.6, 3), x, 1.3, 0, M.Wood, C.BoisSombre)
 	end
+	for _, z in { -1.7, 1.7 } do
+		self:detail(m, "Ceinture", cf, Vector3.new(length - 0.6, 0.35, 0.12), 0, 2.45, z, M.Wood, C.BoisSombre)
+	end
+	self:detail(m, "Entretoise", cf, Vector3.new(length - 1.2, 0.25, 0.25), 0, 0.6, 0, M.Wood, C.BoisSombre)
 	for _, z in { -2.9, 2.9 } do
 		self:box(m, "Banc", cf, Vector3.new(length, 0.3, 1.2), 0, 1.7, z, M.Wood, C.Bois)
 		for _, x in { -length / 2 + 0.8, length / 2 - 0.8 } do
@@ -1005,6 +1201,9 @@ function Builder:table(cf: CFrame, length: number)
 			local tray = self:box(m, "Plateau-repas", cf, Vector3.new(1.3, 0.08, 0.9), x, 3.02, z, M.Metal, C.Inox)
 			tray.CFrame *= CFrame.Angles(0, math.rad(self:rand(-20, 20)), 0)
 			self:box(m, "Gobelet", cf, Vector3.new(0.3, 0.45, 0.3), x + 0.8, 3.2, z * 0.6, M.Metal, C.Inox)
+			-- Bol en fer blanc et cuillère sur le plateau.
+			self:cylinder(m, "Bol", cf, 0.22, 0.55, x - 0.2, 3.17, z, M.Metal, C.Email, DETAIL)
+			self:detail(m, "Cuillere", cf, Vector3.new(0.5, 0.03, 0.07), x + 0.35, 3.08, z, M.Metal, C.Inox)
 		end
 	end
 	return m
@@ -1023,12 +1222,21 @@ end
 function Builder:chair(cf: CFrame)
 	local m = self:furniture("Chaise")
 	self:box(m, "Assise", cf, Vector3.new(1.6, 0.2, 1.6), 0, 1.8, 0, M.Wood, C.Bois)
-	self:box(m, "Dossier", cf, Vector3.new(1.6, 1.8, 0.2), 0, 2.8, 0.7, M.Wood, C.Bois)
+	-- Dossier : deux montants, une traverse haute cintrée et deux barreaux.
+	for _, x in { -0.7, 0.7 } do
+		self:box(m, "Dossier", cf, Vector3.new(0.18, 1.9, 0.18), x, 2.85, 0.7, M.Wood, C.BoisSombre)
+	end
+	self:box(m, "Dossier", cf, Vector3.new(1.6, 0.36, 0.16), 0, 3.55, 0.72, M.Wood, C.Bois)
+	for _, y in { 2.35, 2.85 } do
+		self:box(m, "Dossier", cf, Vector3.new(1.3, 0.14, 0.1), 0, y, 0.7, M.Wood, C.Bois)
+	end
 	for _, x in { -0.7, 0.7 } do
 		for _, z in { -0.7, 0.7 } do
 			self:box(m, "Pied", cf, Vector3.new(0.18, 1.7, 0.18), x, 0.85, z, M.Wood, C.BoisSombre)
 		end
+		self:detail(m, "Entretoise", cf, Vector3.new(0.1, 0.1, 1.3), x, 0.55, 0, M.Wood, C.BoisSombre)
 	end
+	self:detail(m, "Entretoise", cf, Vector3.new(1.3, 0.1, 0.1), 0, 0.75, 0, M.Wood, C.BoisSombre)
 	return m
 end
 
@@ -1038,6 +1246,15 @@ function Builder:radiator(cf: CFrame)
 		self:box(m, "Element", cf, Vector3.new(0.28, 2.4, 0.6), -1.6 + i * 0.36, 1.6, 0, M.Metal, C.Fonte)
 	end
 	self:box(m, "Tuyau", cf, Vector3.new(3.8, 0.2, 0.2), 0, 0.4, 0.1, M.Metal, C.Rouille)
+	-- Collecteurs, pieds et robinet à volant.
+	for _, y in { 0.5, 2.7 } do
+		self:detail(m, "Collecteur", cf, Vector3.new(3.5, 0.12, 0.3), 0, y, 0, M.Metal, C.Fonte)
+	end
+	for _, x in { -1.5, 1.5 } do
+		self:detail(m, "PiedRadiateur", cf, Vector3.new(0.3, 0.4, 0.5), x, 0.2, 0, M.Metal, C.Fonte)
+	end
+	self:detail(m, "Robinet", cf, Vector3.new(0.14, 0.4, 0.14), 1.85, 2.5, 0, M.Metal, C.Rouille)
+	self:cylinder(m, "Volant", cf, 0.06, 0.36, 1.85, 2.75, 0, M.Metal, C.Rouille, DETAIL)
 	return m
 end
 
@@ -1285,7 +1502,12 @@ function Builder:desk(cf: CFrame)
 	self:box(m, "Plateau", cf, Vector3.new(7, 0.3, 3.4), 0, 3, 0, M.Wood, C.BoisSombre)
 	for _, x in { -2.7, 2.7 } do
 		self:box(m, "Caisson", cf, Vector3.new(1.4, 2.85, 3.2), x, 1.43, 0, M.Wood, C.Bois)
+		for k = 0, 2 do
+			self:detail(m, "Tiroir", cf, Vector3.new(1.2, 0.78, 0.05), x, 0.55 + k * 0.9, -1.62, M.Wood, C.BoisSombre)
+			self:detail(m, "Poignee", cf, Vector3.new(0.45, 0.07, 0.07), x, 0.7 + k * 0.9, -1.67, M.Metal, BRASS)
+		end
 	end
+	self:detail(m, "Ceinture", cf, Vector3.new(4.0, 0.4, 0.06), 0, 2.65, -1.6, M.Wood, C.Bois)
 	for _ = 1, 4 do
 		local paper = self:box(
 			m,
@@ -1302,9 +1524,26 @@ function Builder:desk(cf: CFrame)
 	end
 	self:box(m, "Sifflet", cf, Vector3.new(0.5, 0.2, 0.25), -1.8, 3.25, 0.6, M.Metal, C.Metal)
 	-- Lampe de bureau allumée : la seule lumière du bureau de Moui.
+	self:cylinder(m, "SocleDeLampe", cf, 0.1, 0.6, 2.3, 3.2, 0.9, M.Metal, BRASS, DETAIL)
 	self:box(m, "PiedDeLampe", cf, Vector3.new(0.3, 1.4, 0.3), 2.3, 3.85, 0.9, M.Metal, C.Fonte)
-	local shade =
-		self:box(m, "Abat-jour", cf, Vector3.new(1, 0.6, 1), 2.3, 4.6, 0.9, M.Fabric, Color3.fromRGB(120, 96, 52))
+	self:detail(
+		m,
+		"Encrier",
+		cf,
+		Vector3.new(0.3, 0.22, 0.3),
+		-2.8,
+		3.26,
+		1.0,
+		M.Glass,
+		C.Fonte,
+		{ Transparency = 0.2 }
+	)
+	self:detail(m, "Plume", cf, Vector3.new(0.04, 0.04, 0.6), -2.6, 3.4, 1.0, M.SmoothPlastic, C.Papier).CFrame *= CFrame.Angles(
+		math.rad(35),
+		math.rad(20),
+		0
+	)
+	local shade = self:cylinder(m, "Abat-jour", cf, 0.6, 1, 2.3, 4.6, 0.9, M.Fabric, Color3.fromRGB(120, 96, 52))
 	local light = Instance.new("PointLight")
 	light.Color = C.Ampoule
 	light.Range = 13
@@ -1319,6 +1558,22 @@ function Builder:cabinet(cf: CFrame)
 	self:box(m, "Caisson", cf, Vector3.new(2, 5, 2.2), 0, 2.5, 0, M.Metal, C.CasierBleu)
 	for i = 0, 3 do
 		self:box(m, "Tiroir", cf, Vector3.new(1.7, 1, 0.06), 0, 0.8 + i * 1.15, -1.12, M.Metal, C.Couverture)
+		self:detail(m, "Poignee", cf, Vector3.new(0.6, 0.08, 0.08), 0, 0.95 + i * 1.15, -1.19, M.Metal, C.Metal)
+		self:detail(
+			m,
+			"PorteEtiquette",
+			cf,
+			Vector3.new(0.5, 0.22, 0.03),
+			0,
+			0.68 + i * 1.15,
+			-1.16,
+			M.SmoothPlastic,
+			C.Papier
+		)
+	end
+	-- Le tiroir du haut est resté entrouvert, des dossiers dépassent.
+	if Builder.hash(cf, 5) < 0.5 then
+		self:detail(m, "Dossiers", cf, Vector3.new(1.5, 0.3, 0.6), 0, 4.45, -1.3, M.SmoothPlastic, C.Carton)
 	end
 	return m
 end
@@ -1367,11 +1622,65 @@ end
 
 function Builder:armchair(cf: CFrame)
 	local m = self:furniture("Fauteuil")
-	self:box(m, "Assise", cf, Vector3.new(3, 1.6, 2.8), 0, 0.8, 0, M.Fabric, C.CouvertureRouge)
-	self:box(m, "Dossier", cf, Vector3.new(3, 3.2, 0.8), 0, 2.4, 1.1, M.Fabric, C.CouvertureRouge)
+	local cloth = C.CouvertureRouge
+	self:box(m, "Assise", cf, Vector3.new(3, 1.1, 2.8), 0, 1.05, 0, M.Fabric, cloth)
 	for _, x in { -1.3, 1.3 } do
-		self:box(m, "Accoudoir", cf, Vector3.new(0.6, 1.2, 2.8), x, 2, 0, M.Fabric, C.CouvertureRouge)
+		for _, z in { -1.2, 1.2 } do
+			self:box(m, "Pied", cf, Vector3.new(0.24, 0.5, 0.24), x, 0.25, z, M.Wood, C.BoisSombre)
+		end
 	end
+	self:detail(
+		m,
+		"Coussin",
+		cf,
+		Vector3.new(2.0, 0.32, 2.2),
+		0,
+		1.75,
+		-0.2,
+		M.Fabric,
+		cloth:Lerp(Color3.new(0, 0, 0), 0.12)
+	)
+	self:box(m, "Dossier", cf, Vector3.new(3, 3.2, 0.8), 0, 2.4, 1.1, M.Fabric, cloth)
+	for _, x in { -1.3, 1.3 } do
+		self:box(m, "Accoudoir", cf, Vector3.new(0.6, 1.2, 2.8), x, 2, 0, M.Fabric, cloth)
+		-- Rouleau de l'accoudoir.
+		self:part(
+			m,
+			"Rouleau",
+			Vector3.new(2.8, 0.66, 0.66),
+			cf * CFrame.new(x, 2.6, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			M.Fabric,
+			cloth,
+			withDetail({ Shape = Enum.PartType.Cylinder })
+		)
+	end
+	-- Capitons du dossier (boutons) et franges usées.
+	for row = 0, 1 do
+		for col = -1, 1 do
+			self:ball(
+				m,
+				"Capiton",
+				cf,
+				0.1,
+				col * 0.7 + row * 0.35 - 0.175,
+				2.6 + row * 0.6,
+				0.68,
+				M.Fabric,
+				cloth:Lerp(Color3.new(0, 0, 0), 0.4)
+			)
+		end
+	end
+	self:detail(
+		m,
+		"Frange",
+		cf,
+		Vector3.new(3.04, 0.18, 0.04),
+		0,
+		0.6,
+		-1.42,
+		M.Fabric,
+		cloth:Lerp(Color3.new(0, 0, 0), 0.25)
+	)
 	return m
 end
 
@@ -1379,13 +1688,84 @@ function Builder:coatRack(cf: CFrame)
 	local m = self:furniture("Portemanteau")
 	self:box(m, "Pied", cf, Vector3.new(0.25, 6.5, 0.25), 0, 3.25, 0, M.Wood, C.BoisSombre)
 	self:box(m, "Base", cf, Vector3.new(1.6, 0.2, 1.6), 0, 0.1, 0, M.Wood, C.BoisSombre)
-	self:box(m, "Manteau", cf, Vector3.new(1.4, 3, 0.7), 0.4, 4.4, 0, M.Fabric, C.Couverture)
+	-- Pieds en croix, patères recourbées et pommeau.
+	self:detail(m, "Base", cf, Vector3.new(0.25, 0.3, 1.9), 0, 0.3, 0, M.Wood, C.BoisSombre)
+	self:detail(m, "Base", cf, Vector3.new(1.9, 0.3, 0.25), 0, 0.3, 0, M.Wood, C.BoisSombre)
+	self:ball(m, "Pommeau", cf, 0.36, 0, 6.6, 0, M.Wood, C.BoisSombre)
+	for k = 0, 3 do
+		local a = k * math.pi / 2 + math.pi / 4
+		local hook = self:detail(m, "Patere", cf, Vector3.new(0.08, 0.08, 0.6), 0, 0, 0, M.Metal, C.Fonte)
+		hook.CFrame = cf
+			* CFrame.new(0, 6.15 + self.base, 0)
+			* CFrame.Angles(0, a, 0)
+			* CFrame.new(0, 0, -0.3)
+			* CFrame.Angles(math.rad(-30), 0, 0)
+	end
+	-- Manteau : épaules, corps, manches et col (comme ceux des patères de l'habillage).
+	local coat = cf * CFrame.new(0.15, 0, -0.35)
+	local cloth = C.Couverture
+	self:part(
+		m,
+		"Manteau",
+		Vector3.new(1.3, 0.5, 0.5),
+		coat * CFrame.new(0, 5.9, 0),
+		M.Fabric,
+		cloth,
+		withDetail({ Shape = Enum.PartType.Cylinder })
+	)
+	self:box(m, "Manteau", coat, Vector3.new(1.25, 1.6, 0.42), 0, 5.0, 0, M.Fabric, cloth)
+	self:detail(m, "Manteau", coat, Vector3.new(1.45, 1.4, 0.4), 0, 3.6, 0.02, M.Fabric, cloth)
+	for _, x in { -0.62, 0.62 } do
+		local sleeve = self:detail(
+			m,
+			"Manche",
+			coat,
+			Vector3.new(0.32, 2.2, 0.34),
+			x,
+			4.7,
+			0,
+			M.Fabric,
+			cloth:Lerp(Color3.new(0, 0, 0), 0.1)
+		)
+		sleeve.CFrame *= CFrame.Angles(0, 0, math.rad(if x > 0 then -4 else 4))
+	end
+	self:detail(m, "Col", coat, Vector3.new(0.8, 0.3, 0.46), 0, 6.08, 0, M.Fabric, cloth:Lerp(Color3.new(0, 0, 0), 0.2))
 	return m
 end
 
 function Builder:plant(cf: CFrame)
 	local m = self:furniture("PlanteMorte")
-	self:box(m, "Pot", cf, Vector3.new(1.6, 1.8, 1.6), 0, 0.9, 0, M.Concrete, C.Rouille)
+	self:cylinder(m, "Pot", cf, 1.8, 1.6, 0, 0.9, 0, M.Concrete, C.Rouille)
+	self:cylinder(
+		m,
+		"Rebord",
+		cf,
+		0.22,
+		1.78,
+		0,
+		1.72,
+		0,
+		M.Concrete,
+		C.Rouille:Lerp(Color3.new(0, 0, 0), 0.15),
+		DETAIL
+	)
+	self:cylinder(m, "Terre", cf, 0.06, 1.45, 0, 1.8, 0, M.Ground, Color3.fromRGB(46, 36, 28), DETAIL)
+	-- Feuilles mortes tombées autour du pot.
+	for k = 1, 4 do
+		local a = Builder.hash(cf, 10 + k) * math.pi * 2
+		local leaf = self:detail(
+			m,
+			"Feuille",
+			cf,
+			Vector3.new(0.35, 0.03, 0.22),
+			math.cos(a) * 1.1,
+			0.02,
+			math.sin(a) * 1.1,
+			M.Fabric,
+			C.Plante:Lerp(Color3.fromRGB(110, 80, 40), 0.5)
+		)
+		leaf.CFrame *= CFrame.Angles(0, a * 3, 0)
+	end
 	for i = 1, 4 do
 		local stem = self:box(m, "Tige", cf, Vector3.new(0.12, 2.4, 0.12), 0, 2.8, 0, M.Wood, C.Plante)
 		stem.CFrame *= CFrame.Angles(math.rad(self:rand(-25, 25)), math.rad(i * 90), math.rad(self:rand(-25, 25)))
@@ -1996,12 +2376,38 @@ function Builder:clock(cf: CFrame)
 	local brass = Color3.fromRGB(150, 120, 60)
 	self:box(m, "Caisse", cf, Vector3.new(2, 6.6, 1.3), 0, 3.3, 0, M.Wood, C.BoisSombre)
 	self:box(m, "Tete", cf, Vector3.new(2.4, 1.8, 1.5), 0, 7.5, 0, M.Wood, C.BoisSombre)
-	self:box(m, "Cadran", cf, Vector3.new(1.4, 1.4, 0.06), 0, 7.5, -0.76, M.SmoothPlastic, C.Papier)
+	-- Socle, moulures, fronton et pommeaux.
+	self:detail(m, "Socle", cf, Vector3.new(2.3, 0.5, 1.45), 0, 0.25, -0.05, M.Wood, C.BoisSombre)
+	self:detail(m, "Moulure", cf, Vector3.new(2.25, 0.16, 1.42), 0, 6.55, -0.04, M.Wood, C.Bois)
+	self:detail(m, "Moulure", cf, Vector3.new(2.6, 0.16, 1.62), 0, 8.45, 0, M.Wood, C.Bois)
+	self:detail(m, "Fronton", cf, Vector3.new(1.6, 0.4, 0.2), 0, 8.73, -0.6, M.Wood, C.BoisSombre)
+	for _, x in { -1.1, 1.1 } do
+		self:ball(m, "Pommeau", cf, 0.26, x, 8.66, -0.6, M.Metal, BRASS)
+	end
+	self:ball(m, "Pommeau", cf, 0.3, 0, 9.05, -0.6, M.Metal, BRASS)
+	-- Cadran peint (tools/gen_decals.py : Cadran) dans son entourage en laiton.
+	self:detail(m, "Entourage", cf, Vector3.new(1.56, 1.56, 0.04), 0, 7.5, -0.755, M.Metal, BRASS)
+	local dial = self:box(m, "Cadran", cf, Vector3.new(1.4, 1.4, 0.06), 0, 7.5, -0.76, M.SmoothPlastic, C.Papier)
+	Builder.decal(dial, "Cadran", Enum.NormalId.Front)
+	-- Balancier arrêté et poids, sur fond sombre, derrière une porte vitrée.
+	self:detail(m, "Fond", cf, Vector3.new(1.3, 3.3, 0.02), 0, 3.85, -0.66, M.Wood, Color3.fromRGB(26, 18, 14))
+	self:detail(m, "Tige", cf, Vector3.new(0.05, 2.1, 0.03), 0.06, 4.35, -0.69, M.Metal, BRASS)
+	for _, x in { -0.4, 0.4 } do
+		self:cylinder(m, "Poids", cf, 0.8, 0.22, x, 4.6 + x, -0.72, M.Metal, BRASS, DETAIL)
+		self:detail(m, "Chaine", cf, Vector3.new(0.03, 1.4, 0.03), x, 5.7 + x / 2, -0.72, M.Metal, C.Fonte)
+	end
+	for _, y in { 2.15, 5.55 } do
+		self:detail(m, "PorteVitree", cf, Vector3.new(1.5, 0.14, 0.1), 0, y, -0.8, M.Wood, C.Bois)
+	end
+	for _, x in { -0.7, 0.7 } do
+		self:detail(m, "PorteVitree", cf, Vector3.new(0.14, 3.4, 0.1), x, 3.85, -0.8, M.Wood, C.Bois)
+	end
 	local hand = self:box(m, "Aiguille", cf, Vector3.new(0.08, 0.55, 0.03), 0.12, 7.68, -0.8, M.Metal, C.Fonte)
 	hand.CFrame *= CFrame.Angles(0, 0, math.rad(-40))
 	self:box(m, "Aiguille", cf, Vector3.new(0.08, 0.4, 0.03), 0, 7.3, -0.8, M.Metal, C.Fonte)
-	self:box(m, "Vitre", cf, Vector3.new(1.2, 3, 0.05), 0, 3.8, -0.66, M.Glass, C.Vitre, { Transparency = 0.5 })
-	self:box(m, "Balancier", cf, Vector3.new(0.5, 0.5, 0.05), 0.15, 3, -0.55, M.Metal, brass)
+	self:box(m, "Vitre", cf, Vector3.new(1.3, 3.3, 0.04), 0, 3.85, -0.8, M.Glass, C.Vitre, { Transparency = 0.6 })
+	local bob = self:cylinder(m, "Balancier", cf, 0.05, 0.5, 0.06, 3.1, -0.71, M.Metal, brass, DETAIL)
+	bob.CFrame = cf * CFrame.new(0.06, 3.1 + self.base, -0.71) * CFrame.Angles(0, math.pi / 2, 0)
 	return m
 end
 
@@ -2056,6 +2462,15 @@ function Builder:trunk(cf: CFrame)
 		self:box(m, "Cerclage", cf, Vector3.new(0.2, 2.2, 2.36), x, 1.08, 0, M.Metal, C.Rouille)
 	end
 	self:box(m, "Serrure", cf, Vector3.new(0.4, 0.5, 0.1), 0, 1.7, -1.18, M.Metal, C.Rouille)
+	for _, x in { -1, 1 } do
+		self:detail(m, "Poignee", cf, Vector3.new(0.08, 0.16, 0.7), x * 1.85, 1.3, 0, M.Leather, C.Cuir)
+		for _, z in { -1, 1 } do
+			self:detail(m, "Coin", cf, Vector3.new(0.3, 2.2, 0.3), x * 1.72, 1.08, z * 1.07, M.Metal, C.Rouille)
+		end
+	end
+	for k = -3, 3 do
+		self:ball(m, "Rivet", cf, 0.07, k * 0.45, 1.98, -1.17, M.Metal, C.Fonte)
+	end
 	return m
 end
 

@@ -495,6 +495,46 @@ def alphabet():
     return over(base, img)
 
 
+def cadran():
+    """Cadran émaillé d'une horloge comtoise : chiffres romains, fêlure, coins transparents."""
+    n = 512
+    x, y = grid(n)
+    r = np.sqrt(x * x + y * y)
+    base = paper_base(n, n, 200, tint=(0.88, 0.85, 0.76))
+    base[..., 3] = smooth(0.985, 0.955, r)
+    img, draw = draw_layer(n, n)
+    c = n / 2
+    for k in range(60):
+        a = k / 60 * 2 * math.pi
+        r0 = 0.86 if k % 5 == 0 else 0.9
+        draw.line(
+            [(c + math.sin(a) * c * r0, c - math.cos(a) * c * r0), (c + math.sin(a) * c * 0.94, c - math.cos(a) * c * 0.94)],
+            fill=(30, 26, 22, 230),
+            width=5 if k % 5 == 0 else 2,
+        )
+    draw.ellipse((c - c * 0.95, c - c * 0.95, c + c * 0.95, c + c * 0.95), outline=(30, 26, 22, 220), width=3)
+    draw.ellipse((c - c * 0.84, c - c * 0.84, c + c * 0.84, c + c * 0.84), outline=(30, 26, 22, 150), width=2)
+    roman = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+    f = font("Special Elite", 46)
+    for k, txt in enumerate(roman):
+        a = k / 12 * 2 * math.pi
+        layer, d = draw_layer(n, n)
+        d.text((c, c - c * 0.7), txt, font=f, fill=(28, 24, 20, 240), anchor="mm")
+        img.alpha_composite(layer.rotate(-math.degrees(a), center=(c, c)))
+    draw = ImageDraw.Draw(img)
+    draw.text((c, c + c * 0.36), "INTERNAT", font=font("Special Elite", 26), fill=(60, 40, 30, 200), anchor="mm")
+    # Fêlure de l'émail.
+    g = rng(201)
+    pts = [(c + 40, c - 210)]
+    for _ in range(9):
+        px, py = pts[-1]
+        pts.append((px + g.normal(-6, 10), py + g.uniform(18, 34)))
+    draw.line(pts, fill=(40, 30, 24, 170), width=2)
+    out = over(base, img)
+    out[..., :3] *= (1 - 0.3 * smooth(0.5, 1.0, r))[..., None]
+    return out
+
+
 # ---------------------------------------------------------------------------------------
 # Tableaux
 
@@ -638,6 +678,7 @@ MAKERS = {
     "Internat": internat_nuit,
     "Mer": mer_orage,
     "Poussiere": poussiere,
+    "Cadran": cadran,
 }
 
 

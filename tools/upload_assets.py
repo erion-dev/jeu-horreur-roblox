@@ -75,6 +75,7 @@ FILES = {
     "Internat": ("decals/Internat.png", "image", "Moui Barley : tableau de l'internat la nuit (décor)."),
     "Mer": ("decals/Mer.png", "image", "Moui Barley : tableau de la mer en tempête (décor)."),
     "Poussiere": ("decals/Poussiere.png", "image", "Moui Barley : grain de poussière (particule) (décor)."),
+    "Cadran": ("decals/Cadran.png", "image", "Moui Barley : cadran d'horloge (décor)."),
     # Sons générés par tools/gen_sons.py (type Audio).
     "CinematiqueReveil": (
         "sounds/CinematiqueReveil.ogg",

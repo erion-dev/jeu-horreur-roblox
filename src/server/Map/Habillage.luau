@@ -41,7 +41,10 @@ Habillage.Settings = {
 	  Cadres, Crucifix, Reglement, Calendrier, Silence, Alphabet, Dessins (groupes de 2 à 4),
 	  Inscriptions, Patere (« Manteaux » ou « Serviettes »), Appliques, Etageres,
 	  Taches (murs), Plafond (taches du plafond), Toiles (coins), Papiers, Crasse, Livres,
-	  Corniche (booléen), Moisi (part de moisissure parmi les salissures, 0 à 1).
+	  Corniche (booléen), Moisi (part de moisissure parmi les salissures, 0 à 1),
+	  Horloge (horloge murale arrêtée), Ampoules (ampoules éteintes pendues au plafond),
+	  objets au sol : Chaussures, Valises, Jouets (cubes à lettres), Peluches, Poupees,
+	  Bouteilles, Seaux, Bougies (bougies allumées : une petite lumière chaude chacune).
 ]]
 local Base = {
 	Cadres = 0,
@@ -65,26 +68,99 @@ local Base = {
 	Moisi = 0.2,
 	Griffures = 0,
 	Tableaux = { "Portrait1", "Portrait2", "Internat", "Mer" },
+	Horloge = 0,
+	Ampoules = 0,
+	Chaussures = 0,
+	Valises = 0,
+	Jouets = 0,
+	Peluches = 0,
+	Poupees = 0,
+	Bouteilles = 0,
+	Seaux = 0,
+	Bougies = 0,
 }
 
 Habillage.Themes = {
-	DortoirA = { Crucifix = 2, Dessins = 2, Cadres = 1, Reglement = 1, Inscriptions = { "Inscription3" }, Papiers = 3 },
-	DortoirB = { Crucifix = 2, Dessins = 2, Cadres = 1, Calendrier = 1, Papiers = 3 },
-	DortoirC = { Crucifix = 1, Dessins = 3, Cadres = 1, Inscriptions = { "Inscription1" }, Papiers = 3, Griffures = 1 },
-	Sanitaires = { Taches = 9, Moisi = 0.6, Patere = "Serviettes", Plafond = 4, Corniche = false, Papiers = 0 },
-	Douches = { Taches = 9, Moisi = 0.7, Patere = "Serviettes", Plafond = 4, Corniche = false, Papiers = 0 },
+	DortoirA = {
+		Chaussures = 3,
+		Valises = 2,
+		Jouets = 1,
+		Peluches = 1,
+		Crucifix = 2,
+		Dessins = 2,
+		Cadres = 1,
+		Reglement = 1,
+		Inscriptions = { "Inscription3" },
+		Papiers = 3,
+	},
+	DortoirB = {
+		Chaussures = 3,
+		Valises = 2,
+		Jouets = 2,
+		Poupees = 1,
+		Crucifix = 2,
+		Dessins = 2,
+		Cadres = 1,
+		Calendrier = 1,
+		Papiers = 3,
+	},
+	DortoirC = {
+		Chaussures = 2,
+		Valises = 1,
+		Peluches = 1,
+		Bougies = 1,
+		Crucifix = 1,
+		Dessins = 3,
+		Cadres = 1,
+		Inscriptions = { "Inscription1" },
+		Papiers = 3,
+		Griffures = 1,
+	},
+	Sanitaires = {
+		Seaux = 1,
+		Bouteilles = 1,
+		Taches = 9,
+		Moisi = 0.6,
+		Patere = "Serviettes",
+		Plafond = 4,
+		Corniche = false,
+		Papiers = 0,
+	},
+	Douches = { Seaux = 1, Taches = 9, Moisi = 0.7, Patere = "Serviettes", Plafond = 4, Corniche = false, Papiers = 0 },
 	EscalierService = { Taches = 4, Toiles = 3, Corniche = false },
 	EscalierService1 = { Taches = 4, Toiles = 3, Corniche = false },
-	CouloirNord = { Cadres = 4, Appliques = 6, Reglement = 1, Griffures = 2, Taches = 8, Toiles = 3 },
+	CouloirNord = {
+		Horloge = 1,
+		Chaussures = 1,
+		Cadres = 4,
+		Appliques = 6,
+		Reglement = 1,
+		Griffures = 2,
+		Taches = 8,
+		Toiles = 3,
+	},
 	CouloirOuest = { Cadres = 1, Appliques = 2, Inscriptions = { "Inscription2" }, Taches = 3 },
 	CouloirEst = { Cadres = 1, Appliques = 2, Taches = 3, Griffures = 1 },
-	CouloirSud = { Cadres = 4, Appliques = 6, Patere = "Manteaux", Taches = 8, Toiles = 3 },
-	CouloirNord1 = { Cadres = 4, Appliques = 6, Taches = 8, Griffures = 2, Toiles = 3 },
+	CouloirSud = { Horloge = 1, Valises = 1, Cadres = 4, Appliques = 6, Patere = "Manteaux", Taches = 8, Toiles = 3 },
+	CouloirNord1 = { Horloge = 1, Cadres = 4, Appliques = 6, Taches = 8, Griffures = 2, Toiles = 3 },
 	CouloirOuest1 = { Cadres = 1, Appliques = 2, Taches = 3 },
 	CouloirEst1 = { Cadres = 1, Appliques = 2, Taches = 3, Inscriptions = { "Inscription1" } },
-	CouloirSud1 = { Cadres = 3, Appliques = 6, Taches = 8, Toiles = 3 },
-	Refectoire = { Cadres = 3, Crucifix = 1, Calendrier = 1, Reglement = 1, Taches = 8, Plafond = 4, Papiers = 3 },
+	CouloirSud1 = { Chaussures = 1, Jouets = 1, Cadres = 3, Appliques = 6, Taches = 8, Toiles = 3 },
+	Refectoire = {
+		Horloge = 1,
+		Bouteilles = 2,
+		Cadres = 3,
+		Crucifix = 1,
+		Calendrier = 1,
+		Reglement = 1,
+		Taches = 8,
+		Plafond = 4,
+		Papiers = 3,
+	},
 	Retenue = {
+		Ampoules = 1,
+		Seaux = 1,
+		Jouets = 1,
 		Inscriptions = { "Inscription3", "Inscription2" },
 		Dessins = 1,
 		Reglement = 1,
@@ -92,12 +168,39 @@ Habillage.Themes = {
 		Corniche = false,
 		Papiers = 4,
 	},
-	Infirmerie = { Calendrier = 1, Taches = 3, Toiles = 1 },
-	Hall = { Cadres = 4, Reglement = 1, Patere = "Manteaux", Calendrier = 1, Tableaux = { "Portrait1", "Portrait2" } },
-	Bureau = { Cadres = 1, Calendrier = 1, Reglement = 1, Etageres = 1, Papiers = 4, Tableaux = { "Portrait1" } },
-	Cuisine = { Calendrier = 1, Etageres = 2, Taches = 6, Moisi = 0.4, Corniche = false, Papiers = 1 },
-	ChambreFroide = { Taches = 7, Moisi = 0.6, Corniche = false, Papiers = 0, Plafond = 3 },
+	Infirmerie = { Bouteilles = 3, Calendrier = 1, Taches = 3, Toiles = 1 },
+	Hall = {
+		Horloge = 1,
+		Valises = 2,
+		Cadres = 4,
+		Reglement = 1,
+		Patere = "Manteaux",
+		Calendrier = 1,
+		Tableaux = { "Portrait1", "Portrait2" },
+	},
+	Bureau = {
+		Bouteilles = 1,
+		Cadres = 1,
+		Calendrier = 1,
+		Reglement = 1,
+		Etageres = 1,
+		Papiers = 4,
+		Tableaux = { "Portrait1" },
+	},
+	Cuisine = {
+		Bouteilles = 4,
+		Seaux = 1,
+		Calendrier = 1,
+		Etageres = 2,
+		Taches = 6,
+		Moisi = 0.4,
+		Corniche = false,
+		Papiers = 1,
+	},
+	ChambreFroide = { Seaux = 1, Taches = 7, Moisi = 0.6, Corniche = false, Papiers = 0, Plafond = 3 },
 	Classe = {
+		Horloge = 1,
+		Jouets = 2,
 		Alphabet = 1,
 		Dessins = 3,
 		Crucifix = 1,
@@ -107,6 +210,8 @@ Habillage.Themes = {
 		Tableaux = { "Internat", "Mer" },
 	},
 	Bibliotheque = {
+		Horloge = 1,
+		Bougies = 1,
 		Silence = 2,
 		Cadres = 3,
 		Papiers = 6,
@@ -114,15 +219,18 @@ Habillage.Themes = {
 		Toiles = 4,
 		Tableaux = { "Portrait1", "Portrait2" },
 	},
-	Chapelle = { Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
-	Lingerie = { Patere = "Serviettes", Taches = 7, Moisi = 0.5, Corniche = false },
+	Chapelle = { Bougies = 2, Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
+	Lingerie = { Seaux = 2, Chaussures = 2, Patere = "Serviettes", Taches = 7, Moisi = 0.5, Corniche = false },
 	Galerie = {
+		Bougies = 1,
 		Cadres = 14,
 		Griffures = 1,
 		Toiles = 3,
 		Tableaux = { "Portrait1", "Portrait2", "Portrait1", "Internat" },
 	},
 	BureauDirecteur = {
+		Bouteilles = 2,
+		Horloge = 1,
 		Cadres = 2,
 		Calendrier = 1,
 		Reglement = 1,
@@ -130,11 +238,63 @@ Habillage.Themes = {
 		Papiers = 5,
 		Tableaux = { "Portrait1" },
 	},
-	Archives = { Papiers = 12, Calendrier = 1, Toiles = 5, Livres = 4, Taches = 6, Corniche = false },
-	ChambreSurveillant = { Crucifix = 1, Cadres = 1, Calendrier = 1, Inscriptions = { "Inscription1" }, Papiers = 3 },
-	Grenier = { Toiles = 6, Papiers = 4, Dessins = 1, Taches = 2, Plafond = 0, Corniche = false, Livres = 2 },
-	Chaufferie = { Taches = 7, Moisi = 0.5, Toiles = 5, Griffures = 1, Corniche = false, Plafond = 3 },
-	Cave = { Taches = 7, Moisi = 0.6, Toiles = 6, Inscriptions = { "Inscription1" }, Griffures = 2, Corniche = false },
+	Archives = {
+		Ampoules = 1,
+		Bougies = 1,
+		Papiers = 12,
+		Calendrier = 1,
+		Toiles = 5,
+		Livres = 4,
+		Taches = 6,
+		Corniche = false,
+	},
+	ChambreSurveillant = {
+		Bouteilles = 3,
+		Chaussures = 1,
+		Crucifix = 1,
+		Cadres = 1,
+		Calendrier = 1,
+		Inscriptions = { "Inscription1" },
+		Papiers = 3,
+	},
+	Grenier = {
+		Valises = 3,
+		Poupees = 1,
+		Peluches = 1,
+		Jouets = 2,
+		Bougies = 1,
+		Ampoules = 1,
+		Toiles = 6,
+		Papiers = 4,
+		Dessins = 1,
+		Taches = 2,
+		Plafond = 0,
+		Corniche = false,
+		Livres = 2,
+	},
+	Chaufferie = {
+		Bouteilles = 2,
+		Seaux = 2,
+		Ampoules = 1,
+		Taches = 7,
+		Moisi = 0.5,
+		Toiles = 5,
+		Griffures = 1,
+		Corniche = false,
+		Plafond = 3,
+	},
+	Cave = {
+		Bouteilles = 4,
+		Seaux = 1,
+		Ampoules = 2,
+		Bougies = 1,
+		Taches = 7,
+		Moisi = 0.6,
+		Toiles = 6,
+		Inscriptions = { "Inscription1" },
+		Griffures = 2,
+		Corniche = false,
+	},
 }
 
 local function theme(name: string): any
@@ -643,6 +803,359 @@ function Habillage.build(Builder: any, Plan: any, root: Instance, images: { [str
 		end
 	end
 
+	-- ---------------------------------------------------------------- objets au sol
+	-- Chacun dans le repère cf posé sur le sol (Y vers le haut, devant vers -Z).
+
+	local LEATHER = { Color3.fromRGB(36, 28, 24), Color3.fromRGB(70, 44, 28), Color3.fromRGB(24, 22, 22) }
+	local TOYS = {
+		Color3.fromRGB(150, 50, 40),
+		Color3.fromRGB(50, 80, 130),
+		Color3.fromRGB(170, 140, 50),
+		Color3.fromRGB(60, 110, 70),
+	}
+	local GLASS = { Color3.fromRGB(40, 70, 40), Color3.fromRGB(80, 50, 24), Color3.fromRGB(60, 70, 74) }
+
+	local function chaussures(parent, cf, rand)
+		local col = pick(rand, LEATHER)
+		for _, x in { -0.24, 0.24 } do
+			local f = cf * CFrame.new(x, 0, 0) * CFrame.Angles(0, rand(-0.3, 0.3), 0)
+			if x > 0 and rand(0, 1) < 0.4 then
+				-- L'une est tombée sur le côté.
+				f = cf
+					* CFrame.new(x + 0.12, 0.17, 0.1)
+					* CFrame.Angles(0, rand(-0.6, 0.6), math.rad(80))
+					* CFrame.new(0, -0.17, 0)
+			end
+			piece(
+				parent,
+				"Chaussure",
+				Vector3.new(0.36, 0.07, 0.9),
+				f * CFrame.new(0, 0.035, 0),
+				M.Rubber,
+				Color3.fromRGB(20, 18, 16)
+			)
+			piece(parent, "Chaussure", Vector3.new(0.32, 0.26, 0.5), f * CFrame.new(0, 0.2, 0.17), M.Leather, col)
+			piece(parent, "Chaussure", Vector3.new(0.32, 0.16, 0.4), f * CFrame.new(0, 0.15, -0.25), M.Leather, col)
+			piece(
+				parent,
+				"Lacet",
+				Vector3.new(0.2, 0.03, 0.22),
+				f * CFrame.new(0, 0.245, -0.05),
+				M.Fabric,
+				C.Drap,
+				FLAT
+			)
+		end
+	end
+
+	local function valise(parent, cf, rand)
+		local col = pick(rand, { Color3.fromRGB(92, 60, 38), Color3.fromRGB(60, 52, 44), Color3.fromRGB(96, 40, 34) })
+		local open = rand(0, 1) < 0.3
+		piece(parent, "Valise", Vector3.new(2.0, 0.34, 1.3), cf * CFrame.new(0, 0.17, 0), M.Leather, col)
+		local lid = cf * CFrame.new(0, 0.34, 0.65)
+		if open then
+			lid *= CFrame.Angles(math.rad(-100), 0, 0)
+			-- Linge qui dépasse.
+			piece(
+				parent,
+				"Linge",
+				Vector3.new(1.7, 0.12, 1.0),
+				cf * CFrame.new(0, 0.36, 0),
+				M.Fabric,
+				pick(rand, { C.Drap, C.Couverture }),
+				FLAT
+			)
+		end
+		piece(
+			parent,
+			"Valise",
+			Vector3.new(2.0, 0.3, 1.3),
+			lid * CFrame.new(0, 0.15, -0.65),
+			M.Leather,
+			col:Lerp(Color3.new(0, 0, 0), 0.1)
+		)
+		for _, x in { -0.55, 0.55 } do
+			piece(
+				parent,
+				"Sangle",
+				Vector3.new(0.14, 0.68, 1.34),
+				cf * CFrame.new(x, 0.33, 0),
+				M.Leather,
+				Color3.fromRGB(40, 30, 22),
+				FLAT
+			)
+		end
+		piece(
+			parent,
+			"Poignee",
+			Vector3.new(0.6, 0.1, 0.12),
+			cf * CFrame.new(0, 0.34, -0.7),
+			M.Leather,
+			Color3.fromRGB(30, 22, 18),
+			FLAT
+		)
+		for _, x in { -0.95, 0.95 } do
+			for _, z in { -0.6, 0.6 } do
+				piece(
+					parent,
+					"Coin",
+					Vector3.new(0.14, 0.66, 0.14),
+					cf * CFrame.new(x, 0.33, z),
+					M.Metal,
+					Color3.fromRGB(120, 100, 60),
+					FLAT
+				)
+			end
+		end
+	end
+
+	local LETTERS = { "A", "B", "C", "M", "O", "U", "I", "1", "2", "3" }
+	local function jouets(parent, cf, rand)
+		local n = math.floor(rand(3, 6))
+		for k = 1, n do
+			local stacked = k == n and n > 3
+			local pos = if stacked then CFrame.new(0, 0.35, 0) else CFrame.new(rand(-0.7, 0.7), 0, rand(-0.7, 0.7))
+			local cube = piece(
+				parent,
+				"Cube",
+				Vector3.new(0.35, 0.35, 0.35),
+				cf * pos * CFrame.new(0, 0.175, 0) * CFrame.Angles(0, rand(0, 1.5), 0),
+				M.Wood,
+				pick(rand, TOYS)
+			)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = pick(rand, { Enum.NormalId.Front, Enum.NormalId.Top, Enum.NormalId.Right })
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 80
+			gui.LightInfluence = 1
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Text = pick(rand, LETTERS)
+			t.TextColor3 = Color3.fromRGB(230, 220, 190)
+			t.TextScaled = true
+			t.FontFace = Font.new("rbxasset://fonts/families/SpecialElite.json")
+			t.Parent = gui
+			gui.Parent = cube
+		end
+		-- Toupie couchée.
+		local top = cf * CFrame.new(rand(-0.6, 0.6), 0.16, rand(-0.6, 0.6)) * CFrame.Angles(0, rand(0, 6), math.rad(70))
+		piece(
+			parent,
+			"Toupie",
+			Vector3.new(0.18, 0.4, 0.4),
+			top,
+			M.Wood,
+			pick(rand, TOYS),
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		piece(parent, "Toupie", Vector3.new(0.4, 0.06, 0.06), top, M.Wood, C.BoisSombre, FLAT)
+	end
+
+	local function poupee(parent, cf, rand)
+		local dress =
+			pick(rand, { Color3.fromRGB(110, 40, 44), Color3.fromRGB(70, 80, 110), Color3.fromRGB(150, 140, 120) })
+		local porcelain = Color3.fromRGB(214, 196, 178)
+		local f = cf * CFrame.Angles(math.rad(-6), 0, 0)
+		piece(
+			parent,
+			"Poupee",
+			Vector3.new(0.5, 0.75, 0.5),
+			f * CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			M.Fabric,
+			dress,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		piece(parent, "Poupee", Vector3.new(0.7, 0.18, 0.6), f * CFrame.new(0, 0.09, -0.05), M.Fabric, dress, FLAT)
+		piece(
+			parent,
+			"Poupee",
+			Vector3.new(0.4, 0.4, 0.4),
+			f * CFrame.new(0, 1.0, 0),
+			M.SmoothPlastic,
+			porcelain,
+			{ Shape = Enum.PartType.Ball }
+		)
+		piece(
+			parent,
+			"Cheveux",
+			Vector3.new(0.44, 0.44, 0.44),
+			f * CFrame.new(0, 1.07, 0.05),
+			M.Fabric,
+			Color3.fromRGB(60, 40, 26),
+			{ Shape = Enum.PartType.Ball }
+		)
+		for _, x in { -0.08, 0.08 } do
+			piece(
+				parent,
+				"Oeil",
+				Vector3.new(0.06, 0.06, 0.03),
+				f * CFrame.new(x, 1.02, -0.19),
+				M.SmoothPlastic,
+				Color3.fromRGB(16, 14, 14),
+				FLAT
+			)
+		end
+		-- Fêlure sur la joue.
+		piece(
+			parent,
+			"Felure",
+			Vector3.new(0.015, 0.14, 0.02),
+			f * CFrame.new(0.1, 0.95, -0.185) * CFrame.Angles(0, 0, 0.4),
+			M.SmoothPlastic,
+			Color3.fromRGB(50, 40, 36),
+			FLAT
+		)
+		for _, x in { -0.3, 0.3 } do
+			piece(
+				parent,
+				"Bras",
+				Vector3.new(0.12, 0.45, 0.12),
+				f * CFrame.new(x, 0.55, -0.05) * CFrame.Angles(0, 0, x * 0.6),
+				M.SmoothPlastic,
+				porcelain,
+				FLAT
+			)
+			piece(
+				parent,
+				"Jambe",
+				Vector3.new(0.13, 0.13, 0.5),
+				f * CFrame.new(x * 0.4, 0.07, -0.45),
+				M.SmoothPlastic,
+				porcelain,
+				FLAT
+			)
+		end
+	end
+
+	local function bouteilles(parent, cf, rand)
+		for k = 1, math.floor(rand(2, 5)) do
+			local col = pick(rand, GLASS)
+			local h = rand(0.8, 1.2)
+			local lying = rand(0, 1) < 0.35
+			local f = cf * CFrame.new(rand(-0.55, 0.55), 0, rand(-0.55, 0.55)) * CFrame.Angles(0, rand(0, 6.28), 0)
+			if lying then
+				f = f * CFrame.new(0, 0.16, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -h / 2, 0)
+			end
+			piece(
+				parent,
+				"Bouteille",
+				Vector3.new(h * 0.7, 0.32, 0.32),
+				f * CFrame.new(0, h * 0.35, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				M.Glass,
+				col,
+				{ Shape = Enum.PartType.Cylinder, Transparency = 0.25, CastShadow = false }
+			)
+			piece(
+				parent,
+				"Goulot",
+				Vector3.new(h * 0.3, 0.12, 0.12),
+				f * CFrame.new(0, h * 0.85, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				M.Glass,
+				col,
+				{ Shape = Enum.PartType.Cylinder, Transparency = 0.25, CastShadow = false }
+			)
+			if k == 1 then
+				piece(
+					parent,
+					"Etiquette",
+					Vector3.new(0.33, 0.25, 0.33),
+					f * CFrame.new(0, h * 0.35, 0),
+					M.SmoothPlastic,
+					C.Papier,
+					FLAT
+				)
+			end
+		end
+	end
+
+	local function seau(parent, cf, rand)
+		local col = if rand(0, 1) < 0.5 then C.Rouille else C.Inox:Lerp(C.Rouille, 0.3)
+		piece(
+			parent,
+			"Seau",
+			Vector3.new(0.9, 0.95, 0.95),
+			cf * CFrame.new(0, 0.45, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			M.Metal,
+			col,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		piece(
+			parent,
+			"Bord",
+			Vector3.new(0.08, 1.02, 1.02),
+			cf * CFrame.new(0, 0.9, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			M.Metal,
+			col:Lerp(Color3.new(0, 0, 0), 0.2),
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		piece(
+			parent,
+			"Eau",
+			Vector3.new(0.03, 0.88, 0.88),
+			cf * CFrame.new(0, 0.86, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			M.Glass,
+			C.Eau,
+			{ Shape = Enum.PartType.Cylinder, Transparency = 0.15 }
+		)
+		piece(
+			parent,
+			"Anse",
+			Vector3.new(1.0, 0.05, 0.05),
+			cf * CFrame.new(0, 0.92, 0) * CFrame.Angles(0, 0, rand(-0.5, 0.5)),
+			M.Metal,
+			C.Fonte,
+			FLAT
+		)
+	end
+
+	local function bougies(parent, cf, rand)
+		piece(
+			parent,
+			"Cire",
+			Vector3.new(0.04, 1.3, 1.3),
+			cf * CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			M.SmoothPlastic,
+			Color3.fromRGB(200, 190, 160),
+			{ Shape = Enum.PartType.Cylinder, CastShadow = false }
+		)
+		local tallest, best = nil :: BasePart?, 0
+		for _ = 1, math.floor(rand(3, 6)) do
+			local h = rand(0.2, 0.8)
+			local x, z = rand(-0.4, 0.4), rand(-0.4, 0.4)
+			piece(
+				parent,
+				"Bougie",
+				Vector3.new(h, 0.16, 0.16),
+				cf * CFrame.new(x, h / 2, z) * CFrame.Angles(0, 0, math.pi / 2),
+				M.SmoothPlastic,
+				C.Papier,
+				{ Shape = Enum.PartType.Cylinder }
+			)
+			local flame = piece(
+				parent,
+				"Flamme",
+				Vector3.new(0.07, 0.16, 0.07),
+				cf * CFrame.new(x, h + 0.1, z),
+				M.Neon,
+				Color3.fromRGB(255, 176, 90),
+				FLAT
+			)
+			if h > best then
+				tallest, best = flame, h
+			end
+		end
+		if tallest then
+			local light = Instance.new("PointLight")
+			light.Name = "Bougies"
+			light.Color = Color3.fromRGB(255, 160, 80)
+			light.Range = 10
+			light.Brightness = 0.7
+			light.Shadows = false
+			light.Parent = tallest
+		end
+	end
+
 	-- ---------------------------------------------------------------- sol et plafond
 
 	local function floorAt(x: number, z: number, y0: number): number?
@@ -1116,6 +1629,113 @@ function Habillage.build(Builder: any, Plan: any, root: Instance, images: { [str
 					)
 				end
 				remember(parent, from)
+			end
+		end
+		-- Horloge murale arrêtée, haut sur le mur.
+		for _ = 1, t.Horloge do
+			wall(1.8, 1.8, 0.32, 8.4, 9.2, function(cf)
+				piece(
+					parent,
+					"Horloge",
+					Vector3.new(0.22, 1.7, 1.7),
+					cf * CFrame.new(0, 0, 0.11) * CFrame.Angles(0, math.pi / 2, 0),
+					M.Wood,
+					C.BoisSombre,
+					{ Shape = Enum.PartType.Cylinder }
+				)
+				sticker(parent, cf * CFrame.new(0, 0, 0.21), 1.4, 1.4, "Cadran")
+				local hand = piece(
+					parent,
+					"Aiguille",
+					Vector3.new(0.07, 0.5, 0.02),
+					cf * CFrame.new(0, 0, 0.24) * CFrame.Angles(0, 0, rand(0, 6.28)) * CFrame.new(0, 0.22, 0),
+					M.Metal,
+					C.Fonte,
+					FLAT
+				)
+				piece(
+					parent,
+					"Aiguille",
+					Vector3.new(0.06, 0.36, 0.02),
+					hand.CFrame
+						* CFrame.new(0, -0.22, 0)
+						* CFrame.Angles(0, 0, rand(0, 6.28))
+						* CFrame.new(0, 0.16, 0.01),
+					M.Metal,
+					C.Fonte,
+					FLAT
+				)
+			end)
+		end
+		-- Ampoules éteintes au bout de leur fil.
+		if not level.Roof then
+			for _ = 1, t.Ampoules do
+				local x, bottom, z = findCeiling(rand, rect, 0.8, y0 + height)
+				if x then
+					local len = rand(1.6, 3)
+					local top = bottom :: number
+					piece(
+						parent,
+						"Fil",
+						Vector3.new(0.04, len, 0.04),
+						CFrame.new(x, top - len / 2, z :: number),
+						M.Fabric,
+						C.Fonte,
+						FLAT
+					)
+					piece(
+						parent,
+						"Douille",
+						Vector3.new(0.3, 0.2, 0.2),
+						CFrame.new(x, top - len - 0.1, z :: number) * CFrame.Angles(0, 0, math.pi / 2),
+						M.Metal,
+						C.Fonte,
+						{ Shape = Enum.PartType.Cylinder }
+					)
+					piece(
+						parent,
+						"Ampoule",
+						Vector3.new(0.34, 0.34, 0.34),
+						CFrame.new(x, top - len - 0.36, z :: number),
+						M.Glass,
+						C.Eteint,
+						{ Shape = Enum.PartType.Ball, Transparency = 0.3 }
+					)
+					index:add({ b = { x - 0.4, top - len - 0.6, z - 0.4, x + 0.4, top, z + 0.4 }, name = "Decor" })
+				end
+			end
+		end
+		-- Objets au sol : (clé du thème, côté de la place, hauteur, contre un mur, constructeur).
+		local center = Vector3.new((rect[1] + rect[3]) / 2, 0, (rect[2] + rect[4]) / 2)
+		for _, o in
+			{
+				{ "Chaussures", 1.3, 0.4, true, chaussures },
+				{ "Valises", 2.4, 0.8, true, valise },
+				{ "Jouets", 2.0, 0.8, false, jouets },
+				{ "Peluches", 1.2, 1.1, true, nil },
+				{ "Poupees", 1.3, 1.3, true, poupee },
+				{ "Bouteilles", 1.8, 0.6, true, bouteilles },
+				{ "Seaux", 1.3, 1.1, true, seau },
+				{ "Bougies", 1.5, 1.0, false, bougies },
+			}
+		do
+			for _ = 1, t[o[1]] do
+				local x, top, z = findFloor(rand, rect, o[2] * 1.1, o[3], y0, o[4])
+				if x then
+					local pos = Vector3.new(x :: number, top :: number, z :: number)
+					-- Tourné vers le milieu de la pièce (à un quart de tour près).
+					local d = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
+					local yaw = math.atan2(-d.X, -d.Z)
+					yaw = math.round(yaw / (math.pi / 2)) * (math.pi / 2) + rand(-0.15, 0.15)
+					local cf = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+					local from = #parent:GetChildren()
+					if o[5] then
+						o[5](parent, cf, rand)
+					else
+						b:teddy(parent, cf * CFrame.new(0, 0, 0.1) * CFrame.Angles(math.rad(-8), 0, 0))
+					end
+					remember(parent, from)
+				end
 			end
 		end
 		poussiere(parent, rect, y0, height)
