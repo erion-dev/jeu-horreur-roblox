@@ -158,5 +158,55 @@
     "id": "122998839191216",
     "sha256": "e5e45ea461d852ab551519ddef2fb6157d30a859269d849ddfb2972685f4f93c",
     "file": "sounds/ReveilEcrase.ogg"
+  },
+  "MouiPas": {
+    "id": "106851259029557",
+    "sha256": "a958b623688d46c845f9feb0f3490951b6a26e001942ca08263244f3a90836b4",
+    "file": "sounds/MouiPas.ogg"
+  },
+  "MouiSouffle": {
+    "id": "137218061362652",
+    "sha256": "476d53f3c8aeafd2dbb1e2364757291843a420f3f0a8e4810671bd6ac4d7c9ed",
+    "file": "sounds/MouiSouffle.ogg"
+  },
+  "MouiGrogne": {
+    "id": "108899682375177",
+    "sha256": "1d414a975f931ebd9e82463e892029628ed5fc3e3579eb4384d406612c85be90",
+    "file": "sounds/MouiGrogne.ogg"
+  },
+  "MouiCri": {
+    "id": "130251192763462",
+    "sha256": "6ed6d55e09a7ec84c4e1a2b520754b41ca1e50f47a9cbe63b04aa92f459058fd",
+    "file": "sounds/MouiCri.ogg"
+  },
+  "Coeur": {
+    "id": "132827471235931",
+    "sha256": "512812ec24f5d9a048ca016851d28fa9fe3b5065efbdc290c145ab53be97d8f5",
+    "file": "sounds/Coeur.ogg"
+  },
+  "AmbianceInternat": {
+    "id": "105503957318198",
+    "sha256": "d1ee311f350b1ef91112f3c527bf581ccdb5d765deb870955561eca57e021b07",
+    "file": "sounds/AmbianceInternat.ogg"
+  },
+  "PlancheGrince": {
+    "id": "102086529460689",
+    "sha256": "be3131784222dfb7d2b036942f7dfcb86c75946302cd9f3da6c925ee7b7c207f",
+    "file": "sounds/PlancheGrince.ogg"
+  },
+  "VerreCrisse": {
+    "id": "96825375921763",
+    "sha256": "76ea09229dd9d93289996865968f61107f691e1ff35e1f716eb2fe7566b47732",
+    "file": "sounds/VerreCrisse.ogg"
+  },
+  "CageOuvre": {
+    "id": "127308606375302",
+    "sha256": "1471d698fe42343ef1a8f6df0c87736b32c58362ab9909af6fd6ba36cb510866",
+    "file": "sounds/CageOuvre.ogg"
+  },
+  "CageFerme": {
+    "id": "73795802382775",
+    "sha256": "a2da75830d2da24a9e5cf54862c70b772954ca83e4d78afe1574558239a5cd68",
+    "file": "sounds/CageFerme.ogg"
   }
 }
