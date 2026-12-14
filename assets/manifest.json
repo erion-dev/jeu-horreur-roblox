@@ -238,5 +238,55 @@
     "id": "112283628701210",
     "sha256": "583b31e46ce6b573526719f1859584f60f69bfc67889c361d5d940d277df48bc",
     "file": "sounds/Coupure.ogg"
+  },
+  "PageFeuillette": {
+    "id": "106007842400682",
+    "sha256": "5547b4eaa2cf18a6ddfeebe75bac31e8ce2e3463644f736128b2fe2c51523116",
+    "file": "sounds/PageFeuillette.ogg"
+  },
+  "Tonnerre": {
+    "id": "72050905512193",
+    "sha256": "f78e72094cc42342b92c2df28782b5b21ecb96e33774b9833cde4f3926b1f6e3",
+    "file": "sounds/Tonnerre.ogg"
+  },
+  "TonnerreLoin": {
+    "id": "71648155190080",
+    "sha256": "4e3ea76d6b8ac1791a943b3e05a8c6965ecf97cc8321f04b01dfc2fd6fccc181",
+    "file": "sounds/TonnerreLoin.ogg"
+  },
+  "Pluie": {
+    "id": "86620569311579",
+    "sha256": "c8289fabf26056c736a96688dc5d49ad4340c59b1ac605588b7d5d232c95e390",
+    "file": "sounds/Pluie.ogg"
+  },
+  "Frisson": {
+    "id": "73341895740131",
+    "sha256": "6bece7cb5813da8c6fc17b257be83fa9a9f7b41ea552e5b37d8029b725033aab",
+    "file": "sounds/Frisson.ogg"
+  },
+  "Telephone": {
+    "id": "86517651449263",
+    "sha256": "55587408b8938061bdf48007886851a7252d659fd24061c96e1b9f72d333e770",
+    "file": "sounds/Telephone.ogg"
+  },
+  "Decroche": {
+    "id": "135694153719834",
+    "sha256": "cc3a73f3a1f2685024016483187c3e853d85d2ccf0ff68fad2ea8754f8038d52",
+    "file": "sounds/Decroche.ogg"
+  },
+  "TelephoneVoix": {
+    "id": "136804935265444",
+    "sha256": "c54b547ef8739127fe0d5b8d002644f70c238fe9937d1ec7472a662252280818",
+    "file": "sounds/TelephoneVoix.ogg"
+  },
+  "Rafale": {
+    "id": "137904214855513",
+    "sha256": "fa814534d9301f28f08a0703adc82b71cb536db17bbd05e7a3e6e057867d7f1b",
+    "file": "sounds/Rafale.ogg"
+  },
+  "Murmure": {
+    "id": "98394774526213",
+    "sha256": "52a219ba21f6b2ed81ba38a69296bf0dfc78c21b8e96dd35d2c07071726c104c",
+    "file": "sounds/Murmure.ogg"
   }
 }
