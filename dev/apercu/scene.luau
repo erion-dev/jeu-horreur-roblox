@@ -317,10 +317,24 @@ elseif preset == "decor" then
 	assert(target, "objet introuvable : " .. tostring(name))
 	local p = target.CFrame.Position
 	local out = -target.CFrame.LookVector
-	if math.abs(out.Y) > 0.9 then
+	local rise = 0.5
+	local info = nil
+	for _, rm in Plan.Rooms do
+		if rm.Name == room then
+			info = rm
+		end
+	end
+	local level = Plan.Levels[Plan.levelAt(p.Y)]
+	if info and level and p.Y - level.Y < 3 then
+		-- Objet posé au sol : vu depuis le milieu de la pièce, d'un peu plus haut.
+		local r = info.Rect
+		local c = Vector3.new((r[1] + r[3]) / 2 - p.X, 0, (r[2] + r[4]) / 2 - p.Z)
+		out = if c.Magnitude > 0.1 then c.Unit else Vector3.new(0.6, 0, 0.8)
+		rise = 2.5
+	elseif math.abs(out.Y) > 0.9 then
 		out = Vector3.new(0.6, 0, 0.8)
 	end
-	local eye = p + out * dist + Vector3.new(0, 0.5, 0)
+	local eye = p + out * dist + Vector3.new(0, rise, 0)
 	export({ root }, p, Vector3.new(dist + 4, 7, dist + 4), {
 		{ Name = room .. "_" .. name, CFrame = lookAt(eye, p), Fov = 60, Lamp = true, Fill = 0.8 },
 	})

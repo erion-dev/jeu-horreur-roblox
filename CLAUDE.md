@@ -267,16 +267,23 @@ REPÈRES TECHNIQUES
   [--clair]` (`--clair` : éclairage d'atelier pour juger les formes ; ~35 s à 2 min par image ;
   les Decal sont dessinés).
 - Habillage (décor sans collision) : `src/server/Map/Habillage.luau` (pur :
-  `Habillage.build(Builder, Plan, root, images?)`, thèmes par pièce `Habillage.Themes`,
-  réglages `Habillage.Settings`) construit par `MapService` après la carte, dans
-  `Internat.Decor/<Pièce>` : cadres, crucifix, affiches, dessins, patères, appliques, étagères,
-  taches, fissures, toiles, corniche, papiers, poussière (ParticleEmitter). Index spatial des
+  `Habillage.build(Builder, Plan, root, images?, rooms?)`, thèmes par pièce
+  `Habillage.Themes`, réglages `Habillage.Settings`) construit par `MapService` après la
+  carte, dans `Internat.Decor/<Pièce>` (et `Parloir.Decor/Parloir` avec `rooms` = le
+  parloir) : cadres, crucifix, affiches, dessins, patères, appliques, étagères, taches,
+  fissures, toiles, corniche, papiers, horloges murales, ampoules pendues, objets au sol
+  (chaussures, valises, cubes, peluches `Builder:teddy`, poupées, bouteilles, seaux, bougies
+  allumées avec une PointLight), poussière (ParticleEmitter). Index spatial des
   boîtes de toute la carte : rien ne se pose dans un mur, un meuble ou une place du jeu
   (`map.test.luau` le vérifie). Images : `python3 tools/gen_decals.py [--seulement a,b]
   [--planche fichier.png]` → `assets/decals/*.png` (envoyées par `upload_assets.py`, type
   Image) ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
   (= `Assets.Images`, réglé par `MapService`) et l'attribut `Image`. Face d'un Decal : sur
   Back, l'image a sa droite vers +X local et son haut vers +Y.
+- Détails des meubles : `Builder:detail` (pavé sans collision ni requête), `Builder:cylinder`
+  (debout), `Builder:ball` ; `Builder.hash(cf, k)` varie un détail d'après la place du meuble
+  sans toucher à `Builder:rand` (dont dépendent les autres placements). Après une création, un
+  `part.CFrame = ...` absolu doit ajouter `self.base` (étage), contrairement à `*=`.
 - Frissons (`Config.Frisson`) : `FrissonService` (téléphone `Builder:telephone` étiqueté
   `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`

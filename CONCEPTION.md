@@ -432,6 +432,8 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - **galerie et bureau du directeur** : tableaux dorés (portraits sans visage, l'internat la nuit, la mer en tempête) ; **bibliothèque, archives** : livres et papiers par terre ;
   - **cave, chaufferie, grenier** : toiles d'araignée, suie, crasse.
 - Partout : corniche moulurée sous le plafond (sauf grenier, cave et pièces sous les toits), appliques en laiton, étagères avec livres et bocaux, taches d'humidité, fissures avec des gravats au pied du mur, peinture écaillée, taches au plafond, crasse au sol, toiles d'araignée dans les coins hauts, **poussière qui flotte** dans la lumière.
+- Objets laissés là : chaussures, valises (le parloir garde celles des nouveaux), cubes à lettres, ours en peluche (un lit sur cinq environ, il lui manque un œil), poupées de porcelaine fêlées, bouteilles, seaux, horloges arrêtées, ampoules mortes au bout de leur fil. Quelques **bougies allumées** (chapelle, grenier, cave, bibliothèque...) : quelqu'un vit encore ici. Elles restent allumées pendant les coupures de courant.
+- Meubles plus fins : pommeaux et drap rabattu des lits, armoires à panneaux et fronton, casiers numérotés, chaises à barreaux, fauteuils capitonnés, horloge comtoise avec cadran peint, balancier et poids.
 - Le calendrier est arrêté au **23 novembre 1963** (la nuit où tout a basculé, à recouper avec les pages).
 - Les images (taches, dessins, affiches, tableaux) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
 - Sketchfab : prévu pour des objets (ours en peluche, poupée, cheval à bascule, horloge, piano…), seulement CC0 ou CC-BY ; en attente de la clé Sketchfab dans l'environnement.

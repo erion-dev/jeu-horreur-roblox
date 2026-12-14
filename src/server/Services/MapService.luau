@@ -95,6 +95,10 @@ function MapService.Init()
 		local lobby = Instance.new("Folder")
 		lobby.Name = "Parloir"
 		local n = Plan.buildLobby(Builder, lobby)
+		local P = Plan.Parloir
+		n += Habillage.build(Builder, Plan, lobby, Assets.Images, {
+			{ Name = "Parloir", Rect = P.Rect, Y = 0, Height = P.Height },
+		})
 		lobby.Parent = workspace
 		print(`[MapService] Parloir construit : {n} éléments.`)
 	end

@@ -38,6 +38,7 @@ return {
 		Internat = 84567056973609,
 		Mer = 90026732787337,
 		Poussiere = 125764459278858,
+		Cadran = 106578922040673,
 	},
 	Sons = {
 		CinematiqueReveil = 124186724225027,

@@ -20,7 +20,9 @@
 
 	Module pur, sans require : MapService l'appelle après Plan.build avec les ids des images
 	(Shared/Assets, clés de tools/gen_decals.py) ; les tests Lune l'appellent sans images.
-	  Habillage.build(Builder, Plan, root, images?) -> nombre de pièces posées
+	  Habillage.build(Builder, Plan, root, images?, rooms?) -> nombre de pièces posées
+	`rooms` (défaut Plan.Rooms) : pièces { Name, Rect, Level } ou { Name, Rect, Y, Height }
+	(le parloir, construit à part).
 ]]
 
 local Habillage = {}
@@ -283,6 +285,22 @@ Habillage.Themes = {
 		Corniche = false,
 		Plafond = 3,
 	},
+	-- Le parloir (salle d'attente) : les valises des nouveaux pensionnaires.
+	Parloir = {
+		Cadres = 2,
+		Crucifix = 1,
+		Calendrier = 1,
+		Dessins = 1,
+		Appliques = 2,
+		Taches = 4,
+		Toiles = 3,
+		Papiers = 1,
+		Crasse = 1,
+		Moisi = 0.1,
+		Valises = 3,
+		Bougies = 1,
+		Tableaux = { "Internat", "Mer" },
+	},
 	Cave = {
 		Bouteilles = 4,
 		Seaux = 1,
@@ -396,7 +414,13 @@ end
 
 -- ------------------------------------------------------------------ construction
 
-function Habillage.build(Builder: any, Plan: any, root: Instance, images: { [string]: number }?): number
+function Habillage.build(
+	Builder: any,
+	Plan: any,
+	root: Instance,
+	images: { [string]: number }?,
+	rooms: { any }?
+): number
 	local S = Habillage.Settings
 	local C = Builder.Colors
 	local b = Builder.new(root, { Height = Plan.Height, Wall = Plan.Wall, Band = Plan.Band })
@@ -1364,8 +1388,8 @@ function Habillage.build(Builder: any, Plan: any, root: Instance, images: { [str
 
 	local MESS = { "Tache1", "Tache2", "Fissure1", "Fissure2", "Ecaille", "Suie" }
 
-	for _, room in Plan.Rooms do
-		local level = Plan.Levels[room.Level]
+	for _, room in rooms or Plan.Rooms do
+		local level = if room.Level then Plan.Levels[room.Level] else { Y = room.Y or 0, Height = room.Height }
 		local y0 = level.Y
 		local height = level.Height or Plan.Height
 		local rect = room.Rect

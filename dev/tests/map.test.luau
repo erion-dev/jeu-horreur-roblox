@@ -1090,6 +1090,13 @@ do
 	local okLobby, err = pcall(Plan.buildLobby, Builder, lobbyRoot)
 	check("parloir : construction sans erreur", okLobby, tostring(err))
 	local P = Plan.Parloir
+	-- Son habillage (comme MapService) : il compte dans « rien ne dépasse », sans bloquer.
+	local HabillageP = load("src/server/Map/Habillage.luau")
+	local okDecor, nDecor = pcall(HabillageP.build, Builder, Plan, lobbyRoot, nil, {
+		{ Name = "Parloir", Rect = P.Rect, Y = 0, Height = P.Height },
+	})
+	check("parloir : habillage sans erreur", okDecor, tostring(nDecor))
+	check("parloir : habillé", okDecor and nDecor > 60, tostring(nDecor))
 	local r = P.Rect
 	check("parloir : loin de l'internat", r[4] <= Plan.Bounds[2] - 20 or r[2] >= Plan.Bounds[4] + 20)
 	local lobbyParts, lobbySpawns, books, nights = {}, {}, {}, {}

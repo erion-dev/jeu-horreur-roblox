@@ -443,5 +443,10 @@
     "id": "125764459278858",
     "sha256": "9b64722dfff2d154580bb790a347b06deafd0b6fd501612c272b6064376aee3d",
     "file": "decals/Poussiere.png"
+  },
+  "Cadran": {
+    "id": "106578922040673",
+    "sha256": "cf345d9509c46fd5d1fc278a0be6c72f3dd08cabdc2c0a398eab8cdd1587868d",
+    "file": "decals/Cadran.png"
   }
 }
