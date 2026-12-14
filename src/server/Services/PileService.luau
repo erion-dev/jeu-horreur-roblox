@@ -1,13 +1,18 @@
 --[[
-	Piles de la lampe torche (Config.Lampe).
+	Piles de la lampe torche (Config.Lampe) et réserve de piles de l'inventaire.
 
 	  Attribut « Pile » du Player : charge de sa lampe (0 à Config.Lampe.Max), pleine au début
 	  de chaque partie. Allumée, la lampe se vide en Config.Lampe.Duree secondes ; vide, elle
 	  s'éteint et PlayerService refuse de la rallumer.
 	  Paquets de piles : Config.Lampe.Paquets posés à chaque partie sur des places
-	  « PlacePile » tirées au hasard (Plan.Piles), dans workspace.Piles. Invite « Ramasser »
-	  (E, étiquette « PilesInvite », style Custom) : le paquet rend Config.Lampe.Recharge.
-	  Le client cache l'invite quand sa lampe est déjà pleine (FlashlightController).
+	  « PlacePile » tirées au hasard (Plan.Piles), dans workspace.Piles (modèle Shared/Objets
+	  « Piles »). Invite « Ramasser » (E, étiquette « PilesInvite », style Custom) : le paquet
+	  va dans le sac (attribut « Piles » du Player, Config.Lampe.Reserve au plus ; le client
+	  cache l'invite quand le sac est plein, FlashlightController).
+	  Changer les piles : RemoteEvent Remotes.Inventaire « Piles » (R, InventoryController).
+	  Pendant Config.Lampe.Change s (attribut « ChangePiles »), la lampe est éteinte, puis la
+	  charge est pleine, un paquet en moins ; la lampe se rallume si elle l'était.
+	  Nouvelle partie : lampe pleine, sac de piles vide.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -16,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
+local Objets = require(ReplicatedStorage.Shared.Objets)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 
 local L = Config.Lampe
@@ -39,6 +45,11 @@ local function lightOf(player: Player): SpotLight?
 	return if light and light:IsA("SpotLight") then light else nil
 end
 
+local function spares(player: Player): number
+	local value = player:GetAttribute("Piles")
+	return if typeof(value) == "number" then value else 0
+end
+
 local function charge(player: Player): number
 	local value = player:GetAttribute("Pile")
 	return if typeof(value) == "number" then value else L.Max
@@ -49,47 +60,6 @@ local function setCharge(player: Player, value: number)
 	if player:GetAttribute("Pile") ~= v then
 		player:SetAttribute("Pile", v)
 	end
-end
-
--- Paquet de piles : deux piles couchées, bornes en laiton, bande de papier. Une petite lueur
--- pour le repérer à la lampe.
-local function buildPack(cf: CFrame): Model
-	local m = Instance.new("Model")
-	m.Name = "Piles"
-	local function part(name: string, size: Vector3, offset: CFrame, material: Enum.Material, color: Color3)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size
-		p.CFrame = cf * offset
-		p.Material = material
-		p.Color = color
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanTouch = false
-		p.Shape = Enum.PartType.Cylinder
-		p.Parent = m
-		return p
-	end
-	local body
-	for i, z in { -0.2, 0.2 } do
-		local tilt = CFrame.new(0, 0.2, z) * CFrame.Angles(0, math.rad(8 * i), 0)
-		body = part("Pile", Vector3.new(1, 0.38, 0.38), tilt, Enum.Material.SmoothPlastic, Color3.fromRGB(40, 44, 40))
-		part("Bande", Vector3.new(0.5, 0.4, 0.4), tilt, Enum.Material.SmoothPlastic, Color3.fromRGB(176, 150, 60))
-		part(
-			"Borne",
-			Vector3.new(0.08, 0.16, 0.16),
-			tilt * CFrame.new(0.54, 0, 0),
-			Enum.Material.Metal,
-			Color3.fromRGB(190, 170, 110)
-		)
-	end
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(200, 230, 160)
-	glow.Range = 3.5
-	glow.Brightness = 0.5
-	glow.Parent = body
-	m.PrimaryPart = body
-	return m
 end
 
 local function take(pack: Model, prompt: ProximityPrompt, player: Player)
@@ -105,11 +75,41 @@ local function take(pack: Model, prompt: ProximityPrompt, player: Player)
 	if (root.Position - part.Position).Magnitude > prompt.MaxActivationDistance + 6 then
 		return
 	end
-	if charge(player) >= L.Max - 1 then
-		return -- lampe déjà pleine : on laisse le paquet aux autres
+	local spare = spares(player)
+	if spare >= L.Reserve then
+		return -- sac de piles plein : on laisse le paquet aux autres
 	end
 	pack:Destroy()
-	setCharge(player, charge(player) + L.Recharge)
+	player:SetAttribute("Piles", spare + 1)
+end
+
+-- Changer les piles : la lampe s'éteint le temps de les changer, puis repart pleine.
+local function change(player: Player)
+	if player:GetAttribute("ChangePiles") or spares(player) <= 0 then
+		return
+	end
+	local state = player:GetAttribute("Etat")
+	if state ~= nil or charge(player) >= L.Max * L.Pleine then
+		return
+	end
+	local light = lightOf(player)
+	local wasOn = light ~= nil and light.Enabled
+	if light then
+		light.Enabled = false
+	end
+	player:SetAttribute("ChangePiles", true)
+	task.delay(L.Change, function()
+		player:SetAttribute("ChangePiles", nil)
+		if not player.Parent or player:GetAttribute("Etat") ~= nil then
+			return -- emporté pendant le changement : les piles ne sont pas changées
+		end
+		player:SetAttribute("Piles", math.max(0, spares(player) - 1))
+		setCharge(player, L.Max)
+		local again = lightOf(player)
+		if wasOn and again and player:GetAttribute("Cache") == nil then
+			again.Enabled = true
+		end
+	end)
 end
 
 local function spawnPacks()
@@ -126,7 +126,10 @@ local function spawnPacks()
 			continue
 		end
 		local p = spot.Position
-		local pack = buildPack(CFrame.new(p.X, p.Y - 0.05, p.Z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
+		local pack = Objets.build(
+			"Piles",
+			CFrame.new(p.X, p.Y - 0.05, p.Z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+		)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "Ramasser"
 		prompt.Style = Enum.ProximityPromptStyle.Custom
@@ -146,10 +149,12 @@ local function spawnPacks()
 	end
 end
 
--- Nouvelle partie : lampes pleines, nouveaux paquets.
+-- Nouvelle partie : lampes pleines, sacs de piles vides, nouveaux paquets.
 function PileService.Reset()
 	for _, player in Players:GetPlayers() do
 		setCharge(player, L.Max)
+		player:SetAttribute("Piles", 0)
+		player:SetAttribute("ChangePiles", nil)
 	end
 	spawnPacks()
 end
@@ -160,6 +165,15 @@ function PileService.Start()
 	folder.Parent = workspace
 	Players.PlayerAdded:Connect(function(player)
 		setCharge(player, L.Max)
+		player:SetAttribute("Piles", 0)
+	end)
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Inventaire"
+	remote.Parent = ReplicatedStorage:WaitForChild("Remotes")
+	remote.OnServerEvent:Connect(function(player, action)
+		if action == "Piles" then
+			change(player)
+		end
 	end)
 	PileService.Reset()
 	CageService.OnDefeat(PileService.Reset)

@@ -518,11 +518,11 @@ do
 	end
 end
 
--- Pièges à grelots (TrapService) : le fil va de mur à mur dans un couloir, sans traverser
--- de meuble, et un joueur peut l'atteindre (pour le décrocher).
+-- Bouts de verre (VerreService) : chaque bande va de mur à mur dans un couloir, sans meuble
+-- dessus, au ras du sol, et un joueur passe dessus.
 do
-	local spots = tagged("PlacePiege")
-	check("places des pièges", #spots == #Plan.Pieges and #spots >= 8, tostring(#spots))
+	local spots = tagged("PlaceVerre")
+	check("places du verre", #spots == #Plan.Verres and #spots >= 8, tostring(#spots))
 	local furniture = {}
 	for _, part in parts do
 		local p = part :: BasePart
@@ -544,7 +544,8 @@ do
 				corridor = room.Floor == "Couloir"
 			end
 		end
-		check(`piège dans un couloir {label}`, corridor, tostring(name))
+		check(`verre dans un couloir {label}`, corridor, tostring(name))
+		check(`verre au ras du sol {label}`, math.abs(b[2] - Plan.Levels[level].Y) < 0.05, tostring(b[2]))
 		local hit = nil
 		for _, f in furniture do
 			if b[1] < f[4] and b[4] > f[1] and b[2] < f[5] and b[5] > f[2] and b[3] < f[6] and b[6] > f[3] then
@@ -552,8 +553,8 @@ do
 				break
 			end
 		end
-		check(`piège sans meuble sur le fil {label}`, hit == nil)
-		check(`joueur : piège {label}`, reaches(playerGrids[level], p.X, p.Z, 2))
+		check(`verre sans meuble dessus {label}`, hit == nil)
+		check(`joueur : verre {label}`, reaches(playerGrids[level], p.X, p.Z, 2))
 	end
 end
 

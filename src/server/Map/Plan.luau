@@ -525,9 +525,10 @@ Plan.Provisions = {
 	{ 26, 50, 4 }, -- cave
 }
 
--- Places des pièges à grelots (TrapService : Moui y tend un fil pendant sa ronde) : en
--- travers des couloirs, de mur à mur ; { x, z, étage, axe du fil }. Loin des casiers.
-Plan.Pieges = {
+-- Places des bouts de verre (VerreService en tire quelques-unes au hasard à chaque partie) :
+-- une bande en travers des couloirs, de mur à mur ; { x, z, étage, axe de la bande }. Loin
+-- des casiers.
+Plan.Verres = {
 	{ -45, -24, 1, "Z" }, -- couloir nord
 	{ 4, -24, 1, "Z" },
 	{ 40, -24, 1, "Z" },
@@ -1154,9 +1155,9 @@ function Plan.build(Builder: any, root: Instance): number
 				b:provisionSpot(spot[1], spot[2])
 			end
 		end
-		for _, trap in Plan.Pieges do
-			if trap[3] == i then
-				b:trapSpot(trap[1], trap[2], trap[4], 11)
+		for _, spot in Plan.Verres do
+			if spot[3] == i then
+				b:glassSpot(spot[1], spot[2], spot[4], 11, 3)
 			end
 		end
 		for _, n in Plan.Noisy do

@@ -106,10 +106,13 @@ local function onFlashlight(player: Player, on: unknown)
 	local attachment = head and head:FindFirstChild("LampeTorche")
 	local light = attachment and attachment:FindFirstChild("Faisceau")
 	if light and light:IsA("SpotLight") then
-		-- Pas de lampe dans une cachette, ni sans piles (PileService).
+		-- Pas de lampe dans une cachette, ni sans piles, ni pendant qu'on les change (PileService).
 		local pile = player:GetAttribute("Pile")
 		local charged = typeof(pile) ~= "number" or pile > 0
-		light.Enabled = on and charged and player:GetAttribute("Cache") == nil
+		light.Enabled = on
+			and charged
+			and player:GetAttribute("Cache") == nil
+			and player:GetAttribute("ChangePiles") == nil
 	end
 end
 

@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Objets = require(ReplicatedStorage.Shared.Objets)
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -36,6 +37,7 @@ local O = Config.Objectifs
 
 type Item = {
 	Key: string, -- attribut du porteur : « Cle » ou « Nourriture »
+	Kind: string, -- genre de Shared/Objets (« Cle », « Sac », « Conserves », « Pain ») : inventaire
 	Model: Model,
 	Home: CFrame,
 	HomeParent: Instance,
@@ -81,12 +83,14 @@ local function setState(name: string, value: any)
 	end
 end
 
--- Attributs du porteur : Cle (true) et Nourriture (nombre de provisions portées).
+-- Attributs du porteur : Cle (true), Nourriture (nombre de provisions portées) et Sac (genres
+-- des objets portés, « Cle,Sac,Pain », dans l'ordre d'Objets.Kinds : inventaire du client).
 local function updateCarry(player: Player)
 	if not player.Parent then
 		return
 	end
 	local key, food = false, 0
+	local held: { [string]: number } = {}
 	for _, item in items do
 		if item.Carrier == player and not item.Out then
 			if item.Key == "Cle" then
@@ -94,10 +98,18 @@ local function updateCarry(player: Player)
 			elseif item.Key == "Nourriture" then
 				food += 1
 			end
+			held[item.Kind] = (held[item.Kind] or 0) + 1
+		end
+	end
+	local list = {}
+	for _, kind in Objets.Kinds do
+		for _ = 1, held[kind] or 0 do
+			table.insert(list, kind)
 		end
 	end
 	player:SetAttribute("Cle", if key then true else nil)
 	player:SetAttribute("Nourriture", if food > 0 then food else nil)
+	player:SetAttribute("Sac", if #list > 0 then table.concat(list, ",") else nil)
 end
 
 -- Compte des provisions trouvées et sorties (liste des objectifs).
@@ -167,7 +179,7 @@ local function dropAll(player: Player)
 	end
 end
 
-local function makeItem(key: string, model: Model, action: string, object: string, taken: string): Item?
+local function makeItem(key: string, kind: string, model: Model, action: string, object: string, taken: string): Item?
 	local part = mainPart(model)
 	if not part then
 		return nil
@@ -186,6 +198,7 @@ local function makeItem(key: string, model: Model, action: string, object: strin
 	prompt:AddTag("Objet")
 	local item: Item = {
 		Key = key,
+		Kind = kind,
 		Model = model,
 		Home = model:GetPivot(),
 		HomeParent = model.Parent :: Instance,
@@ -202,153 +215,16 @@ local function makeItem(key: string, model: Model, action: string, object: strin
 	return item
 end
 
--- Sac de provisions posé sur la caisse de nourriture de la chambre froide.
+-- Sac de provisions posé sur la caisse de nourriture de la chambre froide (modèle Objets « Sac »).
 local function buildSack(crate: Model): Model?
 	local box = crate:FindFirstChild("Caisse")
 	if not (box and box:IsA("BasePart")) then
 		return nil
 	end
-	local sack = Instance.new("Model")
+	local sack = Objets.build("Sac", box.CFrame * CFrame.new(-0.5, box.Size.Y / 2, -0.2))
 	sack.Name = "SacDeProvisions"
-	local base = box.CFrame * CFrame.new(-0.5, box.Size.Y / 2, -0.2)
-	local function part(
-		name: string,
-		size: Vector3,
-		offset: CFrame,
-		material: Enum.Material,
-		color: Color3,
-		shape: Enum.PartType?
-	)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size
-		p.CFrame = base * offset
-		p.Material = material
-		p.Color = color
-		p.Anchored = true
-		p.CanCollide = false
-		p.CastShadow = true
-		if shape then
-			p.Shape = shape
-		end
-		p.Parent = sack
-		return p
-	end
-	local body = part(
-		"Sac",
-		Vector3.new(1.5, 1.3, 1.2),
-		CFrame.new(0, 0.85, 0),
-		Enum.Material.Fabric,
-		Color3.fromRGB(150, 118, 74)
-	)
-	part("Col", Vector3.new(0.7, 0.35, 0.6), CFrame.new(0, 1.65, 0), Enum.Material.Fabric, Color3.fromRGB(120, 92, 56))
-	part(
-		"Ficelle",
-		Vector3.new(0.75, 0.1, 0.65),
-		CFrame.new(0, 1.55, 0),
-		Enum.Material.Fabric,
-		Color3.fromRGB(70, 50, 30)
-	)
-	part(
-		"Pain",
-		Vector3.new(0.9, 0.4, 0.45),
-		CFrame.new(0.2, 1.75, 0.1) * CFrame.Angles(0, 0, 0.5),
-		Enum.Material.Sand,
-		Color3.fromRGB(176, 128, 72)
-	)
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(255, 210, 150)
-	glow.Range = 6
-	glow.Brightness = 0.5
-	glow.Parent = body
-	sack.PrimaryPart = body
 	sack.Parent = crate
 	return sack
-end
-
--- Une provision posée par terre : un cageot de conserves, ou un panier de pain. Une petite
--- lueur pour la repérer.
-local function buildProvision(kind: string): Model
-	local m = Instance.new("Model")
-	m.Name = kind
-	local function part(
-		name: string,
-		size: Vector3,
-		cf: CFrame,
-		material: Enum.Material,
-		color: Color3,
-		shape: Enum.PartType?
-	)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size
-		p.CFrame = cf
-		p.Material = material
-		p.Color = color
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanTouch = false
-		if shape then
-			p.Shape = shape
-		end
-		p.Parent = m
-		return p
-	end
-	local body
-	if kind == "Conserves" then
-		body = part(
-			"Cageot",
-			Vector3.new(1.8, 0.6, 1.2),
-			CFrame.new(0, 0.3, 0),
-			Enum.Material.WoodPlanks,
-			Color3.fromRGB(128, 100, 70)
-		)
-		for i, x in { -0.5, 0, 0.5 } do
-			local can = CFrame.new(x, 0.85, if i == 2 then 0.15 else -0.1) * CFrame.Angles(0, 0, math.rad(90))
-			part(
-				"Conserve",
-				Vector3.new(0.6, 0.45, 0.45),
-				can,
-				Enum.Material.Metal,
-				Color3.fromRGB(150, 154, 156),
-				Enum.PartType.Cylinder
-			)
-			part(
-				"Etiquette",
-				Vector3.new(0.3, 0.47, 0.47),
-				can,
-				Enum.Material.SmoothPlastic,
-				Color3.fromRGB(150, 50, 40),
-				Enum.PartType.Cylinder
-			)
-		end
-	else
-		body = part(
-			"Panier",
-			Vector3.new(1.6, 0.55, 1.1),
-			CFrame.new(0, 0.28, 0),
-			Enum.Material.Fabric,
-			Color3.fromRGB(120, 92, 56)
-		)
-		part(
-			"Torchon",
-			Vector3.new(1.4, 0.06, 0.9),
-			CFrame.new(0, 0.58, 0),
-			Enum.Material.Fabric,
-			Color3.fromRGB(190, 182, 160)
-		)
-		for i, x in { -0.4, 0.35 } do
-			local loaf = CFrame.new(x, 0.75, if i == 1 then -0.1 else 0.15) * CFrame.Angles(0, math.rad(20 * i), 0)
-			part("Pain", Vector3.new(0.9, 0.4, 0.5), loaf, Enum.Material.Sand, Color3.fromRGB(176, 128, 72))
-		end
-	end
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(255, 210, 150)
-	glow.Range = 6
-	glow.Brightness = 0.5
-	glow.Parent = body
-	m.PrimaryPart = body
-	return m
 end
 
 ---------------------------------------------------------------------------------------
@@ -667,7 +543,7 @@ function ObjectiveService.Start()
 
 	local key = CollectionService:GetTagged("Cle")[1]
 	if key and key:IsA("Model") then
-		local item = makeItem("Cle", key, "Prendre", "Clé du cadenas", "CleTrouvee")
+		local item = makeItem("Cle", "Cle", key, "Prendre", "Clé du cadenas", "CleTrouvee")
 		if item then
 			keyHomes = { item.Home }
 			for _, spot in CollectionService:GetTagged("PlaceCle") do
@@ -680,7 +556,7 @@ function ObjectiveService.Start()
 	local crate = CollectionService:GetTagged("Nourriture")[1]
 	local sack = crate and crate:IsA("Model") and buildSack(crate)
 	if sack then
-		makeItem("Nourriture", sack, "Voler", "Provisions", "NourritureVolee")
+		makeItem("Nourriture", "Sac", sack, "Voler", "Provisions", "NourritureVolee")
 	end
 	-- Les autres provisions : conserves et pain, posés au hasard à chaque partie.
 	for _, spot in CollectionService:GetTagged("PlaceProvision") do
@@ -693,9 +569,10 @@ function ObjectiveService.Start()
 	folder.Parent = workspace
 	local kinds = { "Conserves", "Pain" }
 	for i = 2, O.Provisions do
-		local model = buildProvision(kinds[(i - 2) % #kinds + 1])
+		local kind = kinds[(i - 2) % #kinds + 1]
+		local model = Objets.build(kind)
 		model.Parent = folder
-		makeItem("Nourriture", model, "Voler", "Provisions", "NourritureVolee")
+		makeItem("Nourriture", kind, model, "Voler", "Provisions", "NourritureVolee")
 	end
 	local door = CollectionService:GetTagged("Sortie")[1]
 	if door and door:IsA("Model") then

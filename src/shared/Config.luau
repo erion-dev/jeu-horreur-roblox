@@ -91,8 +91,6 @@ Config.Sons = {
 	AmbianceParloir = 0.12, -- le même, très étouffé, au parloir
 	Porte = 0.9, -- porte claquée, coups d'épaule de Moui, porte qui cède (3D)
 	PorteDistance = 110,
-	Grelots = 1, -- piège à grelots accroché (3D)
-	GrelotsDistance = 140,
 	Disjoncteur = 0.9, -- on réarme le disjoncteur (3D)
 	Coupure = 0.7, -- le courant saute (2D, chez tout le monde)
 	Page = 0.6, -- feuille qu'on prend ou qu'on tourne (2D)
@@ -171,19 +169,13 @@ Config.Colere = {
 	Ouie = { 1, 1.15, 1.3 },
 }
 
--- Pièges à grelots (TrapService) : pendant sa ronde, Moui tend un fil garni de grelots en
--- travers d'un couloir (places Plan.Pieges). Le toucher fait un vacarme qu'il entend de
--- loin. On peut l'enjamber en sautant, ou le décrocher sans bruit (maintenir E).
-Config.Piege = {
-	Premier = 60, -- secondes après son réveil avant le premier piège
-	Intervalle = 45, -- secondes minimum entre deux pièges
-	Max = 3, -- pièges tendus en même temps au plus
-	Pose = 1.5, -- secondes qu'il passe à le tendre
-	Approche = 5, -- il le tend quand il passe à moins de tant (studs) d'une place libre
-	Bruit = 70, -- rayon du vacarme des grelots
-	Contact = 0.9, -- distance des pieds au fil pour l'accrocher (studs)
-	Saut = 1.1, -- pieds plus haut que ça au-dessus du sol : on passe par-dessus
-	Decrocher = 1.5, -- secondes à maintenir E pour le décrocher
+-- Bouts de verre (VerreService) : à chaque partie, des bandes d'éclats de verre et de
+-- bouteilles cassées en travers de quelques couloirs (places Plan.Verres, tirées au hasard).
+-- Marcher dessus fait crisser le verre (Config.Sol.Verre : Moui l'entend, moins fort accroupi).
+Config.Verre = {
+	Actif = true,
+	Nombre = 4, -- bandes posées à chaque partie (en Normal)
+	Ecart = 20, -- deux bandes jamais plus près que ça (studs)
 }
 Config.VictoryDelay = 8 -- secondes d'écran de victoire avant que la partie recommence
 
@@ -261,8 +253,10 @@ Config.Flashlight = {
 Config.Lampe = {
 	Max = 100,
 	Duree = 150, -- secondes de lumière d'une lampe pleine
-	Recharge = 60, -- rendu par un paquet de piles
-	Paquets = 6, -- paquets posés à chaque partie
+	Paquets = 5, -- paquets posés à chaque partie (un paquet = une lampe pleine)
+	Reserve = 3, -- paquets qu'on peut garder dans son sac
+	Change = 1.2, -- secondes pour changer les piles (lampe éteinte pendant ce temps)
+	Pleine = 0.9, -- au-dessus (part de Max) : pas besoin de changer les piles
 	Faible = 0.2, -- en dessous (part de Max) : la lampe grésille
 }
 
@@ -378,9 +372,9 @@ Config.Spectateur = {
 -- Difficulté de la partie, votée au parloir sur le tableau « Quelle nuit ? » (LobbyService,
 -- Shared/Difficulte). Égalité ou aucun vote : Defaut. Chaque niveau multiplie la vitesse, la
 -- vue et l'ouïe de Moui, les paliers de sa colère (plus petit = plus tôt), la durée de la
--- lampe et le délai entre deux coupures de courant ; Piles, Reveils et Pieges s'ajoutent
+-- lampe et le délai entre deux coupures de courant ; Piles, Reveils et Verres s'ajoutent
 -- (ou s'enlèvent) aux nombres normaux (Config.Lampe.Paquets, Config.Reveil.Nombre,
--- Config.Piege.Max).
+-- Config.Verre.Nombre).
 Config.Difficulte = {
 	Actif = true,
 	Defaut = "Normal",
@@ -396,7 +390,7 @@ Config.Difficulte = {
 			Coupure = 1.5,
 			Piles = 2,
 			Reveils = 2,
-			Pieges = -1,
+			Verres = -1,
 		},
 		Normal = {
 			Vitesse = 1,
@@ -407,7 +401,7 @@ Config.Difficulte = {
 			Coupure = 1,
 			Piles = 0,
 			Reveils = 0,
-			Pieges = 0,
+			Verres = 0,
 		},
 		Cauchemar = {
 			Vitesse = 1.1, -- poursuite à 17,6 (au plus 20 quand il est fou de rage)
@@ -418,7 +412,7 @@ Config.Difficulte = {
 			Coupure = 0.7,
 			Piles = -2,
 			Reveils = -2,
-			Pieges = 1,
+			Verres = 2,
 		},
 	},
 }

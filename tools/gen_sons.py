@@ -22,7 +22,7 @@ de droits et reproductibles.
       AmbianceInternat.ogg : boucle stéréo de 32 s (vent, bâtiment qui craque, tuyaux) ;
       PlancheGrince.ogg, VerreCrisse.ogg : les sols bruyants (SolService) ;
       CageOuvre.ogg, CageFerme.ogg : la porte d'une cage (CageService).
-      Grelots.ogg : un piège à grelots qu'on accroche (TrapService, 3D) ;
+      Grelots.ogg : ancien piège à grelots (plus joué depuis les bouts de verre) ;
       PorteClaque.ogg, PorteCogne.ogg, PorteCasse.ogg : les portes battantes (DoorService, 3D) ;
       Disjoncteur.ogg (PowerService, 3D) et Coupure.ogg (AmbianceController, 2D) : le courant.
 

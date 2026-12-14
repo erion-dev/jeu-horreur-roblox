@@ -6,8 +6,10 @@
 	d'attente réseau) et on la vise chaque image là où regarde la caméra.
 
 	Piles (attribut « Pile » du Player, PileService) : sans piles elle ne s'allume plus ;
-	presque vide (Config.Lampe.Faible), elle grésille. Invites « Ramasser » des piles
-	(étiquette « PilesInvite ») cachées quand la lampe est déjà pleine.
+	presque vide (Config.Lampe.Faible), elle grésille ; pendant qu'on change les piles
+	(attribut « ChangePiles », InventoryController) elle reste éteinte. Invites « Ramasser »
+	des piles (étiquette « PilesInvite ») cachées quand le sac de piles est plein
+	(attribut « Piles » = Config.Lampe.Reserve).
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -32,6 +34,11 @@ local function charge(): number
 	return if typeof(value) == "number" then value else Config.Lampe.Max
 end
 
+local function spares(): number
+	local value = player:GetAttribute("Piles")
+	return if typeof(value) == "number" then value else 0
+end
+
 local function getAttachment(): Attachment?
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head")
@@ -49,8 +56,15 @@ end
 
 -- Allume ou éteint (touche F, ou bouton « Lampe » de TouchController).
 function FlashlightController.Toggle()
+	if player:GetAttribute("ChangePiles") then
+		return -- les piles sont en train d'être changées
+	end
 	if not on and charge() <= 0 then
-		MessageController.Note("Plus de piles… Il en traîne dans l’internat.")
+		MessageController.Note(
+			if spares() > 0
+				then "Plus de piles dans la lampe : change-les !"
+				else "Plus de piles… Il en traîne dans l’internat."
+		)
 		return
 	end
 	on = not on
@@ -77,7 +91,7 @@ function FlashlightController.Charge(): number
 end
 
 local function refreshPilePrompts()
-	local full = charge() >= Config.Lampe.Max - 1
+	local full = spares() >= Config.Lampe.Reserve
 	local free = player:GetAttribute("Etat") == nil
 	for _, prompt in CollectionService:GetTagged("PilesInvite") do
 		if prompt:IsA("ProximityPrompt") then
@@ -91,10 +105,14 @@ local function onCharge()
 	if value <= 0 and on then
 		on = false -- le serveur l'a éteinte
 		apply()
-		MessageController.Note("Ta lampe s’est éteinte : plus de piles.")
+		MessageController.Note(
+			if spares() > 0
+				then "Ta lampe s’est éteinte : change les piles !"
+				else "Ta lampe s’est éteinte : plus de piles."
+		)
 	end
 	if lastCharge and value > lastCharge + 5 then
-		MessageController.Note(`Piles : lampe chargée à {math.round(value / Config.Lampe.Max * 100)} %`)
+		MessageController.Note("Piles neuves : ta lampe est pleine.")
 	end
 	lastCharge = value
 	refreshPilePrompts()
@@ -111,6 +129,7 @@ function FlashlightController.Start()
 
 	player:GetAttributeChangedSignal("Pile"):Connect(onCharge)
 	player:GetAttributeChangedSignal("Etat"):Connect(refreshPilePrompts)
+	player:GetAttributeChangedSignal("Piles"):Connect(refreshPilePrompts)
 	CollectionService:GetInstanceAddedSignal("PilesInvite"):Connect(refreshPilePrompts)
 	lastCharge = charge()
 

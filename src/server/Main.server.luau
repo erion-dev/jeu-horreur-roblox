@@ -21,7 +21,7 @@ local ORDER = {
 	"PileService",
 	"DoorService",
 	"PowerService",
-	"TrapService",
+	"VerreService",
 	"NoteService",
 	"OrageService",
 	"FrissonService",

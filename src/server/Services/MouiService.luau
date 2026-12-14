@@ -44,7 +44,6 @@ local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local DoorService = require(script.Parent:WaitForChild("DoorService"))
-local TrapService = require(script.Parent:WaitForChild("TrapService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
@@ -116,8 +115,6 @@ local carry: Carry? = nil
 -- Colère (Config.Colere) : niveau 1 à 3 selon le temps depuis son réveil.
 local awakeSince = 0
 local anger = 1
--- Piège à grelots qu'il est en train de tendre.
-local laying: { spot: any, started: number }? = nil
 -- Porte fermée qu'il est en train de défoncer.
 local bash: { door: any, started: number, last: number }? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
@@ -804,38 +801,6 @@ local function think(dt: number)
 		model:SetAttribute("Defonce", nil)
 	end
 
-	-- Pendant sa ronde, il tend parfois un fil à grelots en travers d'un couloir.
-	if not carry and decision.state == "Ronde" then
-		local l = laying
-		if not l then
-			local spot = TrapService.SpotToLay(position)
-			if spot then
-				l = { spot = spot, started = now }
-				laying = l
-			end
-		end
-		if l then
-			humanoid.AutoRotate = false
-			humanoid.WalkSpeed = 0
-			stop()
-			decision.face = l.spot.Center
-			progressAt, progressTime = position, now
-			if now - l.started >= Config.Piege.Pose then
-				TrapService.Lay(l.spot)
-				laying = nil
-			end
-			model:SetAttribute("Pose", true)
-			model:SetAttribute("Etat", decision.state)
-			model:SetAttribute("Cible", nil)
-			return
-		end
-	else
-		laying = nil
-	end
-	if model:GetAttribute("Pose") then
-		model:SetAttribute("Pose", nil)
-	end
-
 	humanoid.AutoRotate = decision.face == nil
 	local speed = decision.speed
 	if hunting and decision.state == "Alerte" then
@@ -899,9 +864,8 @@ local function begin()
 	decision = { state = "Attente", speed = 0 }
 	model:SetAttribute("Etat", "Attente")
 	model:SetAttribute("Cible", nil)
-	anger, laying, bash = 1, nil, nil
+	anger, bash = 1, nil
 	model:SetAttribute("Colere", 1)
-	model:SetAttribute("Pose", nil)
 	model:SetAttribute("Defonce", nil)
 	task.spawn(function()
 		local cinematic = Config.Cinematique

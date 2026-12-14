@@ -10,7 +10,7 @@ local D = Config.Difficulte
 -- Réglages : trois niveaux complets, du plus facile au plus dur.
 check("trois niveaux dans l'ordre", #D.Ordre == 3 and D.Ordre[1] == "Facile" and D.Ordre[3] == "Cauchemar")
 check("défaut connu", D.Niveaux[D.Defaut] ~= nil)
-local keys = { "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Piles", "Reveils", "Pieges" }
+local keys = { "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Piles", "Reveils", "Verres" }
 for _, name in D.Ordre do
 	local level = D.Niveaux[name]
 	local complete = level ~= nil
@@ -29,7 +29,7 @@ for _, name in D.Ordre do
 	local level = D.Niveaux[name]
 	check(`{name} : des piles`, Difficulte.count(Config.Lampe.Paquets, level, "Piles") >= 2)
 	check(`{name} : des réveils`, Difficulte.count(Config.Reveil.Nombre, level, "Reveils") >= 2)
-	check(`{name} : des pièges`, Difficulte.count(Config.Piege.Max, level, "Pieges") >= 1)
+	check(`{name} : du verre`, Difficulte.count(Config.Verre.Nombre, level, "Verres") >= 1)
 end
 
 -- Vitesse : le joueur qui court échappe toujours à Moui, même fou de rage en Cauchemar.

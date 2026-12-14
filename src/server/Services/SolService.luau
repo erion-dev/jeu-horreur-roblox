@@ -1,7 +1,8 @@
 --[[
 	Sols bruyants (Config.Sol) : les planches qui grincent (pièces en parquet) et les éclats
-	de verre (couloirs), posés par la carte (Builder:noisyFloor, étiquette « SolBruyant »,
-	attribut Type = « Planche » ou « Verre »).
+	de verre (couloirs), posés par la carte (Builder:noisyFloor) ou à chaque partie
+	(VerreService) : étiquette « SolBruyant », attribut Type = « Planche » ou « Verre ». Les
+	zones peuvent apparaître et disparaître pendant le jeu.
 
 	Un joueur qui y marche fait un bruit que Moui entend (NoiseService.Emit), plus fort en
 	courant ; accroupi, les planches grincent à peine (Moui n'entend rien) mais le verre
@@ -67,6 +68,14 @@ local function add(instance: Instance)
 		Sound = makeSound(instance, kind),
 		Last = {},
 	})
+end
+
+local function remove(instance: Instance)
+	for i = #zones, 1, -1 do
+		if zones[i].Part == instance then
+			table.remove(zones, i)
+		end
+	end
 end
 
 -- Les pieds (x, y, z) sont-ils sur la zone (avec la marge du corps) ?
@@ -141,6 +150,7 @@ function SolService.Start()
 		return
 	end
 	CollectionService:GetInstanceAddedSignal("SolBruyant"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("SolBruyant"):Connect(remove)
 	for _, instance in CollectionService:GetTagged("SolBruyant") do
 		add(instance)
 	end

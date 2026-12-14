@@ -26,6 +26,9 @@ local TouchView = load("src/client/Ui/TouchView.luau")
 local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
+local InventoryView = load("src/client/Ui/InventoryView.luau")
+local Objets = load("src/shared/Objets.luau")
+local Reveil = load("src/shared/Reveil.luau")
 local Pages = load("src/shared/Pages.luau")
 local C = Kit.Colors
 
@@ -99,6 +102,57 @@ check("objectifs : lieu de l'objectif en cours", objectives.Lines[2].Text == "Tr
 check("objectifs : objet porté", objectives.Carried.Visible and #objectives.Carried:GetChildren() == 2)
 ObjectivesView.set(Kit, objectives, { { Text = "Voler", State = "actuel" } }, {})
 check("objectifs : plus d'objet porté", not objectives.Carried.Visible)
+
+-- Inventaire : piles de rechange, objets portés, réveil en main.
+local function makeModel(kind: string)
+	if kind == "Reveil" then
+		return Reveil.build({ Scale = 1, Anchored = true, Name = "Reveil" })
+	end
+	return Objets.build(kind, nil, true)
+end
+for _, kind in Objets.Kinds do
+	local model = Objets.build(kind, nil, true)
+	check(`objet {kind} : pièce principale`, model.PrimaryPart ~= nil)
+	check(
+		`objet {kind} : icône sans lueur`,
+		#model:GetDescendants() > 0 and model:FindFirstChildWhichIsA("PointLight", true) == nil
+	)
+	check(`objet {kind} : un nom affiché`, type(Objets.Names[kind]) == "string")
+	check(`objet {kind} : lueur dans l'internat`, Objets.build(kind):FindFirstChildWhichIsA("PointLight", true) ~= nil)
+end
+local inventory = InventoryView.build(Kit, root)
+InventoryView.setSlots(Kit, inventory, {}, makeModel)
+check("inventaire vide : 4 cases", #inventory.Cells == InventoryView.Slots)
+local function shown(cell): boolean
+	return cell.Viewport:FindFirstChildWhichIsA("Model") ~= nil
+end
+check("inventaire vide : cases vides", not shown(inventory.Cells[1]))
+InventoryView.setSlots(Kit, inventory, {
+	{ Kind = "Piles", Count = 2 },
+	{ Kind = "Cle" },
+	{ Kind = "Sac" },
+	{ Kind = "Conserves" },
+	{ Kind = "Reveil", Held = true },
+}, makeModel)
+check("inventaire : 5 cases", #inventory.Cells == 5 and inventory.Cells[5].Frame.Visible)
+check("inventaire : piles ×2", inventory.Cells[1].Count.Text == "×2" and shown(inventory.Cells[1]))
+check("inventaire : clé sans nombre", inventory.Cells[2].Count.Text == "")
+check("inventaire : réveil en main", inventory.Cells[5].Tag.Visible and not inventory.Cells[1].Tag.Visible)
+check("inventaire : caméra devant l'objet", inventory.Cells[2].Camera.CFrame.Position.Magnitude > 0.5)
+InventoryView.setChange(inventory, 0.5)
+near("inventaire : changement des piles", inventory.Cells[1].Fill.Size.Y.Scale, 0.5)
+check("inventaire : seule la case des piles se remplit", not inventory.Cells[2].Fill.Visible)
+InventoryView.setChange(inventory, nil)
+check("inventaire : changement fini", not inventory.Cells[1].Fill.Visible)
+InventoryView.setSlots(Kit, inventory, { { Kind = "Pain" } }, makeModel)
+check("inventaire : moins d'objets, 4 cases", inventory.Cells[4].Frame.Visible and not inventory.Cells[5].Frame.Visible)
+check("inventaire : la case vide se vide", not shown(inventory.Cells[2]))
+InventoryView.setHint(Kit, inventory, "R", "Changer les piles")
+check("inventaire : rappel visible", inventory.Hint.Visible)
+InventoryView.setHint(Kit, inventory, "", "")
+check("inventaire : rappel caché", not inventory.Hint.Visible)
+InventoryView.setCompact(inventory, true)
+check("inventaire : en haut sur téléphone", inventory.Root.AnchorPoint.Y == 0)
 
 check("équipe cachée seul", not team.Root.Visible)
 TeamView.setRow(Kit, team, "1", 1, "Lucas", "LIBRE", C.OsPale, "")
@@ -336,6 +390,37 @@ if out then
 		end
 		return v
 	end
+	local function vector(v: Vector3): { number }
+		return { v.X, v.Y, v.Z }
+	end
+	-- Contenu 3D d'un ViewportFrame (pièces, caméra, lumière) : apercu_ui.py le dessine.
+	local function world(frame: Instance): any
+		local parts = {}
+		for _, d in frame:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				table.insert(parts, {
+					Class = d.ClassName,
+					CFrame = { d.CFrame:GetComponents() },
+					Size = vector(d.Size),
+					Color = encode(d.Color),
+					Shape = if d:IsA("Part") then d.Shape.Name else nil,
+					Material = d.Material.Name,
+					Transparency = d.Transparency,
+				})
+			end
+		end
+		local camera = frame:FindFirstChildWhichIsA("Camera")
+		local f = frame :: any
+		return {
+			Parts = parts,
+			Camera = if camera
+				then { CFrame = { camera.CFrame:GetComponents() }, FieldOfView = camera.FieldOfView }
+				else nil,
+			Ambient = encode(f.Ambient),
+			LightColor = encode(f.LightColor),
+			LightDirection = vector(f.LightDirection),
+		}
+	end
 	local function dump(instance: Instance): any
 		local node = { Class = instance.ClassName, Children = {} } :: any
 		for _, prop in PROPS do
@@ -345,6 +430,10 @@ if out then
 			if ok and value ~= nil and typeof(value) ~= "Instance" then
 				node[prop] = encode(value)
 			end
+		end
+		if instance:IsA("ViewportFrame") then
+			node.World = world(instance)
+			return node
 		end
 		for _, child in instance:GetChildren() do
 			table.insert(node.Children, dump(child))
@@ -405,6 +494,39 @@ if out then
 		return v
 	end
 
+	local function inventoryAt(holder, slots, key: string?, compact: boolean?, change: number?)
+		local v = InventoryView.build(Kit, holder)
+		InventoryView.setSlots(Kit, v, slots, makeModel)
+		InventoryView.setCompact(v, compact == true)
+		InventoryView.setChange(v, change)
+		if change then
+			InventoryView.setHint(Kit, v, "", "Changement des piles…")
+		elseif key then
+			InventoryView.setHint(Kit, v, key, "Changer les piles")
+		end
+		return v
+	end
+
+	scene("pc_inventaire", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 1, "DISCRET", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		HudView.setBattery(Kit, h, 0, false, 1)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(2), {})
+		inventoryAt(holder, {
+			{ Kind = "Piles", Count = 3 },
+			{ Kind = "Cle" },
+			{ Kind = "Sac" },
+			{ Kind = "Pain" },
+			{ Kind = "Reveil", Held = true },
+		}, nil, false, 0.6)
+		return nil
+	end)
+
 	scene("pc_exploration", 1280, 720, function(holder)
 		local h = HudView.build(Kit, holder)
 		HudView.setTarget(h, 0, true)
@@ -413,7 +535,9 @@ if out then
 		HudView.setHints(Kit, h, "move", MOVE)
 		HudView.setHintsAlpha(Kit, h, 1, 0)
 		HudView.setWarning(Kit, h, "", 0)
-		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" })
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {})
+		HudView.setBattery(Kit, h, 0.55, true, 1)
+		inventoryAt(holder, { { Kind = "Piles", Count = 2 }, { Kind = "Sac" }, { Kind = "Conserves" } }, "R")
 		teamRows(TeamView.build(Kit, holder), {
 			{ "Lucas", "LIBRE", C.OsPale },
 			{ "Inès", "EN CACHETTE", C.Souffle },
@@ -430,7 +554,8 @@ if out then
 		HudView.setHints(Kit, h, "move", MOVE)
 		HudView.setHintsAlpha(Kit, h, 0, 1)
 		HudView.setWarning(Kit, h, "", 0)
-		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(2), { "NOURRITURE", "CLÉ DU CADENAS" })
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(2), {})
+		inventoryAt(holder, { { Kind = "Cle" }, { Kind = "Sac" } })
 		teamRows(
 			TeamView.build(Kit, holder),
 			{ { "Lucas", "EN CAGE", C.Sang }, { "Inès", "LIBRE", C.OsPale, "CLÉ" } }
@@ -448,7 +573,8 @@ if out then
 		HudView.setHints(Kit, h, "move", MOVE)
 		HudView.setHintsAlpha(Kit, h, 0, 0)
 		HudView.setWarning(Kit, h, "", 0)
-		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" })
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {})
+		inventoryAt(holder, { { Kind = "Sac" } })
 		local m = MessagesView.build(Kit, holder)
 		MessagesView.note(Kit, m, "Inès est dehors — avec la nourriture ! Sortez vite.", C.Laiton)
 		MessagesView.note(Kit, m, "C’est cadenassé. Il faut la clé du cadenas.", nil)
@@ -643,7 +769,9 @@ if out then
 		HudView.setHints(Kit, h, "touch", {})
 		HudView.setHintsAlpha(Kit, h, 0, 1)
 		HudView.setWarning(Kit, h, "", 0)
-		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), { "NOURRITURE" }, true)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {}, true)
+		HudView.setBattery(Kit, h, 0.12, true, 1)
+		inventoryAt(holder, { { Kind = "Piles" }, { Kind = "Pain" } }, nil, true)
 		teamRows(TeamView.build(Kit, holder), { { "Lucas", "LIBRE", C.OsPale } })
 		local t = TouchView.build(Kit, holder)
 		for _, name in { "Courir", "Accroupi", "Lampe" } do

@@ -7,8 +7,8 @@
 	  (posée au hasard : bureau du surveillant, bureau du directeur ou grenier), ouvrir la
 	  grande porte du hall, s'enfuir avec toutes les provisions.
 	  L'objectif en cours montre son lieu ; sur petit écran, il est seul affiché. Les objets
-	  portés (attributs Cle / Nourriture du Player) sont dans des étiquettes laiton, avec
-	  une note quand on les ramasse. La liste se cache quand on est emporté, en cage ou dehors.
+	  portés (attributs Cle / Nourriture du Player) sont montrés par l'inventaire
+	  (InventoryController), avec une note quand on les ramasse. La liste se cache quand on est emporté, en cage ou dehors.
 	  Invites « Prendre » et « Ouvrir le cadenas » : seulement pour un joueur libre et pas
 	  caché ; sans la clé, le cadenas affiche « Il faut la clé » en rouge (attribut local
 	  Bloque, lu par PromptController).
@@ -75,18 +75,8 @@ local function refreshList()
 		end
 		steps[i] = { Text = text, Where = step.Where, State = state }
 	end
-	local carried = {}
-	local n = food()
-	if n > 0 then
-		table.insert(carried, if n > 1 then `PROVISIONS ×{n}` else "PROVISION")
-	end
-	if player:GetAttribute("Cle") then
-		table.insert(carried, "CLÉ DU CADENAS")
-	end
-	if player:GetAttribute("ReveilEnMain") then
-		table.insert(carried, "RÉVEIL")
-	end
-	ObjectivesView.set(Kit, view, steps, carried, compact())
+	-- Les objets portés sont dans l'inventaire (InventoryController), plus sous la liste.
+	ObjectivesView.set(Kit, view, steps, {}, compact())
 	view.Root.Visible = player:GetAttribute("Etat") == nil
 end
 
@@ -142,7 +132,7 @@ function ObjectiveController.Start()
 		end
 	end
 	workspace:GetAttributeChangedSignal("Provisions"):Connect(refresh)
-	for _, name in { "Etat", "Cache", "Cle", "Nourriture", "ReveilEnMain" } do
+	for _, name in { "Etat", "Cache", "Cle", "Nourriture" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal("Cle"):Connect(noticePickups)

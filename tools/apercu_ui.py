@@ -4,7 +4,9 @@
 `lune run dev/tests/ui.test.luau dossier` construit les vues de src/client/Ui avec Lune et
 exporte des scènes (scenes.json) ; ce script refait la mise en page comme Roblox (UDim2,
 AnchorPoint, AutomaticSize, UIListLayout, UIPadding, UICorner, UIStroke, UIGradient,
-UIScale, RichText <s>) et dessine chaque scène en PNG, par-dessus une image de fond.
+UIScale, RichText <s>) et dessine chaque scène en PNG, par-dessus une image de fond. Le
+contenu 3D des ViewportFrame (champ World : pièces, caméra, lumière) est dessiné par un
+petit rendu à facettes (blocs, cylindres, boules, coins), assez pour juger le cadrage.
 
     python3 tools/apercu_ui.py dossier/scenes.json dossier [--fond image.png] [--echelle 2]
 
@@ -117,7 +119,7 @@ def first(node, cls):
     return k[0] if k else None
 
 
-GUI = {"Frame", "TextLabel", "TextButton", "ImageLabel", "ImageButton", "ScrollingFrame", "CanvasGroup"}
+GUI = {"Frame", "TextLabel", "TextButton", "ImageLabel", "ImageButton", "ScrollingFrame", "CanvasGroup", "ViewportFrame"}
 
 
 def is_gui(n):
@@ -318,6 +320,90 @@ def corner_radius(n, w, h):
     return min(w, h) / 2 if r[0] >= 0.5 else min(r[0] * min(w, h) + r[1], min(w, h) / 2)
 
 
+# Rendu 3D des ViewportFrame -------------------------------------------------------------
+def _cframe(c):
+    """Composantes de CFrame:GetComponents() -> (position, matrice 3x3)."""
+    return np.array(c[:3], dtype=float), np.array(c[3:], dtype=float).reshape(3, 3)
+
+
+def _mesh(part):
+    """Faces (listes de points locaux) d'une pièce, dans son repère."""
+    sx, sy, sz = (v / 2 for v in part["Size"])
+    shape = part.get("Shape") or "Block"
+    if part["Class"] == "WedgePart":
+        a, b, c, d = (-sx, -sy, -sz), (sx, -sy, -sz), (sx, -sy, sz), (-sx, -sy, sz)
+        e, f = (-sx, sy, sz), (sx, sy, sz)
+        return [[a, b, c, d], [d, c, f, e], [a, e, f, b], [a, d, e], [b, f, c]]
+    if shape == "Cylinder":  # axe sur X
+        r, n = min(sy, sz), 20
+        ring = [(math.cos(2 * math.pi * i / n) * r, math.sin(2 * math.pi * i / n) * r) for i in range(n)]
+        faces = [[(sx, y, z) for y, z in ring], [(-sx, y, z) for y, z in reversed(ring)]]
+        for i in range(n):
+            (y0, z0), (y1, z1) = ring[i], ring[(i + 1) % n]
+            faces.append([(-sx, y0, z0), (-sx, y1, z1), (sx, y1, z1), (sx, y0, z0)])
+        return faces
+    if shape == "Ball":
+        r, nu, nv = min(sx, sy, sz), 16, 10
+        def pt(i, j):
+            th, ph = 2 * math.pi * i / nu, math.pi * j / nv
+            return (r * math.sin(ph) * math.cos(th), r * math.cos(ph), r * math.sin(ph) * math.sin(th))
+        return [[pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)] for i in range(nu) for j in range(nv)]
+    v = [(x, y, z) for x in (-sx, sx) for y in (-sy, sy) for z in (-sz, sz)]
+    idx = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return [[v[i] for i in f] for f in idx]
+
+
+def render_world(world, W, H):
+    """Image RGBA (W x H) du contenu d'un ViewportFrame, vu par sa caméra."""
+    img = Image.new("RGBA", (max(1, round(W)), max(1, round(H))), (0, 0, 0, 0))
+    cam = world.get("Camera")
+    if not cam:
+        return img
+    cpos, crot = _cframe(cam["CFrame"])
+    tan = math.tan(math.radians(cam.get("FieldOfView", 70)) / 2)
+    ambient = np.array(world.get("Ambient", [0.78, 0.78, 0.78]))
+    light_c = np.array(world.get("LightColor", [0.55, 0.55, 0.55]))
+    ld = np.array(world.get("LightDirection", [-1, -1, -1]), dtype=float)
+    ld = ld / (np.linalg.norm(ld) or 1)
+    polys = []
+    for part in world.get("Parts", []):
+        pos, rot = _cframe(part["CFrame"])
+        color = np.array(part["Color"])
+        neon = part.get("Material") == "Neon"
+        alpha = 1 - part.get("Transparency", 0)
+        for face in _mesh(part):
+            pts = np.array([pos + rot @ np.array(p) for p in face])
+            n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+            if np.linalg.norm(n) < 1e-9:
+                n = np.cross(pts[2] - pts[0], pts[-1] - pts[0])
+            n = n / (np.linalg.norm(n) or 1)
+            center = pts.mean(axis=0)
+            if np.dot(n, center - pos) < 0:
+                n = -n  # pièces convexes : la normale part du centre
+            if np.dot(n, center - cpos) >= 0:
+                continue  # face de dos
+            local = (pts - cpos) @ crot  # coordonnées dans le repère de la caméra
+            depth = -local[:, 2]
+            if (depth <= 0.01).any():
+                continue
+            xs = W / 2 + local[:, 0] / (depth * tan) * H / 2
+            ys = H / 2 - local[:, 1] / (depth * tan) * H / 2
+            shade = color if neon else color * (ambient + light_c * max(0.0, float(np.dot(n, -ld))) * 1.2)
+            rgb = tuple(int(np.clip(v, 0, 1) * 255) for v in shade)
+            polys.append((float(depth.mean()), list(zip(xs, ys)), rgb + (round(alpha * 255),)))
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for _, pts, fill in sorted(polys, key=lambda p: -p[0]):
+        if fill[3] >= 250:
+            d.polygon(pts, fill=fill)
+        else:
+            tmp = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            ImageDraw.Draw(tmp).polygon(pts, fill=fill)
+            layer.alpha_composite(tmp)
+    img.alpha_composite(layer)
+    return img
+
+
 class Painter:
     def __init__(self, canvas, k):
         self.canvas = canvas  # RGBA à la taille finale
@@ -424,6 +510,12 @@ class Painter:
         self.shape(target, ox, oy, n, rect)
         if n["Class"] in ("TextLabel", "TextButton"):
             self.text(target, ox, oy, n, rect)
+        if n["Class"] == "ViewportFrame" and n.get("World"):
+            x, y, w, h = rect
+            k, ss = self.k, 3  # sur-échantillonné puis réduit : bords lisses
+            patch = render_world(n["World"], w * k * ss, h * k * ss)
+            patch = patch.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+            self.paste(target, patch, (x - ox) * k, (y - oy) * k)
         children = [c for c in kids(n) if is_gui(c)]
         children = sorted(enumerate(children), key=lambda ic: (ic[1].get("ZIndex", 1), ic[0]))
         if n.get("ClipsDescendants"):

@@ -26,7 +26,7 @@ export type Level = {
 	Coupure: number,
 	Piles: number,
 	Reveils: number,
-	Pieges: number,
+	Verres: number,
 }
 
 export type Config = {

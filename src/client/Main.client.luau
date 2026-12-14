@@ -28,6 +28,7 @@ local ORDER = {
 	"OrageController",
 	"FrissonController",
 	"SpectateController",
+	"InventoryController",
 }
 
 local loaded = {}

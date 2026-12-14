@@ -22,7 +22,7 @@
 	attribut « Niveau » ; voter à nouveau pour la même retire le vote). Attribut « Vote » du
 	Player, gardé d'une partie à l'autre. Les voix sont écrites à la craie sur les ardoises,
 	l'ardoise gagnante en jaune. Au départ, le gagnant devient l'attribut « Difficulte » de
-	workspace (lu par MouiService, PileService, ReveilService, TrapService, PowerService et
+	workspace (lu par MouiService, PileService, ReveilService, VerreService, PowerService et
 	les contrôleurs).
 ]]
 

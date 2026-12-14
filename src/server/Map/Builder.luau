@@ -1868,21 +1868,22 @@ function Builder:provisionSpot(x: number, z: number)
 	return p
 end
 
--- Place d'un piège à grelots (étiquette PlacePiege) : le fil irait de mur à mur, en travers
--- d'un couloir, centré en (x, z), le long de X (axis = « X ») ou de Z, sur `length` studs.
--- Repère invisible de la taille du fil (TrapService y tend le piège).
-function Builder:trapSpot(x: number, z: number, axis: string, length: number)
-	local size = if axis == "X" then Vector3.new(length, 0.1, 0.1) else Vector3.new(0.1, 0.1, length)
+-- Place de bouts de verre (étiquette PlaceVerre, VerreService) : une bande d'éclats de mur à
+-- mur, en travers d'un couloir, centrée en (x, z) ; `length` studs le long de X (axis = « X »)
+-- ou de Z, `depth` studs dans le sens du couloir. Repère invisible au sol, de la taille de la
+-- bande (VerreService y pose le verre au début de chaque partie).
+function Builder:glassSpot(x: number, z: number, axis: string, length: number, depth: number)
+	local size = if axis == "X" then Vector3.new(length, 0.1, depth) else Vector3.new(depth, 0.1, length)
 	local p = self:part(
 		self:group("Reperes"),
-		"PlacePiege",
+		"PlaceVerre",
 		size,
-		CFrame.new(x, 0.6, z),
+		CFrame.new(x, 0.05, z),
 		M.SmoothPlastic,
-		Color3.fromRGB(200, 170, 60),
+		Color3.fromRGB(168, 190, 196),
 		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 	)
-	p:AddTag("PlacePiege")
+	p:AddTag("PlaceVerre")
 	return p
 end
 
