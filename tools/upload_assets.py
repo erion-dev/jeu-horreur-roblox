@@ -85,6 +85,10 @@ FILES = {
     "TelephoneVoix": ("sounds/TelephoneVoix.ogg", "sound", "Moui Barley : respiration au bout du fil."),
     "Rafale": ("sounds/Rafale.ogg", "sound", "Moui Barley : courant d'air et gonds qui grincent."),
     "Murmure": ("sounds/Murmure.ogg", "sound", "Moui Barley : chuchotement d'enfant."),
+    "GenerateurTirage": ("sounds/GenerateurTirage.ogg", "sound", "Moui Barley : on tire le lanceur du groupe."),
+    "GenerateurRate": ("sounds/GenerateurRate.ogg", "sound", "Moui Barley : le groupe électrogène pétarade."),
+    "GenerateurDemarre": ("sounds/GenerateurDemarre.ogg", "sound", "Moui Barley : le groupe électrogène démarre."),
+    "GenerateurMoteur": ("sounds/GenerateurMoteur.ogg", "sound", "Moui Barley : moteur du groupe électrogène (boucle)."),
 }
 
 # Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un
