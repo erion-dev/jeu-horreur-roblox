@@ -89,7 +89,8 @@ REPÈRES TECHNIQUES
   PointDeRonde, Clignote, PlaceCle (places possibles de la clé, choisies au hasard par
   `ObjectiveService` à chaque partie, en plus du tableau à clés), PlaceReveil (places des
   réveils, `Builder:clockSpot`), SolBruyant (attribut Type « Planche » ou « Verre », zone
-  invisible posée par `Builder:noisyFloor` d'après `Plan.Noisy`).
+  invisible posée par `Builder:noisyFloor` d'après `Plan.Noisy`), Page (attribut Numero,
+  `Builder:page`), CarnetPages (liège du parloir), Telephone (`Builder:telephone`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
   (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
@@ -212,6 +213,25 @@ REPÈRES TECHNIQUES
   (`SpotToLay`, `Lay`, détection des pieds sur le fil, invite `PiegeInvite`, dossier
   `workspace.Pieges`, attribut `Declenche`) ; `MouiService` s'arrête pour le tendre (attribut
   `Pose`).
+- Pages de l'internat (`Config.Pages`, textes `Shared/Pages.luau`, pur) : `Builder:page(cf, y, n)`
+  (modèle « Page<n> » du dossier Pages, étiquette `Page`, attribut `Numero`, feuille « Feuille »
+  qui luit) posée dans `Plan.furnish` ; `Builder:pageBoard` au parloir (liège étiqueté
+  `CarnetPages`). `NoteService` (invites `PageInvite` « Lire » et `CarnetInvite` « Relire »,
+  attribut du Player `Pages` = « 1,4,7 », DataStore `Config.Pages.Magasin` fusionné par
+  UpdateAsync, RemoteEvent `Remotes.Pages` : « Lire », n, nouvelle ; « Carnet »). Client :
+  `Ui/NoteView.luau` (vue pure, maquette Figma « PC — lecture d'une page de l'internat ») et
+  `NoteController` (Q / R pour feuilleter, E pour fermer, pages trouvées éteintes).
+  `map.test.luau` vérifie chaque page (posée à plat sur un meuble ou le sol, rien ne la
+  traverse, accessible) et le tableau du parloir ; `ui.test.luau` exporte `pc_page`, `mobile_page`.
+- Orage (`Config.Orage`) : `OrageService` (attribut de workspace `Eclair` = « heure;délai;force »,
+  `NoiseService.Mask(facteur, durée)` pendant le tonnerre) ; `OrageController` (flashs sur
+  `Lighting.Ambient` et les SurfaceLight des fenêtres « Fenetre », Highlight local sur Moui s'il
+  est visible, sons `Tonnerre` / `TonnerreLoin`, boucle `Pluie`).
+- Frissons (`Config.Frisson`) : `FrissonService` (téléphone `Builder:telephone` étiqueté
+  `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
+  `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
+  et `DoorService.Slam(porte)`) ; `FrissonController` (silhouette locale au bout de la ligne de
+  vue, voix du téléphone).
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
   d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX

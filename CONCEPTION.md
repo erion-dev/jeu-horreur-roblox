@@ -270,6 +270,7 @@ Tous synthétisés par `tools/gen_sons.py` (comme ceux de la cinématique), jou�
 - **L'ambiance de l'internat :** une boucle de 32 s (le vent dehors qui siffle par moments, un grondement sourd, le bâtiment qui craque, des tuyaux qui cognent au loin, une porte qui claque très loin), très basse au parloir, coupée pendant la cinématique puis qui revient doucement.
 - **Les cages :** la porte qu'on ouvre (loquet, gonds rouillés qui hurlent) et qui se referme toute seule (elle claque, les barreaux sonnent). Quand Moui enferme quelqu'un, la porte claque : on l'entend de loin (90 studs).
 - **Les sols bruyants :** la planche qui grince, le verre qui crisse.
+- **Les frissons et l'orage :** la feuille qu'on ramasse (**PageFeuillette**), le **tonnerre** proche (claquement puis grondement qui roule) ou lointain (**TonnerreLoin**), la **pluie** en boucle de 16 s (stéréo), la sonnerie du vieux **téléphone** (deux timbres frappés 25 fois par seconde, boucle de 4 s), le combiné qu'on **décroche**, la **voix au bout du fil** (ligne qui grésille, respiration, « Mmmoui... », on raccroche), la **rafale** de vent avant la porte qui claque, le **murmure** d'enfant de la silhouette et le **frisson** (cordes aiguës qui grincent). Le tonnerre est rééquilibré vers les médiums pour s'entendre aussi sur un téléphone.
 
 ## Les réveils mécaniques
 
@@ -334,9 +335,35 @@ Décision du créateur : Moui tend des fils à grelots dans les couloirs ; les t
 - **L'éviter :** **sauter par-dessus**, ou le **décrocher sans bruit** (maintenir E 1,5 s).
 - Tous les pièges disparaissent à chaque nouvelle partie.
 
+## Les pages de l'internat (à collectionner)
+
+Décision du créateur : des pages à trouver qui racontent l'histoire de Moui et des anciens élèves. Textes dans `Shared/Pages`, réglages dans `Config.Pages`. Maquette Figma : « PC — lecture d'une page de l'internat » (page « UI v2 — Registre »).
+
+- **8 pages**, toujours à la même place, une par lieu : dortoir A (table de chevet), salle de retenue (par terre), infirmerie (par terre, tombée du lit), dortoir C, bureau du directeur, archives, chapelle (sur l'autel) et grenier. Chaque page jaunie **luit faiblement** tant qu'on ne l'a pas trouvée (chez soi seulement).
+- **Lire :** E (« Lire »). La page s'affiche par-dessus le jeu : feuille de travers, marge rouge, texte tapé à la machine, signature, « NOUVELLE PAGE » en laiton la première fois et « PAGES TROUVÉES 5 / 8 ». **Le jeu continue pendant la lecture** : Moui peut arriver. On feuillette ses pages trouvées ([Q] / [R], LB / RB, flèches au téléphone) et on ferme ([E], Échap, B, croix). La page se ferme toute seule si on est emporté.
+- **Collection personnelle et gardée :** chaque joueur garde les pages qu'il a trouvées **d'une partie et d'une session à l'autre** (DataStore « PagesInternat » ; on n'efface jamais une page). Au **parloir**, un tableau de liège « Pages trouvées » permet de les relire (E, « Relire »).
+- **L'histoire :** M. Barley, le surveillant, affamait les élèves (« la faim rend sage ») et enfermait ceux qu'il trouvait hors de leur lit dans des cages. On l'appelle **Moui** parce qu'il ne répond que ça (« Moui... »), et qu'il le souffle juste derrière toi quand il te trouve. Les élèves disparus étaient inscrits « fugue », toujours une nuit d'orage. Après « la nuit de l'émeute », le Dr Vasseur l'a gardé sanglé et sous sédatif à l'infirmerie (« ne le laissez jamais se réveiller seul » : c'est la cinématique). La dernière page est celle de Marthe, cachée au grenier, qui donne des conseils au joueur. Les pages donnent de vrais indices : le tonnerre couvre les pas, l'éclair révèle Moui, la clé change de place.
+
+## L'orage
+
+Décision du créateur : des éclairs illuminent les fenêtres et révèlent Moui une fraction de seconde. Réglages dans `Config.Orage`.
+
+- Il pleut toute la nuit (pluie sur les vitres et le toit, en boucle). **Un éclair toutes les 35 à 75 s** pendant la partie (le premier après la cinématique), toutes les 45 à 90 s au parloir. Le serveur fixe l'heure de chaque éclair : tout le monde le voit en même temps.
+- **L'éclair :** deux ou trois flashs bleutés en une demi-seconde ; les fenêtres s'embrasent (la lumière passe entre les planches) et tout l'internat s'éclaire un instant. **6 fenêtres de plus** pour l'orage : au milieu des couloirs ouest et est (rez-de-chaussée et 1er étage), dans le bureau du surveillant et dans celui du directeur.
+- **Moui révélé :** si Moui est dans ton champ de vision, à moins de 75 studs et sans mur entre vous, sa silhouette s'illumine (contour blanc) pendant le flash, avec une note aiguë qui glace. Chacun voit ce que son propre regard attrape.
+- **Le tonnerre** gronde après un délai : court et fort quand l'orage est proche, long et sourd quand il est loin. **Pendant 3,5 s, il couvre les pas** : Moui entend les joueurs deux fois moins loin (c'est le moment de courir).
+
+## Les frissons (événements de peur)
+
+Décision du créateur : un téléphone qui sonne dans le bureau, une porte qui claque toute seule, une silhouette au bout d'un couloir. Réglages dans `Config.Frisson`. Rien avant 40 s de partie, rien pendant une poursuite (Moui doit faire sa ronde), tout est remis à zéro à chaque partie.
+
+- **Le téléphone du bureau du surveillant** (vieux téléphone à cadran en bakélite, sur son bureau) sonne **une fois par partie** : quand un joueur passe à moins de 28 studs, ou tout seul entre 2 min 30 et 4 min 20. Le combiné tremble sur sa fourche. **Moui entend la sonnerie** (34 studs) et vient voir. On peut **décrocher** (E) : la sonnerie s'arrête, et on entend au bout du fil une respiration lourde, puis tout bas « Moui. » Sinon il se tait au bout de 18 s.
+- **La porte qui claque toute seule :** deux fois par partie au plus (70 s d'écart), une porte ouverte **devant un joueur** (7 à 24 studs, qu'il voit) claque d'un coup après un courant d'air glacé. Moui n'y fait pas attention (ce n'est la faute de personne) ; on la rouvre normalement.
+- **La silhouette au bout du couloir :** une fois par partie et par joueur, quand on avance seul dans le calme (Moui en ronde à plus de 45 studs), une petite silhouette noire d'élève en chemise de nuit, aux yeux pâles, se tient immobile au bout de la ligne de vue (26 à 70 studs). **Elle n'existe que chez soi** (les coéquipiers ne la voient pas). Elle disparaît quand on la fixe un instant (chuchotement d'enfant), quand on s'approche, ou au bout de 5 s.
+
 ## Idées et ajustements à venir
 
-- Déjà validés pour plus tard : événements de peur, orage, notes de l'internat, mode spectateur, difficulté au parloir, badges.
+- Déjà validés pour plus tard : mode spectateur, difficulté au parloir, badges.
 
 *(À compléter au fil des échanges.)*
 

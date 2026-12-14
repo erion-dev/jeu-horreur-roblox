@@ -251,6 +251,8 @@ VOWELS = {
     "u": [(310, 90), (580, 110), (1750, 200), (2500, 260), (3200, 350)],
     "e": [(420, 100), (1350, 150), (1950, 200), (2650, 260), (3300, 350)],
     "h": [(620, 320), (1150, 380), (2000, 420), (2800, 480), (3700, 520)],  # souffle, gorge ouverte
+    "i": [(290, 80), (2200, 180), (2950, 250), (3500, 320), (4100, 400)],
+    "s": [(4200, 900), (5600, 1100), (7000, 1300), (8200, 1500), (9500, 1700)],  # chuintement
 }
 FORMANT_GAINS = [1.0, 0.75, 0.4, 0.3, 0.2]
 
@@ -1329,6 +1331,199 @@ def ambience():
     return normalized(out)
 
 
+# ------------------------------------------------------------ frissons, orage, pages
+
+
+def page_rustle():
+    """Une feuille qu'on ramasse ou qu'on tourne : le papier qui froisse, l'air qu'elle
+    déplace."""
+    rng = rng_for("page")
+    n = sec(0.7)
+    t = axis(n)
+    out = np.zeros(n)
+    env = curve(n, [(0, 0), (0.04, 1), (0.22, 0.7), (0.45, 0.25), (0.7, 0)])
+    out += unit(bandpass(crackle(n, rng, 900, 1800, 9000), 1500, 9000)) * env
+    out += 0.45 * unit(bandpass(noise(n, rng), 700, 4000)) * curve(n, [(0, 0), (0.15, 1), (0.5, 0.3), (0.7, 0)])
+    out += 0.25 * unit(highpass(noise(n, rng), 5000)) * np.exp(-t / 0.03)
+    return normalized(tail(out, 0.1))
+
+
+def rumble(n, rng, cutoff, rate):
+    """Grondement roulant (stéréo), audible aussi sur un petit haut-parleur : un fond très
+    grave, un corps dans les bas-médiums et des craquements qui roulent, en bouffées lentes."""
+    chans = []
+    for _ in range(2):
+        sub = unit(lowpass(brown(n, rng), 110, 4))
+        body = unit(bandpass(pink(n, rng), 90, cutoff, 2))
+        roll = unit(bandpass(crackle(n, rng, 160, 150, cutoff * 2.5), 120, cutoff * 2.5))
+        rolls = 0.5 + 0.5 * np.clip(smooth_noise(n, rng, rate), -2, 2) / 2
+        chans.append((0.35 * sub + body + 0.45 * roll) * rolls)
+    return np.stack(chans, 1)
+
+
+def thunder_near():
+    """Coup de tonnerre juste au-dessus : le claquement sec, les déchirures, puis le
+    grondement qui roule longtemps (stéréo)."""
+    rng = rng_for("tonnerre")
+    n = sec(7.0)
+    t = axis(n)
+    crack = highpass(noise(n, rng), 300) * np.exp(-t / 0.012)
+    rips = bandpass(crackle(n, rng, 2500, 300, 5000), 250, 5000) * np.exp(-t / 0.35)
+    head = unit(crack) + 0.7 * unit(rips) + 0.8 * unit(lowpass(noise(n, rng), 400)) * np.exp(-t / 0.15)
+    roll = rumble(n, rng, 420, 1.6) * curve(n, [(0, 0), (0.08, 1), (1.5, 0.85), (4.5, 0.35), (7, 0)])[:, None]
+    out = 0.55 * head[:, None] + unit(roll)
+    return normalized(drive(out, 1.3))
+
+
+def thunder_far():
+    """Tonnerre au loin : seulement le grondement, étouffé, qui monte doucement."""
+    rng = rng_for("tonnerre-loin")
+    n = sec(6.0)
+    roll = rumble(n, rng, 300, 1.1) * curve(n, [(0, 0), (0.6, 0.8), (1.6, 1), (3.5, 0.45), (6, 0)])[:, None]
+    return normalized(lowpass(roll, 700))
+
+
+RAIN_LOOP = 16.0
+
+
+def rain():
+    """La pluie battante sur les vitres et le toit, boucle stéréo de 16 s : le rideau de
+    pluie, les gouttes sur les carreaux, une gouttière qui déborde."""
+    rng = rng_for("pluie")
+    n = sec(RAIN_LOOP)
+
+    def sheet(m):
+        hiss = bandpass(pink(m, rng), 500, 9000)
+        swell = 0.8 + 0.2 * np.clip(smooth_noise(m, rng, 0.1), -2, 2) / 2
+        drops = bandpass(crackle(m, rng, 700, 1500, 9000), 1200, 9000)
+        return unit(hiss) * swell + 0.35 * unit(drops)
+
+    bed = np.stack([loop_bed(n, sheet), loop_bed(n, sheet)], 1) * 0.5
+    buf = np.zeros((n + sec(1), 2))
+    for _ in range(70):
+        t0 = rng.uniform(0, RAIN_LOOP)
+        m = sec(0.08)
+        f = rng.uniform(1800, 4200)
+        tick_ = modal(m, [(f, 0.012, 1), (f * 1.7, 0.008, 0.4)], rng)
+        i0 = sec(t0)
+        side = rng.integers(0, 2)
+        buf[i0 : i0 + m, side] += 0.12 * unit(tick_) * rng.uniform(0.3, 1)
+    gutter = loop_bed(n, lambda m: bandpass(crackle(m, rng, 250, 300, 2500), 250, 2500))
+    out = bed + fold(buf, n) + 0.18 * unit(gutter)[:, None] * np.array([0.3, 1.0])
+    return normalized(lowpass(out, 9000))
+
+
+def sting():
+    """Le frisson : des cordes très aiguës qui frottent, une seconde mineure qui grince,
+    et un souffle qui monte (Moui révélé par l'éclair, la silhouette qui disparaît)."""
+    rng = rng_for("frisson")
+    n = sec(2.6)
+    t = axis(n)
+    out = np.zeros(n)
+    for f, gain in ((1760, 1.0), (1864.7, 0.8), (2637, 0.45), (880, 0.3)):
+        vib = f * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t + rng.uniform(0, 6)))
+        bow = saw(n, vib, partials=8) + 0.3 * bandpass(noise(n, rng), f * 0.9, min(f * 3, 18000))
+        out += gain * unit(bandpass(bow, f * 0.8, min(f * 4, 18000)))
+    env = curve(n, [(0, 0), (0.12, 1), (0.9, 0.55), (2.6, 0)])
+    air = unit(bandpass(noise(n, rng), 3000, 7000)) * curve(n, [(0, 0), (0.5, 0.4), (2.6, 0)])
+    return normalized(tail(out * env + 0.3 * air, 0.2))
+
+
+PHONE_LOOP = 4.0
+
+
+def phone_ring():
+    """La sonnerie d'un vieux téléphone (boucle de 4 s) : le marteau qui frappe deux timbres
+    25 fois par seconde pendant 1,6 s, puis le silence."""
+    rng = rng_for("telephone")
+    n = sec(PHONE_LOOP)
+    buf = np.zeros(n + sec(1))
+    m = sec(0.5)
+    for k in range(int(1.6 * 25)):
+        f = 1040 if k % 2 == 0 else 1310
+        modes = [(f, 0.35, 1), (f * 2.02, 0.2, 0.5), (f * 2.76, 0.12, 0.35), (f * 5.4, 0.05, 0.15)]
+        hit = modal(m, modes, rng, 0.0002) + 0.2 * highpass(noise(m, rng), 3000) * np.exp(-axis(m) / 0.002)
+        place(buf, unit(hit), k / 25, 0.55 + 0.45 * rng.uniform())
+    out = fold(buf, n)
+    rattle = bandpass(noise(n, rng), 2000, 6000) * (axis(n) < 1.6) * 0.04
+    return normalized(out + rattle)
+
+
+def phone_pickup():
+    """On décroche : le combiné claque en quittant sa fourche, le ressort tinte."""
+    rng = rng_for("decroche")
+    n = sec(0.6)
+    out = np.zeros(n)
+    place(out, tick(rng, sec(0.06), 2200), 0, 1.0)
+    place(out, thud(rng, 260, 120, 0.04, 0.4), 0, 0.6)
+    spring = modal(sec(0.4), [(2900, 0.08, 1), (4700, 0.05, 0.4)], rng)
+    place(out, unit(spring), 0.03, 0.3)
+    place(out, tick(rng, sec(0.04), 1500, 0.6), 0.18, 0.5)
+    return normalized(tail(out, 0.1))
+
+
+def phone_voice():
+    """Au bout du fil : une ligne qui grésille, deux respirations lourdes collées au
+    combiné, puis tout bas « Mmmoui... », et on raccroche."""
+    rng = rng_for("telephone-voix")
+    n = sec(6.0)
+    out = np.zeros(n)
+    hiss = 0.08 * unit(bandpass(noise(n, rng), 300, 3400))
+    hum = 0.05 * unit(sum(tone(n, 50 * k) / k for k in (1, 3, 5)))
+    out += (hiss + hum) * curve(n, [(0, 1), (5.2, 1), (5.25, 0), (6, 0)])
+    for t0, din, dout in ((0.3, 0.9, 1.1), (2.4, 0.8, 0.9)):
+        place(out, breath_sound(din, "in", rng, level=0.9), t0, 0.8)
+        place(out, breath_sound(dout, "out", rng), t0 + din + 0.1, 0.9)
+    dur = 1.3
+    m = sec(dur)
+    f0 = curve(m, [(0, 92), (0.4, 88), (dur, 70)])
+    shape = curve(m, [(0, 0), (0.45, 0.1), (0.75, 1), (dur, 1)])
+    word = voice(dur, f0, "u", "i", shape, rng, breath=0.7, jitter=0.06, shimmer=0.3, double=0.3, sub=0.4, saturate=1.5)
+    hum_m = voice(0.35, 95, "u", None, None, rng, breath=0.2) * curve(sec(0.35), [(0, 0), (0.1, 0.6), (0.35, 0.9)])
+    place(out, unit(hum_m), 4.05, 0.5)
+    place(out, unit(word) * curve(m, [(0, 0), (0.08, 0.8), (0.9, 1), (dur, 0)]), 4.35, 0.9)
+    place(out, tick(rng, sec(0.05), 1200), 5.22, 0.8)  # on raccroche
+    line = drive(bandpass(out, 320, 3300, 3), 2.2)
+    return normalized(tail(line, 0.2))
+
+
+def gust():
+    """Un courant d'air glacé dans le couloir, et les gonds d'une porte qui grincent quand
+    il la pousse."""
+    rng = rng_for("rafale")
+    n = sec(1.6)
+    out = np.zeros(n)
+    env = curve(n, [(0, 0), (0.5, 1), (1.0, 0.6), (1.6, 0)])
+    out += unit(whoosh(rng, 1.6, 250, 900)) * env
+    out += 0.3 * unit(bandpass(pink(n, rng), 150, 700)) * env
+    m = sec(0.4)
+    hinge = unit(squeak(rng, 0.4, 900, 1500)) * np.hanning(m)
+    place(out, hinge, 0.45, 0.35)
+    return normalized(tail(out, 0.1))
+
+
+def whisper():
+    """Un chuchotement d'enfant, tout près, qu'on ne comprend pas (trois souffles qui
+    articulent), puis un petit rire étouffé."""
+    rng = rng_for("murmure")
+    n = sec(2.2)
+    out = np.zeros(n)
+    for t0, a, b, dur in ((0.0, "s", "i", 0.32), (0.36, "h", "u", 0.28), (0.7, "s", "e", 0.45)):
+        m = sec(dur)
+        shape = curve(m, [(0, 0), (dur * 0.35, 0.2), (dur * 0.6, 1), (dur, 1)])
+        syl = formants(noise(m, rng), a, b, shape, scale=1.35, widen=1.4)
+        syl = unit(syl) * curve(m, [(0, 0), (0.03, 1), (dur * 0.7, 0.8), (dur, 0)])
+        place(out, syl, t0, 1.0)
+    for k in range(4):
+        m = sec(0.09)
+        puff = formants(noise(m, rng), "h", "i", None, scale=1.35) * np.hanning(m)
+        place(out, unit(puff), 1.45 + k * 0.13, 0.55 * (1 - k * 0.15))
+    out = lowpass(highpass(out, 400), 6500)
+    ir = impulse_response(rng_for("echo-murmure"), 0.9, 1.0, 0.01, [(0.015, 0.3)])
+    wet = np.convolve(out, ir[:, 0])[: len(out)]
+    return normalized(tail(out + 0.35 * wet * rms(out) / rms(wet), 0.2))
+
+
 GAME_SOUNDS = {
     "MouiPas": moui_step,
     "MouiSouffle": moui_breath,
@@ -1346,6 +1541,16 @@ GAME_SOUNDS = {
     "PorteCasse": door_break,
     "Disjoncteur": breaker_on,
     "Coupure": power_cut,
+    "PageFeuillette": page_rustle,
+    "Tonnerre": thunder_near,
+    "TonnerreLoin": thunder_far,
+    "Pluie": rain,
+    "Frisson": sting,
+    "Telephone": phone_ring,
+    "Decroche": phone_pickup,
+    "TelephoneVoix": phone_voice,
+    "Rafale": gust,
+    "Murmure": whisper,
 }
 
 

@@ -14,6 +14,8 @@
 
 	  DoorService.Blocking(position, vers) → la porte fermée que Moui doit traverser, ou nil
 	  DoorService.Hit(porte), DoorService.Break(porte, depuis), DoorService.Reset()
+	  DoorService.Ahead(position, regard, min, max) → une porte ouverte devant quelqu'un
+	  DoorService.Slam(porte) → elle claque toute seule (FrissonService ; Moui ne l'entend pas)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
