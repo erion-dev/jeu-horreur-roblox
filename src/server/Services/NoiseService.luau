@@ -9,6 +9,8 @@
 	  NoiseService.Emit(position, radius, duration?) → bruit ponctuel (porte, objet...)
 	  NoiseService.Mask(facteur, durée) → un grand bruit (le tonnerre) couvre les pas des
 	    joueurs : leur rayon est multiplié par `facteur` pendant `durée` secondes
+	  NoiseService.Quiet(joueur) → vrai s'il a des chaussons de feutre (boutique : attribut
+	    « Feutre » du Player = heure du serveur de fin) ; ses pas comptent × Config.Boutique.Feutre
 ]]
 
 local Players = game:GetService("Players")
@@ -27,6 +29,11 @@ local maskFactor, maskUntil = 1, 0
 
 function NoiseService.Mask(factor: number, duration: number)
 	maskFactor, maskUntil = factor, os.clock() + duration
+end
+
+function NoiseService.Quiet(player: Player): boolean
+	local untilTime = player:GetAttribute("Feutre")
+	return typeof(untilTime) == "number" and untilTime > workspace:GetServerTimeNow()
 end
 
 function NoiseService.Emit(position: Vector3, radius: number, duration: number?)
@@ -71,6 +78,9 @@ local function measure()
 		end
 		local v = root.AssemblyLinearVelocity
 		local level, radius = Noise.fromSpeed(Vector3.new(v.X, 0, v.Z).Magnitude, Config)
+		if NoiseService.Quiet(player) then
+			radius *= Config.Boutique.Feutre
+		end
 		players[player] = { Position = root.Position, Radius = radius, Player = player }
 		if character:GetAttribute("NiveauBruit") ~= level then
 			character:SetAttribute("NiveauBruit", level)

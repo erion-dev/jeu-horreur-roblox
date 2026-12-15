@@ -9,7 +9,8 @@
 	HudController lit l'état avec GetStamina(), IsCrouching() et IsSprinting().
 	Les boutons tactiles sont dessinés par TouchController (SetSprint, ToggleCrouch).
 	Le serveur est prévenu quand on s'accroupit (RemoteEvent Remotes.Accroupi) : Moui voit
-	moins loin un joueur accroupi.
+	moins loin un joueur accroupi. Sels revigorants (boutique, attribut « Sels » du Player =
+	heure du serveur de fin) : endurance pleine et sans fin jusque-là.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -90,6 +91,11 @@ local function update(dt: number)
 		return
 	end
 	local moving = h.MoveDirection.Magnitude > 0.1
+	local salts = player:GetAttribute("Sels")
+	if typeof(salts) == "number" and salts > workspace:GetServerTimeNow() then
+		stamina.value = stamina.settings.Max
+		stamina.exhausted = false
+	end
 	sprinting = Stamina.step(stamina, dt, wantsSprint and not crouching, moving)
 	if crouching ~= sentCrouch and crouchRemote then
 		sentCrouch = crouching

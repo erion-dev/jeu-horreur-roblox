@@ -2,20 +2,24 @@
 	Boutique de l'internat, « l'économat » (style « Registre de l'internat ») :
 	  - un bouton « ÉCONOMAT » en haut au centre (sous le bandeau d'état quand il est là),
 	    avec la touche [B] ;
-	  - la fenêtre du comptoir : page d'encre à marge rouge, « ÉCONOMAT », une ligne par
-	    fourniture (objet en 3D, nom, description, « TU EN AS 2 » ou pourquoi on ne peut pas
-	    s'en servir maintenant, bouton du prix en Robux, bouton UTILISER), et en bas
-	    l'invitation des amis (parrainage), « Ajouter aux favoris » et la demande d'un pouce
-	    vers le haut (jamais récompensé) ;
+	  - la fenêtre du comptoir : page d'encre à marge rouge, « ÉCONOMAT », les rayons en
+	    onglets ([Q] ÉVASION · DISCRÉTION · OUTILS [R], avec le nombre d'objets qu'on y a), une
+	    ligne par fourniture du rayon (icône du produit, ou l'objet en 3D, nom, description,
+	    « TU EN AS 2 » ou pourquoi on ne peut pas s'en servir maintenant, bouton du prix en
+	    Robux, bouton UTILISER), et en bas l'invitation des amis (parrainage), « Ajouter aux
+	    favoris » et la demande d'un pouce vers le haut (jamais récompensé) ;
+	  - les effets en cours sous le bouton du haut (« CHAUSSONS · 42 S », « MÉDAILLE AU COU ») ;
 	  - la carte « SECONDE CHANCE » au centre quand tout le monde est attrapé : compte à
 	    rebours dans un anneau, [1] OUVRIR TOUTES LES CAGES (trousseau), [2] M'ÉVADER SEUL
 	    (passe-partout), avec le prix ou « TU EN AS 1 ».
 
 	build(Kit, parent) ; setChip(Kit, view, visible, haut, touche) ; setOpen(view, ouvert) ;
-	setKeys(Kit, view, touche) ; setRows(Kit, view, lignes, makeModel) ; setFooter(Kit, view,
-	inviter, favori, texte) ; setSursis(Kit, view, données ou nil).
+	setKeys(Kit, view, touche) ; setShelves(Kit, view, rayons, choisi, précédent, suivant) ;
+	setRows(Kit, view, lignes, makeModel) (seulement les lignes données sont montrées) ;
+	setFooter(Kit, view, inviter, favori, texte) ; setEffects(Kit, view, effets, haut) ;
+	setSursis(Kit, view, données ou nil).
 	Les boutons (TextButton) sont dans view.Chip, view.Close, view.Invite, view.Favorite,
-	view.Rows[clé].Buy / .Use et view.Options[clé] : le contrôleur les branche.
+	view.Tabs[rayon], view.Rows[clé].Buy / .Use et view.Options[clé] : le contrôleur les branche.
 	Aucun require ni service (dev/tests/ui.test.luau la construit avec Lune).
 ]]
 
@@ -25,17 +29,22 @@ ShopView.Width = 660
 ShopView.Height = 446
 ShopView.RowHeight = 58
 ShopView.Margin = 64 -- bord gauche -> texte (la marge rouge est à 46)
+ShopView.PerShelf = 3 -- lignes d'un rayon (au plus)
+ShopView.TabsTop = 92
 
 export type Row = {
 	Cle: string,
 	Nom: string,
 	Description: string,
+	Icone: string?, -- image du produit (rbxassetid://…) ; sinon l'objet en 3D
 	Prix: number?, -- nil : pas encore en vente
 	Stock: number,
 	Usable: boolean,
 	Why: string?,
 }
 export type Option = { Cle: string, Titre: string, Prix: number?, Stock: number, Key: string }
+export type Shelf = { Cle: string, Nom: string, Stock: number } -- Stock : objets qu'on y a
+export type Effect = { Cle: string, Texte: string, Reste: number? } -- Reste : secondes
 
 -- Orientation de la caméra (sans CFrame.lookAt, qui diffère dans Lune).
 local function lookAt(from: Vector3, to: Vector3): CFrame
@@ -146,6 +155,18 @@ function ShopView.build(Kit, parent: Instance?)
 		Text = Kit.track("ÉCONOMAT"),
 	}, chip)
 	view.Chip = chip
+	local effects = Kit.make("Frame", {
+		Name = "Effets",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 22),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	Kit.list(effects, true, 6, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	view.Effects = effects
+	view.EffectChips = {}
 
 	-- Fenêtre du comptoir -------------------------------------------------------------
 	local shade = Kit.make("Frame", {
@@ -211,10 +232,25 @@ function ShopView.build(Kit, parent: Instance?)
 		BackgroundTransparency = 0.8,
 		BorderSizePixel = 0,
 	}, panel)
+	-- Rayons (onglets) : [Q] ÉVASION   DISCRÉTION   OUTILS [R]
+	local tabs = Kit.make("Frame", {
+		Name = "Rayons",
+		Position = UDim2.fromOffset(M, ShopView.TabsTop),
+		Size = UDim2.new(1, -M - 18, 0, 26),
+		BackgroundTransparency = 1,
+	}, panel)
+	Kit.list(tabs, true, 6, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	view.TabsFrame = tabs
+	view.Tabs = {}
+	view.PrevKey = Kit.keycap("Q", tabs)
+	view.PrevKey.LayoutOrder = 0
+	view.NextKey = Kit.keycap("R", tabs)
+	view.NextKey.LayoutOrder = 99
+	local rh = ShopView.RowHeight
 	local list = Kit.make("Frame", {
 		Name = "Fournitures",
-		Position = UDim2.fromOffset(M, 96),
-		Size = UDim2.new(1, -M - 18, 0, 4 * ShopView.RowHeight + 3 * 8),
+		Position = UDim2.fromOffset(M, ShopView.TabsTop + 36),
+		Size = UDim2.new(1, -M - 18, 0, ShopView.PerShelf * rh + (ShopView.PerShelf - 1) * 8),
 		BackgroundTransparency = 1,
 	}, panel)
 	Kit.list(list, false, 8)
@@ -387,6 +423,14 @@ local function makeRow(Kit, view, key: string)
 	}, icon)
 	local camera = Kit.make("Camera", { Name = "Camera", FieldOfView = 30 }, viewport)
 	viewport.CurrentCamera = camera
+	local image = Kit.make("ImageLabel", {
+		Name = "Image",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Crop,
+		Image = "",
+		Visible = false,
+	}, icon)
 	local x = ShopView.RowHeight + 14
 	local name = Kit.label({
 		Name = "Nom",
@@ -426,6 +470,7 @@ local function makeRow(Kit, view, key: string)
 		Frame = frame,
 		Viewport = viewport,
 		Camera = camera,
+		Image = image,
 		Name = name,
 		Description = desc,
 		Status = status,
@@ -439,12 +484,19 @@ end
 
 function ShopView.setRows(Kit, view, rows: { Row }, makeModel: (string) -> Model?)
 	local C = Kit.Colors
+	local shown = {}
 	for i, data in rows do
 		local r = view.Rows[data.Cle] or makeRow(Kit, view, data.Cle)
+		shown[data.Cle] = true
+		r.Frame.Visible = true
 		r.Frame.LayoutOrder = i
 		r.Name.Text = data.Nom
 		r.Description.Text = data.Description
-		if r.Model ~= data.Cle then
+		local icon = data.Icone or ""
+		r.Image.Image = icon
+		r.Image.Visible = icon ~= ""
+		r.Viewport.Visible = icon == ""
+		if icon == "" and r.Model ~= data.Cle then
 			r.Model = data.Cle
 			for _, child in r.Viewport:GetChildren() do
 				if child:IsA("Model") then
@@ -486,6 +538,92 @@ function ShopView.setRows(Kit, view, rows: { Row }, makeModel: (string) -> Model
 			r.Status.TextColor3 = C.Os
 		else
 			r.Status.Text = "" -- pas besoin de dire pourquoi on ne peut pas utiliser ce qu'on n'a pas
+		end
+	end
+	for key, r in view.Rows do
+		if not shown[key] then
+			r.Frame.Visible = false
+		end
+	end
+end
+
+local function makeTab(Kit, view, key: string)
+	local C, F = Kit.Colors, Kit.Fonts
+	local b = Kit.make("TextButton", {
+		Name = key,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 26),
+		BackgroundColor3 = C.Encre,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		FontFace = Kit.Fonts.Gras,
+		Text = "",
+	}, view.TabsFrame)
+	Kit.corner(b, UDim.new(0, 4))
+	local stroke = Kit.stroke(b, C.Laiton, 1, 1)
+	Kit.padding(b, 10, 0)
+	Kit.list(b, true, 5, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	local label = Kit.label({ Name = "Texte", LayoutOrder = 1, FontFace = F.Gras, TextSize = 12, Text = "" }, b)
+	local count = Kit.label({
+		Name = "Nombre",
+		LayoutOrder = 2,
+		FontFace = F.Gras,
+		TextSize = 10,
+		TextColor3 = C.Laiton,
+		Text = "",
+	}, b)
+	local t = { Button = b, Label = label, Count = count, Stroke = stroke }
+	view.Tabs[key] = t
+	return t
+end
+
+-- Onglets des rayons ; choisi = clé du rayon montré ; touches précédent / suivant ("" : au doigt).
+function ShopView.setShelves(Kit, view, shelves: { Shelf }, selected: string, prev: string, next: string)
+	local C = Kit.Colors
+	for i, shelf in shelves do
+		local t = view.Tabs[shelf.Cle] or makeTab(Kit, view, shelf.Cle)
+		local on = shelf.Cle == selected
+		t.Button.LayoutOrder = i
+		t.Label.Text = Kit.track(shelf.Nom, Kit.Hair)
+		t.Label.TextColor3 = if on then C.Laiton else C.OsPale
+		t.Count.Text = if shelf.Stock > 0 then tostring(shelf.Stock) else ""
+		t.Count.Visible = shelf.Stock > 0
+		t.Stroke.Transparency = if on then 0.25 else 1
+		t.Button.BackgroundTransparency = if on then 0.35 else 1
+	end
+	view.PrevKey.Visible = prev ~= ""
+	view.NextKey.Visible = next ~= ""
+	if prev ~= "" then
+		(view.PrevKey :: any).Lettre.Text = Kit.track(prev, Kit.Hair)
+	end
+	if next ~= "" then
+		(view.NextKey :: any).Lettre.Text = Kit.track(next, Kit.Hair)
+	end
+end
+
+-- Effets en cours (chaussons, sels, médaille, plan) en haut au centre, sous le bouton.
+function ShopView.setEffects(Kit, view, effects: { Effect }, top: number)
+	local C = Kit.Colors
+	view.Effects.Visible = #effects > 0
+	view.Effects.Position = UDim2.new(0.5, 0, 0, top)
+	local shown = {}
+	for i, e in effects do
+		local chip = view.EffectChips[e.Cle]
+		if not chip then
+			chip = Kit.chip("", C.Laiton, view.Effects)
+			chip.Name = e.Cle
+			view.EffectChips[e.Cle] = chip
+		end
+		shown[e.Cle] = true
+		chip.LayoutOrder = i
+		chip.Visible = true
+		local text = if e.Reste then `{e.Texte} · {math.max(0, math.ceil(e.Reste))} S` else e.Texte
+		Kit.setChip(chip, text, if e.Reste and e.Reste <= 5 then C.SangVif else C.Laiton)
+	end
+	for key, chip in view.EffectChips do
+		if not shown[key] then
+			chip.Visible = false
 		end
 	end
 end

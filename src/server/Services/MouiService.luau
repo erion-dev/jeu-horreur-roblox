@@ -112,6 +112,7 @@ type Carry = {
 	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
 }
 local carry: Carry? = nil
+local guard: ((Player) -> boolean)? = nil -- boutique : la médaille peut empêcher une capture
 -- Colère (Config.Colere) : niveau 1 à 3 selon le temps depuis son réveil.
 local awakeSince = 0
 local anger = 1
@@ -569,10 +570,18 @@ local function releaseCarry(imprison: boolean)
 	brain:endCapture(mouiGround())
 end
 
+-- Étourdi (boutique : seconde chance, trousseau, médaille) : il n'attrape personne.
+local function dazed(): boolean
+	return brain ~= nil and (brain.ignore or 0) > 0
+end
+
 local function capture(player: Player)
 	local character, hrp, hum = freeCharacter(player)
 	if not (character and hrp and hum) then
 		return
+	end
+	if guard and guard(player) then
+		return -- la médaille porte-bonheur : il glisse entre ses mains (Moui étourdi)
 	end
 	local cage = CageService.Reserve(player, mouiGround())
 	if not cage then
@@ -620,6 +629,9 @@ end
 
 -- Ouvre une cachette devant laquelle il se trouve, s'il a une raison de la fouiller.
 local function checkHiding(position: Vector3)
+	if dazed() then
+		return
+	end
 	local now = os.clock()
 	for player, h in HideService.GetHidden() do
 		if Brain.flat(position, h.Spot.Front) > Config.Cachette.CheckRange then
@@ -652,6 +664,9 @@ end
 
 -- Pendant une poursuite : le joueur libre le plus proche à portée de bras.
 local function tryCatch(position: Vector3, seen: { any })
+	if dazed() then
+		return
+	end
 	local best, bestDistance = nil, C.CatchRange
 	for _, s in seen do
 		local _, hrp = freeCharacter(s.id)
@@ -907,6 +922,12 @@ function MouiService.Daze(seconds: number)
 	if brain then
 		brain.ignore = math.max(brain.ignore or 0, seconds)
 	end
+end
+
+-- Boutique (médaille porte-bonheur) : fn(joueur) rend vrai pour empêcher sa capture (fn
+-- étourdit Moui elle-même avec MouiService.Daze).
+function MouiService.SetGuard(fn: (Player) -> boolean)
+	guard = fn
 end
 
 function MouiService.Init()

@@ -5,12 +5,13 @@
 
 	  Boutique.article(config, clé) → article de Config.Boutique.Articles (ou nil)
 	  Boutique.normalize(nom) → nom sans accents, espaces ni ponctuation, en minuscules
-	  Boutique.match(articles, produits) → { [clé] = { Id, Prix } } : les produits de
-	    développeur du jeu ({ Name, Id, Prix }) reconnus par leur nom (ou l'Id de l'article)
+	  Boutique.match(articles, produits) → { [clé] = { Id, Prix, Icone } } : les produits de
+	    développeur du jeu ({ Name, Id, Prix, Icone }) reconnus par leur nom (ou l'Id de l'article)
 	  Boutique.encode(compte) / Boutique.decode(texte) : « PassePartout=2,Trousseau=1 »
 	    (attributs « Stock », « BoutiqueUtilises » du Player, « Boutique », « BoutiqueEquipe »
 	    de workspace)
 	  Boutique.usable(config, clé, ctx) → (vrai, nil) ou (faux, raison à afficher)
+  Boutique.shelf(config, rayon) → articles d'un rayon (Config.Boutique.Rayons), dans l'ordre
 	Données d'un joueur (DataStore Config.Boutique.Magasin) :
 	  Boutique.clean(brut) → { Stock, Recus, Parrain, Filleuls, Annonces } remis en forme
 	  Boutique.give(data, clé, n), Boutique.take(data, clé) → vrai si un exemplaire est pris
@@ -26,7 +27,7 @@ local Boutique = {}
 Boutique.StockMax = 99 -- exemplaires gardés au plus par objet
 Boutique.Recus = 64 -- derniers achats retenus (Roblox peut renvoyer un reçu déjà compté)
 
-export type Product = { Id: number, Prix: number? }
+export type Product = { Id: number, Prix: number?, Icone: number? } -- Icone : image du produit
 export type Data = {
 	Stock: { [string]: number },
 	Recus: { string },
@@ -48,6 +49,9 @@ export type Context = {
 	LampePleine: number, -- part de LampeMax au-dessus de laquelle la lampe est « pleine »
 	Reserve: number, -- paquets de piles au plus dans le sac
 	ReveilEnMain: boolean?,
+	Actifs: { [string]: boolean }?, -- effets en cours (Chaussons, Sels, Medaille ; Plan : équipe)
+	Courant: boolean?, -- attribut « Courant » de workspace (nil = le courant passe)
+	Objectifs: number?, -- choses que le plan montrerait (nil = inconnu)
 }
 
 function Boutique.article(config, key: string): any
@@ -57,6 +61,16 @@ function Boutique.article(config, key: string): any
 		end
 	end
 	return nil
+end
+
+function Boutique.shelf(config, shelf: string): { any }
+	local list = {}
+	for _, a in config.Articles do
+		if a.Rayon == shelf then
+			table.insert(list, a)
+		end
+	end
+	return list
 end
 
 local ACCENTS = {
@@ -117,10 +131,11 @@ function Boutique.match(articles, products: { any }): { [string]: Product }
 	local found = {}
 	for _, a in articles do
 		if typeof(a.Id) == "number" and a.Id > 0 then
-			found[a.Cle] = { Id = a.Id, Prix = nil }
+			found[a.Cle] = { Id = a.Id, Prix = nil, Icone = nil }
 			for _, p in products do
 				if p.Id == a.Id then
 					found[a.Cle].Prix = p.Prix
+					found[a.Cle].Icone = if typeof(p.Icone) == "number" and p.Icone > 0 then p.Icone else nil
 				end
 			end
 			continue
@@ -128,7 +143,11 @@ function Boutique.match(articles, products: { any }): { [string]: Product }
 		local names = { [Boutique.normalize(a.Nom)] = true, [Boutique.normalize(a.Cle)] = true }
 		for _, p in products do
 			if typeof(p.Name) == "string" and typeof(p.Id) == "number" and names[Boutique.normalize(p.Name)] then
-				found[a.Cle] = { Id = p.Id, Prix = if typeof(p.Prix) == "number" then p.Prix else nil }
+				found[a.Cle] = {
+					Id = p.Id,
+					Prix = if typeof(p.Prix) == "number" then p.Prix else nil,
+					Icone = if typeof(p.Icone) == "number" and p.Icone > 0 then p.Icone else nil,
+				}
 				break
 			end
 		end
@@ -207,6 +226,38 @@ function Boutique.usable(config, key: string, ctx: Context): (boolean, string?)
 		end
 		if ctx.ReveilEnMain then
 			return false, "Tu as déjà un réveil en main."
+		end
+	elseif key == "Chaussons" then
+		if ctx.Etat ~= nil then
+			return false, "Seulement libre dans l'internat."
+		end
+		if ctx.Actifs and ctx.Actifs.Chaussons then
+			return false, "Tu les as déjà aux pieds."
+		end
+	elseif key == "Sels" then
+		if ctx.Etat ~= nil or ctx.Cache then
+			return false, "Seulement libre dans l'internat."
+		end
+		if ctx.Actifs and ctx.Actifs.Sels then
+			return false, "Ils font encore effet."
+		end
+	elseif key == "Medaille" then
+		if ctx.Etat ~= nil then
+			return false, "Seulement libre dans l'internat."
+		end
+		if ctx.Actifs and ctx.Actifs.Medaille then
+			return false, "Tu la portes déjà."
+		end
+	elseif key == "Plan" then
+		if ctx.Actifs and ctx.Actifs.Plan then
+			return false, "Le plan est déjà déplié."
+		end
+		if ctx.Objectifs ~= nil and ctx.Objectifs <= 0 then
+			return false, "Il n'y a plus rien à trouver."
+		end
+	elseif key == "Fusible" then
+		if ctx.Courant ~= false then
+			return false, "Le courant passe encore."
 		end
 	end
 	return true, nil

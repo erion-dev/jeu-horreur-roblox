@@ -497,6 +497,21 @@ local function pickProvisionSpots(count: number): { BasePart }
 	return picked
 end
 
+-- Boutique (plan de l'internat) : ce qui reste à trouver dans l'internat (clé et provisions
+-- à leur place ou lâchées par terre) et la grande porte tant qu'elle est fermée.
+function ObjectiveService.Targets(): { Instance }
+	local list: { Instance } = {}
+	for _, item in items do
+		if not item.Carrier and not item.Out and item.Model:IsDescendantOf(workspace) then
+			table.insert(list, item.Model)
+		end
+	end
+	if exitDoor and not doorOpen and exitDoor:IsDescendantOf(workspace) then
+		table.insert(list, exitDoor)
+	end
+	return list
+end
+
 function ObjectiveService.Reset()
 	local extra = {}
 	for _, item in items do

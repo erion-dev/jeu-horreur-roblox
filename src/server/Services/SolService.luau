@@ -7,7 +7,9 @@
 	Un joueur qui y marche fait un bruit que Moui entend (NoiseService.Emit), plus fort en
 	courant ; accroupi, les planches grincent à peine (Moui n'entend rien) mais le verre
 	crisse encore un peu. Chaque sol a son son en 3D (tout le monde l'entend). Moui aussi
-	fait grincer les planches et crisser le verre : on l'entend passer.
+	fait grincer les planches et crisser le verre : on l'entend passer. Avec des chaussons de
+	feutre (boutique, NoiseService.Quiet), le son est celui d'un pas accroupi et Moui
+	l'entend × Config.Boutique.Feutre.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -120,8 +122,9 @@ local function step()
 		for _, zone in zones do
 			if now - (zone.Last[player] or -math.huge) >= SOL.Delai and onZone(zone, feet, 1.5) then
 				zone.Last[player] = now
-				play(zone, level)
-				local radius = SOL[zone.Kind][GAIT[level]] or 0
+				local quiet = NoiseService.Quiet(player)
+				play(zone, if quiet then 1 else level)
+				local radius = (SOL[zone.Kind][GAIT[level]] or 0) * (if quiet then Config.Boutique.Feutre else 1)
 				if radius > 0 then
 					NoiseService.Emit(feet + Vector3.new(0, 1.5, 0), radius, SOL.Duree)
 				end

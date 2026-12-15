@@ -7,6 +7,11 @@ Des objets de l'internat posés sur le vieux bureau de l'économe, rendus en 3D 
   Trousseau     anneau de fer et quatre clés (laiton, fer, cuivre, nickel)
   Piles         trois piles d'époque à étiquette bleu nuit et crème
   Reveil        réveil à deux cloches, boîtier laqué rouge comme celui du jeu, cadran à 3 h 07
+  Medaille      médaille dorée à trèfle d'émail vert, sur sa chaînette
+  Chaussons     paire de chaussons de feutre bordeaux à pompon
+  Sels          flacon de pharmacie en verre brun, bouchon émeri, étiquette ; cristaux renversés
+  Fusible       fusible de porcelaine à lames de laiton et bobine de fil de cuivre
+  Plan          plan de l'internat plié en deux (dessiné à l'encre, croix rouge) et crayon
 Fond plein (le bureau), sans texte : Roblox affiche le nom du produit à côté.
 Mettre ces images sur create.roblox.com (ou tools/create_products.py, qui les envoie).
 
@@ -28,7 +33,8 @@ import gen_badges as gb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZE = 512
-KEYS = ("PassePartout", "Trousseau", "Piles", "Reveil")
+KEYS = ("PassePartout", "Trousseau", "Piles", "Reveil", "Medaille", "Chaussons", "Sels", "Fusible", "Plan")
+GOLD = (0.8, 0.6, 0.24)
 
 IRON = (0.16, 0.15, 0.14)
 BRASS = (0.72, 0.52, 0.22)
@@ -320,11 +326,246 @@ def subject_reveil(bpy):
     camera(bpy, (1.7, -3.0, 1.5), (0.02, 0.0, 0.76), lens=50, fstop=4.0)
 
 
+def subject_medaille(bpy):
+    gold = gb.metal(bpy, "Or", GOLD, rough=0.22, patina=0.75, reach=0.03)
+    green = gb.plain(bpy, "EmailVert", (0.006, 0.06, 0.02), rough=0.08)
+    green.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 1.0
+    tilt = (math.radians(14), 0, 0)
+    # Médaille un peu soulevée par sa chaînette : disque, bord perlé, trèfle d'émail en relief.
+    gb.cyl(bpy, 0.62, 0.06, (0, 0, 0.09), gold, rot=tilt, verts=96, bevel=0.012)
+    gb.torus(bpy, 0.6, 0.035, (0, 0, 0.12), gold, rot=tilt)
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        x, y = math.cos(a) * 0.52, math.sin(a) * 0.52
+        gb.ball(bpy, 0.022, (x, y * math.cos(tilt[0]), 0.13 + y * math.sin(tilt[0])), gold)
+    gb.cyl(bpy, 0.42, 0.02, (0, 0.0, 0.125), green, rot=tilt, verts=96)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        cx, cy = math.cos(a) * 0.13, math.sin(a) * 0.13
+        z = 0.16 + cy * math.sin(tilt[0])
+        gb.ball(bpy, 0.12, (cx, cy * math.cos(tilt[0]), z), gold, scale=(1, 1, 0.35))
+    gb.ball(bpy, 0.05, (0, 0, 0.17), gold, scale=(1, 1, 0.5))
+    gb.cyl(bpy, 0.018, 0.26, (0.05, -0.22, 0.13), gold, rot=(math.radians(90), 0, math.radians(15)), verts=12)
+    # Bélière et chaînette qui serpente sur le bureau.
+    gb.torus(bpy, 0.07, 0.02, (0, 0.66, 0.2), gold, rot=(0, math.radians(90), 0))
+    x, y = 0.0, 0.74
+    for k in range(26):
+        a = math.radians(80 + 70 * math.sin(k * 0.35))
+        x, y = x + math.cos(a) * 0.085, y + math.sin(a) * 0.085
+        rot = (math.radians(90) if k % 2 else 0, 0, a)
+        gb.torus(bpy, 0.045, 0.011, (x, y, 0.02), gold, rot=rot, scale=(1.4, 1, 1))
+    camera(bpy, (0.6, -2.5, 2.5), (0.05, 0.18, 0.1), lens=52, fstop=5.6)
+
+
+def felt(bpy, color):
+    """Feutre de laine : velours (sheen), très mat, petites bosses de fibres."""
+    mat, n, ln, bsdf = gb.node_mat(bpy, "Feutre")
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = 0.95
+    bsdf.inputs["Sheen Weight"].default_value = 0.6
+    bsdf.inputs["Sheen Roughness"].default_value = 0.5
+    bsdf.inputs["Sheen Tint"].default_value = tuple(min(1, c * 2.0 + 0.05) for c in color) + (1,)
+    noise = n.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 160.0
+    noise.inputs["Detail"].default_value = 6.0
+    bump = n.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    ln.new(noise.outputs["Fac"], bump.inputs["Height"])
+    ln.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def slipper(bpy, at, angle, mat, sole, inside, pompom):
+    root = bpy.data.objects.new("Chausson", None)
+    bpy.context.scene.collection.objects.link(root)
+    # Semelle ovale, bout fermé bombé (la moitié avant), talon bas, ouverture sombre bordée.
+    gb.cyl(bpy, 0.5, 0.08, (0, 0, 0.04), sole, verts=64, bevel=0.03, parent=root).scale = (0.58, 1.0, 1)
+    gb.ball(bpy, 0.5, (0, 0.17, 0.06), mat, scale=(0.56, 0.64, 0.38), parent=root)
+    gb.ball(bpy, 0.5, (0, -0.3, 0.04), mat, scale=(0.56, 0.42, 0.24), parent=root)
+    gb.cyl(bpy, 0.2, 0.02, (0, -0.16, 0.18), inside, verts=48, parent=root).scale = (1.0, 1.3, 1)
+    gb.torus(bpy, 0.2, 0.026, (0, -0.16, 0.19), mat, scale=(1.0, 1.3, 1), parent=root)
+    gb.ball(bpy, 0.09, (0, 0.3, 0.27), pompom, parent=root)
+    root.location = at
+    root.rotation_euler = (0, 0, angle)
+    return root
+
+
+def subject_chaussons(bpy):
+    mat = felt(bpy, (0.11, 0.01, 0.016))
+    pompom = felt(bpy, (0.2, 0.025, 0.03))
+    sole = gb.plain(bpy, "Semelle", (0.05, 0.035, 0.025), rough=0.7)
+    inside = gb.plain(bpy, "Doublure", (0.02, 0.012, 0.01), rough=0.95)
+    # Les bouts tournés vers nous, de trois quarts.
+    slipper(bpy, (-0.36, 0.08, 0), math.radians(160), mat, sole, inside, pompom)
+    slipper(bpy, (0.38, -0.08, 0), math.radians(205), mat, sole, inside, pompom)
+    camera(bpy, (0.5, -2.8, 1.9), (0.0, 0.0, 0.14), lens=55, fstop=5.6)
+
+
+def subject_sels(bpy):
+    amber = gb.plain(bpy, "VerreBrun", (0.09, 0.03, 0.006), rough=0.04)
+    bsdf = amber.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Coat Weight"].default_value = 1.0
+    bsdf.inputs["Specular IOR Level"].default_value = 0.8
+    frosted = gb.plain(bpy, "Emeri", (0.5, 0.42, 0.32), rough=0.55)
+    paper = gb.plain(bpy, "Etiquette", (0.62, 0.56, 0.42), rough=0.8)
+    red = gb.plain(bpy, "Filet", (0.42, 0.04, 0.03), rough=0.6)
+    crystal = gb.plain(bpy, "Cristal", (0.85, 0.86, 0.84), rough=0.25)
+    crystal.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.4
+    gb.cyl(bpy, 0.3, 0.7, (0, 0.1, 0.35), amber, verts=64, bevel=0.04)
+    gb.ball(bpy, 0.3, (0, 0.1, 0.7), amber, scale=(1, 1, 0.42))
+    gb.cyl(bpy, 0.11, 0.16, (0, 0.1, 0.86), amber, verts=48, bevel=0.01)
+    gb.torus(bpy, 0.12, 0.03, (0, 0.1, 0.93), amber)
+    gb.cyl(bpy, 0.09, 0.12, (0, 0.1, 0.98), frosted, verts=48, bevel=0.01)
+    gb.ball(bpy, 0.15, (0, 0.1, 1.08), frosted, scale=(1, 1, 0.55))
+    gb.cyl(bpy, 0.303, 0.34, (0, 0.1, 0.36), paper, verts=64)
+    for z in (0.22, 0.5):
+        gb.cyl(bpy, 0.305, 0.03, (0, 0.1, z), red, verts=64)
+    # Cristaux renversés devant le flacon.
+    rng = np.random.default_rng(3)
+    for _ in range(40):
+        x, y = rng.normal(0.55, 0.16), rng.normal(-0.3, 0.12)
+        size = rng.uniform(0.02, 0.05)
+        rot = tuple(rng.uniform(0, math.pi, 3))
+        gb.box(bpy, (size, size, size), (x, y, size / 2), crystal, rot=rot, bevel=0.003)
+    camera(bpy, (0.9, -3.0, 1.6), (0.12, 0.0, 0.52), lens=55, fstop=4.5)
+
+
+def subject_fusible(bpy):
+    porcelain = gb.plain(bpy, "Porcelaine", (0.8, 0.78, 0.72), rough=0.12)
+    porcelain.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.8
+    brass = gb.metal(bpy, "Laiton", BRASS, rough=0.25, patina=0.7, reach=0.03)
+    copper = gb.metal(bpy, "Cuivre", COPPER, rough=0.3, patina=0.4, reach=0.02)
+    wood = gb.plain(bpy, "Bobine", (0.3, 0.17, 0.08), rough=0.6)
+    turn = (0, 0, math.radians(-14))
+    gb.box(bpy, (1.15, 0.42, 0.3), (-0.2, 0.1, 0.15), porcelain, rot=turn, bevel=0.06)
+    gb.box(bpy, (0.6, 0.22, 0.1), (-0.2, 0.1, 0.33), porcelain, rot=turn, bevel=0.04)
+    c, sn = math.cos(turn[2]), math.sin(turn[2])
+    for side in (-1, 1):
+        dx = side * 0.66
+        gb.box(bpy, (0.26, 0.2, 0.035), (-0.2 + dx * c, 0.1 + dx * sn, 0.12), brass, rot=turn, bevel=0.008)
+        dx = side * 0.42
+        x, y = -0.2 + dx * c, 0.1 + dx * sn
+        gb.cyl(bpy, 0.06, 0.05, (x, y, 0.32), brass, verts=32, bevel=0.01)
+        gb.box(bpy, (0.1, 0.014, 0.02), (x, y, 0.35), gb.plain(bpy, "Fente", (0.02, 0.02, 0.02)), rot=turn, bevel=0)
+    # Fil de plomb tendu entre les deux vis, sur le dessus.
+    gb.cyl(bpy, 0.008, 0.84, (-0.2, 0.1, 0.39), copper, rot=(0, math.radians(90), turn[2]), verts=8)
+    # Bobine de fil de cuivre.
+    for z in (0.03, 0.31):
+        gb.cyl(bpy, 0.2, 0.05, (0.75, -0.25, z), wood, verts=48, bevel=0.01)
+    gb.cyl(bpy, 0.16, 0.24, (0.75, -0.25, 0.17), copper, verts=64)
+    for k in range(12):
+        gb.torus(bpy, 0.163, 0.01, (0.75, -0.25, 0.065 + k * 0.019), copper)
+    camera(bpy, (0.4, -2.9, 2.0), (0.02, -0.02, 0.18), lens=52, fstop=5.6)
+
+
+def plan_texture(path):
+    """Plan de l'internat dessiné à l'encre sur papier jauni : pièces, couloirs, escaliers,
+    une croix rouge et une petite clé ; plis et taches. Inventé, sans texte."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    w, h = 1400, 1000
+    rng = np.random.default_rng(11)
+    base = np.ones((h, w, 3)) * np.array([0.86, 0.79, 0.62])
+    base *= 1 - 0.08 * rng.random((h, w, 1))
+    yy, xx = np.mgrid[0:h, 0:w]
+    stain = np.exp(-(((xx - 1050) / 260) ** 2 + ((yy - 760) / 180) ** 2))
+    base *= 1 - 0.12 * stain[..., None]
+    edge = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)) / 120
+    base *= (0.75 + 0.25 * np.clip(edge, 0, 1))[..., None]
+    img = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    ink = (52, 44, 40)
+    wall = 7
+    # Aile principale, deux ailes, couloir central.
+    d.rectangle((120, 160, 1280, 470), outline=ink, width=wall)
+    d.rectangle((120, 470, 420, 880), outline=ink, width=wall)
+    d.rectangle((980, 470, 1280, 880), outline=ink, width=wall)
+    d.line((120, 300, 1280, 300), fill=ink, width=4)
+    d.line((120, 340, 1280, 340), fill=ink, width=4)
+    for x in (330, 560, 760, 980, 1130):
+        d.line((x, 160, x, 300), fill=ink, width=4)
+        d.line((x + 40, 340, x + 40, 470), fill=ink, width=4)
+    for y in (600, 740):
+        d.line((120, y, 420, y), fill=ink, width=4)
+        d.line((980, y, 1280, y), fill=ink, width=4)
+    # Portes (traits blancs) et escaliers (hachures).
+    for x in (380, 610, 820, 1040):
+        d.line((x, 300, x + 40, 300), fill=(220, 202, 160), width=6)
+    for k in range(9):
+        d.line((640 + k * 14, 360, 640 + k * 14, 450), fill=ink, width=3)
+    # Croix rouge, cercle autour d'une pièce, petite clé.
+    red = (150, 28, 22)
+    d.line((1080, 640, 1180, 720), fill=red, width=12)
+    d.line((1180, 640, 1080, 720), fill=red, width=12)
+    d.ellipse((180, 620, 360, 730), outline=red, width=6)
+    d.ellipse((520, 190, 560, 230), outline=ink, width=5)
+    d.line((560, 210, 640, 210), fill=ink, width=5)
+    d.line((620, 210, 620, 235), fill=ink, width=5)
+    d.line((640, 210, 640, 230), fill=ink, width=5)
+    # Pointillés du chemin jusqu'à la croix.
+    for k in range(18):
+        x = 300 + k * 45
+        d.line((x, 320, x + 22, 320), fill=red, width=5)
+    for k in range(7):
+        d.line((1130, 340 + k * 42, 1130, 362 + k * 42), fill=red, width=5)
+    img = img.filter(ImageFilter.GaussianBlur(0.8))
+    img.save(path)
+
+
+def subject_plan(bpy):
+    import tempfile
+
+    tex = os.path.join(tempfile.gettempdir(), "moui_plan_internat.png")
+    plan_texture(tex)
+    mat, n, ln, bsdf = gb.node_mat(bpy, "Papier")
+    image = n.new("ShaderNodeTexImage")
+    image.image = bpy.data.images.load(tex)
+    ln.new(image.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    noise = n.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 40.0
+    bump = n.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.05
+    ln.new(noise.outputs["Fac"], bump.inputs["Height"])
+    ln.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    # Feuille 1,4 × 1 pliée en deux : la moitié droite se relève un peu le long du pli.
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=24, y_subdivisions=8, size=1, location=(0, 0, 0))
+    sheet = bpy.context.active_object
+    for v in sheet.data.vertices:
+        x, y = v.co.x * 2.1, v.co.y * 1.5
+        lift = 0.0
+        if x > 0:
+            a = math.radians(16)
+            x, lift = x * math.cos(a), x * math.sin(a)
+        lift += 0.012 * (1 + math.sin(v.co.y * 9)) / 2 * (abs(v.co.x) * 2)  # gondole, jamais sous le bois
+        v.co = (x, y, 0.006 + lift)
+    gb.finish_obj(bpy, sheet, mat, smooth=True)
+    sheet.rotation_euler = (0, 0, math.radians(-8))
+    # Crayon de bois vert, taillé.
+    green = gb.plain(bpy, "CrayonVert", (0.03, 0.12, 0.05), rough=0.35)
+    wood = gb.plain(bpy, "BoisClair", (0.62, 0.45, 0.28), rough=0.7)
+    lead = gb.plain(bpy, "Mine", (0.04, 0.04, 0.045), rough=0.3, metallic=0.4)
+    rot = (0, math.radians(90), math.radians(28))
+    c, sn = math.cos(rot[2]), math.sin(rot[2])
+    x0, y0 = -0.2, -0.95
+    gb.cyl(bpy, 0.035, 1.1, (x0, y0, 0.035), green, rot=rot, verts=6)
+    tip = 0.55 + 0.06
+    gb.cone(bpy, 0.035, 0.012, 0.12, (x0 + tip * c, y0 + tip * sn, 0.035), wood, rot=rot, verts=6)
+    tip += 0.08
+    gb.cone(bpy, 0.012, 0.0, 0.04, (x0 + tip * c, y0 + tip * sn, 0.035), lead, rot=rot, verts=6)
+    camera(bpy, (0.2, -2.8, 3.0), (0.0, -0.15, 0.05), lens=42, fstop=5.6)
+
+
 SUBJECTS = {
     "PassePartout": subject_passepartout,
     "Trousseau": subject_trousseau,
     "Piles": subject_piles,
     "Reveil": subject_reveil,
+    "Medaille": subject_medaille,
+    "Chaussons": subject_chaussons,
+    "Sels": subject_sels,
+    "Fusible": subject_fusible,
+    "Plan": subject_plan,
 }
 
 

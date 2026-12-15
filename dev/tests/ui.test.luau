@@ -378,6 +378,65 @@ ShopView.setSursis(
 check("seconde chance : choix caché", not shop.Options.PassePartout.Button.Visible)
 ShopView.setSursis(Kit, shop, nil)
 check("seconde chance : cachée", not shop.Sursis.Visible)
+-- Rayons : seulement les lignes du rayon montré, onglets, touches.
+local SHELF_OF = {}
+for _, a in Config.Boutique.Articles do
+	SHELF_OF[a.Cle] = a.Rayon
+end
+local function shelfRows(rows, shelfKey)
+	local list = {}
+	for _, r in rows do
+		if SHELF_OF[r.Cle] == shelfKey then
+			table.insert(list, r)
+		end
+	end
+	return list
+end
+local function shelvesWith(counts)
+	local list = {}
+	for _, r in Config.Boutique.Rayons do
+		table.insert(list, { Cle = r.Cle, Nom = r.Nom, Stock = counts[r.Cle] or 0 })
+	end
+	return list
+end
+ShopView.setRows(Kit, shop, shelfRows(SHOP_ROWS, "Discretion"), shopModel)
+check(
+	"boutique : seulement les lignes du rayon",
+	shop.Rows.Chaussons.Frame.Visible and not shop.Rows.PassePartout.Frame.Visible
+)
+check("boutique : 3 lignes au plus par rayon", #shelfRows(SHOP_ROWS, "Discretion") <= ShopView.PerShelf)
+ShopView.setShelves(Kit, shop, shelvesWith({ Evasion = 2 }), "Discretion", "Q", "R")
+check("rayons : un onglet par rayon", shop.Tabs.Evasion ~= nil and shop.Tabs.Outils ~= nil)
+check(
+	"rayons : onglet choisi encadré",
+	shop.Tabs.Discretion.Stroke.Transparency < 1 and shop.Tabs.Evasion.Stroke.Transparency == 1
+)
+check("rayons : objets qu'on y a", shop.Tabs.Evasion.Count.Visible and shop.Tabs.Evasion.Count.Text == "2")
+check(
+	"rayons : touches Q / R",
+	shop.PrevKey.Visible and string.find((shop.NextKey :: any).Lettre.Text, "R", 1, true) ~= nil
+)
+ShopView.setShelves(Kit, shop, shelvesWith({}), "Outils", "", "")
+check("rayons : sans touches au doigt", not shop.PrevKey.Visible and not shop.NextKey.Visible)
+local withIcon = table.clone(shelfRows(SHOP_ROWS, "Outils")[1])
+withIcon.Icone = "rbxassetid://117779169522655"
+ShopView.setRows(Kit, shop, { withIcon }, shopModel)
+local iconRow = shop.Rows[withIcon.Cle]
+check("boutique : image du produit", iconRow.Image.Visible and not iconRow.Viewport.Visible)
+-- Effets en cours.
+ShopView.setEffects(Kit, shop, {
+	{ Cle = "Chaussons", Texte = "CHAUSSONS", Reste = 41.2 },
+	{ Cle = "Medaille", Texte = "MÉDAILLE AU COU" },
+}, 44)
+check("effets : visibles sous le bouton", shop.Effects.Visible and shop.Effects.Position.Y.Offset == 44)
+check(
+	"effets : secondes qui restent",
+	string.find((string.gsub((shop.EffectChips.Chaussons :: any).Texte.Text, "%D", "")), "42", 1, true) ~= nil
+)
+ShopView.setEffects(Kit, shop, { { Cle = "Medaille", Texte = "MÉDAILLE AU COU" } }, 8)
+check("effets : fini, caché", not shop.EffectChips.Chaussons.Visible and shop.EffectChips.Medaille.Visible)
+ShopView.setEffects(Kit, shop, {}, 8)
+check("effets : aucun", not shop.Effects.Visible)
 
 -- Polices : seulement les trois familles, jamais d'espace fine en Special Elite.
 local families = {
@@ -946,9 +1005,16 @@ if out then
 		return nil
 	end)
 
-	local function shopAt(holder, rows, open: boolean, chipTop: number?, keyName: string?)
+	local function shopAt(holder, rows, open: boolean, chipTop: number?, keyName: string?, shelfKey: string?)
 		local v = ShopView.build(Kit, holder)
-		ShopView.setRows(Kit, v, rows, shopModel)
+		local current = shelfKey or "Evasion"
+		local counts = {}
+		for _, r in rows do
+			counts[SHELF_OF[r.Cle]] = (counts[SHELF_OF[r.Cle]] or 0) + r.Stock
+		end
+		local touch = keyName == ""
+		ShopView.setShelves(Kit, v, shelvesWith(counts), current, if touch then "" else "Q", if touch then "" else "R")
+		ShopView.setRows(Kit, v, shelfRows(rows, current), shopModel)
 		ShopView.setFooter(
 			Kit,
 			v,
@@ -1035,11 +1101,60 @@ if out then
 	scene("mobile_boutique", 844, 390, function(holder)
 		shopAt(
 			holder,
-			rowsWith({ Piles = { Stock = 2, Usable = true, Why = nil }, Reveil = { Usable = true, Why = nil } }),
+			rowsWith({
+				Piles = { Stock = 2, Usable = true, Why = nil },
+				Fusible = { Usable = true, Why = nil },
+				Plan = { Usable = true, Why = nil },
+			}),
 			true,
 			8,
-			""
+			"",
+			"Outils"
 		)
+		return nil
+	end)
+
+	-- En pleine partie : rayon DISCRÉTION, chaussons en stock, médaille déjà au cou.
+	scene("pc_boutique_discretion", 1280, 720, function(holder)
+		local v = shopAt(
+			holder,
+			rowsWith({
+				Chaussons = { Stock = 1, Usable = true, Why = nil },
+				Sels = { Usable = true, Why = nil },
+				Reveil = { Usable = true, Why = nil },
+				Medaille = { Stock = 1, Why = "Tu la portes déjà." },
+			}),
+			true,
+			8,
+			"B",
+			"Discretion"
+		)
+		ShopView.setEffects(Kit, v, { { Cle = "Medaille", Texte = "MÉDAILLE AU COU" } }, 8)
+		return nil
+	end)
+
+	-- Effets en cours pendant l'exploration (bouton du haut caché).
+	scene("pc_effets", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 1, "ACCROUPI", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {})
+		HudView.setBattery(Kit, h, 0.8, true, 1)
+		teamRows(TeamView.build(Kit, holder), {
+			{ "Lucas", "LIBRE", C.OsPale },
+			{ "Inès", "EN CACHETTE", C.Souffle },
+		})
+		local v = shopAt(holder, SHOP_ROWS, false, nil)
+		ShopView.setEffects(Kit, v, {
+			{ Cle = "Medaille", Texte = "MÉDAILLE AU COU" },
+			{ Cle = "Chaussons", Texte = "CHAUSSONS", Reste = 42 },
+			{ Cle = "Sels", Texte = "SELS", Reste = 4 },
+			{ Cle = "Plan", Texte = "PLAN", Reste = 15 },
+		}, 8)
 		return nil
 	end)
 

@@ -7,7 +7,8 @@
 	    genre : « Piles », « Conserves », « Pain », « Sac » (sac de provisions), « Cle »
 	    cf : pied de l'objet (posé au sol) ; icone = true : sans lueur
 	  Objets.Kinds : liste des genres ; Objets.Names : nom affiché de chaque genre.
-	  Objets.Shop : « PassePartout », « Trousseau » (icônes de la boutique, ShopController).
+	  Objets.Shop : objets de la boutique (PassePartout, Trousseau, Medaille, Chaussons, Sels,
+	    Fusible, Plan) : leur modèle sert d'icône quand l'image du produit manque.
 
 	Module pur (aucun require ni service).
 ]]
@@ -24,13 +25,18 @@ Objets.Names = {
 }
 
 -- Objets de la boutique (icônes seulement, jamais posés dans l'internat).
-Objets.Shop = { "PassePartout", "Trousseau" }
+Objets.Shop = { "PassePartout", "Trousseau", "Medaille", "Chaussons", "Sels", "Fusible", "Plan" }
 
 local GLOW = {
 	Piles = { Color3.fromRGB(200, 230, 160), 3.5 },
 	Cle = { Color3.fromRGB(255, 214, 140), 4 },
 	PassePartout = { Color3.fromRGB(255, 214, 140), 4 },
 	Trousseau = { Color3.fromRGB(255, 214, 140), 4 },
+	Medaille = { Color3.fromRGB(255, 214, 140), 4 },
+	Chaussons = { Color3.fromRGB(255, 210, 150), 4 },
+	Sels = { Color3.fromRGB(255, 210, 150), 4 },
+	Fusible = { Color3.fromRGB(255, 230, 190), 4 },
+	Plan = { Color3.fromRGB(255, 230, 190), 4 },
 	Sac = { Color3.fromRGB(255, 210, 150), 6 },
 	Conserves = { Color3.fromRGB(255, 210, 150), 6 },
 	Pain = { Color3.fromRGB(255, 210, 150), 6 },
@@ -230,6 +236,195 @@ function Objets.build(kind: string, cf: CFrame?, icon: boolean?): Model
 			part("Tige" .. k, Vector3.new(0.08, 0.72, 0.06), hang * CFrame.new(0, -0.5, 0), Enum.Material.Metal, c)
 			part("Tete" .. k, Vector3.new(0.24, 0.2, 0.06), hang * CFrame.new(0, -0.1, 0), Enum.Material.Metal, c)
 			part("Dents" .. k, Vector3.new(0.18, 0.14, 0.05), hang * CFrame.new(0.1, -0.78, 0), Enum.Material.Metal, c)
+		end
+	elseif kind == "Medaille" then
+		-- Médaille dorée à trèfle en relief, pendue à sa chaînette.
+		local gold = Color3.fromRGB(196, 160, 70)
+		local face = CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.rad(90), 0) -- disque face à +Z
+		body = part("Disque", Vector3.new(0.08, 0.9, 0.9), face, Enum.Material.Metal, gold, Enum.PartType.Cylinder)
+		part(
+			"Bord",
+			Vector3.new(0.06, 1.0, 1.0),
+			face * CFrame.new(-0.02, 0, 0),
+			Enum.Material.Metal,
+			Color3.fromRGB(150, 118, 48),
+			Enum.PartType.Cylinder
+		)
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + math.pi / 4
+			part(
+				"Feuille" .. i,
+				Vector3.new(0.2, 0.2, 0.2),
+				CFrame.new(math.cos(a) * 0.12, 0.72 + math.sin(a) * 0.12, 0.06),
+				Enum.Material.Metal,
+				Color3.fromRGB(222, 190, 100),
+				Enum.PartType.Ball
+			)
+		end
+		part("Tige", Vector3.new(0.04, 0.2, 0.04), CFrame.new(0.02, 0.48, 0.06), Enum.Material.Metal, gold)
+		part("Beliere", Vector3.new(0.12, 0.14, 0.06), CFrame.new(0, 1.24, 0), Enum.Material.Metal, gold)
+		for i = 1, 4 do
+			part(
+				"Maille" .. i,
+				Vector3.new(0.05, 0.12, 0.05),
+				CFrame.new(0, 1.3 + i * 0.11, 0) * CFrame.Angles(0, if i % 2 == 0 then math.rad(90) else 0, 0),
+				Enum.Material.Metal,
+				gold
+			)
+		end
+	elseif kind == "Chaussons" then
+		-- Une paire de chaussons de feutre bordeaux, semelle sombre et pompon.
+		local felt = Color3.fromRGB(110, 32, 36)
+		local sole = Color3.fromRGB(46, 34, 28)
+		for i, x in { -0.3, 0.3 } do
+			local at = CFrame.new(x, 0, 0) * CFrame.Angles(0, math.rad(if i == 1 then 8 else -8), 0)
+			local s1 = part(
+				"Semelle" .. i,
+				Vector3.new(0.42, 0.08, 1.0),
+				at * CFrame.new(0, 0.04, 0),
+				Enum.Material.Fabric,
+				sole
+			)
+			body = body or s1
+			part("Dessus" .. i, Vector3.new(0.4, 0.26, 0.56), at * CFrame.new(0, 0.2, 0.2), Enum.Material.Fabric, felt)
+			part(
+				"Talon" .. i,
+				Vector3.new(0.4, 0.14, 0.12),
+				at * CFrame.new(0, 0.14, -0.44),
+				Enum.Material.Fabric,
+				felt
+			)
+			part(
+				"Pompon" .. i,
+				Vector3.new(0.16, 0.16, 0.16),
+				at * CFrame.new(0, 0.36, 0.3),
+				Enum.Material.Fabric,
+				Color3.fromRGB(150, 50, 50),
+				Enum.PartType.Ball
+			)
+		end
+	elseif kind == "Sels" then
+		-- Flacon de pharmacie en verre brun, bouchon de liège, étiquette crème ; cristaux.
+		body = part(
+			"Flacon",
+			Vector3.new(0.8, 0.5, 0.5),
+			CFrame.new(0, 0.4, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Enum.Material.Glass,
+			Color3.fromRGB(96, 52, 22),
+			Enum.PartType.Cylinder
+		)
+		part(
+			"Col",
+			Vector3.new(0.18, 0.22, 0.22),
+			CFrame.new(0, 0.88, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Enum.Material.Glass,
+			Color3.fromRGB(96, 52, 22),
+			Enum.PartType.Cylinder
+		)
+		part(
+			"Bouchon",
+			Vector3.new(0.16, 0.24, 0.24),
+			CFrame.new(0, 1.04, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Enum.Material.Wood,
+			Color3.fromRGB(176, 130, 82),
+			Enum.PartType.Cylinder
+		)
+		part(
+			"Etiquette",
+			Vector3.new(0.34, 0.3, 0.03),
+			CFrame.new(0, 0.42, 0.25),
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(226, 214, 186)
+		)
+		part(
+			"Bande",
+			Vector3.new(0.34, 0.06, 0.035),
+			CFrame.new(0, 0.5, 0.25),
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(150, 40, 34)
+		)
+		for i, at in { Vector3.new(0.45, 0.03, 0.2), Vector3.new(0.55, 0.03, 0.05), Vector3.new(0.4, 0.03, -0.1) } do
+			part(
+				"Cristal" .. i,
+				Vector3.new(0.06, 0.06, 0.06),
+				CFrame.new(at),
+				Enum.Material.Glass,
+				Color3.fromRGB(240, 240, 236)
+			)
+		end
+	elseif kind == "Fusible" then
+		-- Fusible de porcelaine blanche à lames de laiton, et une bobine de fil de cuivre.
+		local brass = Color3.fromRGB(176, 140, 64)
+		body = part(
+			"Porcelaine",
+			Vector3.new(0.9, 0.3, 0.36),
+			CFrame.new(0, 0.15, 0),
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(236, 232, 222)
+		)
+		part(
+			"Arete",
+			Vector3.new(0.5, 0.08, 0.2),
+			CFrame.new(0, 0.34, 0),
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(220, 214, 200)
+		)
+		for i, x in { -0.52, 0.52 } do
+			part("Lame" .. i, Vector3.new(0.2, 0.04, 0.16), CFrame.new(x, 0.12, 0), Enum.Material.Metal, brass)
+			part(
+				"Vis" .. i,
+				Vector3.new(0.04, 0.1, 0.1),
+				CFrame.new(x * 0.62, 0.32, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				Enum.Material.Metal,
+				brass,
+				Enum.PartType.Cylinder
+			)
+		end
+		part(
+			"Bobine",
+			Vector3.new(0.16, 0.32, 0.32),
+			CFrame.new(0.2, 0.16, 0.42) * CFrame.Angles(0, math.rad(90), 0),
+			Enum.Material.Metal,
+			Color3.fromRGB(176, 96, 58),
+			Enum.PartType.Cylinder
+		)
+	elseif kind == "Plan" then
+		-- Plan de l'internat plié en deux, traits d'encre, croix rouge et crayon.
+		local paper = Color3.fromRGB(222, 208, 174)
+		local ink = Color3.fromRGB(60, 52, 44)
+		local fold = CFrame.new(0, 0.5, 0) * CFrame.Angles(math.rad(-25), 0, 0)
+		body = part(
+			"Feuille",
+			Vector3.new(1.2, 0.02, 0.8),
+			fold * CFrame.new(0, 0, -0.4),
+			Enum.Material.SmoothPlastic,
+			paper
+		)
+		part(
+			"Rabat",
+			Vector3.new(1.2, 0.02, 0.6),
+			CFrame.new(0, 0.5, 0) * CFrame.Angles(math.rad(-70), 0, 0) * CFrame.new(0, 0, 0.3),
+			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(210, 196, 160)
+		)
+		for i, spec in
+			{
+				{ Vector3.new(0.9, 0.025, 0.02), CFrame.new(0, 0.012, -0.2) },
+				{ Vector3.new(0.02, 0.025, 0.5), CFrame.new(-0.2, 0.012, -0.45) },
+				{ Vector3.new(0.02, 0.025, 0.5), CFrame.new(0.25, 0.012, -0.45) },
+				{ Vector3.new(0.5, 0.025, 0.02), CFrame.new(0.15, 0.012, -0.6) },
+			}
+		do
+			part("Trait" .. i, spec[1], fold * spec[2], Enum.Material.SmoothPlastic, ink)
+		end
+		for i, a in { 45, -45 } do
+			part(
+				"Croix" .. i,
+				Vector3.new(0.18, 0.026, 0.035),
+				fold * CFrame.new(0.4, 0.013, -0.45) * CFrame.Angles(0, math.rad(a), 0),
+				Enum.Material.SmoothPlastic,
+				Color3.fromRGB(184, 35, 27)
+			)
 		end
 	else
 		error("objet inconnu : " .. tostring(kind))

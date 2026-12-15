@@ -361,7 +361,22 @@ REPÈRES TECHNIQUES
     developer-products ; la clé doit avoir les droits « developer-product » lecture et écriture,
     sinon il explique comment les créer à la main) ; icônes `python3 tools/gen_boutique.py
     [--seulement a,b] [--brouillon]` (Blender, ~5 min) → `assets/boutique/*.png` (512 px).
-  - `Objets.build` : modèles « PassePartout » et « Trousseau » (icônes de la fenêtre).
+  - `Objets.build` : un modèle par fourniture (`Objets.Shop`), montré quand le produit n'a pas
+    d'icône ; sinon la ligne montre l'icône du produit (`IconImageAssetId`, attribut de workspace
+    `BoutiqueIcones` « Cle=id », écrit avec `string.format("%d")`).
+  - Rayons : `Config.Boutique.Rayons` (onglets, au plus 3 articles chacun = `ShopView.PerShelf`),
+    champ `Rayon` de chaque article, `Boutique.shelf(config, rayon)` ; `ShopView.setShelves`, CAS
+    `BoutiqueRayonPrecedent` / `BoutiqueRayonSuivant` (Q / R, LB / RB) pendant que la fenêtre est
+    ouverte.
+  - Effets à durée (`Config.Boutique.Effets`, en s) : attributs du Player `Feutre` (chaussons :
+    `NoiseService.Quiet(joueur)`, rayon × `Feutre` dans `NoiseService` et `SolService`), `Sels`
+    (heure de fin : `MovementController` garde l'endurance pleine), `Medaille` (booléen :
+    `MouiService.SetGuard(fn(joueur) → vrai)` empêche la capture, `ShopService` étourdit Moui
+    `MedailleEtourdi` s) ; attribut de workspace `Plan` (heure de fin) et « Plan » + fin + modèles
+    vers chaque client (`ObjectiveService.Targets()` = clé, provisions pas encore prises, sortie
+    fermée ; Highlight « PlanInternat » du client) ; fusible : `PowerService.Restore(true)`.
+    `ShopView.setEffects` (pastilles en haut à gauche). `Boutique.usable` lit `Actifs`, `Courant`
+    et `Objectifs` du contexte. Scènes `pc_boutique_discretion`, `pc_effets` de `ui.test.luau`.
 - Icône et miniatures de la page du jeu : `python3 tools/gen_promo.py [--seulement icone|miniature]
   [--brouillon] [--finition] [--brut dossier]` (Blender Cycles : couloir construit pour l'image,
   vrai Moui posé par `rig_moui.apply_pose` d'après les poses de `mouipose.test.luau` retouchées

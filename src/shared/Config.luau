@@ -499,10 +499,17 @@ Config.Badges = {
 Config.Boutique = {
 	Actif = true,
 	Magasin = "BoutiqueInternat", -- DataStore : objets gardés, achats déjà comptés, parrainage
+	-- Rayons de la fenêtre (onglets), dans l'ordre ; chaque article dit le sien.
+	Rayons = {
+		{ Cle = "Evasion", Nom = "ÉVASION" },
+		{ Cle = "Discretion", Nom = "DISCRÉTION" },
+		{ Cle = "Outils", Nom = "OUTILS" },
+	},
 	Articles = {
 		{
 			Cle = "PassePartout",
 			Nom = "Passe-partout",
+			Rayon = "Evasion",
 			Prix = 25, -- prix conseillé à la création du produit (le vrai prix vient de Roblox)
 			Max = 2,
 			Description = "Ouvre ta propre cage : tu t'évades tout seul.",
@@ -510,25 +517,72 @@ Config.Boutique = {
 		{
 			Cle = "Trousseau",
 			Nom = "Trousseau du surveillant",
+			Rayon = "Evasion",
 			Prix = 75,
 			MaxEquipe = 1,
 			Description = "Ouvre toutes les cages d'un coup, même la tienne.",
 		},
 		{
+			Cle = "Medaille",
+			Nom = "Médaille porte-bonheur",
+			Rayon = "Evasion",
+			Prix = 35,
+			Max = 1,
+			Description = "Si Moui t'attrape, tu lui glisses entre les mains.",
+		},
+		{
+			Cle = "Chaussons",
+			Nom = "Chaussons de feutre",
+			Rayon = "Discretion",
+			Prix = 20,
+			Max = 2,
+			Description = "Une minute de pas feutrés : Moui t'entend à peine.",
+		},
+		{
+			Cle = "Sels",
+			Nom = "Sels revigorants",
+			Rayon = "Discretion",
+			Prix = 15,
+			Max = 3,
+			Description = "Tu cours sans t'essouffler pendant 20 secondes.",
+		},
+		{
+			Cle = "Reveil",
+			Nom = "Réveil remonté",
+			Rayon = "Discretion",
+			Prix = 15,
+			Max = 3,
+			Description = "Un réveil en main, à lancer pour attirer Moui.",
+		},
+		{
 			Cle = "Piles",
 			Nom = "Piles neuves",
+			Rayon = "Outils",
 			Prix = 15,
 			Max = 3,
 			Description = "Lampe rechargée à fond, et des piles en réserve.",
 		},
 		{
-			Cle = "Reveil",
-			Nom = "Réveil remonté",
+			Cle = "Fusible",
+			Nom = "Fusible neuf",
+			Rayon = "Outils",
 			Prix = 15,
-			Max = 3,
-			Description = "Un réveil en main, à lancer pour attirer Moui.",
+			MaxEquipe = 2,
+			Description = "Le courant revient tout de suite, sans le groupe.",
+		},
+		{
+			Cle = "Plan",
+			Nom = "Plan de l'internat",
+			Rayon = "Outils",
+			Prix = 20,
+			MaxEquipe = 2,
+			Description = "Clé, provisions et sortie brillent 20 s pour tous.",
 		},
 	},
+	-- Effets qui durent (secondes) ; Feutre : bruit des pas multiplié par ce facteur.
+	Effets = { Chaussons = 60, Sels = 20, Plan = 20 },
+	Feutre = 0.25,
+	MedailleEtourdi = 4, -- la médaille sauve : Moui ignore tout le monde pendant ce temps (s)
 	-- Tout le monde attrapé : pendant Sursis secondes (avant l'écran de défaite), chacun peut
 	-- ouvrir toutes les cages (trousseau) ou la sienne (passe-partout). Moui reste figé.
 	Sursis = 12,

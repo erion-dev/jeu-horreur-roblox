@@ -3,7 +3,11 @@
 	serveur ShopService).
 	  - [B] (manette : bouton Sélection, ou le bouton « ÉCONOMAT » en haut) ouvre ou ferme le
 	    comptoir : acheter (le serveur ouvre la fenêtre de paiement de Roblox), utiliser un
-	    objet qu'on a (le serveur vérifie tout) ;
+	    objet qu'on a (le serveur vérifie tout) ; rayons en onglets (Q / R, LB / RB, ou au
+	    doigt), ouverts sur ÉVASION en cage, sinon sur le rayon d'un objet qu'on peut utiliser ;
+	  - effets en cours sous le bouton du haut (chaussons, sels, médaille, plan) ; le plan de
+	    l'internat (Remotes.Boutique « Plan » + fin + objets) met la clé, les provisions et la
+	    grande porte en surbrillance à travers les murs jusqu'à la fin ;
 	  - le bouton « ÉCONOMAT » se montre au parloir, en cage, dehors, quand un objet qu'on a
 	    peut servir, et toujours au doigt (pas de clavier pour [B]) ;
 	  - seconde chance (attribut « Sursis » de workspace, CageService) : carte au centre,
@@ -45,13 +49,24 @@ local SURSIS_KEYS = {
 }
 local SURSIS_TITLES = { Trousseau = "OUVRIR TOUTES LES CAGES", PassePartout = "M’ÉVADER SEUL" }
 local BAND_STATES = { Emporte = true, Prisonnier = true, Sorti = true } -- bandeau d'état en haut
+local SHELF_KEYS = { Clavier = { "Q", "R" }, Manette = { "LB", "RB" }, Tactile = { "", "" } }
+local EFFECTS = { -- effets en cours : attribut (du Player, ou de workspace pour le plan) et texte
+	{ Cle = "Medaille", Attribut = "Medaille", Texte = "MÉDAILLE AU COU" },
+	{ Cle = "Chaussons", Attribut = "Feutre", Texte = "CHAUSSONS" },
+	{ Cle = "Sels", Attribut = "Sels", Texte = "SELS" },
+	{ Cle = "Plan", Attribut = "Plan", Texte = "PLAN", Equipe = true },
+}
 
 local view: any
 local remote: RemoteEvent
 local open = false
 local dirty = true
 local sursisBound = false
+local shelfBound = false
+local shelf = B.Rayons[1].Cle
 local wired: { [Instance]: boolean } = {}
+local planEnds = 0
+local planGlows: { Highlight } = {}
 
 local function inputKind(): string
 	local last = UserInputService:GetLastInputType()
@@ -69,6 +84,10 @@ local function makeModel(key: string): Model?
 	end
 	local ok, model = pcall(Objets.build, key, nil, true)
 	return if ok then model else nil
+end
+
+local function running(untilTime: unknown): boolean
+	return typeof(untilTime) == "number" and untilTime > workspace:GetServerTimeNow()
 end
 
 local function context(): Boutique.Context
@@ -94,7 +113,80 @@ local function context(): Boutique.Context
 		LampePleine = L.Pleine,
 		Reserve = L.Reserve,
 		ReveilEnMain = player:GetAttribute("ReveilEnMain") == true,
+		Actifs = {
+			Chaussons = running(player:GetAttribute("Feutre")),
+			Sels = running(player:GetAttribute("Sels")),
+			Medaille = player:GetAttribute("Medaille") == true,
+			Plan = running(workspace:GetAttribute("Plan")),
+		},
+		Courant = workspace:GetAttribute("Courant") ~= false,
+		-- Le serveur sait ce qui traîne encore ; ici : rien quand tout est sorti.
+		Objectifs = if workspace:GetAttribute("SortieOuverte") and workspace:GetAttribute("NourritureSortie")
+			then 0
+			else nil,
 	}
+end
+
+-- Rayon montré à l'ouverture : ÉVASION en cage, sinon celui d'un objet qu'on peut utiliser.
+local function chooseShelf()
+	local ctx = context()
+	if ctx.Etat == "Prisonnier" then
+		shelf = "Evasion"
+		return
+	end
+	local stock = Boutique.decode(player:GetAttribute("Stock"))
+	for _, a in B.Articles do
+		if (stock[a.Cle] or 0) > 0 and Boutique.usable(B, a.Cle, ctx) then
+			shelf = a.Rayon
+			return
+		end
+	end
+end
+
+local function moveShelf(step: number)
+	local index = 1
+	for i, r in B.Rayons do
+		if r.Cle == shelf then
+			index = i
+		end
+	end
+	shelf = B.Rayons[(index - 1 + step) % #B.Rayons + 1].Cle
+	dirty = true
+end
+
+local function onShelfAction(name: string, inputState: Enum.UserInputState): Enum.ContextActionResult
+	if inputState == Enum.UserInputState.Begin then
+		moveShelf(if name == "BoutiqueRayonPrecedent" then -1 else 1)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+-- Q / R et LB / RB changent de rayon tant que la fenêtre est ouverte (liés en dernier : ils
+-- passent avant le spectateur et l'inventaire).
+local function bindShelves(on: boolean)
+	if on == shelfBound then
+		return
+	end
+	shelfBound = on
+	if on then
+		ContextActionService:BindAction(
+			"BoutiqueRayonPrecedent",
+			onShelfAction,
+			false,
+			Enum.KeyCode.Q,
+			Enum.KeyCode.ButtonL1
+		)
+		ContextActionService:BindAction(
+			"BoutiqueRayonSuivant",
+			onShelfAction,
+			false,
+			Enum.KeyCode.R,
+			Enum.KeyCode.ButtonR1
+		)
+	else
+		ContextActionService:UnbindAction("BoutiqueRayonPrecedent")
+		ContextActionService:UnbindAction("BoutiqueRayonSuivant")
+	end
 end
 
 local function setOpen(value: boolean)
@@ -102,7 +194,12 @@ local function setOpen(value: boolean)
 		return
 	end
 	open = value
+	if open then
+		chooseShelf()
+		dirty = true
+	end
 	ShopView.setOpen(view, open)
+	bindShelves(open)
 	if open then
 		remote:FireServer("Ouvrir") -- relire le stock (un cadeau a pu arriver)
 		if inputKind() == "Manette" then
@@ -155,23 +252,42 @@ local function refresh()
 	dirty = false
 	local ctx = context()
 	local prices = Boutique.decode(workspace:GetAttribute("Boutique"))
+	local icons = Boutique.decode(workspace:GetAttribute("BoutiqueIcones"))
 	local stock = Boutique.decode(player:GetAttribute("Stock"))
 	local rows = {}
+	local owners: { [string]: number } = {}
 	local selling, usableNow = false, false
 	for _, a in B.Articles do
 		local usable, why = Boutique.usable(B, a.Cle, ctx)
 		local owned = stock[a.Cle] or 0
-		table.insert(rows, {
-			Cle = a.Cle,
-			Nom = a.Nom,
-			Description = a.Description,
-			Prix = prices[a.Cle],
-			Stock = owned,
-			Usable = usable,
-			Why = why,
-		})
+		owners[a.Rayon] = (owners[a.Rayon] or 0) + owned
+		if a.Rayon == shelf then
+			table.insert(rows, {
+				Cle = a.Cle,
+				Nom = a.Nom,
+				Description = a.Description,
+				Icone = if icons[a.Cle] then `rbxassetid://{string.format("%d", icons[a.Cle])}` else nil,
+				Prix = prices[a.Cle],
+				Stock = owned,
+				Usable = usable,
+				Why = why,
+			})
+		end
 		selling = selling or prices[a.Cle] ~= nil or owned > 0
 		usableNow = usableNow or (usable and owned > 0)
+	end
+	local shelves = {}
+	for _, r in B.Rayons do
+		table.insert(shelves, { Cle = r.Cle, Nom = r.Nom, Stock = owners[r.Cle] or 0 })
+	end
+	local kind = inputKind()
+	local keys = SHELF_KEYS[kind]
+	ShopView.setShelves(Kit, view, shelves, shelf, keys[1], keys[2])
+	for key, t in view.Tabs do
+		wire(t.Button, function()
+			shelf = key
+			dirty = true
+		end)
 	end
 	ShopView.setRows(Kit, view, rows, makeModel)
 	for key, r in view.Rows do
@@ -186,7 +302,6 @@ local function refresh()
 	end
 
 	local state = ctx.Etat
-	local kind = inputKind()
 	local camera = workspace.CurrentCamera
 	local cinematic = camera ~= nil and camera:GetAttribute("Cinematique") == true
 	local lobby = state == "Attente" or (ctx.Phase ~= nil and ctx.Phase ~= "Partie")
@@ -241,11 +356,69 @@ local function bindSursis(on: boolean)
 	end
 end
 
+-- Plan de l'internat : surbrillance des objets jusqu'à `ends` (heure du serveur).
+local function clearPlan()
+	for _, glow in planGlows do
+		glow:Destroy()
+	end
+	table.clear(planGlows)
+end
+
+local function showPlan(ends: number, targets: { Instance })
+	clearPlan()
+	planEnds = ends
+	for _, target in targets do
+		if typeof(target) == "Instance" and target:IsDescendantOf(workspace) then
+			local glow = Instance.new("Highlight")
+			glow.Name = "PlanInternat"
+			glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			glow.FillColor = Kit.Colors.Laiton
+			glow.OutlineColor = Kit.Colors.Laiton
+			glow.FillTransparency = 0.8
+			glow.OutlineTransparency = 0.1
+			glow.Parent = target
+			table.insert(planGlows, glow)
+		end
+	end
+end
+
+-- Effets en cours (pastilles du haut) et fin du plan, à chaque image.
+local function stepEffects()
+	local now = workspace:GetServerTimeNow()
+	if #planGlows > 0 then
+		local left = planEnds - now
+		if left <= 0 or player:GetAttribute("Etat") == "Attente" then
+			clearPlan()
+		else
+			local alpha = math.clamp(left / 3, 0, 1) -- s'efface pendant les 3 dernières secondes
+			for _, glow in planGlows do
+				glow.OutlineTransparency = 1 - 0.9 * alpha
+				glow.FillTransparency = 1 - 0.2 * alpha
+			end
+		end
+	end
+	local list = {}
+	local state = player:GetAttribute("Etat")
+	if state ~= "Attente" and not MessageController.EndShown() then
+		for _, e in EFFECTS do
+			local value = (if e.Equipe then workspace else player):GetAttribute(e.Attribut)
+			if value == true then
+				table.insert(list, { Cle = e.Cle, Texte = e.Texte })
+			elseif typeof(value) == "number" and value > now then
+				table.insert(list, { Cle = e.Cle, Texte = e.Texte, Reste = value - now })
+			end
+		end
+	end
+	local top = if BAND_STATES[state] then 76 else 8
+	ShopView.setEffects(Kit, view, list, if view.Chip.Visible then top + 36 else top)
+end
+
 -- Carte de seconde chance, à chaque image tant qu'elle dure.
 local function step()
 	if dirty then
 		refresh()
 	end
+	stepEffects()
 	local ends = workspace:GetAttribute("Sursis")
 	local state = player:GetAttribute("Etat")
 	if typeof(ends) ~= "number" or state == nil or state == "Attente" then
@@ -327,9 +500,11 @@ function ShopController.Start()
 	wire(view.Invite, invite)
 	wire(view.Favorite, favorite)
 
-	remote.OnClientEvent:Connect(function(kind: string, text: unknown)
+	remote.OnClientEvent:Connect(function(kind: string, text: unknown, targets: unknown)
 		if kind == "Note" and typeof(text) == "string" then
 			MessageController.Note(text, Kit.Colors.Laiton)
+		elseif kind == "Plan" and typeof(text) == "number" and typeof(targets) == "table" then
+			showPlan(text, targets :: { Instance })
 		end
 	end)
 	ContextActionService:BindAction("Boutique", onToggle, false, Enum.KeyCode.B, Enum.KeyCode.ButtonSelect)
@@ -337,10 +512,24 @@ function ShopController.Start()
 	local function mark()
 		dirty = true
 	end
-	for _, name in { "Stock", "BoutiqueUtilises", "Etat", "Cache", "Pile", "Piles", "ReveilEnMain" } do
+	for _, name in
+		{ "Stock", "BoutiqueUtilises", "Etat", "Cache", "Pile", "Piles", "ReveilEnMain", "Feutre", "Sels", "Medaille" }
+	do
 		player:GetAttributeChangedSignal(name):Connect(mark)
 	end
-	for _, name in { "Boutique", "BoutiqueEquipe", "Phase", "Sursis" } do
+	for _, name in
+		{
+			"Boutique",
+			"BoutiqueIcones",
+			"BoutiqueEquipe",
+			"Phase",
+			"Sursis",
+			"Courant",
+			"Plan",
+			"SortieOuverte",
+			"NourritureSortie",
+		}
+	do
 		workspace:GetAttributeChangedSignal(name):Connect(mark)
 	end
 	local function watch(p: Player)

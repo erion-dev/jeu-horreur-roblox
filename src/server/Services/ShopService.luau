@@ -4,7 +4,8 @@
 
 	Produits de développeur : lus au démarrage (puis toutes les Config.Boutique.Relire s) par
 	MarketplaceService:GetDeveloperProductsAsync et reconnus par leur nom ; ceux qui sont en
-	vente vont dans l'attribut « Boutique » de workspace (« PassePartout=25,Trousseau=75 »).
+	vente vont dans l'attribut « Boutique » de workspace (« PassePartout=25,Trousseau=75 ») et
+	leurs images dans « BoutiqueIcones » (« PassePartout=117779169522655 »).
 	Un achat (ProcessReceipt, un seul pour tout le jeu) ajoute l'objet au stock du joueur dans
 	le DataStore Config.Boutique.Magasin (UpdateAsync, chaque reçu compté une fois) ; s'il
 	l'avait acheté pour s'en servir tout de suite (« Utiliser » sans en avoir), il est utilisé.
@@ -13,7 +14,14 @@
 	Objets (Boutique.usable dit quand) :
 	  PassePartout : CageService.Escape (sa cage s'ouvre) ;
 	  Trousseau    : CageService.ReleaseAll (toutes les cages), Moui étourdi ;
-	  Piles        : PileService.Refill ; Reveil : ReveilService.Give.
+	  Medaille     : attribut du Player « Medaille » jusqu'à la fin de la partie ; quand Moui
+	                 l'attrape (MouiService.SetGuard), elle tombe et Moui est étourdi ;
+	  Chaussons    : attribut « Feutre » (heure du serveur de fin) : NoiseService.Quiet ;
+	  Sels         : attribut « Sels » (heure de fin) : endurance illimitée (MovementController) ;
+	  Piles        : PileService.Refill ; Reveil : ReveilService.Give ;
+	  Fusible      : PowerService.Restore (sans le groupe) ;
+	  Plan         : attribut « Plan » de workspace (heure de fin) et « Plan » + fin + objets
+	                 (ObjectiveService.Targets) à chaque joueur de la partie : surbrillance.
 	Seconde chance : quand tout le monde est en cage, CageService.SetReprieve donne
 	Config.Boutique.Sursis secondes si quelqu'un peut encore se servir d'un trousseau ou d'un
 	passe-partout (en vente, ou dans son stock) ; une libération la termine (Moui étourdi).
@@ -25,7 +33,7 @@
 	Attributs : du Player « Stock » et « BoutiqueUtilises » (cette partie), de workspace
 	« Boutique », « BoutiqueEquipe » (cette partie). RemoteEvent Remotes.Boutique :
 	  client → serveur : « Acheter » + clé, « Utiliser » + clé, « Ouvrir » (relire le stock) ;
-	  serveur → client : « Note » + texte (MessageController).
+	  serveur → client : « Note » + texte (MessageController) ; « Plan » + fin + objets.
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -37,7 +45,9 @@ local Boutique = require(ReplicatedStorage.Shared.Boutique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CageService = require(script.Parent.CageService)
 local MouiService = require(script.Parent.MouiService)
+local ObjectiveService = require(script.Parent.ObjectiveService)
 local PileService = require(script.Parent.PileService)
+local PowerService = require(script.Parent.PowerService)
 local ReveilService = require(script.Parent.ReveilService)
 
 local ShopService = {}
@@ -139,11 +149,16 @@ end
 -- Produits
 
 local function publishPrices()
-	local prices = {}
+	local prices, icons = {}, {}
 	for key, product in products do
 		prices[key] = product.Prix or 1 -- prix inconnu : en vente quand même
+		if product.Icone then
+			table.insert(icons, `{key}={string.format("%d", product.Icone)}`)
+		end
 	end
+	table.sort(icons)
 	workspace:SetAttribute("Boutique", Boutique.encode(prices))
+	workspace:SetAttribute("BoutiqueIcones", table.concat(icons, ","))
 end
 
 local function readProducts()
@@ -157,7 +172,12 @@ local function readProducts()
 		for _, item in (pages :: Pages):GetCurrentPage() do
 			local id = tonumber(item.ProductId or item.productId)
 			if id then
-				table.insert(list, { Name = item.Name or item.displayName, Id = id, Prix = item.PriceInRobux })
+				table.insert(list, {
+					Name = item.Name or item.displayName,
+					Id = id,
+					Prix = item.PriceInRobux,
+					Icone = tonumber(item.IconImageAssetId or item.iconImageAssetId),
+				})
 			end
 		end
 		if (pages :: Pages).IsFinished then
@@ -186,6 +206,10 @@ end
 ---------------------------------------------------------------------------------------
 -- Utilisation
 
+local function running(untilTime: unknown): boolean
+	return typeof(untilTime) == "number" and untilTime > workspace:GetServerTimeNow()
+end
+
 local function context(player: Player): Boutique.Context
 	local pile = player:GetAttribute("Pile")
 	local piles = player:GetAttribute("Piles")
@@ -203,6 +227,14 @@ local function context(player: Player): Boutique.Context
 		LampePleine = L.Pleine,
 		Reserve = L.Reserve,
 		ReveilEnMain = player:GetAttribute("ReveilEnMain") == true,
+		Actifs = {
+			Chaussons = running(player:GetAttribute("Feutre")),
+			Sels = running(player:GetAttribute("Sels")),
+			Medaille = player:GetAttribute("Medaille") == true,
+			Plan = running(workspace:GetAttribute("Plan")),
+		},
+		Courant = PowerService.IsOn(),
+		Objectifs = #ObjectiveService.Targets(),
 	}
 end
 
@@ -238,7 +270,53 @@ local function apply(player: Player, key: string): boolean
 		end
 		return done
 	end
+	local now = workspace:GetServerTimeNow()
+	if key == "Chaussons" then
+		player:SetAttribute("Feutre", now + B.Effets.Chaussons)
+		note(player, "Chaussons de feutre aux pieds : Moui t'entend à peine marcher.")
+		return true
+	elseif key == "Sels" then
+		player:SetAttribute("Sels", now + B.Effets.Sels)
+		note(player, "Une bouffée de sels : tu cours sans t'essouffler.")
+		return true
+	elseif key == "Medaille" then
+		player:SetAttribute("Medaille", true)
+		note(player, "Médaille au cou : si Moui t'attrape, tu lui glisses entre les mains.")
+		return true
+	elseif key == "Plan" then
+		local targets = ObjectiveService.Targets()
+		if #targets == 0 then
+			return false
+		end
+		local ends = now + B.Effets.Plan
+		workspace:SetAttribute("Plan", ends)
+		for _, other in Players:GetPlayers() do
+			if other:GetAttribute("Etat") ~= "Attente" then
+				remote:FireClient(other, "Plan", ends, targets)
+			end
+		end
+		noteTeam(`{name} a déplié le plan de l'internat : la clé, les provisions et la sortie brillent.`)
+		return true
+	elseif key == "Fusible" then
+		if PowerService.IsOn() then
+			return false
+		end
+		PowerService.Restore(true)
+		noteTeam(`{name} a changé le fusible : la lumière revient !`)
+		return true
+	end
 	return false
+end
+
+-- Médaille porte-bonheur : Moui allait l'attraper.
+local function saved(player: Player): boolean
+	if player:GetAttribute("Medaille") ~= true then
+		return false
+	end
+	player:SetAttribute("Medaille", nil)
+	MouiService.Daze(B.MedailleEtourdi)
+	note(player, "Ta médaille porte-bonheur t'a sauvé : Moui t'a lâché. Cours !")
+	return true
 end
 
 local prompt: (Player, string, boolean) -> ()
@@ -432,7 +510,11 @@ local function newGame()
 	table.clear(used)
 	table.clear(wanted)
 	workspace:SetAttribute("BoutiqueEquipe", nil)
+	workspace:SetAttribute("Plan", nil)
 	for _, player in Players:GetPlayers() do
+		for _, effect in { "Feutre", "Sels", "Medaille" } do
+			player:SetAttribute(effect, nil)
+		end
 		publish(player)
 	end
 end
@@ -458,8 +540,10 @@ function ShopService.Start()
 	MarketplaceService.ProcessReceipt = processReceipt
 	CageService.SetReprieve(reprieve)
 	CageService.OnDefeat(newGame)
+	MouiService.SetGuard(saved)
 	workspace:GetAttributeChangedSignal("Phase"):Connect(function()
-		if workspace:GetAttribute("Phase") == "Partie" then
+		local phase = workspace:GetAttribute("Phase")
+		if phase == "Partie" or phase == "Attente" then
 			newGame()
 		end
 	end)
