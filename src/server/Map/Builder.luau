@@ -3053,6 +3053,44 @@ function Builder:hangDoors(prefer: ((number, number, number) -> boolean)?)
 					C.Rouille
 				)
 			)
+			-- Plaque de propreté en laiton terni, trou de serrure.
+			table.insert(
+				parts,
+				self:part(
+					m,
+					"Plaque",
+					Vector3.new(0.34, 1.05, 0.04),
+					pick.closed * CFrame.new(handleX, 4.05 - h / 2, side * (thick / 2 + 0.02)),
+					M.Metal,
+					BRASS:Lerp(C.Rouille, 0.4)
+				)
+			)
+			table.insert(
+				parts,
+				self:part(
+					m,
+					"Serrure",
+					Vector3.new(0.07, 0.16, 0.02),
+					pick.closed * CFrame.new(handleX, 3.72 - h / 2, side * (thick / 2 + 0.045)),
+					M.SmoothPlastic,
+					C.Fonte
+				)
+			)
+		end
+		-- Gonds côté charnière.
+		for _, gy in { 0.14, 0.5, 0.86 } do
+			table.insert(
+				parts,
+				self:part(
+					m,
+					"Gond",
+					Vector3.new(0.6, 0.17, 0.17),
+					pick.closed * CFrame.new(hingeX, h * gy - h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+					M.Metal,
+					C.Fonte,
+					{ Shape = Enum.PartType.Cylinder }
+				)
+			)
 		end
 		local hingeWorld = pick.hinge + Vector3.new(0, self.base, 0)
 		local turn = hingeWorld * CFrame.Angles(0, pick.angle, 0) * hingeWorld:Inverse()

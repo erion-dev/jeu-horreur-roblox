@@ -1388,7 +1388,7 @@ function Habillage.build(
 			local cur: any = nil
 			local u = side.a0
 			while u <= side.a1 do
-				local face = faceAt(side, u, y)
+				local face = faceAt(side, u + 0.01, y) -- (décalé : voir tuyaux)
 				local ok = face ~= nil
 					and index:free(wallBox(side, u, y, face :: number, 0.25, K.Height - 0.01, K.Depth))
 				if ok and cur and math.abs(face :: number - cur.face) < 0.02 then
