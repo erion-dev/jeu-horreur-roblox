@@ -16,6 +16,11 @@ Personnages (aucun n'est copié d'une œuvre existante) :
   Portrait2  l'aumônier : soutane, tête baissée, yeux clos, éclairé par une bougie
   Portrait3  le directeur : lunettes rondes où brille un reflet, moustache, cheveux plaqués
   Portrait4  le fondateur gratté : yeux crevés au couteau, toile entaillée
+  Internat   l'internat la nuit vu du portail entrouvert (bâtiment construit dans Blender :
+             brique, ardoise, fenêtres allumées, une silhouette, arbres morts, brume)
+  Mer        la mer en tempête : houle (modificateur Ocean), trois-mâts couché, phare
+Les deux paysages sont rendus sans ciel : un ciel d'orage peint (nuages, lune, éclair) est
+posé derrière avant la peinture.
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_tableaux.py                       tous les tableaux
@@ -602,7 +607,8 @@ def costume_soutane(bpy, bust):
 
 
 def lunettes(bpy, bust, surfaces):
-    """Lunettes rondes cerclées de métal ; les verres bombés renvoient une fenêtre claire."""
+    """Lunettes rondes cerclées de métal ; les verres renvoient la pièce sombre et, en biais,
+    une fenêtre claire qui cache le regard."""
     from mathutils import Vector
 
     metal = principled(bpy, "Monture", (0.55, 0.45, 0.3), 0.25, Metallic=1.0)
@@ -622,10 +628,12 @@ def lunettes(bpy, bust, surfaces):
     nt.links.new(sep.outputs["Z"], diag.inputs[1])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.15, (0.3, 0.3, 0.3, 1)
-    els[1].position, els[1].color = 0.95, (0.97, 0.97, 0.97, 1)
-    band = els.new(0.55)
-    band.color = (0.62, 0.62, 0.62, 1)
+    # Verre sombre (reflet de la pièce) traversé d'une bande claire en biais (la fenêtre).
+    els[0].position, els[0].color = 0.2, (0.0, 0.0, 0.0, 1)
+    els[1].position, els[1].color = 1.0, (0.4, 0.4, 0.4, 1)
+    for pos, v in ((0.44, 0.12), (0.54, 0.92), (0.64, 0.78), (0.73, 0.18)):
+        e = els.new(pos)
+        e.color = (v, v, v, 1)
     map_ = nt.nodes.new("ShaderNodeMapRange")
     map_.inputs["From Min"].default_value = -1.4
     map_.inputs["From Max"].default_value = 1.4
@@ -633,11 +641,17 @@ def lunettes(bpy, bust, surfaces):
     nt.links.new(map_.outputs["Result"], ramp.inputs["Fac"])
     emit = nt.nodes.new("ShaderNodeEmission")
     emit.inputs["Color"].default_value = (0.86, 0.9, 0.95, 1)
-    emit.inputs["Strength"].default_value = 1.7
+    emit.inputs["Strength"].default_value = 1.35
     clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    dim = nt.nodes.new("ShaderNodeEmission")
+    dim.inputs["Color"].default_value = (0.05, 0.055, 0.06, 1)
+    tint = nt.nodes.new("ShaderNodeMixShader")
+    tint.inputs["Fac"].default_value = 0.8
+    nt.links.new(clear.outputs[0], tint.inputs[1])
+    nt.links.new(dim.outputs[0], tint.inputs[2])
     mix = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(ramp.outputs["Color"], mix.inputs["Fac"])
-    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(tint.outputs[0], mix.inputs[1])
     nt.links.new(emit.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
     r, gap = 0.42, 0.3
@@ -753,6 +767,7 @@ PORTRAITS = {
         "melanin": 0.7,
         "gray": 0.6,
         "gaze": True,
+        "yeux_dx": (0.0, -0.028),  # l'œil du fond, tête de trois quarts : un peu vers le nez
         "costume": ("redingote", {"chaine": True}),
         "key": (-38, 58),
         "key_power": 2400,
@@ -850,6 +865,14 @@ def build_portrait(bpy, key, cfg, size, samples):
 
 
 # --- La mer en tempête ------------------------------------------------------------------
+# Paysages : place de la lune (Internat ; celle de la Mer vient du rendu), ligne d'horizon,
+# clarté du ciel, éclair (départ, arrivée), réglages de la peinture.
+PAYSAGES = {
+    "Mer": {"horizon": 0.55, "clair": 1.7, "eclair": ((0.8, 0.1), (0.86, 0.47)), "peinture": {"radius": 6, "stroke": 12, "vignette": 0.6, "sat": 0.92, "varnish": 0.75}},
+    "Internat": {"lune": (0.68, 0.1), "horizon": 0.75, "clair": 2.2, "eclair": ((0.1, 0.02), (0.15, 0.36)), "peinture": {"radius": 5, "stroke": 11, "vignette": 0.6, "sat": 0.92, "varnish": 0.75}},
+}
+
+MER_PHARE = (58, 160, 29)  # lanterne du phare
 MER_MOON = (-18, 16)  # direction de la lune (azimut, hauteur en degrés), vue de la caméra
 
 
@@ -865,6 +888,7 @@ def build_mer(bpy, size, samples):
     sc.render.film_transparent = True
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
+    sc.view_settings.exposure = 0.7
     w = bpy.data.worlds.new("Ciel")
     sc.world = w
     w.use_nodes = True
@@ -931,8 +955,8 @@ def build_mer(bpy, size, samples):
     oc.spatial_size = 70
     oc.repeat_x = oc.repeat_y = 3
     oc.resolution = 18
-    oc.wave_scale = 2.6
-    oc.choppiness = 1.4
+    oc.wave_scale = 3.6
+    oc.choppiness = 1.7
     oc.wind_velocity = 26
     oc.wave_alignment = 0.5
     oc.wave_direction = math.radians(70)
@@ -993,27 +1017,13 @@ def build_mer(bpy, size, samples):
     lantern.data.materials.append(glow)
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=2.3, radius2=0.2, depth=2.2, location=(58, 160, 31.4))
     bpy.context.active_object.data.materials.append(dark)
-    # Faisceau du phare : un cône de brume éclairée qui balaie vers la gauche.
-    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.4, radius2=9, depth=90, location=(58, 160, 29))
-    beam = bpy.context.active_object
-    beam.rotation_euler = (math.radians(90), 0, math.radians(-118))
-    beam.location = (58 - 45 * math.cos(math.radians(28)), 160 - 45 * math.sin(math.radians(28)), 28.4)
-    haze = bpy.data.materials.new("Faisceau")
-    haze.use_nodes = True
-    hn = haze.node_tree.nodes
-    hn.remove(hn["Principled BSDF"])
-    vol = hn.new("ShaderNodeEmission")
-    vol.inputs["Strength"].default_value = 0.0
-    sct = hn.new("ShaderNodeVolumePrincipled")
-    sct.inputs["Density"].default_value = 0.0
-    sct.inputs["Emission Strength"].default_value = 0.05
-    sct.inputs["Emission Color"].default_value = (1.0, 0.85, 0.55, 1)
-    haze.node_tree.links.new(sct.outputs[0], hn["Material Output"].inputs["Volume"])
-    beam.data.materials.append(haze)
-
-    # Trois-mâts couché par une lame, à gauche.
+    # Trois-mâts couché par une lame, à gauche : coque sombre à préceinte claire, beaupré,
+    # voiles carrées gonflées sous leurs vergues, brassées en biais, haubans.
     ship = bpy.data.objects.new("Navire", None)
     sc.collection.objects.link(ship)
+    band = principled(bpy, "Preceinte", (0.3, 0.24, 0.14), 0.6)
+    canvas.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.0
+    canvas.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.5, 0.46, 0.37, 1)
     bpy.ops.mesh.primitive_cube_add(size=1)
     hull = bpy.context.active_object
     hull.scale = (16, 4.2, 3.2)
@@ -1026,38 +1036,538 @@ def build_mer(bpy, size, samples):
     taper.deform_axis = "Z"
     taper.factor = 0.35
     hull.parent = ship
+    stripe = block(bpy, "Preceinte", (-7.6, -2.25, 0.7), (7.6, 2.25, 1.15), band)
+    stripe.parent = ship
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.16, depth=7)
+    sprit = bpy.context.active_object
+    sprit.rotation_euler = (0, math.radians(75), 0)
+    sprit.location = (10.8, 0, 2.4)
+    sprit.data.materials.append(wood)
+    sprit.parent = ship
+
+    def sail(width, height, billow, brace):
+        nu, nv = 12, 10
+        verts = []
+        for jv in range(nv + 1):
+            v = jv / nv
+            for iu in range(nu + 1):
+                u = iu / nu
+                x = (u - 0.5) * width * (1 + 0.12 * v)
+                y = billow * (1 - (2 * u - 1) ** 2) * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.15 + v)))
+                verts.append((x, y, -v * height))
+        faces = [(jv * (nu + 1) + iu, jv * (nu + 1) + iu + 1, (jv + 1) * (nu + 1) + iu + 1, (jv + 1) * (nu + 1) + iu) for jv in range(nv) for iu in range(nu)]
+        o = mesh_object(bpy, "Voile", verts, faces, canvas)
+        for poly in o.data.polygons:
+            poly.use_smooth = True
+        o.rotation_euler = (0, 0, math.radians(-90 + brace))
+        return o
+
+    tops = []
     for i, (x, hgt) in enumerate([(-6, 17), (0.5, 21), (6.5, 15)]):
         bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.22, depth=hgt, location=(x, 0, 1.6 + hgt / 2))
         mast = bpy.context.active_object
         mast.data.materials.append(wood)
         mast.parent = ship
+        tops.append((x, 0, 1.6 + hgt))
         for k in range(3):
-            z = 1.6 + hgt * (0.38 + 0.22 * k)
-            wsail = 8.5 - 2.2 * k
-            bpy.ops.mesh.primitive_plane_add(size=1, location=(x, -0.3, z - 1.6))
-            sail = bpy.context.active_object
-            sail.rotation_euler = (math.radians(90), 0, math.radians(8))
-            sail.scale = (wsail, 3.1 - 0.5 * k, 1)
-            sub = sail.modifiers.new("Toile", "SUBSURF")
-            sub.levels = sub.render_levels = 3
-            sub.subdivision_type = "SIMPLE"
-            billow = bpy.data.textures.new("Gonfle%d%d" % (i, k), "CLOUDS")
-            billow.noise_scale = 0.8
-            dsp = sail.modifiers.new("Gonfle", "DISPLACE")
-            dsp.texture = billow
-            dsp.strength = 0.9
-            sail.data.materials.append(canvas)
-            sail.parent = ship
-    ship.location = (-42, 120, 0.8)
-    ship.rotation_euler = (math.radians(-7), math.radians(-17), math.radians(-24))
-    ship.scale = (0.9, 0.9, 0.9)
+            if (i, k) == (2, 2):
+                continue  # une voile arrachée
+            z = 1.6 + hgt * (0.97 - 0.29 * k)
+            wsail = 4.4 + 1.6 * k
+            hsail = hgt * 0.26
+            yard = block(bpy, "Vergue", (-0.12, -wsail / 2 - 0.4, -0.12), (0.12, wsail / 2 + 0.4, 0.12), wood)
+            yard.rotation_euler = (0, 0, math.radians(-30))
+            yard.location = (x, 0, z)
+            yard.parent = ship
+            sl = sail(wsail, hsail, 0.9 + 0.25 * k, -30)
+            sl.location = (x + 0.15, 0, z - 0.1)
+            sl.parent = ship
+    stays = [((-11.5, 0, 2.4), tops[0]), (tops[0], tops[1]), (tops[1], tops[2]), (tops[2], (14.5, 0, 5.2))]
+    for a, b in stays:
+        tube(bpy, "Etai", [a, b], 0.05, wood, ship)
+    for x, _, z in tops:
+        for side in (-1, 1):
+            tube(bpy, "Hauban", [(x, 0, z - 0.5), (x - 1.5, side * 2.2, 1.4)], 0.035, wood, ship)
+    ship.location = (-27, 82, 0.6)
+    ship.rotation_euler = (math.radians(-19), math.radians(-11), math.radians(-28))
+    ship.scale = (1.1, 1.1, 1.1)
 
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 30
-    cam.location = (0, 0, 7.5)
-    look(cam, (0, 100, 9.5))
+    cam.location = (0, 0, 6.0)
+    look(cam, (0, 100, 10.5))
+
+
+def mesh_object(bpy, name, verts, faces, mat):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat)
+    return ob
+
+
+def block(bpy, name, lo, hi, mat, bevel=0.0):
+    """Pavé aligné sur les axes, de lo à hi (coins opposés)."""
+    (x0, y0, z0), (x1, y1, z1) = lo, hi
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    ob = mesh_object(bpy, name, v, f, mat)
+    if bevel:
+        m = ob.modifiers.new("Arrondi", "BEVEL")
+        m.width = bevel
+        m.segments = 2
+    return ob
+
+
+def mansard(bpy, name, rect, z, steep, inset, top, mat, over=0.35):
+    """Toit à la Mansard : brisis raide de rect (débord over) jusqu'au rectangle rentré de
+    inset, puis terrasson en croupe (ou en pointe si le plan est carré)."""
+    x0, y0, x1, y1 = rect
+    a = (x0 - over, y0 - over, x1 + over, y1 + over)
+    b = (x0 + inset, y0 + inset, x1 - inset, y1 - inset)
+
+    def ring(r, zz):
+        return [(r[0], r[1], zz), (r[2], r[1], zz), (r[2], r[3], zz), (r[0], r[3], zz)]
+
+    v = ring(a, z) + ring(b, z + steep)
+    f = [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    zt = z + steep + top
+    half = (b[3] - b[1]) / 2
+    if b[2] - b[0] > b[3] - b[1] + 0.1:
+        ym = (b[1] + b[3]) / 2
+        v += [(b[0] + half, ym, zt), (b[2] - half, ym, zt)]
+        f += [(4, 5, 9, 8), (5, 6, 9), (6, 7, 8, 9), (7, 4, 8)]
+    else:
+        v.append(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, zt))
+        f += [(4, 5, 8), (5, 6, 8), (6, 7, 8), (7, 4, 8)]
+    return mesh_object(bpy, name, v, f, mat)
+
+
+def gable(bpy, name, x0, x1, y0, y1, z, h, mat):
+    """Prisme triangulaire (fronton, pignon de lucarne), pignon tourné vers -Y."""
+    xm = (x0 + x1) / 2
+    v = [(x0, y0, z), (x1, y0, z), (xm, y0, z + h), (x0, y1, z), (x1, y1, z), (xm, y1, z + h)]
+    return mesh_object(bpy, name, v, [(0, 1, 2), (3, 5, 4), (1, 4, 5, 2), (2, 5, 3, 0), (0, 3, 4, 1)], mat)
+
+
+def cone_between(bm, a, b, r0, r1, segments=7):
+    """Tronc de cône de a à b dans le bmesh bm (branches d'arbre)."""
+    import bmesh
+    from mathutils import Matrix, Vector
+
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    m = Matrix.Translation((a + b) / 2) @ rot
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=segments, radius1=r0, radius2=r1, depth=d.length, matrix=m)
+
+
+def dead_tree(bpy, name, base, height, rng, mat):
+    """Arbre mort : tronc tordu, branches qui se divisent en rameaux noueux."""
+    import bmesh
+    from mathutils import Vector
+
+    bm = bmesh.new()
+
+    def grow(p, d, length, r, depth):
+        # Une branche en deux tronçons coudés, puis 2 ou 3 enfants.
+        bend = Vector((rng.normal(0, 0.35), rng.normal(0, 0.35), rng.normal(0, 0.2)))
+        mid = p + d * (length * 0.5)
+        d2 = (d + bend).normalized()
+        end = mid + d2 * (length * 0.5)
+        r_mid, r_end = r * 0.82, r * 0.64
+        cone_between(bm, p, mid, r, r_mid, 7 if depth < 2 else 5)
+        cone_between(bm, mid, end, r_mid, r_end, 7 if depth < 2 else 5)
+        if depth >= 5 or r_end < 0.012:
+            return
+        kids = 2 if depth < 1 else int(rng.integers(2, 4))
+        for k in range(kids):
+            ang = rng.uniform(0.35, 0.85)
+            turn = rng.uniform(0, 2 * math.pi)
+            side = Vector((math.cos(turn), math.sin(turn), 0))
+            nd = (d2 * math.cos(ang) + side * math.sin(ang)).normalized()
+            nd.z = max(nd.z, -0.15)
+            grow(end, nd.normalized(), length * rng.uniform(0.62, 0.78), r_end * (0.85 if k == 0 else 0.62), depth + 1)
+
+    grow(Vector(base), Vector((rng.normal(0, 0.08), rng.normal(0, 0.08), 1)).normalized(), height * 0.38, height * 0.032, 0)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat)
+    return ob
+
+
+def emissive(bpy, name, color, strength):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    nodes.remove(nodes["Principled BSDF"])
+    em = nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*color, 1)
+    em.inputs["Strength"].default_value = strength
+    mat.node_tree.links.new(em.outputs[0], nodes["Material Output"].inputs["Surface"])
+    return mat
+
+
+def masonry(bpy, name, c1, c2, mortar, size, rough=0.85, bump=0.4, grime=0.5):
+    """Brique ou ardoise : appareil (texture Brick) posé sur la façade (u = x + y, v = z),
+    salissures en coulures verticales."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    add = nt.nodes.new("ShaderNodeMath")
+    nt.links.new(sep.outputs["X"], add.inputs[0])
+    nt.links.new(sep.outputs["Y"], add.inputs[1])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(add.outputs[0], comb.inputs["X"])
+    nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.inputs["Color1"].default_value = (*c1, 1)
+    br.inputs["Color2"].default_value = (*c2, 1)
+    br.inputs["Mortar"].default_value = (*mortar, 1)
+    br.inputs["Scale"].default_value = 1.0
+    br.inputs["Brick Width"].default_value = size[0]
+    br.inputs["Row Height"].default_value = size[1]
+    br.inputs["Mortar Size"].default_value = size[1] * 0.12
+    br.offset = 0.5
+    nt.links.new(comb.outputs[0], br.inputs["Vector"])
+    # Coulures : bruit étiré vers le bas.
+    streak = nt.nodes.new("ShaderNodeTexNoise")
+    streak.inputs["Scale"].default_value = 0.35
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (2.5, 2.5, 0.12)
+    nt.links.new(geo.outputs["Position"], mapping.inputs["Vector"])
+    nt.links.new(mapping.outputs[0], streak.inputs["Vector"])
+    dirt = nt.nodes.new("ShaderNodeMapRange")
+    dirt.inputs["From Min"].default_value = 0.35
+    dirt.inputs["From Max"].default_value = 0.75
+    dirt.inputs["To Min"].default_value = 1.0
+    dirt.inputs["To Max"].default_value = 1.0 - grime
+    nt.links.new(streak.outputs["Fac"], dirt.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    nt.links.new(br.outputs["Color"], mul.inputs["A"])
+    gray = nt.nodes.new("ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        nt.links.new(dirt.outputs["Result"], gray.inputs[ch])
+    nt.links.new(gray.outputs[0], mul.inputs["B"])
+    nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    nt.links.new(br.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def rough_stone(bpy, name, color, rough=0.85, scale=1.5, contrast=0.35):
+    """Pierre, terre, gravier : couleur tachée de bruit, petit relief."""
+    mat = principled(bpy, name, color, rough)
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = 8
+    ramp = nt.nodes.new("ShaderNodeMapRange")
+    ramp.inputs["To Min"].default_value = 1 - contrast
+    ramp.inputs["To Max"].default_value = 1 + contrast
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    mul.inputs["A"].default_value = (*color, 1)
+    gray = nt.nodes.new("ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        nt.links.new(ramp.outputs["Result"], gray.inputs[ch])
+    nt.links.new(gray.outputs[0], mul.inputs["B"])
+    nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.3
+    nt.links.new(noise.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def build_internat(bpy, size, samples):
+    """L'internat la nuit, vu du portail entrouvert : grande façade de brique à trois étages,
+    avant-corps à fronton et horloge, pavillons à toits raides, clocheton, cheminées ;
+    fenêtres presque toutes noires, quelques-unes allumées, une silhouette à l'une d'elles ;
+    allée de gravier et flaques, réverbère, arbres morts, brume au sol. Le ciel est peint."""
+    from mathutils import Vector
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.volume_bounces = 1
+    sc.render.resolution_x, sc.render.resolution_y = size
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "AgX - Medium High Contrast"
+    sc.view_settings.exposure = 0.6
+    w = bpy.data.worlds.new("Nuit")
+    sc.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.026, 0.04, 1)
+    rng = np.random.default_rng(1871)
+
+    brick = masonry(bpy, "Brique", (0.2, 0.07, 0.045), (0.14, 0.05, 0.035), (0.16, 0.15, 0.13), (0.55, 0.19))
+    slate = masonry(bpy, "Ardoise", (0.035, 0.04, 0.05), (0.05, 0.055, 0.065), (0.015, 0.015, 0.02), (0.5, 0.34), 0.78, 0.6, 0.3)
+    stone = rough_stone(bpy, "Pierre", (0.36, 0.34, 0.3), 0.8, 2.0, 0.3)
+    dark_wood = rough_stone(bpy, "Porte", (0.035, 0.022, 0.015), 0.6, 4, 0.2)
+    paint_mat = principled(bpy, "Huisserie", (0.32, 0.31, 0.28), 0.6)
+    glass = principled(bpy, "Vitre", (0.005, 0.006, 0.008), 0.06)
+    iron = principled(bpy, "Fer", (0.02, 0.02, 0.022), 0.45, **{"Metallic": 0.8})
+    bark = rough_stone(bpy, "Ecorce", (0.03, 0.026, 0.022), 0.9, 6, 0.3)
+    ground = rough_stone(bpy, "Herbe", (0.028, 0.032, 0.018), 0.95, 0.15, 0.45)
+    gravel = rough_stone(bpy, "Gravier", (0.12, 0.11, 0.095), 0.9, 9, 0.4)
+    puddle = principled(bpy, "Flaque", (0.01, 0.012, 0.015), 0.03)
+    shadow = principled(bpy, "Ombre", (0.004, 0.004, 0.005), 0.9)
+    lamps = [emissive(bpy, "Lampe%d" % i, c, s) for i, (c, s) in enumerate([((1.0, 0.6, 0.28), 5), ((1.0, 0.7, 0.4), 3.5), ((0.95, 0.55, 0.25), 7)])]
+
+    # --- Bâtiment : y = 60 est la façade du corps principal (tournée vers -Y, la caméra).
+    Y, D = 60.0, 18.0
+    FLOORS = [(1.4, 3.1), (6.4, 3.1), (11.4, 2.7)]  # bas et hauteur des fenêtres de chaque étage
+    TOP = 16.2
+    block(bpy, "Corps", (-26, Y, 0), (26, Y + D, TOP), brick)
+    block(bpy, "AvantCorps", (-8.5, Y - 1.4, 0), (8.5, Y + D, TOP + 1.2), brick)
+    for s in (-1, 1):
+        block(bpy, "Pavillon", (min(s * 25.5, s * 33), Y - 1.2, 0), (max(s * 25.5, s * 33), Y + D, TOP + 1.8), brick)
+    # Socle et bandeaux de pierre entre les étages, sur chaque pan de façade ; corniches.
+    for x0, x1, yf in ((-26, 26, Y), (-8.5, 8.5, Y - 1.4), (-33, -25.5, Y - 1.2), (25.5, 33, Y - 1.2)):
+        block(bpy, "Socle", (x0 - 0.15, yf - 0.2, 0), (x1 + 0.15, Y + D, 1.2), stone)
+        for zb in (5.6, 10.6):
+            block(bpy, "Bandeau", (x0 - 0.1, yf - 0.16, zb), (x1 + 0.1, Y + D, zb + 0.35), stone)
+    block(bpy, "Corniche", (-26.3, Y - 0.45, TOP), (26.3, Y + D, TOP + 0.55), stone)
+    block(bpy, "Corniche", (-8.8, Y - 1.85, TOP + 1.2), (8.8, Y + D, TOP + 1.75), stone)
+    for s in (-1, 1):
+        block(bpy, "Corniche", (min(s * 25.2, s * 33.3), Y - 1.6, TOP + 1.8), (max(s * 25.2, s * 33.3), Y + D, TOP + 2.35), stone)
+        # Chaînes d'angle en pierre.
+        for x in (s * 25.5, s * 33):
+            for k in range(9):
+                z0 = 1.2 + k * 1.85
+                wide = 0.75 if k % 2 else 0.45
+                block(bpy, "Chaine", (x - wide, Y - 1.3, z0), (x + wide, Y - 1.15, z0 + 0.9), stone)
+
+    def window(x, yf, f, lit=None, arch=False, figure=False, ww=1.7):
+        z0, hh = FLOORS[f] if isinstance(f, int) else f
+        block(bpy, "Appui", (x - ww / 2 - 0.25, yf - 0.32, z0 - 0.28), (x + ww / 2 + 0.25, yf, z0), stone)
+        block(bpy, "Linteau", (x - ww / 2 - 0.3, yf - 0.16, z0 + hh), (x + ww / 2 + 0.3, yf, z0 + hh + 0.45), stone)
+        block(bpy, "Clef", (x - 0.22, yf - 0.24, z0 + hh - 0.05), (x + 0.22, yf, z0 + hh + 0.55), stone)
+        for side in (-1, 1):
+            xa = x + side * (ww / 2 + 0.09)
+            block(bpy, "Tableau", (xa - 0.09, yf - 0.1, z0), (xa + 0.09, yf, z0 + hh), stone)
+        pane = block(bpy, "Vitre", (x - ww / 2, yf - 0.03, z0), (x + ww / 2, yf - 0.02, z0 + hh), lit or glass)
+        pane.visible_shadow = False
+        for xm in (x,):
+            block(bpy, "Meneau", (xm - 0.05, yf - 0.09, z0), (xm + 0.05, yf - 0.03, z0 + hh), paint_mat)
+        for zm in (z0 + hh * 0.36, z0 + hh * 0.68):
+            block(bpy, "Traverse", (x - ww / 2, yf - 0.09, zm - 0.04), (x + ww / 2, yf - 0.03, zm + 0.04), paint_mat)
+        if lit and not figure:
+            # Rideau tiré à moitié.
+            block(bpy, "Rideau", (x - ww / 2, yf - 0.045, z0), (x - ww / 2 + ww * rng.uniform(0.2, 0.4), yf - 0.035, z0 + hh), shadow)
+        if figure:
+            # Quelqu'un regarde dehors : tête, cou et épaules en ombre chinoise sur la lampe.
+            zc = z0 + hh * 0.5
+            sphere(bpy, "Tete", (x + 0.1, yf - 0.05, zc + 0.42), (0.3, 0.02, 0.37), shadow)
+            block(bpy, "Cou", (x - 0.03, yf - 0.055, zc - 0.25), (x + 0.21, yf - 0.045, zc + 0.15), shadow)
+            sphere(bpy, "Epaules", (x + 0.06, yf - 0.05, zc - 0.5), (0.74, 0.02, 0.36), shadow)
+            block(bpy, "Buste", (x - 0.62, yf - 0.055, z0), (x + 0.74, yf - 0.045, zc - 0.5), shadow)
+        if lit:
+            glow = bpy.data.objects.new("Lueur", bpy.data.lights.new("Lueur", "POINT"))
+            glow.data.energy = 60
+            glow.data.color = (1.0, 0.65, 0.35)
+            glow.data.shadow_soft_size = 0.6
+            sc.collection.objects.link(glow)
+            glow.location = (x, yf + 1.2, z0 + hh * 0.6)
+
+    wings = [-23, -19.2, -15.4, -11.6]
+    xs = [(x, Y) for x in wings + [-x for x in wings]]
+    xs += [(x, Y - 1.4) for x in (-4.6, 0, 4.6)]
+    xs += [(x, Y - 1.2) for x in (-29.25, 29.25)]
+    lit_at = {(-15.4, 0): 0, (11.6, 1): 1, (-29.25, 1): 2, (19.2, 2): 0, (4.6, 2): 2}
+    for x, yf in xs:
+        for f in range(3):
+            if f == 0 and x == 0:
+                continue
+            k = lit_at.get((x, f))
+            window(x, yf, f, lamps[k] if k is not None else None, figure=(x == 4.6 and f == 2))
+    # Porte d'entrée, marches, lanterne.
+    block(bpy, "Porte", (-1.25, Y - 1.48, 1.2), (1.25, Y - 1.4, 5.1), dark_wood)
+    block(bpy, "Encadrement", (-1.75, Y - 1.7, 1.2), (-1.25, Y - 1.4, 5.6), stone)
+    block(bpy, "Encadrement", (1.25, Y - 1.7, 1.2), (1.75, Y - 1.4, 5.6), stone)
+    block(bpy, "Encadrement", (-1.9, Y - 1.75, 5.1), (1.9, Y - 1.4, 5.75), stone)
+    for k in range(4):
+        block(bpy, "Marche", (-3.2 - 0.3 * k, Y - 1.4 - 0.55 * (k + 1), 0), (3.2 + 0.3 * k, Y - 1.4, 1.2 - 0.3 * k), stone)
+    block(bpy, "Lanterne", (-0.22, Y - 2.1, 6.0), (0.22, Y - 1.66, 6.7), lamps[1])
+    lan = bpy.data.objects.new("Lanterne", bpy.data.lights.new("Lanterne", "POINT"))
+    lan.data.energy = 40
+    lan.data.color = (1.0, 0.7, 0.4)
+    lan.data.shadow_soft_size = 0.15
+    sc.collection.objects.link(lan)
+    lan.location = (0, Y - 2.4, 6.3)
+
+    # Fronton, horloge.
+    gable(bpy, "Fronton", -9.0, 9.0, Y - 1.9, Y + 1.0, TOP + 1.75, 3.8, stone)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=1.05, depth=0.2, location=(0, Y - 1.98, TOP + 3.1))
+    clock = bpy.context.active_object
+    clock.rotation_euler = (math.radians(90), 0, 0)
+    clock.data.materials.append(principled(bpy, "Cadran", (0.42, 0.4, 0.34), 0.5))
+    for ang, ln in ((math.radians(-60), 0.55), (math.radians(150), 0.8)):
+        hx, hz = math.sin(ang) * ln, math.cos(ang) * ln
+        block(bpy, "Aiguille", (min(0, hx) - 0.04, Y - 2.12, TOP + 3.1 + min(0, hz) - 0.04), (max(0, hx) + 0.04, Y - 2.08, TOP + 3.1 + max(0, hz) + 0.04), iron)
+
+    # Toits : brisis d'ardoise, lucarnes, pavillons en pointe avec crête de fer, clocheton.
+    mansard(bpy, "Toit", (-26, Y, 26, Y + D), TOP + 0.55, 3.6, 1.8, 2.6, slate, over=0.3)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 25.5, s * 33))
+        mansard(bpy, "ToitPavillon", (x0, Y - 1.2, x1, Y + 6.3), TOP + 2.35, 4.6, 1.3, 2.4, slate, over=0.3)
+        tip = TOP + 2.35 + 4.6 + 2.4
+        xm = (x0 + x1) / 2
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.05, depth=2.2, location=(xm, Y + 2.55, tip + 1.0))
+        bpy.context.active_object.data.materials.append(iron)
+        sphere(bpy, "Epi", (xm, Y + 2.55, tip + 0.35), (0.16, 0.16, 0.16), iron, segments=12)
+    for x in (-19.2, -11.6, 11.6, 19.2, -23, 23):
+        zb = TOP + 0.9
+        yb = Y - 0.1
+        block(bpy, "Lucarne", (x - 0.95, yb, zb), (x + 0.95, yb + 2.6, zb + 2.2), stone)
+        gable(bpy, "PignonLucarne", x - 1.2, x + 1.2, yb - 0.15, yb + 2.7, zb + 2.2, 1.1, slate)
+        lit = lamps[2] if x == -11.6 else glass
+        block(bpy, "Vitre", (x - 0.55, yb - 0.03, zb + 0.2), (x + 0.55, yb - 0.01, zb + 1.9), lit)
+        block(bpy, "Meneau", (x - 0.04, yb - 0.07, zb + 0.2), (x + 0.04, yb - 0.03, zb + 1.9), paint_mat)
+    ridge = TOP + 0.55 + 3.6 + 2.6
+    block(bpy, "Clocheton", (-1.2, Y + 7.8, ridge - 1.0), (1.2, Y + 10.2, ridge + 2.6), stone)
+    block(bpy, "Abat-son", (-0.6, Y + 7.75, ridge + 0.4), (0.6, Y + 7.8, ridge + 2.2), shadow)
+    mansard(bpy, "Fleche", (-1.2, Y + 7.8, 1.2, Y + 10.2), ridge + 2.6, 0.5, 0.0, 3.4, slate, over=0.25)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.05, depth=1.8, location=(0, Y + 9.0, ridge + 7.2))
+    bpy.context.active_object.data.materials.append(iron)
+    block(bpy, "Girouette", (-0.02, Y + 9.0, ridge + 7.6), (0.75, Y + 9.03, ridge + 7.95), iron)
+    for x, yc in ((-21, Y + 7), (-14, Y + 12), (14, Y + 12), (21, Y + 7), (-29.2, Y + 9), (29.2, Y + 9)):
+        hgt = ridge + (1.8 if abs(x) > 25 else 0.6)
+        block(bpy, "Cheminee", (x - 0.8, yc - 0.55, TOP), (x + 0.8, yc + 0.55, hgt), brick)
+        block(bpy, "Chapeau", (x - 0.95, yc - 0.7, hgt), (x + 0.95, yc + 0.7, hgt + 0.25), stone)
+        for dx in (-0.4, 0.4):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.17, depth=0.7, location=(x + dx, yc, hgt + 0.6))
+            bpy.context.active_object.data.materials.append(rough_stone(bpy, "Mitron", (0.2, 0.09, 0.05), 0.8))
+
+    # --- Sol : herbe rase et boue, allée de gravier, flaques, réverbère.
+    block(bpy, "Terre", (-300, -40, -0.3), (300, 400, 0), ground)
+    block(bpy, "Allee", (-1.7, 6, 0), (1.7, Y - 3.6, 0.03), gravel)
+    for px, py, r in ((0.6, 20, 0.9), (-0.7, 34, 1.3), (0.4, 46, 0.8)):
+        bpy.ops.mesh.primitive_circle_add(vertices=24, radius=r, fill_type="NGON", location=(px, py, 0.035))
+        o = bpy.context.active_object
+        o.scale = (0.8, 2.2, 1)
+        o.data.materials.append(puddle)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.08, depth=3.6, location=(2.6, 30, 1.8))
+    bpy.context.active_object.data.materials.append(iron)
+    block(bpy, "Lanterne", (2.4, 29.8, 3.6), (2.8, 30.2, 4.1), lamps[1])
+    gable(bpy, "Chapeau", 2.3, 2.9, 29.7, 30.3, 4.1, 0.3, iron)
+    rv = bpy.data.objects.new("Reverbere", bpy.data.lights.new("Reverbere", "POINT"))
+    rv.data.energy = 120
+    rv.data.color = (1.0, 0.72, 0.42)
+    rv.data.shadow_soft_size = 0.2
+    sc.collection.objects.link(rv)
+    rv.location = (2.6, 29.6, 3.85)
+
+    # --- Premier plan : mur bas, piliers à boule, portail de fer entrouvert.
+    GY = 8.0
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 3.4, s * 60))
+        block(bpy, "Mur", (x0, GY - 0.3, 0), (x1, GY + 0.3, 1.4), stone)
+        block(bpy, "Chaperon", (x0, GY - 0.42, 1.4), (x1, GY + 0.42, 1.6), stone)
+        px = s * 3.0
+        block(bpy, "Pilier", (px - 0.42, GY - 0.42, 0), (px + 0.42, GY + 0.42, 3.1), stone, 0.04)
+        block(bpy, "Chapiteau", (px - 0.56, GY - 0.56, 3.1), (px + 0.56, GY + 0.56, 3.32), stone, 0.04)
+        sphere(bpy, "Boule", (px, GY, 3.68), (0.34, 0.34, 0.34), stone)
+    gate = bpy.data.objects.new("Portail", None)
+    sc.collection.objects.link(gate)
+    for s in (-1, 1):
+        leaf = bpy.data.objects.new("Battant", None)
+        sc.collection.objects.link(leaf)
+        leaf.parent = gate
+        hinge = Vector((s * 2.55, GY, 0))
+        leaf.location = hinge
+        for i in range(12):
+            lx = -s * (0.1 + i * 0.205)
+            hgt = 2.6 + 0.35 * math.sin(math.pi * (i + 0.5) / 12)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.03, depth=hgt, location=(lx, 0, 0.15 + hgt / 2))
+            bar = bpy.context.active_object
+            bar.data.materials.append(iron)
+            bar.parent = leaf
+            bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.07, depth=0.22, location=(lx, 0, 0.15 + hgt + 0.1))
+            spike = bpy.context.active_object
+            spike.data.materials.append(iron)
+            spike.parent = leaf
+        for zr in (0.45, 2.55):
+            bar = block(bpy, "Traverse", (min(0, -s * 2.45), -0.04, zr), (max(0, -s * 2.45), 0.04, zr + 0.08), iron)
+            bar.parent = leaf
+        ring = tube(bpy, "Volute", [(-s * (1.25 + 0.4 * math.cos(t)), 0, 1.45 + 0.4 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)], 0.03, iron)
+        ring.parent = leaf
+        leaf.rotation_euler = (0, 0, math.radians(-s * (12 if s < 0 else 58)))
+
+    # --- Arbres morts : deux grands qui encadrent, d'autres plus loin.
+    for i, (x, y, hgt) in enumerate([(-12.5, 19, 17), (14, 27, 15), (-38, 44, 12), (40, 47, 13), (-47, 76, 10), (48, 80, 11), (-22, 98, 9), (24, 100, 9)]):
+        dead_tree(bpy, "Arbre%d" % i, (x, y, 0), hgt, rng, bark)
+
+    # --- Lumières : lune derrière l'internat (contre-jour), lueur froide de l'orage devant.
+    moon = bpy.data.objects.new("Lune", bpy.data.lights.new("Lune", "SUN"))
+    moon.data.energy = 0.9
+    moon.data.color = (0.62, 0.7, 0.9)
+    moon.data.angle = math.radians(2)
+    sc.collection.objects.link(moon)
+    moon.location = (30, 140, 60)
+    look(moon, (0, 40, 0))
+    flash = bpy.data.objects.new("Orage", bpy.data.lights.new("Orage", "SUN"))
+    flash.data.energy = 0.22
+    flash.data.color = (0.62, 0.7, 0.95)
+    sc.collection.objects.link(flash)
+    flash.location = (-60, -40, 50)
+    look(flash, (0, 40, 0))
+
+    # --- Brume au sol, plus épaisse près de la terre.
+    fog = block(bpy, "Brume", (-200, -2, 0), (200, 260, 14), principled(bpy, "Vide", (0, 0, 0), 1))
+    fmat = bpy.data.materials.new("Brume")
+    fmat.use_nodes = True
+    fn = fmat.node_tree.nodes
+    fn.remove(fn["Principled BSDF"])
+    vol = fn.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = (0.62, 0.66, 0.72, 1)
+    vol.inputs["Anisotropy"].default_value = 0.35
+    geo = fn.new("ShaderNodeNewGeometry")
+    sep = fn.new("ShaderNodeSeparateXYZ")
+    fmat.node_tree.links.new(geo.outputs["Position"], sep.inputs[0])
+    dens = fn.new("ShaderNodeMapRange")
+    dens.inputs["From Min"].default_value = 0.0
+    dens.inputs["From Max"].default_value = 6.0
+    dens.inputs["To Min"].default_value = 0.016
+    dens.inputs["To Max"].default_value = 0.0
+    fmat.node_tree.links.new(sep.outputs["Z"], dens.inputs["Value"])
+    fmat.node_tree.links.new(dens.outputs["Result"], vol.inputs["Density"])
+    fmat.node_tree.links.new(vol.outputs[0], fn["Material Output"].inputs["Volume"])
+    fog.data.materials[0] = fmat
+
+    cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.data.lens = 31
+    cam.location = (0.7, -9.0, 2.5)
+    look(cam, (0, 60, 12.6))
 
 
 def render_scene(bpy, path):
@@ -1226,7 +1736,7 @@ def paint(img, rng, opts=None):
     jauni, toile, craquelures, crasse et bords assombris."""
     import cv2
 
-    o = {"radius": 5, "stroke": 12, "grain": 1.4, "crack": 1.0, "dirt": 1.0, "varnish": 1.0}
+    o = {"radius": 5, "stroke": 12, "grain": 1.4, "crack": 1.0, "dirt": 1.0, "varnish": 1.0, "vignette": 1.0, "sat": 0.82}
     o.update(opts or {})
     h, w = img.shape[:2]
     base = kuwahara(img, o["radius"])
@@ -1243,7 +1753,7 @@ def paint(img, rng, opts=None):
     col += (relief * 0.035 * (0.3 + lum))[:, :, None]
     # Glacis et vernis : noirs bruns, saturation retenue, jaunissement des clairs.
     lum = luma(col)[:, :, None]
-    col = lum + (col - lum) * 0.82
+    col = lum + (col - lum) * o["sat"]
     shadow = np.array([0.055, 0.038, 0.022], np.float32)
     col = shadow + (1 - shadow) * np.clip(col, 0, 1) ** 1.06
     varnish = np.array([1.0, 0.92, 0.74], np.float32)
@@ -1251,7 +1761,7 @@ def paint(img, rng, opts=None):
     # Toile et craquelures.
     weave = canvas_weave(h, w, rng)
     col *= (0.965 + 0.05 * weave)[:, :, None]
-    cracks = craquelure(h, w, rng, 24, 0.3 * o["crack"]) + craquelure(h, w, rng, 10, 0.12 * o["crack"])
+    cracks = craquelure(h, w, rng, 24, 0.22 * o["crack"]) + craquelure(h, w, rng, 10, 0.08 * o["crack"])
     lit = np.roll(np.roll(cracks, 1, 0), 1, 1)
     col = col * (1 - cracks * (0.35 + 0.65 * luma(col)))[:, :, None] + (lit * 0.05)[:, :, None]
     # Crasse : nuages sombres, bords et coins noircis par la fumée, poussière.
@@ -1259,7 +1769,7 @@ def paint(img, rng, opts=None):
     col *= (1 - 0.09 * o["dirt"] * np.clip(grime + 0.4, 0, 2))[:, :, None]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     dx, dy = (xx / w - 0.5) * 2, (yy / h - 0.5) * 2
-    vign = np.clip(1 - 0.55 * (dx**2 + dy**2) ** 1.4, 0.25, 1)
+    vign = np.clip(1 - 0.55 * o["vignette"] * (dx**2 + dy**2) ** 1.4, 0.25, 1)
     col *= vign[:, :, None]
     specks = rng.random((h, w))
     col[specks < 0.0007] *= 0.45
@@ -1300,33 +1810,35 @@ def bolt(mask, rng, start, end, width, branches=3, depth=0):
 
     start, end = np.array(start, float), np.array(end, float)
     span = np.linalg.norm(end - start)
-    n = 34
+    n = 64
     side = np.array([-(end - start)[1], (end - start)[0]]) / (span + 1e-6)
     off, pts = 0.0, [start]
     for k in range(1, n + 1):
         t = k / n
-        off += rng.normal(0, span * 0.035)
-        off *= 0.85
-        pts.append(start + (end - start) * t + side * off * (1 - t * 0.3))
+        off += rng.normal(0, span * 0.02)
+        off *= 0.82
+        jag = rng.normal(0, span * 0.0035)
+        pts.append(start + (end - start) * t + side * (off + jag) * (1 - t * 0.3))
     for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
         wk = max(1, int(round(width * (1 - 0.5 * k / n))))
         cv2.line(mask, tuple(int(v) for v in a), tuple(int(v) for v in b), 1.0, wk, cv2.LINE_AA)
     if depth < 2:
         for _ in range(branches):
-            i = int(rng.integers(4, n - 8))
+            i = int(rng.integers(8, n - 12))
             a = pts[i]
-            ang = math.atan2(*(end - start)[::-1]) + rng.choice([-1, 1]) * rng.uniform(0.4, 0.9)
-            e = a + np.array([math.cos(ang), math.sin(ang)]) * span * rng.uniform(0.15, 0.3)
-            bolt(mask, rng, a, e, max(1, width * 0.55), 2, depth + 1)
+            ang = math.atan2(*(end - start)[::-1]) + rng.choice([-1, 1]) * rng.uniform(0.35, 0.8)
+            e = a + np.array([math.cos(ang), math.sin(ang)]) * span * rng.uniform(0.1, 0.22)
+            bolt(mask, rng, a, e, max(1, width * 0.6), 1, depth + 1)
 
 
-def storm_sky(h, w, rng, moon, horizon, lightning=None, clouds=0.55):
-    """Ciel d'orage nocturne : nuages lourds, lune voilée au liseré argenté, éclair lointain."""
+def storm_sky(h, w, rng, moon, horizon, clouds=0.55, bright=1.0):
+    """Ciel d'orage nocturne : nuages lourds, lune voilée au liseré argenté (bright éclaircit
+    tout le ciel : clair de lune derrière les nuages)."""
     import cv2
 
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     t = np.clip(yy / (horizon * h), 0, 1)[:, :, None]
-    top, low = np.array([0.012, 0.016, 0.026]), np.array([0.085, 0.09, 0.095])
+    top, low = np.array([0.018, 0.022, 0.036]), np.array([0.11, 0.115, 0.12])
     sky = top * (1 - t) + low * t
     mx, my = moon[0] * w, moon[1] * h
     d = np.hypot(xx - mx, yy - my) / w
@@ -1334,7 +1846,7 @@ def storm_sky(h, w, rng, moon, horizon, lightning=None, clouds=0.55):
     core = np.exp(-d / 0.03)[:, :, None]
     moon_col = np.array([0.8, 0.82, 0.76])
     n = fbm(h, w, rng, 300, stretch=2.8)
-    n2 = fbm(h, w, rng, 70, stretch=1.6, octaves=5)
+    n2 = fbm(h, w, rng, 90, stretch=1.6, octaves=4)
     dens = np.clip((0.8 * n + 0.4 * n2 - (1.02 - clouds)) * 2.6, 0, 1)
     dens = np.clip(dens + 0.45 * (1 - t[:, :, 0]) ** 2.5 - 0.35 * np.exp(-d / 0.07), 0, 1)  # trouée autour de la lune
     dens = dens * dens * (3 - 2 * dens)
@@ -1350,15 +1862,40 @@ def storm_sky(h, w, rng, moon, horizon, lightning=None, clouds=0.55):
     out += moon_col * glow * (2.2 * c * (1 - c) * (0.4 + n2[:, :, None]) + 0.9 * facing)
     disc = np.clip((0.016 - d) / 0.002, 0, 1)[:, :, None]
     veil = np.clip(c * 1.3, 0, 0.85)
+    out = out * bright
     out = out * (1 - disc) + (np.array([0.95, 0.94, 0.86]) * (1 - veil) + out * veil) * disc
-    if lightning:
-        m = np.zeros((h, w), np.float32)
-        (x0, y0), (x1, y1) = lightning
-        bolt(m, rng, (x0 * w, y0 * h), (x1 * w, y1 * h), max(2, w // 450))
-        halo = cv2.GaussianBlur(m, (0, 0), w * 0.006) * 3 + cv2.GaussianBlur(m, (0, 0), w * 0.05) * 9
-        flash = np.clip(halo, 0, 1.2)[:, :, None] * (0.35 + 0.65 * c)
-        out = out + flash * np.array([0.32, 0.36, 0.48]) + m[:, :, None] * np.array([0.9, 0.93, 1.0])
     return np.clip(out, 0, 1).astype(np.float32)
+
+
+def beam(img, origin, angle=176, spread=0.075, color=(1.0, 0.86, 0.58)):
+    """Faisceau du phare : un pinceau de lumière qui part de la lanterne (origin, 0..1) vers
+    angle (degrés, y vers le bas), plus clair près de la lampe, et le halo de la lampe."""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx, dy = xx - origin[0] * w, yy - origin[1] * h
+    dist = np.hypot(dx, dy) + 1e-3
+    a = math.radians(angle)
+    along = (dx * math.cos(a) + dy * math.sin(a)) / dist
+    off = np.arccos(np.clip(along, -1, 1))
+    cone = np.exp(-((off / spread) ** 2)) * np.clip(dist / (0.015 * w), 0, 1) * np.exp(-dist / (0.55 * w))
+    glow = np.exp(-dist / (0.012 * w)) + 0.35 * np.exp(-dist / (0.05 * w))
+    light = (0.42 * cone + 0.9 * glow)[:, :, None] * np.array(color)
+    return np.clip(img + light * (1 - img), 0, 1).astype(np.float32)
+
+
+def strike(img, alpha, rng, start, end):
+    """Éclair posé sur le tableau peint (net, fin, avec son halo), seulement dans le ciel
+    (alpha du rendu = ce qui est devant)."""
+    import cv2
+
+    h, w = img.shape[:2]
+    m = np.zeros((h, w), np.float32)
+    bolt(m, rng, (start[0] * w, start[1] * h), (end[0] * w, end[1] * h), max(1.5, w / 700))
+    m = cv2.GaussianBlur(m, (0, 0), 0.7)
+    halo = cv2.GaussianBlur(m, (0, 0), w * 0.005) * 2.5 + cv2.GaussianBlur(m, (0, 0), w * 0.045) * 7
+    sky = 1 - alpha[:, :, 0]
+    light = (np.clip(halo, 0, 1) * 0.4 + m)[:, :, None] * sky[:, :, None]
+    return np.clip(img + light * np.array([0.84, 0.84, 0.82]), 0, 1).astype(np.float32)
 
 
 def gaze(img, eyes, light=(-1.0, -1.0)):
@@ -1374,11 +1911,11 @@ def gaze(img, eyes, light=(-1.0, -1.0)):
         socket = np.zeros((h, w), np.float32)
         cv2.ellipse(socket, (int(cx), int(cy - 0.004 * w)), (int(0.048 * w), int(0.03 * w)), 0, 0, 360, 1.0, -1)
         socket = cv2.GaussianBlur(socket, (0, 0), 0.014 * w)
-        out *= (1 - 0.55 * socket)[:, :, None]
+        out *= (1 - 0.68 * socket)[:, :, None]
         iris = np.zeros((h, w), np.float32)
         cv2.circle(iris, (int(cx), int(cy + 0.002 * w)), int(0.012 * w), 1.0, -1, cv2.LINE_AA)
         iris = cv2.GaussianBlur(iris, (0, 0), 0.003 * w)
-        out *= (1 - 0.55 * iris)[:, :, None]
+        out *= (1 - 0.7 * iris)[:, :, None]
         glint = np.zeros((h, w), np.float32)
         gx, gy = cx + lx * 0.005 * w, cy + ly * 0.004 * w
         cv2.circle(glint, (int(gx), int(gy)), max(1, int(0.0035 * w)), 1.0, -1, cv2.LINE_AA)
@@ -1395,26 +1932,52 @@ def deface(img, eyes, rng):
     h, w = img.shape[:2]
     ground = np.array([0.8, 0.74, 0.6], np.float32)
     scrape = np.zeros((h, w), np.float32)
+    hole = np.zeros((h, w), np.float32)
+    fray = np.zeros((h, w), np.float32)
     for ex, ey in eyes:
         cx, cy = ex * w, ey * h
-        for _ in range(16):
-            ang = rng.normal(0, 0.45) + (math.pi / 2 if rng.random() < 0.25 else 0)
-            length = rng.uniform(0.035, 0.08) * w
-            ox, oy = rng.normal(0, 0.012 * w, 2)
-            pts = []
-            for t in np.linspace(-0.5, 0.5, 7):
-                pts.append((cx + ox + math.cos(ang) * length * t + rng.normal(0, 1.2), cy + oy + math.sin(ang) * length * t + rng.normal(0, 1.2)))
-            pts = np.array(pts, np.int32).reshape(-1, 1, 2)
-            cv2.polylines(scrape, [pts], False, 1.0, int(rng.integers(1, 4)), cv2.LINE_AA)
-        gouge = np.zeros((h, w), np.float32)
-        cv2.ellipse(gouge, (int(cx), int(cy)), (int(0.028 * w), int(0.017 * w)), rng.uniform(-15, 15), 0, 360, 1.0, -1)
-        rough = fbm(h, w, rng, 12, octaves=3)
-        scrape = np.maximum(scrape, gouge * (rough > 0.38))
-    scrape = cv2.GaussianBlur(scrape, (0, 0), 0.7)
+        # Rayures de couteau rageuses : une direction dominante, quelques-unes en travers ;
+        # chaque trait est fin aux bouts, plus ou moins profond.
+        main = rng.uniform(-0.75, -0.45)
+        for k in range(15):
+            ang = (main if k < 10 else main + rng.uniform(1.1, 1.5)) + rng.normal(0, 0.1)
+            length = rng.uniform(0.05, 0.1) * w
+            ox, oy = rng.normal(0, 0.009 * w), rng.normal(0, 0.006 * w)
+            depth = rng.uniform(0.55, 1.0)
+            thick = rng.uniform(1.0, 3.2)
+            ts = np.linspace(-0.5, 0.5, 10)
+            bend = rng.normal(0, 0.008 * w)
+            pts = [
+                (cx + ox + math.cos(ang) * length * t - math.sin(ang) * bend * (1 - 4 * t * t), cy + oy + math.sin(ang) * length * t + math.cos(ang) * bend * (1 - 4 * t * t))
+                for t in ts
+            ]
+            for (t0, p0), p1 in zip(zip(ts, pts), pts[1:]):
+                taper = 1 - min(1, abs(t0 + 0.05) * 1.8)
+                wd = max(1, int(round(thick * taper)))
+                cv2.line(scrape, (int(p0[0]), int(p0[1])), (int(p1[0]), int(p1[1])), depth, wd, cv2.LINE_AA)
+        # Œil crevé : un trou déchiqueté au milieu, fils de la toile arrachés tout autour.
+        ring = []
+        for a in np.linspace(0, 2 * math.pi, 11)[:-1]:
+            r = 0.011 * w * rng.uniform(0.55, 1.25)
+            ring.append((cx + math.cos(a) * r * 1.3, cy + math.sin(a) * r))
+        cv2.fillPoly(hole, [np.array(ring, np.int32)], 1.0, cv2.LINE_AA)
+        for _ in range(26):
+            a = rng.uniform(0, 2 * math.pi)
+            r0 = 0.009 * w * rng.uniform(0.6, 1.1)
+            r1 = r0 + rng.uniform(0.004, 0.014) * w
+            p0 = (int(cx + math.cos(a) * r0 * 1.3), int(cy + math.sin(a) * r0))
+            p1 = (int(cx + math.cos(a + rng.normal(0, 0.2)) * r1 * 1.3), int(cy + math.sin(a) * r1))
+            cv2.line(fray, p0, p1, 1.0, 1, cv2.LINE_AA)
+    scrape = cv2.GaussianBlur(scrape, (0, 0), 0.6)
     rim = np.clip(cv2.dilate(scrape, np.ones((3, 3), np.uint8)) - scrape, 0, 1)
-    tex = (0.85 + 0.15 * fbm(h, w, rng, 6, octaves=2))[:, :, None]
+    tex = (0.8 + 0.2 * fbm(h, w, rng, 4, octaves=2))[:, :, None]
     out = img * (1 - scrape[:, :, None]) + ground * tex * scrape[:, :, None]
-    out *= (1 - 0.6 * rim)[:, :, None]
+    out *= (1 - 0.5 * rim)[:, :, None]
+    fray *= 1 - hole
+    out = out * (1 - fray[:, :, None]) + (ground * 0.9) * fray[:, :, None]
+    halo = np.clip(cv2.GaussianBlur(hole, (0, 0), 0.006 * w) * 1.5, 0, 1)
+    out *= (1 - 0.35 * halo * (1 - hole))[:, :, None]
+    out = out * (1 - hole[:, :, None]) + np.array([0.012, 0.01, 0.008]) * hole[:, :, None]
     # Entaille : fente sombre, lèvres claires (fils de la toile), en travers du bas du tableau.
     cut = np.zeros((h, w), np.float32)
     lips = np.zeros((h, w), np.float32)
@@ -1463,25 +2026,20 @@ def screen_point(bpy, world):
     return (v.x, 1 - v.y)
 
 
-def render_internat(raw, size):
-    """La vraie façade du jeu (aperçu Blender de la carte), vue de derrière le portail."""
-    import subprocess
-
-    data = os.path.join(raw, "tableau.json")
-    subprocess.run(["lune", "run", "dev/apercu/scene.luau", data, "tableau"], cwd=ROOT, check=True)
-    subprocess.run(
-        ["python3", "tools/apercu_scene.py", "--json", data, "--out", raw, "--res", "%dx%d" % size, "--transparent"],
-        cwd=ROOT,
-        check=True,
-    )
-    return os.path.join(raw, "tableau_internat.png")
-
-
 def read_rgba(path):
-    from PIL import Image
+    """Rendu PNG RGBA (16 bits) → couleur et alpha flottants 0..1."""
+    import cv2
 
-    a = np.asarray(Image.open(path).convert("RGBA")).astype(np.float32) / 255
-    return a[:, :, :3], a[:, :, 3:]
+    a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    a = a.astype(np.float32) / np.iinfo(a.dtype).max
+    return a[:, :, 2::-1].copy(), a[:, :, 3:]
+
+
+def levels(img, top=0.72, gamma=0.9):
+    """Paysage de nuit : remonte les clairs (hors lampes) jusqu'à top et éclaircit un peu les
+    tons moyens, pour qu'il se lise dans une pièce sombre."""
+    hi = np.percentile(luma(img), 97)
+    return np.clip(img * min(top / max(hi, 1e-4), 3.0), 0, 1) ** gamma
 
 
 def main():
@@ -1520,11 +2078,12 @@ def main():
                 build_mer(bpy, lsize, samples)
                 az, el = (math.radians(v) for v in MER_MOON)
                 moon = np.array([math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)]) * 3000
-                info = {"lune": screen_point(bpy, moon)}
+                info = {"lune": screen_point(bpy, moon), "phare": screen_point(bpy, MER_PHARE)}
                 render_scene(bpy, raw_path(key))
             elif key == "Internat":
-                os.replace(render_internat(raw, lsize), raw_path(key))
+                build_internat(bpy, lsize, samples)
                 info = {}
+                render_scene(bpy, raw_path(key))
             else:
                 continue
             with open(raw_path(key, ".json"), "w") as f:
@@ -1540,26 +2099,26 @@ def main():
             img = read_render(raw_path(src))
             with open(raw_path(src, ".json")) as f:
                 info = json.load(f)
+            shift = PORTRAITS[src].get("yeux_dx", (0.0, 0.0))
+            eyes = [(x + d, y) for (x, y), d in zip(info["yeux"], shift)]
             img = paint(img, rng, {"crack": 1.6, "dirt": 1.5} if key == "Portrait4" else None)
             if PORTRAITS.get(key, {}).get("gaze"):
-                img = gaze(img, info["yeux"])
+                img = gaze(img, eyes)
             if key == "Portrait4":
-                img = deface(img, info["yeux"], rng)
+                img = deface(img, eyes, rng)
             img = finish(img, PORTRAIT_SIZE)
-        elif key == "Mer":
+        else:
             col, alpha = read_rgba(raw_path(key))
             with open(raw_path(key, ".json")) as f:
                 info = json.load(f)
+            cfg = PAYSAGES[key]
             h, w = col.shape[:2]
-            sky = storm_sky(h, w, rng, info["lune"], 0.55, lightning=((0.78, 0.12), (0.86, 0.5)), clouds=0.6)
-            img = col * alpha + sky * (1 - alpha)
-            img = finish(paint(img, rng, {"radius": 6, "stroke": 12}), PAYSAGE_SIZE)
-        elif key == "Internat":
-            col, alpha = read_rgba(raw_path(key))
-            h, w = col.shape[:2]
-            sky = storm_sky(h, w, rng, (0.8, 0.16), 0.75, lightning=((0.12, 0.05), (0.2, 0.55)), clouds=0.6)
-            img = col * alpha + sky * (1 - alpha)
-            img = finish(paint(img, rng, {"radius": 5, "stroke": 11}), PAYSAGE_SIZE)
+            sky = storm_sky(h, w, rng, info.get("lune", cfg.get("lune")), cfg["horizon"], 0.6, cfg["clair"])
+            img = levels(col * alpha + sky * (1 - alpha))
+            if "phare" in info:
+                img = beam(img, info["phare"])
+            img = paint(img, rng, cfg["peinture"])
+            img = finish(strike(img, alpha, rng, *cfg["eclair"]), PAYSAGE_SIZE)
         save_png(img, os.path.join(OUT, key + ".png"))
         print("tableau :", key, flush=True)
 

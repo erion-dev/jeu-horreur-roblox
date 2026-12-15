@@ -425,7 +425,7 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - Première évasion : grille de fer forgé entrouverte sous un croissant de lune, émail bleu nuit ;
   - Sans une égratignure : écu d'argent intact, trois coups de griffe passés juste à côté, émail vert ;
   - Libérateur : cadenas ouvert et chaîne brisée, émail ambre ;
-  - Nuit de cauchemar : crâne d'os devant la pleine lune, émail rouge sang ;
+  - Nuit de cauchemar : crâne d'argent noirci devant la pleine lune, émail rouge sang ;
   - Archiviste : livre ouvert et plume, émail prune.
 - Les badges sont **créés par le créateur** sur create.roblox.com (jamais par script : au-delà de 5 par jour, la création coûte des Robux). Tant que l'id d'un badge vaut 0 dans `Config.Badges`, il n'est pas donné.
 
@@ -449,7 +449,7 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - **l'aumônier** : soutane, col romain, tête baissée en prière, éclairé par une bougie (chapelle, bibliothèque, galerie) ;
   - **le directeur** : cheveux plaqués, moustache, lunettes rondes où brille un reflet qui cache ses yeux (son bureau, hall, bibliothèque) ;
   - **le fondateur gratté** : le même tableau, yeux crevés au couteau et toile entaillée (bureau du surveillant, galerie).
-  - Paysages : **l'internat la nuit** (la vraie façade du jeu vue de derrière le portail, sous un ciel d'orage et un éclair) et **la mer en tempête** (houle, écume, trois-mâts couché par une lame, phare sur son rocher, lune voilée).
+  - Paysages : **l'internat la nuit** (la grande façade de brique vue du portail entrouvert : fenêtres presque toutes noires, quelques-unes allumées, et dans l'une d'elles une silhouette qui regarde ; arbres morts, brume au sol, ciel d'orage et éclair) et **la mer en tempête** (houle, écume, trois-mâts couché par une lame, phare sur son rocher, lune voilée).
 - **Vrais modèles 3D** (modèles libres retravaillés, voir `CREDITS.md`) : les **fauteuils** deviennent de vieux fauteuils de damas rouge sombre, le **parloir** a un canapé de cuir usé à la place d'un banc, et des **crânes jaunis** traînent dans la chapelle, les archives, le grenier et la cave. Ils sont seulement décoratifs : les collisions restent celles des formes simples d'avant (invisibles), et si un modèle ne charge pas, la forme simple reste visible.
 - Sketchfab : prévu pour d'autres objets (cheval à bascule, piano…), seulement CC0 ou CC-BY ; le téléchargement attend que la clé Sketchfab soit réenregistrée dans l'environnement. En attendant, les modèles viennent de la collection libre de Khronos (CC0 / CC-BY).
 

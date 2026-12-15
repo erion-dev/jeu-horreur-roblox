@@ -120,34 +120,31 @@ def enamel(bpy, color):
     ang.operation = "ARCTAN2"
     ln.new(sep.outputs["Y"], ang.inputs[0])
     ln.new(sep.outputs["X"], ang.inputs[1])
-    rays = n.new("ShaderNodeMath")
-    rays.operation = "SINE"
-    mul = n.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 72.0
-    ln.new(ang.outputs[0], mul.inputs[0])
-    ln.new(mul.outputs[0], rays.inputs[0])
+    # Motif en soleil : sin(48·angle + 2,2·sin(28·rayon)), des rayons qui ondulent.
     rad = n.new("ShaderNodeVectorMath")
     rad.operation = "LENGTH"
     ln.new(coord.outputs["Object"], rad.inputs[0])
-    ripple = n.new("ShaderNodeMath")
-    ripple.operation = "SINE"
     rm = n.new("ShaderNodeMath")
     rm.operation = "MULTIPLY"
-    rm.inputs[1].default_value = 90.0
+    rm.inputs[1].default_value = 28.0
     ln.new(rad.outputs["Value"], rm.inputs[0])
-    ln.new(rm.outputs[0], ripple.inputs[0])
-    mix = n.new("ShaderNodeMath")
-    mix.operation = "MULTIPLY"
-    ln.new(rays.outputs[0], mix.inputs[0])
-    ln.new(ripple.outputs[0], mix.inputs[1])
+    wave = n.new("ShaderNodeMath")
+    wave.operation = "SINE"
+    ln.new(rm.outputs[0], wave.inputs[0])
+    wm = n.new("ShaderNodeMath")
+    wm.operation = "MULTIPLY"
+    wm.inputs[1].default_value = 2.2
+    ln.new(wave.outputs[0], wm.inputs[0])
+    mul = n.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY_ADD"
+    mul.inputs[1].default_value = 48.0
+    ln.new(ang.outputs[0], mul.inputs[0])
+    ln.new(wm.outputs[0], mul.inputs[2])
     pat = n.new("ShaderNodeMath")
-    pat.operation = "ADD"
-    ln.new(rays.outputs[0], pat.inputs[0])
-    ln.new(mix.outputs[0], pat.inputs[1])
-    pat.inputs[1].default_value = 0.0
+    pat.operation = "SINE"
+    ln.new(mul.outputs[0], pat.inputs[0])
     bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.14
+    bump.inputs["Strength"].default_value = 0.07
     bump.inputs["Distance"].default_value = 0.004
     ln.new(pat.outputs[0], bump.inputs["Height"])
     ln.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -267,7 +264,7 @@ def letters(bpy, text, font, radius, z, size, mat, center_deg=90, top=True):
     from PIL import ImageFont
 
     pil = ImageFont.truetype(font.filepath, 200)
-    widths = [pil.getlength(ch) / 200 * size * 1.02 + size * 0.06 for ch in text]
+    widths = [pil.getlength(ch) / 200 * size * (2.0 if ch == " " else 1.02) + size * 0.06 for ch in text]
     total = sum(widths)
     span = total / radius
     a = math.radians(center_deg) + (span / 2 if top else -span / 2)
@@ -535,7 +532,7 @@ def subject_lock(bpy, mats):
 def subject_skull(bpy, mats):
     """Crâne d'argent (modèle ScatteringSkull, CC0) devant la pleine lune."""
     gold = mats["gold"]
-    bone = metal(bpy, "Os", (0.7, 0.63, 0.5), rough=0.45, patina=1.5, wear=0.1, metallic=0.1, reach=0.22)
+    bone = metal(bpy, "ArgentVieilli", (0.74, 0.74, 0.72), rough=0.3, patina=1.6, wear=0.1, metallic=0.9, reach=0.22)
     moonm = metal(bpy, "LuneOr", (0.62, 0.44, 0.2), rough=0.5, patina=0.6, metallic=0.6)
     cyl(bpy, 0.46, 0.02, (0, 0.04, Z0 + 0.01), moonm, verts=96, bevel=0.008)
     before = set(bpy.data.objects)
@@ -572,7 +569,7 @@ def subject_skull(bpy, mats):
 def subject_book(bpy, mats):
     """Livre ouvert aux pages bombées, plume d'oie posée en travers."""
     gold = mats["gold"]
-    page = plain(bpy, "Page", (0.52, 0.45, 0.32), 0.6)
+    page = metal(bpy, "Page", (0.72, 0.7, 0.66), rough=0.32, patina=0.9, metallic=0.9)
     leather = metal(bpy, "Reliure", (0.7, 0.48, 0.22), rough=0.3, patina=0.7)
     ink = plain(bpy, "Encre", (0.08, 0.05, 0.03), 0.5)
     import bmesh

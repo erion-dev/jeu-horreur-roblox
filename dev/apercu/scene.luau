@@ -8,8 +8,7 @@
 
 	Presets : generateur (groupe électrogène de la chaufferie), verre (bande de bouts de verre
 	dans un couloir), fenetre (une fenêtre de l'ouest vue de l'intérieur, sans puis avec un
-	éclair ; la façade vue du dehors), parloir (l'internat vu par une fenêtre du parloir),
-	tableau (l'internat vu de derrière le portail, pour le tableau « Internat »).
+	éclair ; la façade vue du dehors), parloir (l'internat vu par une fenêtre du parloir).
 	« flash » d'une caméra : l'éclair éclaire le dehors (soleil bleuté de cette direction et
 	ciel plus clair dans le rendu).
 ]]
@@ -214,22 +213,6 @@ elseif preset == "salon" then
 			CFrame = lookAt(Vector3.new(-3, 5.2, -129), Vector3.new(14, 2.8, -117)),
 			Fov = 70,
 			Lamp = true,
-		},
-	})
-elseif preset == "tableau" then
-	-- L'internat la nuit vu de derrière le portail, pour le tableau « Internat »
-	-- (tools/gen_tableaux.py peint un ciel d'orage derrière : rendu avec --transparent).
-	local outside = Instance.new("Folder")
-	outside.Name = "Exterieur"
-	Exterieur.build(Builder, Plan, outside, true)
-	export({ root, outside }, Vector3.new(-20, 40, 90), Vector3.new(140, 80, 110), {
-		{
-			Name = "tableau_internat",
-			CFrame = lookAt(Vector3.new(-58, 7.5, 178), Vector3.new(-26, 19, 60)),
-			Fov = 34,
-			Flash = 0.55,
-			FlashFrom = Vector3.new(-220, 140, 260),
-			FlashTo = Vector3.new(-30, 0, 60),
 		},
 	})
 elseif preset == "fenetre" or preset == "parloir" then

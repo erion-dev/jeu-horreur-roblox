@@ -263,12 +263,10 @@ REPÈRES TECHNIQUES
 - Aperçu Blender d'un coin de la carte : `lune run dev/apercu/scene.luau sortie.json preset`
   (generateur, verre, fenetre, parloir, salon = le parloir de l'intérieur avec son habillage ;
   `piece <Pièce> [fill]` : 3 vues d'une pièce ;
-  `decor <Pièce> <NomDePièce> [dist]` : gros plan ; `tableau` : la façade vue de derrière le
-  portail, pour le tableau de l'internat ; caméras avec lampe torche, appoint, flash
+  `decor <Pièce> <NomDePièce> [dist]` : gros plan ; caméras avec lampe torche, appoint, flash
   d'éclair) puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]
-  [--clair] [--transparent]` (`--clair` : éclairage d'atelier pour juger les formes ;
-  `--transparent` : ciel transparent, PNG RGBA ; ~35 s à 2 min par image ; les Decal sont
-  dessinés).
+  [--clair]` (`--clair` : éclairage d'atelier pour juger les formes ; ~35 s à 2 min par image ;
+  les Decal sont dessinés).
 - Habillage (décor sans collision) : `src/server/Map/Habillage.luau` (pur :
   `Habillage.build(Builder, Plan, root, images?, rooms?)`, thèmes par pièce
   `Habillage.Themes`, réglages `Habillage.Settings`) construit par `MapService` après la
@@ -286,8 +284,8 @@ REPÈRES TECHNIQUES
   Image) ; les tableaux (Portrait1 à 4, Internat, Mer) viennent de
   `python3 tools/gen_tableaux.py [--seulement a,b] [--brouillon] [--peinture] [--brut dossier]
   [--planche fichier.png]` (Blender + OpenCV : tête scannée LeePerrySmith CC-BY, voir
-  `assets/source/leeperrysmith/README.md`, coiffée, habillée et éclairée, ou la carte rendue
-  par le preset `tableau`, puis peinte : Kuwahara, coups de pinceau le long des formes,
+  `assets/source/leeperrysmith/README.md`, coiffée, habillée et éclairée, ou un paysage
+  construit dans Blender, puis peint : Kuwahara, coups de pinceau le long des formes,
   vernis, toile, craquelures ; rendus gardés dans `~/.cache/moui-tableaux`, `--peinture` les
   réutilise ; ~5 min par portrait) ; une clé « Portrait… » de `Tableaux` prend un cadre en
   hauteur ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
