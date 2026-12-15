@@ -44,6 +44,12 @@ FILES = {
         "model",
         'Moui Barley. Basé sur "Zombie fat" de Wili34986 (Sketchfab), licence CC-BY-4.0.',
     ),
+    # Le fantôme de la petite fille (tools/gen_fantome.py, FrissonController).
+    "Fillette": (
+        "models/Fillette.fbx",
+        "model",
+        "Moui Barley : le fantôme de la petite fille. Corps d'après MakeHuman (CC0).",
+    ),
     # Modèles du décor préparés par tools/gen_decor_models.py (DecorService).
     "Crane": (
         "models/decor/Crane.fbx",

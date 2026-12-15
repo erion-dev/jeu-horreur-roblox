@@ -3,8 +3,10 @@
 	FrissonService).
 
 	  - La silhouette au bout du couloir : une fois par partie (Silhouette.Max), quand on avance
-	    seul dans le calme (Moui en ronde, loin), une petite silhouette noire d'élève aux yeux
-	    pâles se tient immobile au bout de la ligne de vue, entre Distance[1] et Distance[2]
+	    seul dans le calme (Moui en ronde, loin), une petite fille en chemise de nuit, pieds nus,
+	    tête penchée sous ses longs cheveux noirs (modèle « Fillette » de
+	    ReplicatedStorage.ModelesClient, tools/gen_fantome.py ; à défaut, une silhouette en
+	    pavés) se tient immobile au bout de la ligne de vue, entre Distance[1] et Distance[2]
 	    studs. Elle disparaît si on la fixe (Regard s, avec un chuchotement), si on s'approche,
 	    ou au bout de Duree s. Elle n'existe que chez soi : les autres ne la voient pas.
 	  - « Voix » (Remotes.Frisson) : on a décroché le téléphone du bureau ; une respiration au
@@ -25,6 +27,13 @@ local F = Config.Frisson
 local S = F.Silhouette
 local DARK = Color3.fromRGB(6, 6, 7)
 local EYES = Color3.fromRGB(226, 222, 200)
+-- Couleur et matériau de chaque morceau du modèle « Fillette » (MeshPart nommés à l'export).
+local LOOK = {
+	Peau = { Color3.fromRGB(150, 158, 166), Enum.Material.SmoothPlastic },
+	Chemise = { Color3.fromRGB(178, 174, 162), Enum.Material.Fabric },
+	Cheveux = { Color3.fromRGB(9, 9, 11), Enum.Material.SmoothPlastic },
+	Yeux = { EYES, Enum.Material.Neon },
+}
 
 local FrissonController = {}
 
@@ -47,7 +56,59 @@ local function mouiRoot(): (BasePart?, any)
 	return nil, nil
 end
 
--- Petite silhouette d'élève en chemise de nuit, tête baissée, bras ballants.
+-- La fillette (modèle 3D), pieds sur cf, de face. Une pièce invisible « Tete » marque sa tête
+-- (regard, chuchotement). nil si le modèle n'est pas chargé.
+local function buildGirl(cf: CFrame): Model?
+	local shared = ReplicatedStorage:FindFirstChild("ModelesClient")
+	local source = shared and shared:FindFirstChild("Fillette")
+	if not (source and source:IsA("Model")) then
+		return nil
+	end
+	local model = source:Clone()
+	model.Name = "Silhouette"
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			local look = LOOK[part.Name]
+			if look then
+				part.Color = look[1]
+				part.Material = look[2]
+			end
+			if part:IsA("MeshPart") then
+				part.TextureID = ""
+			end
+		end
+	end
+	-- Milieu du dessous (axes du monde, comme à l'import) sur cf.
+	model.PrimaryPart = nil
+	model.WorldPivot = CFrame.new(model.WorldPivot.Position)
+	local box, size = model:GetBoundingBox()
+	local bottom = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+	model:PivotTo(cf * bottom:ToObjectSpace(model:GetPivot()))
+	local head = Instance.new("Part")
+	head.Name = "Tete"
+	head.Anchored, head.CanCollide, head.CanQuery, head.CanTouch = true, false, false, false
+	head.Transparency = 1
+	head.Size = Vector3.new(0.8, 0.8, 0.8)
+	head.CFrame = cf * CFrame.new(0, size.Y * 0.88, 0)
+	head.Parent = model
+	-- Une lueur froide à peine visible : on la devine avant que la lampe ne la trouve.
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(170, 190, 215)
+	glow.Brightness = 0.35
+	glow.Range = 7
+	glow.Shadows = false
+	glow.Parent = head
+	model.Parent = workspace
+	return model
+end
+
+-- Petite silhouette d'élève en chemise de nuit, tête baissée, bras ballants (en pavés : si le
+-- modèle 3D n'est pas là).
 local function build(cf: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = "Silhouette"
@@ -113,9 +174,11 @@ local function vanish(model: Model, whisper: boolean)
 	local connection
 	connection = RunService.RenderStepped:Connect(function()
 		local t = (os.clock() - started) / 0.1
-		for _, part in model:GetChildren() do
+		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.LocalTransparencyModifier = math.min(1, t)
+			elseif part:IsA("PointLight") then
+				part.Brightness = 0.35 * math.max(0, 1 - t)
 			end
 		end
 		if t >= 1 then
@@ -205,7 +268,7 @@ local function trySpawn()
 	local face = Vector3.new(eye.X, base.Y, eye.Z)
 	local cf = CFrame.lookAt(base, face) * CFrame.Angles(math.rad(4), 0, 0)
 	shown += 1
-	local model = build(cf)
+	local model = buildGirl(CFrame.lookAt(base, face)) or build(cf)
 	figure = model
 	watch(model)
 end

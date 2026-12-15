@@ -473,5 +473,10 @@
     "id": "87865488214898",
     "sha256": "e3e0e8c087aa52e0cc83fb73a18f1ec5015c769ff07f8f6ce442ce9f90017a21",
     "file": "decals/Portrait4.png"
+  },
+  "Fillette": {
+    "id": "132086512155522",
+    "sha256": "5881fd21312274fc20808cfc5824802215b8849ab95789ccc7ec9c34a234800d",
+    "file": "models/Fillette.fbx"
   }
 }

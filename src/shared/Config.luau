@@ -381,6 +381,7 @@ Config.Frisson = {
 		Duree = 5, -- elle disparaît au plus tard après tant de secondes…
 		Regard = 0.35, -- … ou dès qu'on la fixe tant de secondes
 		Approche = 16, -- … ou quand on s'approche à tant de studs
+		Hauteur = 4.1, -- studs : la fillette (modèle « Fillette », tools/gen_fantome.py), environ 9 ans
 	},
 }
 

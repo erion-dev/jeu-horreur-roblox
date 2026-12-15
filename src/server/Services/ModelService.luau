@@ -6,6 +6,8 @@
 	Un modèle pas encore envoyé (id 0) est ignoré avec un avertissement.
 	Les modèles qui ont une hauteur dans HEIGHTS sont remis à cette taille au chargement,
 	quelle que soit l'unité choisie par l'import de Roblox.
+	Ceux de CLIENT sont aussi copiés dans ReplicatedStorage.ModelesClient : les contrôleurs
+	les montrent chez un seul joueur (la fillette de FrissonController).
 ]]
 
 local InsertService = game:GetService("InsertService")
@@ -23,7 +25,9 @@ local HEIGHTS = {
 	Crane = 0.8,
 	Canape = 3.1,
 	FauteuilDamas = 2.5,
+	Fillette = Config.Frisson.Silhouette.Hauteur,
 }
+local CLIENT = { Fillette = true }
 
 local folder: Folder
 
@@ -51,6 +55,15 @@ local function load(name: string, id: number)
 		end
 	end
 	model.Parent = folder
+	if CLIENT[name] then
+		local shared = ReplicatedStorage:FindFirstChild("ModelesClient")
+		if not shared then
+			shared = Instance.new("Folder")
+			shared.Name = "ModelesClient"
+			shared.Parent = ReplicatedStorage
+		end
+		model:Clone().Parent = shared
+	end
 end
 
 -- Copie d'un modèle chargé (attend jusqu'à 30 s qu'il soit prêt), ou nil.

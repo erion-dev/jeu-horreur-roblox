@@ -32,6 +32,14 @@ recolorés par `tools/gen_decor_models.py` (détails : `assets/source/khronos/RE
 > « Canapé et fauteuils basés sur "SheenWoodLeatherSofa" et "ChairDamaskPurplegold"
 > d'Eric Chadwick (Khronos glTF Sample Assets), sous licence CC-BY-4.0. »
 
+### Fantôme de la petite fille (MakeHuman)
+
+Le corps de la petite fille qui apparaît au bout des couloirs (`assets/models/Fillette.fbx`,
+`tools/gen_fantome.py`) part du maillage de base, des cibles et du squelette de **MakeHuman**
+(https://github.com/makehumancommunity/makehuman), publiés en **CC0** (aucune obligation ;
+merci à l'équipe MakeHuman). Chemise de nuit, cheveux et yeux sont faits pour le jeu. Détails :
+`assets/source/makehuman/README.md`.
+
 ### Portraits peints (tête scannée)
 
 Les visages des tableaux (`assets/decals/Portrait1.png` à `Portrait4.png`, peints par
