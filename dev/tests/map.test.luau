@@ -1264,6 +1264,34 @@ do
 		print(`Habillage : {count} éléments en {math.round((os.clock() - t0) * 1000)} ms.`)
 		local decor = root:FindFirstChild("Decor") :: Instance
 		check("habillage : au moins 1200 éléments", count >= 1200, tostring(count))
+		-- Conduites sous le plafond et tapis des couloirs.
+		local pipes, rugs, plates, boards, bells = 0, 0, {}, 0, 0
+		for _, d in decor:GetDescendants() do
+			if d.Name == "Tuyau" or d.Name == "Coude" or d.Name == "Bride" or d.Name == "Collier" then
+				pipes += 1
+			elseif d.Name == "Tapis" or d.Name == "Bordure" or d.Name == "Frange" or d.Name == "Motif" then
+				rugs += 1
+			elseif d.Name == "Plaque" and d:FindFirstChild("Nom") then
+				local gui = d:FindFirstChild("Nom") :: Instance
+				local label = gui:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel
+				table.insert(plates, label.Text)
+			elseif d.Name == "Liege" then
+				boards += 1
+			elseif d.Name == "Platine" then
+				bells += 1
+			end
+		end
+		print(`Tuyaux : {pipes} pièces, tapis : {rugs} pièces, liège : {boards}, sonneries : {bells}.`)
+		print(`Plaques des portes : {table.concat(plates, ", ")}.`)
+		check("habillage : plaques au-dessus des portes des couloirs", #plates >= 12, tostring(#plates))
+		for _, name in { "CouloirSud", "CouloirNord1", "Chaufferie" } do
+			local room = decor:FindFirstChild(name)
+			check(`habillage : conduites dans {name}`, room ~= nil and room:FindFirstChild("Tuyau") ~= nil)
+		end
+		for _, name in { "CouloirSud", "CouloirNord", "Galerie" } do
+			local room = decor:FindFirstChild(name)
+			check(`habillage : tapis dans {name}`, room ~= nil and room:FindFirstChild("Tapis") ~= nil)
+		end
 		local solid, crossing, touching, emitters, thin = {}, {}, {}, 0, {}
 		local walls = {}
 		local structure = root:FindFirstChild("Structure") :: Instance

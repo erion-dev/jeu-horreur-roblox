@@ -47,7 +47,12 @@ Habillage.Settings = {
 	  Horloge (horloge murale arrêtée), Ampoules (ampoules éteintes pendues au plafond),
 	  objets au sol : Chaussures, Valises, Jouets (cubes à lettres), Peluches, Poupees,
 	  Bouteilles, Seaux, Bougies (bougies allumées : une petite lumière chaude chacune),
-	  Cranes (crâne : modèle 3D « Crane » posé par DecorService, ébauche sinon).
+	  Cranes (crâne : modèle 3D « Crane » posé par DecorService, ébauche sinon),
+	  Tuyaux (conduites sous le plafond, le long des 1 ou 2 plus grands murs ; « Rouille »
+	  dans TuyauxCouleur pour les sous-sols), Tapis (long tapis usé au milieu, dans le sens
+	  de la longueur : couloirs, galerie), Lieges (panneaux de liège avec des feuilles
+	  punaisées), Sonnerie (sonnerie d'école rouge, haut sur le mur).
+	Dans les couloirs : plaque émaillée au-dessus de chaque porte, au nom de la pièce.
 ]]
 local Base = {
 	Cadres = 0,
@@ -82,6 +87,11 @@ local Base = {
 	Seaux = 0,
 	Bougies = 0,
 	Cranes = 0,
+	Tuyaux = 0,
+	TuyauxCouleur = "Peint",
+	Tapis = 0,
+	Lieges = 0,
+	Sonnerie = 0,
 }
 
 Habillage.Themes = {
@@ -134,6 +144,10 @@ Habillage.Themes = {
 	EscalierService = { Taches = 4, Toiles = 3, Corniche = false },
 	EscalierService1 = { Taches = 4, Toiles = 3, Corniche = false },
 	CouloirNord = {
+		Tuyaux = 1,
+		Tapis = 1,
+		Lieges = 2,
+		Sonnerie = 1,
 		Horloge = 1,
 		Chaussures = 1,
 		Cadres = 4,
@@ -143,14 +157,50 @@ Habillage.Themes = {
 		Taches = 8,
 		Toiles = 3,
 	},
-	CouloirOuest = { Cadres = 1, Appliques = 2, Inscriptions = { "Inscription2" }, Taches = 3 },
-	CouloirEst = { Cadres = 1, Appliques = 2, Taches = 3, Griffures = 1 },
-	CouloirSud = { Horloge = 1, Valises = 1, Cadres = 4, Appliques = 6, Patere = "Manteaux", Taches = 8, Toiles = 3 },
-	CouloirNord1 = { Horloge = 1, Cadres = 4, Appliques = 6, Taches = 8, Griffures = 2, Toiles = 3 },
-	CouloirOuest1 = { Cadres = 1, Appliques = 2, Taches = 3 },
-	CouloirEst1 = { Cadres = 1, Appliques = 2, Taches = 3, Inscriptions = { "Inscription1" } },
-	CouloirSud1 = { Chaussures = 1, Jouets = 1, Cadres = 3, Appliques = 6, Taches = 8, Toiles = 3 },
+	CouloirOuest = { Tuyaux = 1, Cadres = 1, Appliques = 2, Inscriptions = { "Inscription2" }, Taches = 3 },
+	CouloirEst = { Tuyaux = 1, Cadres = 1, Appliques = 2, Taches = 3, Griffures = 1 },
+	CouloirSud = {
+		Tuyaux = 1,
+		Tapis = 1,
+		Lieges = 1,
+		Sonnerie = 1,
+		Horloge = 1,
+		Valises = 1,
+		Cadres = 4,
+		Appliques = 6,
+		Patere = "Manteaux",
+		Taches = 8,
+		Toiles = 3,
+	},
+	CouloirNord1 = {
+		Tuyaux = 1,
+		Tapis = 1,
+		Lieges = 1,
+		Sonnerie = 1,
+		Horloge = 1,
+		Cadres = 4,
+		Appliques = 6,
+		Taches = 8,
+		Griffures = 2,
+		Toiles = 3,
+	},
+	CouloirOuest1 = { Tuyaux = 1, Cadres = 1, Appliques = 2, Taches = 3 },
+	CouloirEst1 = { Tuyaux = 1, Cadres = 1, Appliques = 2, Taches = 3, Inscriptions = { "Inscription1" } },
+	CouloirSud1 = {
+		Tuyaux = 1,
+		Tapis = 1,
+		Lieges = 1,
+		Sonnerie = 1,
+		Chaussures = 1,
+		Jouets = 1,
+		Cadres = 3,
+		Appliques = 6,
+		Taches = 8,
+		Toiles = 3,
+	},
 	Refectoire = {
+		Lieges = 1,
+		Sonnerie = 1,
 		Horloge = 1,
 		Bouteilles = 2,
 		Cadres = 3,
@@ -203,6 +253,7 @@ Habillage.Themes = {
 	},
 	ChambreFroide = { Seaux = 1, Taches = 7, Moisi = 0.6, Corniche = false, Papiers = 0, Plafond = 3 },
 	Classe = {
+		Lieges = 1,
 		Horloge = 1,
 		Jouets = 2,
 		Alphabet = 1,
@@ -224,8 +275,17 @@ Habillage.Themes = {
 		Tableaux = { "Portrait1", "Portrait2" },
 	},
 	Chapelle = { Cranes = 1, Bougies = 2, Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
-	Lingerie = { Seaux = 2, Chaussures = 2, Patere = "Serviettes", Taches = 7, Moisi = 0.5, Corniche = false },
+	Lingerie = {
+		Tuyaux = 1,
+		Seaux = 2,
+		Chaussures = 2,
+		Patere = "Serviettes",
+		Taches = 7,
+		Moisi = 0.5,
+		Corniche = false,
+	},
 	Galerie = {
+		Tapis = 1,
 		Bougies = 1,
 		Cadres = 14,
 		Griffures = 1,
@@ -254,6 +314,7 @@ Habillage.Themes = {
 		Corniche = false,
 	},
 	ChambreSurveillant = {
+		Lieges = 1,
 		Bouteilles = 3,
 		Chaussures = 1,
 		Crucifix = 1,
@@ -279,6 +340,8 @@ Habillage.Themes = {
 		Livres = 2,
 	},
 	Chaufferie = {
+		Tuyaux = 2,
+		TuyauxCouleur = "Rouille",
 		Bouteilles = 2,
 		Seaux = 2,
 		Ampoules = 1,
@@ -306,6 +369,8 @@ Habillage.Themes = {
 		Tableaux = { "Internat", "Mer" },
 	},
 	Cave = {
+		Tuyaux = 1,
+		TuyauxCouleur = "Rouille",
 		Cranes = 1,
 		Bouteilles = 4,
 		Seaux = 1,
@@ -437,6 +502,7 @@ function Habillage.build(
 	-- sols et plafonds (enfants directs de Structure) servent aussi de surfaces d'appui :
 	-- `axis` = « X » pour un mur qui court le long de X, « Z » le long de Z.
 	local structure = root:FindFirstChild("Structure")
+	local lintels: { Box } = {}
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") and not d:FindFirstAncestor("Facade") and not d:FindFirstAncestor("Decor") then
 			local box = Builder.aabb(d.CFrame, d.Size)
@@ -445,6 +511,9 @@ function Habillage.build(
 				axis = if box[4] - box[1] >= box[6] - box[3] then "X" else "Z"
 			end
 			index:add({ b = box, axis = axis, name = d.Name })
+			if d.Name == "Linteau" then
+				table.insert(lintels, box)
+			end
 		end
 	end
 
@@ -1068,7 +1137,8 @@ function Habillage.build(
 			local col = pick(rand, GLASS)
 			local h = rand(0.8, 1.2)
 			local lying = rand(0, 1) < 0.35
-			local f = cf * CFrame.new(rand(-0.55, 0.55), 0, rand(-0.55, 0.55)) * CFrame.Angles(0, rand(0, 6.28), 0)
+			-- (couchée, une bouteille dépasse de h / 2 de sa place : la place au sol en tient compte)
+			local f = cf * CFrame.new(rand(-0.35, 0.35), 0, rand(-0.35, 0.35)) * CFrame.Angles(0, rand(0, 6.28), 0)
 			if lying then
 				f = f * CFrame.new(0, 0.16, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -h / 2, 0)
 			end
@@ -1367,6 +1437,420 @@ function Habillage.build(
 		end
 	end
 
+	-- ---------------------------------------------------------------- tuyaux
+
+	-- Deux conduites parallèles sous le plafond, le long des `n` plus longs murs de la pièce
+	-- (le plus long, puis celui d'en face), coupées là où le mur s'arrête ou que quelque
+	-- chose gêne ; elles rentrent dans le mur à chaque bout. Colliers tous les ~7 studs.
+	local function tuyaux(parent, rect, top, n, rusty: boolean)
+		local y = top - 1.15
+		local big, small = 0.34, 0.2
+		local zb, zs = 0.3, 0.68 -- distance au mur de l'axe de chaque conduite
+		local paint = if rusty then C.Rouille else Color3.fromRGB(122, 124, 112)
+		local list = sides(rect)
+		table.sort(list, function(a, c)
+			return (a.a1 - a.a0) > (c.a1 - c.a0)
+		end)
+		local chosen = { list[1] }
+		if n >= 2 then
+			for _, sd in list do
+				if sd.axis == list[1].axis and sd ~= list[1] then
+					table.insert(chosen, sd)
+				end
+			end
+		end
+		for _, side in chosen do
+			local runs = {}
+			local cur: any = nil
+			local u = side.a0
+			while u <= side.a1 do
+				-- (décalé : un pas pile sur la jointure d'un mur et d'un linteau ne trouve aucun des deux)
+				local face = faceAt(side, u + 0.01, y)
+				-- (boîte décollée du mur : un mur qui le croise par derrière ne gêne pas)
+				local ok = face ~= nil
+					and index:free(wallBox(side, u, y, face :: number + side.sign * 0.05, 0.25, 0.5, zs + small - 0.05))
+				if ok and cur and math.abs(face :: number - cur.face) < 0.3 then
+					-- (mur et linteau, morceaux d'un mur percé : on suit la face la plus avancée)
+					cur.u1 = u
+					if (face :: number - cur.face) * side.sign > 0 then
+						cur.face = face
+					end
+				elseif ok then
+					cur = { u0 = u, u1 = u, face = face }
+					table.insert(runs, cur)
+				else
+					cur = nil
+				end
+				u += 0.25
+			end
+			for _, r in runs do
+				local u0, u1 = r.u0 - 0.1, r.u1 + 0.1
+				local len = u1 - u0
+				if len >= 4 then
+					local from = #parent:GetChildren()
+					local cf = wallFrame(side, (u0 + u1) / 2, y, r.face)
+					local cyl = { Shape = Enum.PartType.Cylinder }
+					piece(parent, "Tuyau", Vector3.new(len, big, big), cf * CFrame.new(0, 0, zb), M.Metal, paint, cyl)
+					piece(
+						parent,
+						"Tuyau",
+						Vector3.new(len, small, small),
+						cf * CFrame.new(0, 0.04, zs),
+						M.Metal,
+						paint:Lerp(Color3.new(0, 0, 0), 0.25),
+						cyl
+					)
+					-- Bouts : coude qui rentre dans le mur, bride.
+					for _, x in { -len / 2 + 0.2, len / 2 - 0.2 } do
+						for _, k in { { big, zb, 0 }, { small, zs, 0.04 } } do
+							local d, z, dy = k[1], k[2], k[3]
+							piece(
+								parent,
+								"Coude",
+								Vector3.new(z + 0.02, d, d),
+								cf * CFrame.new(x, dy, z / 2) * CFrame.Angles(0, math.pi / 2, 0),
+								M.Metal,
+								paint,
+								cyl
+							)
+							piece(
+								parent,
+								"Bride",
+								Vector3.new(0.08, d * 1.45, d * 1.45),
+								cf * CFrame.new(x + (if x < 0 then -1 else 1) * (d / 2 - 0.1), dy, z),
+								M.Metal,
+								C.Fonte,
+								merge(cyl, FLAT)
+							)
+						end
+					end
+					-- Colliers fixés au mur.
+					local count = math.max(1, math.floor(len / 7))
+					for i = 1, count do
+						local x = -len / 2 + len * (i - 0.5) / count
+						piece(
+							parent,
+							"Collier",
+							Vector3.new(0.12, 0.08, zs + 0.12),
+							cf * CFrame.new(x, -0.2, (zs + 0.12) / 2),
+							M.Metal,
+							C.Fonte,
+							FLAT
+						)
+						for _, k in { { big, zb, 0 }, { small, zs, 0.04 } } do
+							piece(
+								parent,
+								"Collier",
+								Vector3.new(0.1, k[1] * 1.25, k[1] * 1.25),
+								cf * CFrame.new(x, k[3], k[2]),
+								M.Metal,
+								C.Fonte,
+								merge(cyl, FLAT)
+							)
+						end
+					end
+					remember(parent, from)
+				end
+			end
+		end
+	end
+
+	-- ---------------------------------------------------------------- tapis
+
+	-- Long tapis usé au milieu de la pièce, dans le sens de la longueur, en morceaux là où
+	-- le sol est libre (rien sur les sols bruyants, les trémies, les places du jeu).
+	local function tapis(parent, rect, y0, rand)
+		local x1, z1, x2, z2 = rect[1], rect[2], rect[3], rect[4]
+		local alongX = (x2 - x1) >= (z2 - z1)
+		local a0, a1 = if alongX then x1 else z1, if alongX then x2 else z2
+		local mid = if alongX then (z1 + z2) / 2 else (x1 + x2) / 2
+		local w = math.min(3.6, (if alongX then z2 - z1 else x2 - x1) - 4)
+		if w < 2 then
+			return
+		end
+		local h = 0.05
+		local function at(a: number, c: number): (number, number)
+			if alongX then
+				return a, mid + c
+			end
+			return mid + c, a
+		end
+		local function ok(a: number): boolean
+			for _, c in { -w / 2, 0, w / 2 } do
+				local x, z = at(a, c)
+				if not floorAt(x, z, y0) then
+					return false
+				end
+			end
+			local xa, za = at(a - 0.5, -w / 2 - 0.05)
+			local xb, zb = at(a + 0.5, w / 2 + 0.05)
+			return index:free({
+				math.min(xa, xb),
+				y0 + 0.003,
+				math.min(za, zb),
+				math.max(xa, xb),
+				y0 + h + 0.02,
+				math.max(za, zb),
+			})
+		end
+		local runs, cur = {}, nil :: any
+		local a = a0 + 0.5
+		while a <= a1 - 0.5 do
+			if ok(a) then
+				if cur then
+					cur.b = a
+				else
+					cur = { a = a, b = a }
+					table.insert(runs, cur)
+				end
+			else
+				cur = nil
+			end
+			a += 1
+		end
+		local red = Color3.fromRGB(86, 30, 28)
+		local gold = Color3.fromRGB(150, 116, 60)
+		for _, r in runs do
+			local s0, s1 = r.a - 0.45, r.b + 0.45
+			local len = s1 - s0
+			if len >= 4 then
+				local from = #parent:GetChildren()
+				local cx, cz = at((s0 + s1) / 2, 0)
+				local cf = CFrame.new(cx, y0, cz)
+					* (if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0))
+				local tone = red:Lerp(Color3.fromRGB(70, 52, 44), rand(0, 0.35))
+				piece(parent, "Tapis", Vector3.new(len, h, w), cf * CFrame.new(0, h / 2, 0), M.Fabric, tone, FLAT)
+				for _, c in { -1, 1 } do
+					piece(
+						parent,
+						"Bordure",
+						Vector3.new(len - 0.3, 0.012, 0.14),
+						cf * CFrame.new(0, h + 0.006, c * (w / 2 - 0.3)),
+						M.Fabric,
+						gold,
+						FLAT
+					)
+				end
+				-- Franges aux deux bouts, losange usé au milieu des longs morceaux.
+				for _, c in { -1, 1 } do
+					piece(
+						parent,
+						"Frange",
+						Vector3.new(0.22, 0.02, w - 0.1),
+						cf * CFrame.new(c * (len / 2 + 0.1), 0.01, 0),
+						M.Fabric,
+						Color3.fromRGB(176, 160, 128),
+						FLAT
+					)
+				end
+				local motifs = math.floor(len / 9)
+				for i = 1, motifs do
+					local x = -len / 2 + len * (i - 0.5) / motifs
+					piece(
+						parent,
+						"Motif",
+						Vector3.new(1.0, 0.012, 1.0),
+						cf * CFrame.new(x, h + 0.006, 0) * CFrame.Angles(0, math.pi / 4, 0),
+						M.Fabric,
+						gold:Lerp(red, 0.45),
+						FLAT
+					)
+				end
+				remember(parent, from)
+			end
+		end
+	end
+
+	-- ---------------------------------------------------------------- plaques des portes
+
+	local labels = {}
+	for _, r in Plan.Rooms do
+		labels[r.Name] = r.Label
+	end
+	local ACCENTS =
+		{ ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["ô"] = "Ô", ["ç"] = "Ç" }
+	local function upper(text: string): string
+		local out = string.upper(text)
+		for a, c in ACCENTS do
+			out = string.gsub(out, a, c)
+		end
+		return out
+	end
+
+	-- Plaque émaillée bleue (bord et lettres blancs) sur le linteau de chaque porte du
+	-- couloir, au nom de la pièce de l'autre côté.
+	local function plaques(parent, rect, y0, height)
+		for _, side in sides(rect) do
+			for _, lb in lintels do
+				local nLo, nHi, aLo, aHi
+				if side.axis == "X" then
+					nLo, nHi, aLo, aHi = lb[3], lb[6], lb[1], lb[4]
+				else
+					nLo, nHi, aLo, aHi = lb[1], lb[4], lb[3], lb[6]
+				end
+				local onSide = side.line > nLo and side.line < nHi and aLo >= side.a0 - 0.6 and aHi <= side.a1 + 0.6
+				if onSide and lb[2] > y0 + 1 and lb[2] < y0 + height then
+					local u = (aLo + aHi) / 2
+					local face = if side.sign > 0 then nHi else nLo
+					local beyond = side.line - side.sign * 1.5
+					local other = Plan.roomAt(
+						if side.axis == "X" then u else beyond,
+						if side.axis == "X" then beyond else u,
+						y0 + 1
+					)
+					local label = other and labels[other]
+					if label and not string.find(other, "^Couloir") and not string.find(other, "^Escalier") then
+						local text = upper(label)
+						local w = math.min(math.max(0.24 * (utf8.len(text) or #text) + 0.9, 2.4), aHi - aLo - 1.2)
+						local yc = lb[2] + 0.3
+						if w >= 1.5 and index:free(wallBox(side, u, yc, face, w + 0.1, 0.5, 0.1)) then
+							local from = #parent:GetChildren()
+							local cf = wallFrame(side, u, yc, face)
+							local plate = piece(
+								parent,
+								"Plaque",
+								Vector3.new(w, 0.46, 0.05),
+								cf * CFrame.new(0, 0, 0.03),
+								M.SmoothPlastic,
+								Color3.fromRGB(28, 50, 102),
+								FLAT
+							)
+							local gui = Instance.new("SurfaceGui")
+							gui.Name = "Nom"
+							gui.Face = Enum.NormalId.Back
+							gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+							gui.PixelsPerStud = 100
+							gui.LightInfluence = 1
+							local frame = Instance.new("Frame")
+							frame.BackgroundTransparency = 1
+							frame.Position = UDim2.new(0, 4, 0, 4)
+							frame.Size = UDim2.new(1, -8, 1, -8)
+							local stroke = Instance.new("UIStroke")
+							stroke.Color = Color3.fromRGB(226, 222, 206)
+							stroke.Thickness = 2
+							stroke.Parent = frame
+							local t = Instance.new("TextLabel")
+							t.BackgroundTransparency = 1
+							t.Position = UDim2.new(0, 6, 0, 3)
+							t.Size = UDim2.new(1, -12, 1, -6)
+							t.Text = text
+							t.TextColor3 = Color3.fromRGB(226, 222, 206)
+							t.TextScaled = true
+							t.FontFace =
+								Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+							t.Parent = frame
+							frame.Parent = gui
+							gui.Parent = plate
+							for _, x in { -1, 1 } do
+								piece(
+									parent,
+									"Vis",
+									Vector3.new(0.02, 0.07, 0.07),
+									cf * CFrame.new(x * (w / 2 - 0.09), 0, 0.065) * CFrame.Angles(0, math.pi / 2, 0),
+									M.Metal,
+									C.Metal,
+									merge(FLAT, { Shape = Enum.PartType.Cylinder })
+								)
+							end
+							remember(parent, from)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- Panneau de liège encadré, quelques feuilles punaisées de travers.
+	local function liege(parent, cf, w, h, rand)
+		piece(parent, "Cadre", Vector3.new(w, h, 0.08), cf * CFrame.new(0, 0, 0.044), M.Wood, C.BoisSombre)
+		piece(
+			parent,
+			"Liege",
+			Vector3.new(w - 0.24, h - 0.24, 0.03),
+			cf * CFrame.new(0, 0, 0.1),
+			M.Fabric,
+			C.Lieges,
+			FLAT
+		)
+		local n = math.floor(rand(3, 6))
+		for i = 1, n do
+			local pw, ph = rand(0.55, 0.85), rand(0.7, 1.0)
+			local px = -(w - 0.4) / 2 + (w - 0.4) * (i - 0.5) / n + rand(-0.15, 0.15)
+			local py = rand(-(h - 0.4 - ph) / 2, (h - 0.4 - ph) / 2)
+			local f = cf * CFrame.new(px, py, 0.118 + i * 0.004) * CFrame.Angles(0, 0, rand(-0.14, 0.14))
+			local sheet = piece(
+				parent,
+				"Feuille",
+				Vector3.new(pw, ph, 0.004),
+				f,
+				M.SmoothPlastic,
+				C.Papier:Lerp(Color3.fromRGB(190, 170, 110), rand(0, 0.6)),
+				FLAT
+			)
+			if rand(0, 1) < 0.6 then
+				decal(sheet, "Papier", Enum.NormalId.Back)
+			end
+			local pin = if rand(0, 1) < 0.5 then Color3.fromRGB(150, 40, 36) else Color3.fromRGB(40, 70, 130)
+			piece(
+				parent,
+				"Punaise",
+				Vector3.new(0.09, 0.09, 0.09),
+				f * CFrame.new(0, ph / 2 - 0.1, 0.03),
+				M.Metal,
+				pin,
+				merge(FLAT, { Shape = Enum.PartType.Ball })
+			)
+		end
+	end
+
+	-- Sonnerie d'école : timbre rouge sur une platine, marteau dessous.
+	local function sonnerie(parent, cf)
+		local red = Color3.fromRGB(140, 34, 28)
+		piece(parent, "Platine", Vector3.new(0.5, 0.75, 0.06), cf * CFrame.new(0, -0.1, 0.034), M.Metal, C.Fonte)
+		piece(
+			parent,
+			"Timbre",
+			Vector3.new(0.22, 0.72, 0.72),
+			cf * CFrame.new(0, 0.05, 0.18) * CFrame.Angles(0, math.pi / 2, 0),
+			M.Metal,
+			red,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		piece(
+			parent,
+			"Timbre",
+			Vector3.new(0.08, 0.56, 0.56),
+			cf * CFrame.new(0, 0.05, 0.33) * CFrame.Angles(0, math.pi / 2, 0),
+			M.Metal,
+			red:Lerp(Color3.new(0, 0, 0), 0.2),
+			merge(FLAT, { Shape = Enum.PartType.Cylinder })
+		)
+		piece(
+			parent,
+			"Ecrou",
+			Vector3.new(0.12, 0.12, 0.12),
+			cf * CFrame.new(0, 0.05, 0.4),
+			M.Metal,
+			C.Metal,
+			merge(FLAT, {
+				Shape = Enum.PartType.Ball,
+			})
+		)
+		piece(parent, "Marteau", Vector3.new(0.05, 0.3, 0.05), cf * CFrame.new(0, -0.42, 0.2), M.Metal, C.Fonte, FLAT)
+		piece(
+			parent,
+			"Marteau",
+			Vector3.new(0.13, 0.13, 0.13),
+			cf * CFrame.new(0, -0.3, 0.2),
+			M.Metal,
+			C.Metal,
+			merge(FLAT, {
+				Shape = Enum.PartType.Ball,
+			})
+		)
+		piece(parent, "Gaine", Vector3.new(0.06, 1.6, 0.06), cf * CFrame.new(0.18, 1.1, 0.06), M.Metal, C.Fonte, FLAT)
+	end
+
 	-- ---------------------------------------------------------------- poussière
 
 	local function poussiere(parent, rect, y0, height)
@@ -1449,6 +1933,15 @@ function Habillage.build(
 		if t.Corniche and not level.Planks and not level.Roof then
 			corniche(parent, rect, y0 + height)
 		end
+		if string.find(room.Name, "^Couloir") then
+			plaques(parent, rect, y0, height)
+		end
+		if t.Tuyaux > 0 then
+			tuyaux(parent, rect, y0 + height, t.Tuyaux, t.TuyauxCouleur == "Rouille")
+		end
+		if t.Tapis > 0 then
+			tapis(parent, rect, y0, rand)
+		end
 		-- Grands objets d'abord (ils ont besoin de place), salissures ensuite.
 		if t.Patere then
 			local len = rand(4, 6)
@@ -1469,6 +1962,17 @@ function Habillage.build(
 			local w, h = if portrait then 2.5 * s else 3.6 * s, if portrait then 3.1 * s else 2.7 * s
 			wall(w + 0.6, h + 0.6, 0.3, 6.2, 8.2, function(cf)
 				cadre(parent, cf, w, h, key, rand)
+			end)
+		end
+		for _ = 1, t.Lieges do
+			local w, h = rand(3.2, 4.4), rand(2.2, 2.8)
+			wall(w + 0.1, h + 0.1, 0.2, 5.6, 6.4, function(cf)
+				liege(parent, cf, w, h, rand)
+			end)
+		end
+		for _ = 1, t.Sonnerie do
+			wall(0.9, 2.6, 0.5, 9.2, 9.6, function(cf)
+				sonnerie(parent, cf)
 			end)
 		end
 		for _ = 1, t.Crucifix do
@@ -1775,7 +2279,7 @@ function Habillage.build(
 				{ "Jouets", 2.0, 0.8, false, jouets },
 				{ "Peluches", 1.2, 1.1, true, nil },
 				{ "Poupees", 1.3, 1.3, true, poupee },
-				{ "Bouteilles", 1.8, 0.6, true, bouteilles },
+				{ "Bouteilles", 2.2, 0.6, true, bouteilles },
 				{ "Seaux", 1.3, 1.1, true, seau },
 				{ "Bougies", 1.5, 1.0, false, bougies },
 				{ "Cranes", 1.0, 0.9, true, crane },

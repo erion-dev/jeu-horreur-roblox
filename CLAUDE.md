@@ -273,7 +273,10 @@ REPÈRES TECHNIQUES
   parloir) : cadres, crucifix, affiches, dessins, patères, appliques, étagères, taches,
   fissures, toiles, corniche, papiers, horloges murales, ampoules pendues, objets au sol
   (chaussures, valises, cubes, peluches `Builder:teddy`, poupées, bouteilles, seaux, bougies
-  allumées avec une PointLight), poussière (ParticleEmitter). Index spatial des
+  allumées avec une PointLight, crânes), conduites sous le plafond (`Tuyaux`), long tapis
+  des couloirs (`Tapis`), panneaux de liège, sonneries d'école, plaques émaillées au nom de
+  la pièce sur le linteau de chaque porte des couloirs (SurfaceGui « Nom »), poussière
+  (ParticleEmitter). Index spatial des
   boîtes de toute la carte : rien ne se pose dans un mur, un meuble ou une place du jeu
   (`map.test.luau` le vérifie). Images : `python3 tools/gen_decals.py [--seulement a,b]
   [--planche fichier.png]` → `assets/decals/*.png` (envoyées par `upload_assets.py`, type
