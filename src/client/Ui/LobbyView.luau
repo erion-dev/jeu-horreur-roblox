@@ -1,20 +1,23 @@
 --[[
-	Salle d'attente : le « Registre des entrées » du parloir, à gauche (maquette Figma
+	Salle d'attente : le « Registre des entrées » du grand parloir, à gauche (maquette Figma
 	« PC — salle d'attente (parloir) », page « UI v2 — Registre ») : une marge rouge, les
-	noms tapés à la machine avec « signé » en laiton, puis un pied qui change :
-	  - « attente »  : [E] Signe le registre · 2 / 3 prêts, et l'aide ;
-	  - « depart »   : TOUT LE MONDE A SIGNÉ, « L'internat ouvre ses portes dans 4 » ;
-	  - « encours »  : PARTIE EN COURS (un joueur arrivé pendant une partie attend la suivante).
-	Sous les signatures, la nuit choisie au vote (tableau « Quelle nuit ? ») : NUIT Cauchemar
-	· 2 votes sur 3, et ce qu'on a voté soi-même.
-	Plus un voile noir plein écran pour le fondu du départ.
-	build(Kit, parent) ; setRows(Kit, view, rows) ; setNight(Kit, view, info) ;
-	setFooter(Kit, view, mode, info) ; setBlack(view, opacité). Aucun require ni service.
+	lignes tapées à la machine, puis un pied qui change.
+	  - Hors d'un groupe : les portes (« Porte 2 ····· 3 / 4 »), pied « choix ».
+	  - Dans le groupe d'une porte : ses joueurs avec « signé » en laiton, la nuit choisie au
+	    vote de son ardoise (NUIT Cauchemar · 2 votes sur 3, et ce qu'on a voté soi-même), et
+	    le pied « attente » ([E] Signe le registre · 2 / 3 prêts), « depart » (TOUT LE MONDE A
+	    SIGNÉ, « L'internat ouvre ses portes dans 4 »), « voyage » (le groupe part dans son
+	    serveur), « occupe » (l'internat de ce serveur sert à un autre groupe), « arrivee »
+	    (serveur du groupe : on attend les camarades) ou « encours » (PARTIE EN COURS).
+	Plus un voile noir plein écran pour le fondu du départ, avec une ligne de texte.
+	build(Kit, parent) ; setPlace(view, lieu, titre) ; setRows(Kit, view, rows) ;
+	setNight(Kit, view, info) ; setFooter(Kit, view, mode, info) ; setBlack(view, opacité,
+	texte?). Aucun require ni service.
 ]]
 
 local LobbyView = {}
 
-local SLOTS = 4 -- joueurs au plus par serveur
+local SLOTS = 4 -- lignes du registre : joueurs d'un groupe, ou portes
 local WIDTH = 360
 
 local function rule(Kit, parent: Instance, order: number)
@@ -70,7 +73,7 @@ function LobbyView.build(Kit, parent: Instance?)
 	}, root)
 	Kit.list(body, false, 10)
 
-	Kit.label({
+	view.Place = Kit.label({
 		Name = "Lieu",
 		LayoutOrder = 1,
 		FontFace = F.Gras,
@@ -198,9 +201,24 @@ function LobbyView.build(Kit, parent: Instance?)
 		BorderSizePixel = 0,
 		Visible = false,
 	}, black)
+	view.BlackText = Kit.label({
+		Name = "Texte",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		FontFace = F.Note,
+		TextSize = 20,
+		TextColor3 = C.OsPale,
+		Text = "",
+	}, view.Black)
 	LobbyView.setNight(Kit, view, { Level = "Normal", Votes = 0, Total = 1 })
 	LobbyView.setFooter(Kit, view, "attente", { Ready = 0, Total = 1 })
 	return view
+end
+
+-- En-tête : « PORTE 2 · GRAND PARLOIR », puis le titre.
+function LobbyView.setPlace(Kit, view, place: string, title: string)
+	view.Place.Text = Kit.track(place)
+	view.Title.Text = title
 end
 
 -- Couleur d'un niveau de difficulté : bleu pâle (Facile), os (Normal), rouge (Cauchemar).
@@ -229,12 +247,14 @@ function LobbyView.setNight(Kit, view, info: any)
 		else `·  {info.Votes} vote{if info.Votes > 1 then "s" else ""} sur {info.Total}`
 	view.NightHelp.Text = if info.Mine
 		then `Ton vote : {info.Mine}. Égalité : Normal.`
-		else "Vote au tableau « Quelle nuit ? », à droite de la porte."
+		else "Vote sur l’ardoise « Quelle nuit ? » de ton alcôve."
 end
 
-export type Row = { Name: string, Ready: boolean, Me: boolean }
+-- Une ligne : un joueur du groupe (Ready = a signé), ou une porte (State = son texte,
+-- Ready = la mettre en laiton).
+export type Row = { Name: string, Ready: boolean, Me: boolean, State: string? }
 
--- Lignes du registre : les joueurs du parloir, puis des lignes vides jusqu'à 4.
+-- Lignes du registre : les joueurs du groupe (ou les portes), puis des lignes vides jusqu'à 4.
 function LobbyView.setRows(Kit, view, rows: { Row })
 	local C, F = Kit.Colors, Kit.Fonts
 	for i = 1, math.max(SLOTS, #rows) do
@@ -283,7 +303,7 @@ function LobbyView.setRows(Kit, view, rows: { Row })
 			line.Number.TextTransparency = 0.2
 			line.Name.Text = if row.Me then `{row.Name} (toi)` else row.Name
 			line.Name.TextTransparency = 0
-			line.State.Text = if row.Ready then "signé" else "pas encore signé…"
+			line.State.Text = row.State or (if row.Ready then "signé" else "pas encore signé…")
 			line.State.TextColor3 = if row.Ready then C.Laiton else C.OsPale
 			line.State.TextTransparency = if row.Ready then 0 else 0.2
 		else
@@ -298,8 +318,10 @@ end
 --[[
 	Pied du registre. mode :
 	  "attente" : info = { Ready, Total, MeReady, Left (secondes avant le départ forcé ou nil) }
-	  "depart"  : info = { Left (secondes avant le départ) }
-	  "encours" : info = {}
+	  "depart"  : info = { Left (secondes avant le départ), MeReady }
+	  "choix"   : info = { Places, Busy (un groupe joue ici), Team (serveur d'un groupe) }
+	  "voyage", "occupe", "encours" : info = {}
+	  "arrivee" : info = { Left (secondes au plus avant la partie) }
 ]]
 function LobbyView.setFooter(Kit, view, mode: string, info: any)
 	local C = Kit.Colors
@@ -323,6 +345,33 @@ function LobbyView.setFooter(Kit, view, mode: string, info: any)
 		view.Help.Text = if info.MeReady == false
 			then "Signe vite le registre, on part sans attendre."
 			else "Rayer ta signature annule le départ."
+	elseif mode == "choix" then
+		view.Status.Text = Kit.track("FORME TON GROUPE")
+		view.Status.TextColor3 = C.Laiton
+		view.Status.TextTransparency = 0.1
+		view.Big.Text = "Entre dans l’alcôve d’une porte"
+		view.Help.Text = if info.Busy
+			then "Un groupe est dans l’internat : vous partirez après lui."
+			elseif info.Team then "Le portemanteau ramène au grand parloir."
+			else `{info.Places or 4} joueurs au plus. Chaque groupe vit sa propre nuit.`
+	elseif mode == "voyage" then
+		view.Status.Text = Kit.track("EN ROUTE")
+		view.Status.TextColor3 = C.Laiton
+		view.Status.TextTransparency = 0.1
+		view.Big.Text = "Ton groupe part pour l’internat…"
+		view.Help.Text = "Une nuit rien que pour vous."
+	elseif mode == "occupe" then
+		view.Status.Text = Kit.track("INTERNAT OCCUPÉ")
+		view.Status.TextColor3 = C.Sang
+		view.Status.TextTransparency = 0
+		view.Big.Text = "Un autre groupe est dans l’internat."
+		view.Help.Text = "Votre tour viendra à la fin de sa partie."
+	elseif mode == "arrivee" then
+		view.Status.Text = Kit.track("TON GROUPE ARRIVE")
+		view.Status.TextColor3 = C.Laiton
+		view.Status.TextTransparency = 0.1
+		view.Big.Text = "La nuit tombe sur l’internat…"
+		view.Help.Text = `On attend tes camarades, {math.max(0, math.ceil(info.Left or 0))} s au plus.`
 	else
 		view.Status.Text = Kit.track("PARTIE EN COURS")
 		view.Status.TextColor3 = C.Sang
@@ -332,10 +381,12 @@ function LobbyView.setFooter(Kit, view, mode: string, info: any)
 	end
 end
 
--- Voile noir : 0 = transparent (caché), 1 = noir complet.
-function LobbyView.setBlack(view, alpha: number)
+-- Voile noir : 0 = transparent (caché), 1 = noir complet ; texte au milieu (ou rien).
+function LobbyView.setBlack(view, alpha: number, text: string?)
 	view.Black.BackgroundTransparency = 1 - alpha
 	view.Black.Visible = alpha > 0
+	view.BlackText.Text = text or ""
+	view.BlackText.TextTransparency = 1 - alpha * alpha
 end
 
 return LobbyView

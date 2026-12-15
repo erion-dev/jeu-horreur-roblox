@@ -130,6 +130,12 @@ Config.Attente = {
 	AttenteMax = 60, -- dès la première signature, la partie part au plus tard après ce délai
 	HoldDuration = 0.5, -- secondes à maintenir E sur le registre
 	Fondu = 0.6, -- secondes du fondu au noir au départ
+	-- Groupes du grand parloir (Shared/Groupes) : une alcôve « PORTE n » = un groupe.
+	Places = 4, -- joueurs au plus par groupe (et par partie)
+	-- En ligne, un groupe part dans son propre serveur (serveur réservé) ; là, la partie
+	-- commence quand tout le groupe est arrivé, ou au plus tard après ce délai (secondes).
+	Arrivee = 20,
+	Essais = 3, -- tentatives de téléportation par joueur
 }
 
 -- Cachettes (placards, casiers, lits) : E pour entrer et sortir, Espace maintenu pour

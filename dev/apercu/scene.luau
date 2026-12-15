@@ -200,18 +200,24 @@ elseif preset == "salon" then
 	lobby.Name = "Parloir"
 	Plan.buildLobby(Builder, lobby)
 	local P = Plan.Parloir
-	Habillage.build(Builder, Plan, lobby, nil, { { Name = "Parloir", Rect = P.Rect, Y = 0, Height = P.Height } })
-	export({ lobby }, Vector3.new(0, 6, -122), Vector3.new(40, 16, 30), {
+	Habillage.build(Builder, Plan, lobby, nil, { { Name = "Parloir", Rect = P.Hall, Y = 0, Height = P.Height } })
+	export({ lobby }, Vector3.new(0, 6, -135), Vector3.new(80, 16, 70), {
 		{
 			Name = "salon_a",
-			CFrame = lookAt(Vector3.new(-13, 5.4, -112.5), Vector3.new(8, 3.2, -126)),
+			CFrame = lookAt(Vector3.new(-6, 5.4, -161), Vector3.new(3, 4, -116)),
 			Fov = 75,
 			Lamp = true,
 		},
 		{
 			Name = "salon_b",
-			CFrame = lookAt(Vector3.new(-3, 5.2, -129), Vector3.new(14, 2.8, -117)),
-			Fov = 70,
+			CFrame = lookAt(Vector3.new(-5, 5.2, -114.5), Vector3.new(-14, 3.6, -107)),
+			Fov = 75,
+			Lamp = true,
+		},
+		{
+			Name = "salon_c",
+			CFrame = lookAt(Vector3.new(31, 5.5, -119), Vector3.new(-12, 3, -156)),
+			Fov = 75,
 			Lamp = true,
 		},
 	})
@@ -278,13 +284,13 @@ elseif preset == "fenetre" or preset == "parloir" then
 			},
 		})
 	else
-		local glass = glassAt(lobby, 9, -110, 7)
-		local eye = Vector3.new(6.8, 5, -115.5)
+		local glass = glassAt(lobby, -36, -124, 7)
+		local eye = Vector3.new(-32.5, 5, -121.5)
 		local bolt, foot = strike(glass, eye, 100, 777)
 		export({ root, lobby, outside, bolt }, Vector3.new(0, 60, -70), Vector3.new(95, 120, 70), {
 			{
 				Name = "parloir_eclair",
-				CFrame = lookAt(eye, Vector3.new(9.6, 6.7, -110)),
+				CFrame = lookAt(eye, Vector3.new(-36.5, 6.7, -124)),
 				Fov = 70,
 				Lamp = true,
 				Flash = 1,

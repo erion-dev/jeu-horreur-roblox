@@ -214,6 +214,26 @@ LobbyView.setBlack(lobbyView, 0)
 check("voile caché", not lobbyView.Black.Visible)
 LobbyView.setBlack(lobbyView, 1)
 check("voile noir", lobbyView.Black.Visible and lobbyView.Black.BackgroundTransparency == 0)
+LobbyView.setBlack(lobbyView, 1, "En route")
+check("voile : texte", lobbyView.BlackText.Text == "En route" and lobbyView.BlackText.TextTransparency == 0)
+-- Grand parloir : les portes, hors d'un groupe.
+LobbyView.setPlace(Kit, lobbyView, "GRAND PARLOIR", "Choisis ta porte")
+check("registre : titre", lobbyView.Title.Text == "Choisis ta porte")
+LobbyView.setRows(Kit, lobbyView, {
+	{ Name = "Porte 1", Ready = true, Me = false, State = "2 / 4" },
+	{ Name = "Porte 2", Ready = false, Me = false, State = "en partie" },
+})
+check("porte : son état", lobbyView.Rows[1].State.Text == "2 / 4" and lobbyView.Rows[2].State.Text == "en partie")
+check("porte : pas « (toi) »", lobbyView.Rows[1].Name.Text == "Porte 1")
+for _, mode in { "choix", "voyage", "occupe", "arrivee", "encours" } do
+	LobbyView.setFooter(Kit, lobbyView, mode, { Places = 4, Left = 12.2 })
+	check(`pied « {mode} »`, not lobbyView.Wait.Visible and lobbyView.Big.Text ~= "" and lobbyView.Help.Text ~= "")
+end
+check("pied d'arrivée : délai", string.find(lobbyView.Help.Text, "13 s", 1, true) == nil)
+LobbyView.setFooter(Kit, lobbyView, "arrivee", { Left = 12.2 })
+check("pied d'arrivée : délai arrondi", string.find(lobbyView.Help.Text, "13 s", 1, true) ~= nil)
+LobbyView.setFooter(Kit, lobbyView, "choix", { Places = 4, Team = true })
+check("serveur d'un groupe : le portemanteau", string.find(lobbyView.Help.Text, "portemanteau", 1, true) ~= nil)
 
 PromptView.set(Kit, prompt, "Grande porte", "Il faut la clé", "E", nil, false, true)
 check("invite bloquée en rouge", prompt.Action.TextColor3 == C.SangVif)
@@ -861,6 +881,7 @@ if out then
 	}
 	scene("pc_parloir", 1280, 720, function(holder)
 		local l = LobbyView.build(Kit, holder)
+		LobbyView.setPlace(Kit, l, "PORTE 2 · GRAND PARLOIR", "Registre des entrées")
 		LobbyView.setRows(Kit, l, LOBBY)
 		LobbyView.setNight(Kit, l, { Level = "Cauchemar", Votes = 2, Total = 3, Mine = "Cauchemar" })
 		LobbyView.setFooter(Kit, l, "attente", { Ready = 2, Total = 3, MeReady = false, Left = 42 })
@@ -876,6 +897,33 @@ if out then
 		LobbyView.setRows(Kit, l, rows)
 		LobbyView.setNight(Kit, l, { Level = "Normal", Votes = 0, Total = 3 })
 		LobbyView.setFooter(Kit, l, "depart", { Left = 3.4, MeReady = true })
+		return nil
+	end)
+
+	scene("pc_parloir_portes", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setPlace(Kit, l, "GRAND PARLOIR DE L’INTERNAT", "Choisis ta porte")
+		LobbyView.setRows(Kit, l, {
+			{ Name = "Porte 1", Ready = true, Me = false, State = "3 / 4" },
+			{ Name = "Porte 2", Ready = false, Me = false, State = "complet · 4 / 4" },
+			{ Name = "Porte 3", Ready = false, Me = false, State = "en route…" },
+			{ Name = "Porte 4", Ready = false, Me = false, State = "0 / 4" },
+		})
+		l.Night.Visible = false
+		LobbyView.setFooter(Kit, l, "choix", { Places = 4 })
+		return nil
+	end)
+
+	scene("pc_parloir_voyage", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setPlace(Kit, l, "PORTE 3 · GRAND PARLOIR", "Registre des entrées")
+		LobbyView.setRows(Kit, l, {
+			{ Name = "Toi", Ready = true, Me = true },
+			{ Name = "Inès", Ready = true, Me = false },
+		})
+		LobbyView.setNight(Kit, l, { Level = "Cauchemar", Votes = 2, Total = 2, Mine = "Cauchemar" })
+		LobbyView.setFooter(Kit, l, "voyage", {})
+		LobbyView.setBlack(l, 0.55, "En route pour l’internat…")
 		return nil
 	end)
 

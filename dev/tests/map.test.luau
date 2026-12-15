@@ -240,7 +240,7 @@ do
 		local axis = if alongX then pos.Z else pos.X
 		local edges = if alongX
 			then { Plan.Bounds[2], Plan.Bounds[4], attic[2], attic[4], Plan.Parloir.Rect[2], Plan.Parloir.Rect[4] }
-			else { Plan.Bounds[1], Plan.Bounds[3], attic[1], attic[3] }
+			else { Plan.Bounds[1], Plan.Bounds[3], attic[1], attic[3], Plan.Parloir.Rect[1], Plan.Parloir.Rect[3] }
 		if not onEdge(axis, edges) then
 			table.insert(inner, `({math.round(pos.X)}, {math.round(pos.Z)})`)
 		end
@@ -1082,8 +1082,9 @@ do
 	print(`Dehors : {n} éléments, {trees} arbres.`)
 end
 
--- Salle d'attente (Plan.buildLobby) : une pièce fermée, loin de l'internat, 4 apparitions
--- libres, le registre atteignable (son invite à portée du signataire).
+-- Salle d'attente (Plan.buildLobby) : une pièce fermée, loin de l'internat, 8 apparitions
+-- libres ; chaque porte (alcôve) atteignable, avec sa zone, son enseigne, son registre (son
+-- invite à portée du signataire) et ses 3 ardoises.
 do
 	local lobbyRoot = Instance.new("Folder")
 	lobbyRoot.Name = "Parloir"
@@ -1093,13 +1094,13 @@ do
 	-- Son habillage (comme MapService) : il compte dans « rien ne dépasse », sans bloquer.
 	local HabillageP = load("src/server/Map/Habillage.luau")
 	local okDecor, nDecor = pcall(HabillageP.build, Builder, Plan, lobbyRoot, nil, {
-		{ Name = "Parloir", Rect = P.Rect, Y = 0, Height = P.Height },
+		{ Name = "Parloir", Rect = P.Hall, Y = 0, Height = P.Height },
 	})
 	check("parloir : habillage sans erreur", okDecor, tostring(nDecor))
 	check("parloir : habillé", okDecor and nDecor > 60, tostring(nDecor))
 	local r = P.Rect
 	check("parloir : loin de l'internat", r[4] <= Plan.Bounds[2] - 20 or r[2] >= Plan.Bounds[4] + 20)
-	local lobbyParts, lobbySpawns, books, nights = {}, {}, {}, {}
+	local lobbyParts, lobbySpawns, books, nights, zones, signs = {}, {}, {}, {}, {}, {}
 	local boards = 0
 	for _, inst in lobbyRoot:GetDescendants() do
 		if inst:IsA("SpawnLocation") then
@@ -1116,10 +1117,45 @@ do
 		if inst:HasTag("ChoixNuit") then
 			table.insert(nights, inst)
 		end
+		if inst:HasTag("PorteZone") then
+			zones[inst:GetAttribute("Porte")] = inst
+		end
+		if inst:HasTag("PorteEnseigne") then
+			signs[inst:GetAttribute("Porte")] = inst
+		end
 	end
-	check("parloir : 4 apparitions", #lobbySpawns == 4, tostring(#lobbySpawns))
+	local doors = #P.Portes.Centers
+	check("parloir : 8 apparitions", #lobbySpawns == 8, tostring(#lobbySpawns))
 	check("parloir : un tableau des pages trouvées", boards == 1, tostring(boards))
-	check("parloir : un registre", #books == 1 and books[1]:IsA("BasePart"), tostring(#books))
+	local byDoor = {}
+	for _, book in books do
+		local n = book:GetAttribute("Porte")
+		check(`parloir : registre de la porte {n}`, book:IsA("BasePart") and typeof(n) == "number" and not byDoor[n])
+		byDoor[n] = book
+	end
+	check("parloir : un registre par porte", #books == doors, tostring(#books))
+	local slates = {}
+	for _, s in nights do
+		local n = s:GetAttribute("Porte")
+		slates[n] = (slates[n] or 0) + 1
+	end
+	for n = 1, doors do
+		check(
+			`parloir : porte {n} : 3 ardoises, une zone, une enseigne`,
+			slates[n] == #P.Nuits and zones[n] ~= nil and signs[n] ~= nil
+		)
+		local gui = signs[n] and signs[n]:FindFirstChild("Ecriteau")
+		check(`parloir : porte {n} : écriteau d'état`, gui ~= nil and gui:FindFirstChild("Etat") ~= nil)
+		local zone = zones[n]
+		if zone then
+			local zr = Plan.porteRect(n)
+			local c = zone.CFrame.Position
+			check(
+				`parloir : porte {n} : zone dans son alcôve`,
+				c.X > zr[1] and c.X < zr[3] and c.Z > zr[2] and c.Z < zr[4]
+			)
+		end
+	end
 	local out, unanchored = 0, 0
 	for _, p in lobbyParts do
 		local b = aabb(p)
@@ -1193,21 +1229,32 @@ do
 		end
 	end
 	check("parloir : pièce fermée (on n'en sort pas)", not leak)
-	-- Le signataire se tient au sud du pupitre (devant).
-	local reg = P.Registre
-	local sx, sz = reg[1], reg[2] + 2.6
-	local best = math.huge
-	for k, v in reached do
-		if v then
-			local x = gx1 + ((k - 1) % nx + 0.5) * CELL
-			local z = gz1 + ((k - 1) // nx + 0.5) * CELL
-			best = math.min(best, math.sqrt((x - sx) ^ 2 + (z - sz) ^ 2))
+	local function nearest(sx: number, sz: number): number
+		local best = math.huge
+		for k, v in reached do
+			if v then
+				local x = gx1 + ((k - 1) % nx + 0.5) * CELL
+				local z = gz1 + ((k - 1) // nx + 0.5) * CELL
+				best = math.min(best, math.sqrt((x - sx) ^ 2 + (z - sz) ^ 2))
+			end
 		end
+		return best
 	end
-	check("parloir : on atteint le registre", best <= 1, `{best}`)
-	if books[1] then
-		local d = (books[1].CFrame.Position - Vector3.new(sx, 3, sz)).Magnitude
-		check("parloir : invite du registre à portée", d <= 6, `{d}`)
+	-- Dans chaque alcôve : le signataire se tient au nord du pupitre (devant, côté arcade), et
+	-- on atteint le fond (on traverse l'arcade).
+	local PP = P.Portes
+	for n, cx in PP.Centers do
+		local book = byDoor[n]
+		if book then
+			local bp = book.CFrame.Position
+			local sx, sz = bp.X, bp.Z - 2.8
+			local best = nearest(sx, sz)
+			check(`parloir : porte {n} : on atteint le registre`, best <= 1, `{best}`)
+			local d = (bp - Vector3.new(sx, 3, sz)).Magnitude
+			check(`parloir : porte {n} : invite du registre à portée`, d <= 6, `{d}`)
+		end
+		local deep = nearest(cx + 4, PP.Back - 3)
+		check(`parloir : porte {n} : on entre dans l'alcôve`, deep <= 1, `{deep}`)
 	end
 	-- Plaque des crédits : contre le mur ouest, devant un endroit où l'on peut se tenir, avec
 	-- chaque auteur et chaque licence CC-BY de CREDITS.md.
@@ -1241,28 +1288,27 @@ do
 	-- atteignable (on se tient devant, à portée de l'invite), assez loin du registre pour
 	-- que les invites ne se gênent pas.
 	local order = Config.Difficulte.Ordre
-	check("parloir : une ardoise par difficulté", #nights == #order, tostring(#nights))
-	for _, name in order do
-		local found = nil
-		for _, board in nights do
-			if board:GetAttribute("Niveau") == name then
-				found = board
-			end
-		end
-		check(`parloir : ardoise {name}`, found ~= nil)
-		if found then
-			local front = (found.CFrame * CFrame.new(0, 0, -2.5)).Position
-			local near = math.huge
-			for k, v in reached do
-				if v then
-					local x = gx1 + ((k - 1) % nx + 0.5) * CELL
-					local z = gz1 + ((k - 1) // nx + 0.5) * CELL
-					near = math.min(near, math.sqrt((x - front.X) ^ 2 + (z - front.Z) ^ 2))
+	check("parloir : une ardoise par difficulté et par porte", #nights == #order * doors, tostring(#nights))
+	for n = 1, doors do
+		for _, name in order do
+			local found = nil
+			for _, board in nights do
+				if board:GetAttribute("Niveau") == name and board:GetAttribute("Porte") == n then
+					found = board
 				end
 			end
-			check(`parloir : on atteint l'ardoise {name}`, near <= 1, `{near}`)
-			local gap = (found.CFrame.Position - Vector3.new(reg[1], found.CFrame.Position.Y, reg[2])).Magnitude
-			check(`parloir : ardoise {name} loin du registre`, gap >= 8, `{gap}`)
+			check(`parloir : porte {n} : ardoise {name}`, found ~= nil)
+			if found then
+				local front = (found.CFrame * CFrame.new(0, 0, -2.5)).Position
+				local near = nearest(front.X, front.Z)
+				check(`parloir : porte {n} : on atteint l'ardoise {name}`, near <= 1, `{near}`)
+				local book = byDoor[n]
+				if book then
+					local bp = book.CFrame.Position
+					local gap = (found.CFrame.Position - Vector3.new(bp.X, found.CFrame.Position.Y, bp.Z)).Magnitude
+					check(`parloir : porte {n} : ardoise {name} loin du registre`, gap >= 7, `{gap}`)
+				end
+			end
 		end
 	end
 end

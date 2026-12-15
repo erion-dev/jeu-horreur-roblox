@@ -149,20 +149,45 @@ REPÈRES TECHNIQUES
 - Salle d'attente (le parloir, `Config.Attente`, `Actif = false` = sans parloir) :
   - Logique pure `Shared/Lobby.luau` (`Lobby.new(config)`, `update(maintenant, prêts)` →
     « Attente », « Depart » ou « Partie » ; testée par `dev/tests/lobby.test.luau`).
-  - Carte : `Plan.Parloir` et `Plan.buildLobby(Builder, root)`, construits par `MapService`
-    dans `workspace.Parloir` (loin de l'internat, hors de la navigation de Moui) ;
+  - Carte : `Plan.Parloir` (`Hall` = la grande salle, `Portes` = les 4 alcôves de groupe :
+    `Front`, `Back`, `Width`, `Centers` ; `Plan.porteRect(n)`) et `Plan.buildLobby(Builder,
+    root)`, construits par `MapService` dans `workspace.Parloir` (loin de l'internat, hors de la
+    navigation de Moui) ; par alcôve : `Builder:porteSign` (enseigne, panneau étiqueté
+    `PorteEnseigne`, SurfaceGui « Ecriteau », lignes « Nom » et « Etat »), `Builder:porteZone`
+    (zone invisible `Zone<n>` du groupe « Portes », étiquette `PorteZone`), registre et ardoises
+    avec l'attribut `Porte` ; `Builder:pillar`.
     `Builder:registry` (pupitre, livre étiqueté `Registre`, lampe), `Builder:doubleDoor`,
     `Builder:creditsPlaque` (plaque des crédits, texte `Plan.Parloir.Credits` : tout modèle
     CC-BY ajouté au jeu doit y être cité, `map.test.luau` vérifie les auteurs).
-    `map.test.luau` vérifie la salle (fermée, apparitions libres, registre accessible).
+    `map.test.luau` vérifie la salle (fermée, apparitions libres, chaque registre, ardoise et
+    alcôve accessible).
+  - Groupes : logique pure `Shared/Groupes.luau` (`new(portes, places)`, `join`, `leave`,
+    `members`, `setOpen`, `clear`, `label` = texte de l'enseigne, `journey` = données de
+    téléportation vérifiées, `arrived`), testée par `dev/tests/groupes.test.luau`.
   - Serveur : `LobbyService` (apparitions du parloir ou de l'internat par
-    `PlayerService.SetSpawnRule` ; `PlayerService.Spawn` ; invite « Signer » étiquetée
-    `RegistreInvite` ; attribut du Player `Pret` ; attributs de workspace `Phase`,
-    `Depart`, `AttenteFin` en heure du serveur). En fin de partie, `CageService` appelle
-    `CageService.SetReturn` (retour au parloir). `MouiService.begin` attend la phase
-    « Partie » ; les joueurs « Attente » ne comptent ni pour Moui ni pour la défaite.
-  - Client : `Ui/LobbyView.luau` (vue pure) et `LobbyController` (registre, compte à
-    rebours, fondu au noir du départ) ; équipe, objectifs et HUD cachés au parloir.
+    `PlayerService.SetSpawnRule` ; `PlayerService.Spawn`). Entrer dans une zone `PorteZone`
+    = rejoindre son groupe (`Config.Attente.Places` au plus, sinon reconduit dans la salle),
+    attribut du Player `Porte` ; un `Lobby` par porte ; invites « Signer » (`RegistreInvite`)
+    et « Voter » (`ChoixInvite`) avec l'attribut `Porte` ; attribut du Player `Pret` ;
+    attributs des zones `Etat` (Attente, Depart, Voyage, Partie, Occupe, Arrivee), `Depart`,
+    `AttenteFin` (heure du serveur), `Nuit` ; attribut de workspace `Phase` = « Partie »
+    seulement pendant une partie dans l'internat de CE serveur. Départ : en ligne,
+    `TeleportService:ReserveServer` + `TeleportAsync` (TeleportData `{Porte, Nuit, Joueurs}`,
+    nouvel essai sur `TeleportInitFailed`, `Config.Attente.Essais`) ; dans Studio ou sur le
+    serveur d'un groupe (`game.PrivateServerId ~= ""` et `PrivateServerOwnerId == 0`,
+    attribut de workspace `Equipe`), partie sur place avec les seuls joueurs du groupe.
+    Serveur d'un groupe : `GetJoinData()`, première partie quand tout le groupe est là
+    (`Config.Attente.Arrivee`) ; portemanteau = invite `RetourInvite` (retour à un serveur
+    public). RemoteEvent `Remotes.Parloir` (« Note » + texte). En fin de partie, `CageService`
+    appelle `CageService.SetReturn` (retour au parloir des joueurs de la partie).
+    `MouiService.begin` attend la phase « Partie » ; les joueurs « Attente » ne comptent ni
+    pour Moui ni pour la défaite. La téléportation ne marche qu'en ligne (pas dans Studio).
+  - Client : `Ui/LobbyView.luau` (vue pure : `setPlace`, `setRows` (portes ou joueurs),
+    `setNight`, `setFooter` « choix », « attente », « depart », « voyage », « occupe »,
+    « arrivee », « encours », `setBlack(vue, opacité, texte)` ; scènes `pc_parloir`,
+    `pc_parloir_portes`, `pc_parloir_voyage` de `ui.test.luau`) et `LobbyController` (portes ou
+    registre du groupe, invites de sa seule alcôve, compte à rebours, fondu au noir du départ
+    et du voyage, notes) ; équipe, objectifs et HUD cachés au parloir.
 - Réveils mécaniques (distraction, `Config.Reveil`) :
   - Modèle pur `Shared/Reveil.luau` (`Reveil.build({Scale, Anchored, Name})` : boîte
     invisible « Corps », seule pièce qui touche, le reste soudé et sans masse ;
@@ -312,7 +337,12 @@ REPÈRES TECHNIQUES
   `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
   et `DoorService.Slam(porte)`) ; `FrissonController` (silhouette locale au bout de la ligne de
-  vue, voix du téléphone).
+  vue, voix du téléphone). La silhouette est le modèle « Fillette » (fantôme de petite fille :
+  `python3 tools/gen_fantome.py [--apercu dossier]`, Blender + corps MakeHuman CC0 d'un commit
+  figé, voir `assets/source/makehuman/README.md` ; pièces Peau, Chemise, Cheveux, Yeux colorées
+  par `FrissonController`, hauteur `Config.Frisson.Silhouette.Hauteur`) ; `ModelService` en met
+  une copie dans `ReplicatedStorage.ModelesClient` (modèles que le client clone : table
+  `CLIENT`) ; sans modèle, la silhouette en formes simples reste.
 - Difficulté (`Config.Difficulte`, `Shared/Difficulte.luau` pur, testé par
   `dev/tests/difficulte.test.luau`) : vote au parloir (`LobbyService` : invites `VoterNuit`
   étiquetées `ChoixInvite`, attribut du Player `Vote`, craie « Votes » des ardoises), attribut de
@@ -427,8 +457,10 @@ REPÈRES TECHNIQUES
 - Piège Lune : `CFrame.lookAt` de Lune ne regarde pas dans la même direction que celui de
   Roblox. Dans un module pur testé par Lune, construire l'orientation avec
   `CFrame.fromMatrix` (voir `lookAt` de `Cinematique.luau`).
-- Nombre de joueurs : 1 à 4. Le maximum par serveur (4) se règle dans
-  Studio : Game Settings, Places, Max Players.
+- Nombre de joueurs : 1 à 4 par partie (`Config.Attente.Places`) ; un grand parloir reçoit
+  16 joueurs (4 groupes de 4). Le maximum par serveur (16) se règle dans Studio : Game
+  Settings, Places, Max Players (l'API Open Cloud `serverSize` demande la permission
+  « universe.place:write » de la clé, qu'elle n'a pas).
 - Figma (connecteur Figma de la session) : à utiliser pour la conception
   visuelle avant de coder. Maquettes d'UI (HUD, jauges d'endurance et de
   souffle, écrans de salle d'attente, de victoire et de défaite) dans

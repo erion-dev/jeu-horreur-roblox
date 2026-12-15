@@ -3598,4 +3598,70 @@ function Builder:doubleDoor(cf: CFrame, text: string?)
 	return m
 end
 
+-- Enseigne d'une porte du parloir, au-dessus de son arcade (côté grande salle, devant vers -Z
+-- local) : « PORTE n » et l'état du groupe (« Etat », écrit par LobbyService : 2 / 4, départ
+-- dans 12 s…). Étiquette « PorteEnseigne », attribut Porte.
+function Builder:porteSign(cf: CFrame, n: number, doorHeight: number)
+	local m = self:furniture("Enseigne")
+	local y = doorHeight + 1.5
+	self:box(m, "Cadre", cf, Vector3.new(7.2, 2.4, 0.16), 0, y, -0.08, M.Wood, C.BoisSombre)
+	local board =
+		self:detail(m, "Panneau", cf, Vector3.new(6.8, 2.0, 0.08), 0, y, -0.2, M.Wood, Color3.fromRGB(30, 26, 22))
+	board:AddTag("PorteEnseigne")
+	board:SetAttribute("Porte", n)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Ecriteau"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 0.15 -- lisible dans la pénombre
+	local function line(name: string, text: string, top: number, height: number, color: Color3, weight: Enum.FontWeight)
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.fromScale(0.04, top)
+		label.Size = UDim2.fromScale(0.92, height)
+		label.Text = text
+		label.TextColor3 = color
+		label.TextScaled = true
+		label.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", weight)
+		label.Parent = gui
+	end
+	line("Nom", `PORTE {n}`, 0.06, 0.46, Color3.fromRGB(222, 192, 120), Enum.FontWeight.Heavy)
+	line("Etat", "0 / 4", 0.56, 0.36, Color3.fromRGB(205, 205, 194), Enum.FontWeight.Regular)
+	gui.Parent = board
+	for _, x in { -3.75, 3.75 } do
+		self:ball(m, "Clou", cf, 0.16, x, y + 0.9, -0.2, M.Metal, BRASS)
+	end
+	return m
+end
+
+-- Zone invisible d'une alcôve du parloir (étiquette « PorteZone », attribut Porte) : y entrer,
+-- c'est rejoindre le groupe de cette porte (LobbyService).
+function Builder:porteZone(n: number, xa: number, za: number, xb: number, zb: number): Part
+	local zone = self:part(
+		self:group("Portes"),
+		`Zone{n}`,
+		Vector3.new(xb - xa, 9, zb - za),
+		CFrame.new((xa + xb) / 2, self.base + 4.5, (za + zb) / 2),
+		M.SmoothPlastic,
+		Color3.new(1, 1, 1),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	zone:AddTag("PorteZone")
+	zone:SetAttribute("Porte", n)
+	return zone
+end
+
+-- Pilier carré de plâtre, socle et chapiteau de bois sombre, du sol au plafond.
+function Builder:pillar(x: number, z: number, height: number)
+	local m = self:furniture("Pilier")
+	local cf = CFrame.new(x, 0, z)
+	self:box(m, "Fut", cf, Vector3.new(1.6, height, 1.6), 0, height / 2, 0, M.Plaster, C.Platre)
+	self:box(m, "Socle", cf, Vector3.new(2.1, 1.1, 2.1), 0, 0.55, 0, M.Wood, C.BoisSombre)
+	self:detail(m, "Chapiteau", cf, Vector3.new(2.1, 0.7, 2.1), 0, height - 0.35, 0, M.Wood, C.BoisSombre)
+	self:detail(m, "Bague", cf, Vector3.new(1.85, 0.25, 1.85), 0, height - 1, 0, M.Wood, C.BoisSombre)
+	return m
+end
+
 return Builder

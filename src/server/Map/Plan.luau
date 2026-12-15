@@ -1037,23 +1037,44 @@ end
 -- Construit tout l'internat dans root avec Map/Builder (passé en paramètre : ce module
 -- n'a aucun require). Renvoie le nombre de pièces créées.
 --[[
-	Salle d'attente : le parloir de l'internat, une pièce à part (au nord du bâtiment, on n'en
-	sort pas). Les joueurs y apparaissent, signent le registre pour se dire prêts, puis tout
-	le monde est conduit au dortoir A quand la partie commence (LobbyService).
+	Salle d'attente : le grand parloir de l'internat, un bâtiment à part (au nord de l'internat,
+	on n'en sort pas). Les joueurs apparaissent dans la grande salle, au nord. Au sud, quatre
+	alcôves, les « portes » (Portes) : chacune forme un groupe de 4 joueurs au plus, qui y signe
+	son registre et vote sa nuit sur son ardoise, puis part dans l'internat par sa grande porte
+	(LobbyService : dans un serveur à lui en ligne, sur place dans Studio).
 ]]
 Plan.Parloir = {
-	Rect = { -16, -134, 16, -110 },
-	Height = 12,
-	Spawns = { { -6, -114 }, { -2, -114.5 }, { 2, -114.5 }, { 6, -114 } },
-	Registre = { 0, -124 }, -- pupitre du registre (le signataire se tient au sud)
-	Lights = {
-		{ -7, -121, "Ampoule", "Allumee", nil, nil, nil, 3 },
-		{ 7, -121, "Ampoule", "Clignote", nil, nil, nil, 3 },
+	Rect = { -36, -166, 36, -104 },
+	Hall = { -36, -166, 36, -116 }, -- la grande salle (habillage), au nord des alcôves
+	Height = 13,
+	-- Apparitions de la grande salle, face aux portes.
+	Spawns = {
+		{ -9, -159 },
+		{ -3, -159 },
+		{ 3, -159 },
+		{ 9, -159 },
+		{ -9, -154 },
+		{ -3, -154 },
+		{ 3, -154 },
+		{ 9, -154 },
 	},
+	-- Alcôves des portes : de Front (arcade sur la grande salle) à Back (grande porte), une
+	-- par centre x, Width de large ; arcade Door × DoorHeight.
+	Portes = { Front = -116, Back = -104, Width = 18, Door = 8, DoorHeight = 9.5, Centers = { -27, -9, 9, 27 } },
+	Lights = {
+		{ -18, -155, "Ampoule", "Allumee", nil, nil, nil, 3 },
+		{ 0, -155, "Ampoule", "Allumee", nil, nil, nil, 3 },
+		{ 18, -155, "Ampoule", "Clignote", nil, nil, nil, 3 },
+		{ -18, -136, "Ampoule", "Allumee", nil, nil, nil, 3 },
+		{ 0, -136, "Ampoule", "Allumee", nil, nil, nil, 3 },
+		{ 18, -136, "Ampoule", "Allumee", nil, nil, nil, 3 },
+	},
+	Piliers = { { -15, -150 }, { 15, -150 }, { -15, -131 }, { 15, -131 } },
 	Reglement = "RÈGLEMENT DE L'INTERNAT\n1. Silence dans les couloirs.\n2. Extinction des feux à 21 h.\n"
 		.. "3. La chambre froide est interdite.\n4. Le surveillant voit tout.",
-	-- Tableau « Quelle nuit ? » (vote de la difficulté, LobbyService) : niveau (comme
-	-- Config.Difficulte.Ordre), titre et détail à la craie, rouge ou non.
+	-- Ardoises « Quelle nuit ? » de chaque porte (vote de la difficulté du groupe,
+	-- LobbyService) : niveau (comme Config.Difficulte.Ordre), titre et détail à la craie,
+	-- rouge ou non.
 	Nuits = {
 		{ "Facile", "FACILE", "Moui plus lent, plus de piles" },
 		{ "Normal", "NORMAL", "La nuit habituelle" },
@@ -1072,6 +1093,13 @@ Plan.Parloir = {
 			.. "et creativecommons.org/licenses/by/3.0",
 	},
 }
+
+-- Rectangle d'une alcôve (porte n).
+function Plan.porteRect(n: number): { number }
+	local P = Plan.Parloir.Portes
+	local cx = P.Centers[n]
+	return { cx - P.Width / 2, P.Front, cx + P.Width / 2, P.Back }
+end
 
 function Plan.buildLobby(Builder: any, root: Instance): number
 	local p = Plan.Parloir
@@ -1092,38 +1120,77 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	b:wall({ From = { x1, z2 }, To = { x2, z2 } })
 	b:wall({ From = { x1, z1 }, To = { x1, z2 } })
 	b:wall({ From = { x2, z1 }, To = { x2, z2 } })
+	-- Les alcôves des portes : un mur d'arcades sur la grande salle, des cloisons entre elles.
+	local P = p.Portes
+	local arches = {}
+	for _, cx in P.Centers do
+		table.insert(arches, { At = cx, Width = P.Door, Height = P.DoorHeight })
+	end
+	b:wall({ From = { x1, P.Front }, To = { x2, P.Front }, Doors = arches })
+	for i = 1, #P.Centers - 1 do
+		local x = (P.Centers[i] + P.Centers[i + 1]) / 2
+		b:wall({ From = { x, P.Front }, To = { x, P.Back } })
+	end
 	for _, l in p.Lights do
 		b:light(l[1], l[2], { Kind = l[3], State = l[4], Drop = l[8] })
 	end
-	-- Au nord : la grande porte de l'internat (fermée), l'horloge, le registre.
-	b:doubleDoor(at(0, z1 + IN, "S"), "INTERNAT")
-	b:clock(at(-8, z1 + IN + 0.75, "S"))
-	-- À droite de la porte : le tableau « Quelle nuit ? » (vote de la difficulté), la plante
-	-- dans le coin.
-	b:nightBoard(at(9.6, z1 + IN + 0.1, "S"), p.Nuits)
-	b:plant(at(14.4, z1 + IN + 1.2, "S"))
-	b:registry(at(p.Registre[1], p.Registre[2], "S"))
-	-- À l'ouest : le règlement à la craie, un banc dessous.
-	b:blackboard(at(x1 + IN + 0.1, -122, "E"), p.Reglement)
-	b:bench(at(x1 + IN + 0.8, -122, "E"), 9)
-	-- Le tableau des pages trouvées (NoteService : « Relire »).
-	b:pageBoard(at(x1 + IN + 0.1, -113.5, "E"))
-	-- Les crédits, entre le coin de la porte et le tableau noir.
-	b:creditsPlaque(at(x1 + IN + 0.1, -130.2, "E"), p.Credits.Titre, p.Credits.Texte)
-	-- À l'est : bancs, portraits des anciens directeurs, portemanteau.
-	b:bench(at(x2 - IN - 0.8, -126, "W"), 7)
-	b:sofa(at(x2 - IN - 1.35, -117, "W"))
-	b:portrait(at(x2 - IN - 0.1, -126, "W"), 7)
-	b:portrait(at(x2 - IN - 0.1, -117, "W"), 7)
-	b:coatRack(at(x2 - IN - 1.2, z2 - IN - 1.2, "W"))
-	-- Au sud : fenêtres condamnées, radiateur.
-	b:window(at(-9, z2 - IN, "N"))
-	b:window(at(9, z2 - IN, "N"))
-	b:radiator(at(0, z2 - IN, "N"))
-	b:armchair(at(x1 + IN + 1.6, z2 - IN - 1.8, "E"))
-	b:rug(0, -119, 10, 9)
+	for n, cx in P.Centers do
+		local w = P.Width / 2
+		local zc = (P.Front + P.Back) / 2
+		-- Au fond, la grande porte de l'internat ; au milieu, le registre du groupe ; à gauche son
+		-- ardoise « Quelle nuit ? », à droite un banc. Au-dessus de l'arcade, l'enseigne.
+		b:doubleDoor(at(cx, P.Back - IN, "N"), `PORTE {n}`)
+		local registry = b:registry(at(cx, zc + 0.5, "N"))
+		local board = b:nightBoard(at(cx - w + IN + 0.1, zc, "E"), p.Nuits)
+		for _, m in { registry, board } do
+			for _, d in m:GetDescendants() do
+				if d:HasTag("Registre") or d:HasTag("ChoixNuit") then
+					d:SetAttribute("Porte", n)
+				end
+			end
+		end
+		b:bench(at(cx + w - IN - 0.8, zc, "W"), 7)
+		b:light(cx, zc - 1, { Kind = "Ampoule", State = "Allumee", Drop = 3 })
+		b:porteSign(at(cx, P.Front - IN, "N"), n, P.DoorHeight)
+		b:porteZone(n, cx - w + 0.6, P.Front + 0.6, cx + w - 0.6, P.Back - 0.6)
+	end
+	-- Au nord : le règlement à la craie et un banc dessous, l'horloge, le tableau des pages
+	-- trouvées (NoteService : « Relire »), radiateurs, fenêtres, plantes dans les coins.
+	b:blackboard(at(-10, z1 + IN + 0.1, "S"), p.Reglement)
+	b:bench(at(-10, z1 + IN + 0.8, "S"), 9)
+	b:clock(at(0, z1 + IN + 0.75, "S"))
+	b:pageBoard(at(10, z1 + IN + 0.1, "S"))
+	for _, x in { -26, 26 } do
+		b:window(at(x, z1 + IN, "S"))
+	end
+	for _, x in { -18, 18 } do
+		b:radiator(at(x, z1 + IN, "S"))
+	end
+	b:plant(at(x1 + IN + 1.2, z1 + IN + 1.2, "S"))
+	b:plant(at(x2 - IN - 1.2, z1 + IN + 1.2, "S"))
+	-- À l'ouest : les crédits, des portraits, un fauteuil, le portemanteau.
+	b:creditsPlaque(at(x1 + IN + 0.1, -150, "E"), p.Credits.Titre, p.Credits.Texte)
+	b:portrait(at(x1 + IN + 0.1, -141, "E"), 7)
+	b:portrait(at(x1 + IN + 0.1, -132, "E"), 7)
+	b:armchair(at(x1 + IN + 1.6, -136.5, "E"))
+	b:coatRack(at(x1 + IN + 1.2, P.Front - IN - 1.6, "E"))
+	-- À l'est : le canapé sous les portraits des anciens directeurs, un banc, un fauteuil.
+	b:portrait(at(x2 - IN - 0.1, -148, "W"), 7)
+	b:portrait(at(x2 - IN - 0.1, -134, "W"), 7)
+	b:sofa(at(x2 - IN - 1.35, -141, "W"))
+	b:armchair(at(x2 - IN - 1.6, -150.5, "W"))
+	b:bench(at(x2 - IN - 0.8, -121, "W"), 7)
+	-- Fenêtres condamnées des deux côtés.
+	for _, z in { -158, -124 } do
+		b:window(at(x1 + IN, z, "E"))
+		b:window(at(x2 - IN, z, "W"))
+	end
+	for _, c in p.Piliers do
+		b:pillar(c[1], c[2], p.Height)
+	end
+	b:rug(0, -142, 14, 30)
 	for _, s in p.Spawns do
-		b:spawn(s[1], s[2], "N")
+		b:spawn(s[1], s[2], "S")
 	end
 	return b.count
 end

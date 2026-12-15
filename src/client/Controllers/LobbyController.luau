@@ -1,17 +1,20 @@
 --[[
-	Salle d'attente (le parloir, LobbyService) : le « Registre des entrées » (Ui/LobbyView)
-	tant que le joueur attend au parloir (attribut « Etat » = « Attente »).
+	Salle d'attente (le grand parloir, LobbyService) : le « Registre des entrées »
+	(Ui/LobbyView) tant que le joueur attend au parloir (attribut « Etat » = « Attente »).
 
-	  - les noms des joueurs du parloir et leur signature (attribut « Pret ») ;
-	  - le pied : [E] Signe le registre · 2 / 3 prêts, le compte à rebours du départ
-	    (attribut « Depart » de workspace, heure du serveur), ou « partie en cours » ;
-	  - l'invite du registre (étiquette « RegistreInvite ») dit « Signer » ou « Rayer »,
-	    cachée pendant une partie ;
-	  - fondu au noir à la fin du compte à rebours ; le noir reste jusqu'au début de la
-	    cinématique du réveil (ou quelques secondes), puis s'efface ;
-	  - la nuit choisie au vote (attribut « Vote » des joueurs du parloir, Shared/Difficulte)
-	    et les invites du tableau « Quelle nuit ? » (étiquette « ChoixInvite ») : « Voter » ou
-	    « Retirer ton vote », cachées pendant une partie.
+	  - hors d'un groupe : l'état de chaque porte (zones « PorteZone » : attributs « Etat »,
+	    « Depart ») et comment former un groupe ;
+	  - dans le groupe d'une porte (attribut « Porte » du Player) : ses joueurs et leur
+	    signature (attribut « Pret »), la nuit qui l'emporte à son vote, et le pied : [E] Signe
+	    le registre · 2 / 3 prêts, le compte à rebours du départ (attribut « Depart » de la
+	    zone, heure du serveur), « en route », « occupé »… ;
+	  - les invites du registre (« RegistreInvite ») et des ardoises (« ChoixInvite ») ne
+	    marchent que dans l'alcôve de son groupe, porte ouverte : « Signer » ou « Rayer »,
+	    « Voter » ou « Retirer ton vote » ;
+	  - fondu au noir à la fin du compte à rebours ; le noir reste pendant le voyage vers le
+	    serveur du groupe, ou jusqu'au début de la cinématique du réveil (quelques secondes au
+	    plus), puis s'efface ;
+	  - notes du serveur (Remotes.Parloir « Note ») : MessageController.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,11 +24,13 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
+local Groupes = require(ReplicatedStorage.Shared.Groupes)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local Kit = require(Ui.Kit)
 local LobbyView = require(Ui.LobbyView)
 local Scale = require(Ui.Scale)
 local CinematicController = require(script.Parent.CinematicController)
+local MessageController = require(script.Parent.MessageController)
 
 local LobbyController = {}
 
@@ -41,10 +46,41 @@ local function waiting(): boolean
 	return player:GetAttribute("Etat") == "Attente"
 end
 
+local function myPorte(): number?
+	local n = player:GetAttribute("Porte")
+	return if typeof(n) == "number" then n else nil
+end
+
+-- Zone de chaque porte (état, compte à rebours, nuit).
+local function zones(): { [number]: BasePart }
+	local list = {}
+	for _, zone in CollectionService:GetTagged("PorteZone") do
+		local n = zone:GetAttribute("Porte")
+		if zone:IsA("BasePart") and typeof(n) == "number" then
+			list[n] = zone
+		end
+	end
+	return list
+end
+
+local function stateOf(zone: BasePart?): string
+	local state = zone and zone:GetAttribute("Etat")
+	return if typeof(state) == "string" then state else "Attente"
+end
+
+-- Peut-on signer et voter dans l'alcôve n ?
+local function usable(prompt: Instance): boolean
+	local n = prompt:GetAttribute("Porte")
+	if not waiting() or n ~= myPorte() then
+		return false
+	end
+	local state = stateOf(zones()[n :: number])
+	return state == "Attente" or state == "Depart"
+end
+
 local function refreshPrompt(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") then
-		local inGame = workspace:GetAttribute("Phase") == "Partie"
-		prompt.Enabled = waiting() and not inGame
+		prompt.Enabled = usable(prompt)
 		prompt.ActionText = if player:GetAttribute("Pret") == true then "Rayer" else "Signer"
 	end
 end
@@ -52,8 +88,7 @@ end
 -- Une ardoise du tableau « Quelle nuit ? » : voter, ou retirer son vote.
 local function refreshVote(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") then
-		local inGame = workspace:GetAttribute("Phase") == "Partie"
-		prompt.Enabled = waiting() and not inGame and Config.Difficulte.Actif
+		prompt.Enabled = usable(prompt) and Config.Difficulte.Actif
 		local mine = player:GetAttribute("Vote") == prompt:GetAttribute("Niveau")
 		prompt.ActionText = if mine then "Retirer ton vote" else "Voter"
 	end
@@ -68,79 +103,142 @@ local function refreshPrompts()
 	end
 end
 
-local function rows(): { LobbyView.Row }
+local function membersOf(n: number): { Player }
 	local list = {}
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Etat") == "Attente" then
-			table.insert(list, { Name = p.DisplayName, Ready = p:GetAttribute("Pret") == true, Me = p == player })
+		if p:GetAttribute("Etat") == "Attente" and p:GetAttribute("Porte") == n then
+			table.insert(list, p)
 		end
+	end
+	return list
+end
+
+-- Lignes du groupe : toi d'abord, puis les autres par nom.
+local function memberRows(n: number, arriving: boolean): { LobbyView.Row }
+	local list = {}
+	for _, p in membersOf(n) do
+		table.insert(list, {
+			Name = p.DisplayName,
+			Ready = arriving or p:GetAttribute("Pret") == true,
+			Me = p == player,
+			State = if arriving then "arrivé" else nil,
+		})
 	end
 	table.sort(list, function(a, b)
 		if a.Me ~= b.Me then
-			return a.Me -- toi en premier
+			return a.Me
 		end
 		return a.Name < b.Name
 	end)
 	return list
 end
 
+-- Lignes des portes : « Porte 2 ····· 3 / 4 ».
+local function porteRows(all: { [number]: BasePart }, now: number): { LobbyView.Row }
+	local list = {}
+	for n = 1, #all do
+		local zone = all[n]
+		local state = stateOf(zone)
+		local depart = zone:GetAttribute("Depart")
+		local count = #membersOf(n)
+		local text = Groupes.label(state, count, A.Places, if typeof(depart) == "number" then depart - now else nil)
+		table.insert(list, {
+			Name = `Porte {n}`,
+			Ready = state == "Attente" and count > 0 and count < A.Places,
+			Me = false,
+			State = string.lower(text),
+		})
+	end
+	return list
+end
+
+local function showGroup(n: number, zone: BasePart?, now: number)
+	local state = stateOf(zone)
+	local arriving = state == "Arrivee"
+	local list = memberRows(n, arriving)
+	local ready = 0
+	for _, r in list do
+		if r.Ready then
+			ready += 1
+		end
+	end
+	LobbyView.setPlace(Kit, view, `PORTE {n} · GRAND PARLOIR`, "Registre des entrées")
+	LobbyView.setRows(Kit, view, list)
+
+	-- La nuit : le gagnant du vote du groupe.
+	local voters = 0
+	for _, p in membersOf(n) do
+		voters += if typeof(p:GetAttribute("Vote")) == "string" then 1 else 0
+	end
+	local mine = player:GetAttribute("Vote")
+	local winner = zone and zone:GetAttribute("Nuit")
+	view.Night.Visible = Config.Difficulte.Actif and not arriving
+	LobbyView.setNight(Kit, view, {
+		Level = Difficulte.name(Config.Difficulte, winner),
+		Votes = voters,
+		Total = #list,
+		Mine = if typeof(mine) == "string" then mine else nil,
+	})
+
+	local depart = zone and zone:GetAttribute("Depart")
+	local limit = zone and zone:GetAttribute("AttenteFin")
+	local meReady = player:GetAttribute("Pret") == true
+	if state == "Voyage" then
+		LobbyView.setFooter(Kit, view, "voyage", {})
+	elseif state == "Occupe" then
+		LobbyView.setFooter(Kit, view, "occupe", {})
+	elseif state == "Partie" then
+		LobbyView.setFooter(Kit, view, "encours", {})
+	elseif arriving then
+		LobbyView.setFooter(Kit, view, "arrivee", { Left = if typeof(limit) == "number" then limit - now else nil })
+	elseif typeof(depart) == "number" then
+		LobbyView.setFooter(Kit, view, "depart", { Left = depart - now, MeReady = meReady })
+	else
+		LobbyView.setFooter(Kit, view, "attente", {
+			Ready = ready,
+			Total = #list,
+			MeReady = meReady,
+			Left = if typeof(limit) == "number" then limit - now else nil,
+		})
+	end
+end
+
+local function showChoice(all: { [number]: BasePart }, now: number)
+	LobbyView.setPlace(Kit, view, "GRAND PARLOIR DE L’INTERNAT", "Choisis ta porte")
+	LobbyView.setRows(Kit, view, porteRows(all, now))
+	view.Night.Visible = false
+	LobbyView.setFooter(Kit, view, "choix", {
+		Places = A.Places,
+		Busy = workspace:GetAttribute("Phase") == "Partie",
+		Team = workspace:GetAttribute("Equipe") == true,
+	})
+end
+
 local function update(dt: number)
 	local now = workspace:GetServerTimeNow()
-	local phase = workspace:GetAttribute("Phase")
-	local depart = workspace:GetAttribute("Depart")
 	local inLobby = waiting()
+	local all = zones()
+	local n = myPorte()
+	local zone = if n then all[n] else nil
+	local state = stateOf(zone)
+	local depart = zone and zone:GetAttribute("Depart")
 	view.Gui.Enabled = inLobby
 
 	if inLobby then
-		local list = rows()
-		local ready = 0
-		for _, r in list do
-			if r.Ready then
-				ready += 1
-			end
-		end
-		LobbyView.setRows(Kit, view, list)
-		-- La nuit : le gagnant du vote du parloir, ou la difficulté de la partie en cours.
-		local votes, voters = {}, 0
-		for _, p in Players:GetPlayers() do
-			if p:GetAttribute("Etat") == "Attente" then
-				local vote = p:GetAttribute("Vote")
-				table.insert(votes, vote)
-				voters += if typeof(vote) == "string" then 1 else 0
-			end
-		end
-		local winner = Difficulte.tally(Config.Difficulte, votes)
-		local mine = player:GetAttribute("Vote")
-		view.Night.Visible = Config.Difficulte.Actif
-		LobbyView.setNight(Kit, view, {
-			Level = if phase == "Partie"
-				then Difficulte.name(Config.Difficulte, workspace:GetAttribute("Difficulte"))
-				else winner,
-			Votes = voters,
-			Total = #list,
-			Mine = if typeof(mine) == "string" then mine else nil,
-			InGame = phase == "Partie",
-		})
-		local meReady = player:GetAttribute("Pret") == true
-		if phase == "Partie" then
-			LobbyView.setFooter(Kit, view, "encours", {})
-		elseif typeof(depart) == "number" then
-			LobbyView.setFooter(Kit, view, "depart", { Left = depart - now, MeReady = meReady })
+		if n then
+			showGroup(n, zone, now)
 		else
-			local limit = workspace:GetAttribute("AttenteFin")
-			LobbyView.setFooter(Kit, view, "attente", {
-				Ready = ready,
-				Total = #list,
-				MeReady = meReady,
-				Left = if typeof(limit) == "number" then limit - now else nil,
-			})
+			showChoice(all, now)
 		end
 	end
 
-	-- Voile noir : il monte pendant la dernière seconde du compte à rebours, reste noir le
-	-- temps d'arriver dans l'internat, puis s'efface quand la cinématique a pris le relais.
-	local target = 0
-	if inLobby and typeof(depart) == "number" and phase ~= "Partie" then
+	-- Voile noir : il monte pendant la dernière seconde du compte à rebours, reste noir pendant
+	-- le voyage ou le temps d'arriver dans l'internat, puis s'efface quand la cinématique a pris
+	-- le relais.
+	local target, text = 0, nil
+	if inLobby and n and state == "Voyage" then
+		target, text = 1, "En route pour l’internat…"
+	elseif inLobby and n and typeof(depart) == "number" then
 		target = math.clamp(1 - (depart - now) / A.Fondu, 0, 1)
 	elseif leftAt then
 		local since = os.clock() - leftAt
@@ -155,7 +253,7 @@ local function update(dt: number)
 	else
 		black = math.max(target, black - dt / A.Fondu)
 	end
-	LobbyView.setBlack(view, black)
+	LobbyView.setBlack(view, black, if black > 0.5 then text else nil)
 end
 
 function LobbyController.Start()
@@ -176,12 +274,31 @@ function LobbyController.Start()
 		before = now
 		refreshPrompts()
 	end)
-	player:GetAttributeChangedSignal("Pret"):Connect(refreshPrompts)
-	player:GetAttributeChangedSignal("Vote"):Connect(refreshPrompts)
+	for _, name in { "Pret", "Vote", "Porte" } do
+		player:GetAttributeChangedSignal(name):Connect(refreshPrompts)
+	end
 	workspace:GetAttributeChangedSignal("Phase"):Connect(refreshPrompts)
+	local function watchZone(zone: Instance)
+		zone:GetAttributeChangedSignal("Etat"):Connect(refreshPrompts)
+	end
+	for _, zone in CollectionService:GetTagged("PorteZone") do
+		watchZone(zone)
+	end
+	CollectionService:GetInstanceAddedSignal("PorteZone"):Connect(watchZone)
 	CollectionService:GetInstanceAddedSignal("RegistreInvite"):Connect(refreshPrompt)
 	CollectionService:GetInstanceAddedSignal("ChoixInvite"):Connect(refreshVote)
 	refreshPrompts()
+
+	task.spawn(function()
+		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Parloir", 30)
+		if remote and remote:IsA("RemoteEvent") then
+			remote.OnClientEvent:Connect(function(kind, text)
+				if kind == "Note" and typeof(text) == "string" then
+					MessageController.Note(text, Kit.Colors.Laiton)
+				end
+			end)
+		end
+	end)
 	RunService.RenderStepped:Connect(update)
 end
 
