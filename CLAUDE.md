@@ -261,7 +261,8 @@ REPÈRES TECHNIQUES
   percée, vitre qui bloque), la façade et le dehors (rien dans les bâtiments, contre les
   façades ni sur le perron).
 - Aperçu Blender d'un coin de la carte : `lune run dev/apercu/scene.luau sortie.json preset`
-  (generateur, verre, fenetre, parloir ; `piece <Pièce> [fill]` : 3 vues d'une pièce ;
+  (generateur, verre, fenetre, parloir, salon = le parloir de l'intérieur avec son habillage ;
+  `piece <Pièce> [fill]` : 3 vues d'une pièce ;
   `decor <Pièce> <NomDePièce> [dist]` : gros plan ; caméras avec lampe torche, appoint, flash
   d'éclair) puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]
   [--clair]` (`--clair` : éclairage d'atelier pour juger les formes ; ~35 s à 2 min par image ;

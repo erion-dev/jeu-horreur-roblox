@@ -2561,15 +2561,67 @@ end
 
 -- Tapis posé au sol (on marche dessus).
 function Builder:rug(x: number, z: number, w: number, d: number, color: Color3?)
+	local g = self:group("Mobilier")
+	local base = color or C.CouvertureRouge
 	self:part(
-		self:group("Mobilier"),
+		g,
 		"Tapis",
 		Vector3.new(w, 0.05, d),
 		CFrame.new(x, 0.025, z),
 		M.Fabric,
-		color or C.CouvertureRouge,
+		base,
 		{ CanCollide = false, CastShadow = false }
 	)
+	-- Liseré doré, médaillon au milieu, franges sur les petits côtés.
+	local cf = CFrame.new(x, 0, z)
+	local gold = Color3.fromRGB(150, 116, 60)
+	local m = math.min(w, d)
+	local inset = math.clamp(m * 0.08, 0.35, 0.7)
+	local band = 0.16
+	for _, s in { -1, 1 } do
+		self:detail(
+			g,
+			"Bordure",
+			cf,
+			Vector3.new(w - 2 * inset, 0.012, band),
+			0,
+			0.056,
+			s * (d / 2 - inset),
+			M.Fabric,
+			gold
+		)
+		self:detail(
+			g,
+			"Bordure",
+			cf,
+			Vector3.new(band, 0.012, d - 2 * inset),
+			s * (w / 2 - inset),
+			0.056,
+			0,
+			M.Fabric,
+			gold
+		)
+	end
+	local motif = m * 0.28
+	self:detail(
+		g,
+		"Motif",
+		cf * CFrame.Angles(0, math.pi / 4, 0),
+		Vector3.new(motif, 0.012, motif),
+		0,
+		0.056,
+		0,
+		M.Fabric,
+		gold:Lerp(base, 0.45)
+	)
+	local fringe = Color3.fromRGB(176, 160, 128)
+	for _, s in { -1, 1 } do
+		if w >= d then
+			self:detail(g, "Frange", cf, Vector3.new(0.2, 0.02, d - 0.1), s * (w / 2 + 0.1), 0.01, 0, M.Fabric, fringe)
+		else
+			self:detail(g, "Frange", cf, Vector3.new(w - 0.1, 0.02, 0.2), 0, 0.01, s * (d / 2 + 0.1), M.Fabric, fringe)
+		end
+	end
 end
 
 -- Place possible de la clé du cadenas (étiquette PlaceCle) : `cf` au sol, la clé couchée à
@@ -3332,6 +3384,16 @@ function Builder:registry(cf: CFrame)
 	local m = self:furniture("Registre")
 	self:box(m, "Socle", cf, Vector3.new(2.8, 0.3, 2.2), 0, 0.15, 0.3, M.Wood, C.BoisSombre)
 	self:box(m, "Pied", cf, Vector3.new(1.1, 3.1, 1.1), 0, 1.85, 0.3, M.Wood, C.Bois)
+	-- Moulures du pied, panneau sombre sur chaque face.
+	self:detail(m, "Moulure", cf, Vector3.new(1.4, 0.22, 1.4), 0, 0.41, 0.3, M.Wood, C.BoisSombre)
+	self:detail(m, "Moulure", cf, Vector3.new(1.34, 0.18, 1.34), 0, 3.3, 0.3, M.Wood, C.BoisSombre)
+	for _, f in { { 0, -0.25, 0 }, { 0, 0.85, 0 }, { -0.55, 0.3, 1 }, { 0.55, 0.3, 1 } } do
+		local size = if f[3] == 1 then Vector3.new(0.04, 2.1, 0.7) else Vector3.new(0.7, 2.1, 0.04)
+		local dx, dz = f[1], f[2]
+		dx += if f[3] == 1 then (if dx < 0 then -0.01 else 0.01) else 0
+		dz += if f[3] == 0 then (if dz < 0.3 then -0.01 else 0.01) else 0
+		self:detail(m, "Panneau", cf, size, dx, 1.85, dz, M.Wood, C.BoisSombre)
+	end
 	-- Plateau incliné vers le signataire (le dos plus haut).
 	local top = cf * CFrame.new(0, 3.55, 0.2) * CFrame.Angles(math.rad(-18), 0, 0)
 	self:box(m, "Plateau", top, Vector3.new(3.4, 0.2, 2.5), 0, 0, 0, M.Wood, C.BoisSombre)
@@ -3379,10 +3441,14 @@ function Builder:registry(cf: CFrame)
 	-- Lampe à huile sur une tablette, à côté du pupitre.
 	self:box(m, "Tablette", cf, Vector3.new(1.4, 0.15, 1.2), -2.4, 3.2, 0.3, M.Wood, C.BoisSombre)
 	self:box(m, "Potence", cf, Vector3.new(0.15, 3.1, 0.15), -2.4, 1.55, 0.3, M.Metal, C.Fonte)
-	self:box(m, "Reservoir", cf, Vector3.new(0.7, 0.45, 0.7), -2.4, 3.5, 0.3, M.Metal, Color3.fromRGB(150, 120, 60))
-	self:box(m, "Verre", cf, Vector3.new(0.45, 0.9, 0.45), -2.4, 4.17, 0.3, M.Glass, Color3.fromRGB(230, 214, 180), {
+	self:cylinder(m, "Reservoir", cf, 0.45, 0.7, -2.4, 3.5, 0.3, M.Metal, Color3.fromRGB(150, 120, 60))
+	self:cylinder(m, "Verre", cf, 0.9, 0.45, -2.4, 4.17, 0.3, M.Glass, Color3.fromRGB(230, 214, 180), {
 		Transparency = 0.55,
 		CastShadow = false,
+	})
+	self:cylinder(m, "Bague", cf, 0.1, 0.52, -2.4, 3.76, 0.3, M.Metal, Color3.fromRGB(150, 120, 60), {
+		CanCollide = false,
+		CanQuery = false,
 	})
 	local flame = self:box(
 		m,

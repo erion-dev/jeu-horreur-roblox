@@ -194,6 +194,27 @@ elseif preset == "verre" then
 			Fill = 0.5,
 		},
 	})
+elseif preset == "salon" then
+	-- Le parloir vu de l'intérieur, avec son habillage (vues larges).
+	local lobby = Instance.new("Folder")
+	lobby.Name = "Parloir"
+	Plan.buildLobby(Builder, lobby)
+	local P = Plan.Parloir
+	Habillage.build(Builder, Plan, lobby, nil, { { Name = "Parloir", Rect = P.Rect, Y = 0, Height = P.Height } })
+	export({ lobby }, Vector3.new(0, 6, -122), Vector3.new(40, 16, 30), {
+		{
+			Name = "salon_a",
+			CFrame = lookAt(Vector3.new(-13, 5.4, -112.5), Vector3.new(8, 3.2, -126)),
+			Fov = 75,
+			Lamp = true,
+		},
+		{
+			Name = "salon_b",
+			CFrame = lookAt(Vector3.new(-3, 5.2, -129), Vector3.new(14, 2.8, -117)),
+			Fov = 70,
+			Lamp = true,
+		},
+	})
 elseif preset == "fenetre" or preset == "parloir" then
 	local outside = Instance.new("Folder")
 	outside.Name = "Exterieur"
