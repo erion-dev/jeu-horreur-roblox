@@ -454,6 +454,16 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - **Vrais modèles 3D** (modèles libres retravaillés, voir `CREDITS.md`) : les **fauteuils** deviennent de vieux fauteuils de damas rouge sombre, le **parloir** a un canapé de cuir usé à la place d'un banc, et des **crânes jaunis** traînent dans la chapelle, les archives, le grenier et la cave. Ils sont seulement décoratifs : les collisions restent celles des formes simples d'avant (invisibles), et si un modèle ne charge pas, la forme simple reste visible.
 - Sketchfab : prévu pour d'autres objets (cheval à bascule, piano…), seulement CC0 ou CC-BY ; le téléchargement attend que la clé Sketchfab soit réenregistrée dans l'environnement. En attendant, les modèles viennent de la collection libre de Khronos (CC0 / CC-BY).
 
+## La page du jeu sur Roblox (icône et miniatures)
+
+Décision du créateur : une icône et une miniature faites « comme pour les tableaux » (du vrai, comme un graphiste, pas des formes assemblées). `tools/gen_promo.py` les rend dans Blender puis les finit comme une affiche ; images dans `assets/promo/`, à mettre à la main sur create.roblox.com.
+
+- **La scène :** un couloir de l'internat la nuit, construit pour l'image avec de vraies matières : plâtre jauni et coulures de crasse, soubassement vert d'hôpital laqué et écaillé, lino à damier usé avec des flaques qui reflètent la lampe, casiers rouillés (l'un entrouvert), portes à vitre dépolie, conduites rouillées sous le plafond, néons morts (un seul allumé derrière Moui, un autre pendu par son fil), fenêtre condamnée par des planches où passe la lumière de l'orage, brume. Par terre : éclats de verre, pages, une chaise renversée. Au mur, les images du jeu : panneau « SILENCE », « IL ENTEND TOUT », griffures, règlement, portrait du fondateur.
+- **Moui :** le vrai modèle du jeu, posé par son squelette, avec une peau grasse et translucide, des yeux mouillés et son petit œil ambre qui luit dans le noir (l'autre reste laiteux).
+- **Miniature (1920 × 1080) :** vue du joueur, à la lampe torche ; Moui fonce sur lui, bras grands ouverts pour l'attraper ; les rayons de l'éclair traversent la brume et le zèbrent. Titre « MOUI BARLEY » en capitales romaines gravées et usées (Cinzel), accroche rouge à la machine à écrire : « Il t'entend respirer. » (version anglaise : « He can hear you breathe. », à mettre dans Localisation pour l'anglais).
+- **Icône (512 × 512) :** le visage de Moui de trois quarts, penché sur le joueur, éclairé par en dessous à la lampe torche, liseré froid derrière ; titre en bas (une version sans titre existe aussi).
+- **Finition d'affiche :** ombres bleu-vert et lumières chaudes, contraste, halo des lumières, aberration des bords, grain de film, vignettage.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*

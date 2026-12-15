@@ -56,5 +56,6 @@ avec Blender (Poly Haven, **CC0**).
 Les écritures des images de `assets/decals/` (dessins d'enfants, inscriptions, page,
 règlement) utilisent des polices Google Fonts sous licence **SIL Open Font License 1.1**
 (https://openfontlicense.org) : **Caveat**, **Rock Salt**, **Gochi Hand** et
-**Special Elite**. Les noms frappés sur les médailles des badges utilisent **Cinzel** (même
-licence). Seules les images sont dans le jeu, pas les polices.
+**Special Elite**. Les noms frappés sur les médailles des badges et le titre de l'icône et des miniatures
+(`assets/promo/`) utilisent **Cinzel** (même licence), l'accroche des miniatures **Special
+Elite**. Seules les images sont dans le jeu, pas les polices.

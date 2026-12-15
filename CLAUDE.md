@@ -335,6 +335,14 @@ REPÈRES TECHNIQUES
   `python3 tools/gen_badges.py [--seulement a,b] [--brouillon]` (Blender : médailles de
   bronze, émail, lettres Cinzel, crâne ScatteringSkull CC0) → `assets/badges/*.png` (512 px,
   à mettre à la main sur create.roblox.com) ; `dev/tests/badges.test.luau`.
+- Icône et miniatures de la page du jeu : `python3 tools/gen_promo.py [--seulement icone|miniature]
+  [--brouillon] [--finition] [--brut dossier]` (Blender Cycles : couloir construit pour l'image,
+  vrai Moui posé par `rig_moui.apply_pose` d'après les poses de `mouipose.test.luau` retouchées
+  dans `pose_for`, images de `assets/decals/` ; puis finition numpy/OpenCV/Pillow et titre en
+  Cinzel, accroche en Special Elite) → `assets/promo/Icone.png`, `Icone_sans_titre.png` (512 px),
+  `Miniature_fr.png`, `Miniature_en.png` (1920 × 1080), à mettre à la main sur create.roblox.com
+  (rendus bruts gardés dans `~/.cache/moui-promo`, `--finition` refait seulement l'affiche ;
+  ~25 min en tout sur 4 cœurs).
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
   d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
