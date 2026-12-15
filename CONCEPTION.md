@@ -239,6 +239,7 @@ Avant chaque partie, les joueurs attendent dans le **parloir de l'internat** : u
 - **Fin de partie :** après l'écran de victoire ou de défaite, **tout le monde revient au parloir**, et il faut signer de nouveau.
 - **Interface (Figma, page « UI v2 — Registre », « PC — salle d'attente (parloir) ») :** à gauche, une page du registre avec la marge rouge : « PARLOIR DE L'INTERNAT », « Registre des entrées », les 4 lignes (nom, « signé » en laiton ou « pas encore signé… »), puis en bas l'état (« Signe le registre · 2 / 3 prêts », « Départ au plus tard dans 42 s. »). Au parloir, la liste de l'équipe, les objectifs et le HUD sont cachés ; dans la liste de l'équipe, un joueur du parloir est « AU PARLOIR ».
 - **Réglages :** `Config.Attente` (`Actif = false` : pas de parloir, la partie commence tout de suite comme avant).
+- **Plaque des crédits** (décision du créateur, Roblox refusant les liens dans la description du jeu) : au mur ouest du parloir, près de la porte, une plaque de laiton gravée « CRÉDITS » sur une planchette de noyer donne l'auteur, le titre et la licence de chaque modèle sous licence CC-BY repris dans le jeu (Moui, canapé et fauteuils, visages des tableaux), avec l'adresse des licences. Un nouveau modèle CC-BY = une ligne de plus sur la plaque (`Plan.Parloir.Credits`).
 
 ## Les sols bruyants
 

@@ -1,5 +1,10 @@
 # Crédits
 
+Dans le jeu, ces crédits sont gravés sur une plaque au mur du parloir (`Plan.Parloir.Credits`,
+`Builder:creditsPlaque`), avec l'adresse des licences : Roblox refuse les liens dans la
+description du jeu. Les textes « à recopier dans la description » ci-dessous n'ont donc
+aucune adresse.
+
 ## Modèles 3D
 
 - **Moui Barley** est basé sur « Zombie fat »
@@ -37,8 +42,8 @@ Modifié : pose, coiffure, barbe, vêtements, lunettes, éclairage et peinture n
 personnages sont inventés. Détails : `assets/source/leeperrysmith/README.md`.
 
 > Texte à ajouter à la description du jeu sur Roblox :
-> « Portraits peints d'après "Infinite, 3D Head Scan" de Lee Perry-Smith (triplegangers.com),
-> sous licence CC-BY-3.0. »
+> « Visages des portraits : d'après "Infinite, 3D Head Scan" de Lee Perry-Smith
+> (Infinite-Realities, Triplegangers), sous licence Creative Commons Attribution 3.0. »
 
 ### Badges
 

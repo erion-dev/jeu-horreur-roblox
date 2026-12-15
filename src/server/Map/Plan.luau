@@ -1059,6 +1059,18 @@ Plan.Parloir = {
 		{ "Normal", "NORMAL", "La nuit habituelle" },
 		{ "Cauchemar", "CAUCHEMAR", "Moui plus vif, moins de piles", true },
 	},
+	-- Plaque des crédits (mur ouest, près de la porte) : chaque modèle sous licence CC-BY
+	-- repris dans le jeu (voir CREDITS.md) y a son auteur, son titre et sa licence.
+	Credits = {
+		Titre = "CRÉDITS",
+		Texte = "Moui Barley : d'après « Zombie fat » de Wili34986 (Sketchfab), licence CC BY 4.0.\n\n"
+			.. "Canapé et fauteuils : d'après « SheenWoodLeatherSofa » et « ChairDamaskPurplegold » "
+			.. "d'Eric Chadwick (Khronos glTF Sample Assets), licence CC BY 4.0.\n\n"
+			.. "Visages des tableaux : d'après « Infinite, 3D Head Scan » de Lee Perry-Smith "
+			.. "(Infinite-Realities), based on a work at www.triplegangers.com, licence CC BY 3.0.\n\n"
+			.. "Œuvres modifiées. Licences : creativecommons.org/licenses/by/4.0 "
+			.. "et creativecommons.org/licenses/by/3.0",
+	},
 }
 
 function Plan.buildLobby(Builder: any, root: Instance): number
@@ -1096,6 +1108,8 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	b:bench(at(x1 + IN + 0.8, -122, "E"), 9)
 	-- Le tableau des pages trouvées (NoteService : « Relire »).
 	b:pageBoard(at(x1 + IN + 0.1, -113.5, "E"))
+	-- Les crédits, entre le coin de la porte et le tableau noir.
+	b:creditsPlaque(at(x1 + IN + 0.1, -130.2, "E"), p.Credits.Titre, p.Credits.Texte)
 	-- À l'est : bancs, portraits des anciens directeurs, portemanteau.
 	b:bench(at(x2 - IN - 0.8, -126, "W"), 7)
 	b:sofa(at(x2 - IN - 1.35, -117, "W"))

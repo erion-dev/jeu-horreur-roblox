@@ -3239,6 +3239,56 @@ function Builder:pageBoard(cf: CFrame)
 	return m
 end
 
+-- Plaque des crédits (auteurs et licences des modèles CC-BY repris dans le jeu), contre un
+-- mur (dos au mur, +Z local) : planchette de noyer moulurée, plaque de laiton gravée (titre,
+-- filet, texte ; la gravure a un liseré clair en bas à droite), quatre vis à tête bombée.
+function Builder:creditsPlaque(cf: CFrame, title: string, text: string)
+	local m = self:furniture("Credits")
+	local W, H, Y = 5.4, 4.2, 5.6
+	self:box(m, "Planchette", cf, Vector3.new(W + 0.5, H + 0.5, 0.14), 0, Y, 0, M.Wood, C.BoisSombre)
+	self:detail(m, "Moulure", cf, Vector3.new(W + 0.22, H + 0.22, 0.06), 0, Y, -0.09, M.Wood, C.Bois)
+	local plate = self:detail(m, "Plaque", cf, Vector3.new(W, H, 0.05), 0, Y, -0.13, M.Metal, BRASS)
+	for _, x in { -W / 2 + 0.22, W / 2 - 0.22 } do
+		for _, y in { Y - H / 2 + 0.22, Y + H / 2 - 0.22 } do
+			self:ball(m, "Vis", cf, 0.14, x, y, -0.16, M.Metal, Color3.fromRGB(112, 88, 44))
+		end
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Gravure"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 110
+	gui.LightInfluence = 0.8
+	local ink, shine = Color3.fromRGB(48, 34, 18), Color3.fromRGB(222, 192, 120)
+	local function engrave(name: string, value: string, pos: UDim2, size: UDim2, weight: Enum.FontWeight)
+		for _, layer in { { shine, 1, 0.55 }, { ink, 0, 0 } } do
+			local label = Instance.new("TextLabel")
+			label.Name = name
+			label.BackgroundTransparency = 1
+			label.Position = UDim2.new(pos.X.Scale, layer[2], pos.Y.Scale, layer[2])
+			label.Size = size
+			label.Text = value
+			label.TextColor3 = layer[1]
+			label.TextTransparency = layer[3]
+			label.TextScaled = true
+			label.TextWrapped = true
+			label.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", weight)
+			label.Parent = gui
+		end
+	end
+	engrave("Titre", title, UDim2.fromScale(0.08, 0.05), UDim2.fromScale(0.84, 0.11), Enum.FontWeight.Heavy)
+	local rule = Instance.new("Frame")
+	rule.Name = "Filet"
+	rule.BackgroundColor3 = ink
+	rule.BorderSizePixel = 0
+	rule.Position = UDim2.fromScale(0.3, 0.18)
+	rule.Size = UDim2.new(0.4, 0, 0, 2)
+	rule.Parent = gui
+	engrave("Texte", text, UDim2.fromScale(0.07, 0.22), UDim2.fromScale(0.86, 0.73), Enum.FontWeight.Regular)
+	gui.Parent = plate
+	return m
+end
+
 -- Sol qui fait du bruit sous les pas (étiquette SolBruyant, attribut Type) : SolService fait
 -- grincer les planches ou crisser le verre quand on y marche. On le reconnaît en regardant
 -- par terre : planches plus sombres, disjointes, clous qui dépassent ; éclats de verre qui

@@ -151,7 +151,9 @@ REPÈRES TECHNIQUES
     « Attente », « Depart » ou « Partie » ; testée par `dev/tests/lobby.test.luau`).
   - Carte : `Plan.Parloir` et `Plan.buildLobby(Builder, root)`, construits par `MapService`
     dans `workspace.Parloir` (loin de l'internat, hors de la navigation de Moui) ;
-    `Builder:registry` (pupitre, livre étiqueté `Registre`, lampe), `Builder:doubleDoor`.
+    `Builder:registry` (pupitre, livre étiqueté `Registre`, lampe), `Builder:doubleDoor`,
+    `Builder:creditsPlaque` (plaque des crédits, texte `Plan.Parloir.Credits` : tout modèle
+    CC-BY ajouté au jeu doit y être cité, `map.test.luau` vérifie les auteurs).
     `map.test.luau` vérifie la salle (fermée, apparitions libres, registre accessible).
   - Serveur : `LobbyService` (apparitions du parloir ou de l'internat par
     `PlayerService.SetSpawnRule` ; `PlayerService.Spawn` ; invite « Signer » étiquetée

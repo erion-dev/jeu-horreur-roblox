@@ -1209,6 +1209,34 @@ do
 		local d = (books[1].CFrame.Position - Vector3.new(sx, 3, sz)).Magnitude
 		check("parloir : invite du registre à portée", d <= 6, `{d}`)
 	end
+	-- Plaque des crédits : contre le mur ouest, devant un endroit où l'on peut se tenir, avec
+	-- chaque auteur et chaque licence CC-BY de CREDITS.md.
+	local plaque = lobbyRoot:FindFirstChild("Credits", true)
+	check("parloir : une plaque des crédits", plaque ~= nil)
+	if plaque then
+		local board = plaque:FindFirstChild("Planchette") :: BasePart
+		local b = aabb(board)
+		check("parloir : crédits contre le mur ouest", b[1] >= r[1] + 0.49 and b[1] <= r[1] + 0.7, `{b[1]}`)
+		local zc = (b[3] + b[6]) / 2
+		local near = math.huge
+		for k, v in reached do
+			if v then
+				local x = gx1 + ((k - 1) % nx + 0.5) * CELL
+				local z = gz1 + ((k - 1) // nx + 0.5) * CELL
+				near = math.min(near, math.sqrt((x - b[4]) ^ 2 + (z - zc) ^ 2))
+			end
+		end
+		check("parloir : on peut lire les crédits de près", near <= 2.5, `{near}`)
+		local text = ""
+		for _, label in plaque:GetDescendants() do
+			if label:IsA("TextLabel") and label.Name == "Texte" then
+				text = label.Text
+			end
+		end
+		for _, needle in { "Wili34986", "Eric Chadwick", "Lee Perry-Smith", "CC BY 4.0", "CC BY 3.0" } do
+			check(`parloir : crédits mentionnent {needle}`, string.find(text, needle, 1, true) ~= nil)
+		end
+	end
 	-- Tableau « Quelle nuit ? » : une ardoise par niveau de Config.Difficulte, chacune
 	-- atteignable (on se tient devant, à portée de l'invite), assez loin du registre pour
 	-- que les invites ne se gênent pas.
