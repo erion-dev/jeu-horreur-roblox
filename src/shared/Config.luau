@@ -462,27 +462,27 @@ Config.Badges = {
 	Liberations = 3, -- coéquipiers à libérer (en tout, sur toutes les parties) pour « Libérateur »
 	Liste = {
 		PremiereEvasion = {
-			Id = 0,
+			Id = 1198033985030866,
 			Nom = "Première évasion",
 			Description = "S'échapper de l'internat de Moui Barley pour la première fois.",
 		},
 		SansEgratignure = {
-			Id = 0,
+			Id = 1979872898874901,
 			Nom = "Sans une égratignure",
 			Description = "S'échapper sans que Moui t'ait attrapé une seule fois de la nuit.",
 		},
 		Liberateur = {
-			Id = 0,
+			Id = 3162198821526648,
 			Nom = "Libérateur",
 			Description = "Ouvrir la cage de 3 coéquipiers.",
 		},
 		NuitCauchemar = {
-			Id = 0,
+			Id = 1643913279290426,
 			Nom = "Nuit de cauchemar",
 			Description = "Gagner une partie en Cauchemar, toutes les provisions dehors.",
 		},
 		Archiviste = {
-			Id = 0,
+			Id = 839403584378638,
 			Nom = "Archiviste",
 			Description = "Retrouver les 8 pages de l'internat.",
 		},

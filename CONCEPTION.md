@@ -428,6 +428,7 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - Libérateur : cadenas ouvert et chaîne brisée, émail ambre ;
   - Nuit de cauchemar : crâne d'argent noirci devant la pleine lune, émail rouge sang ;
   - Archiviste : livre ouvert et plume, émail prune.
+- **Créés et branchés** (les 5 ids sont dans `Config.Badges`) : les badges sont donnés en jeu.
 - Les badges sont **créés par le créateur** sur create.roblox.com (jamais par script : au-delà de 5 par jour, la création coûte des Robux). Tant que l'id d'un badge vaut 0 dans `Config.Badges`, il n'est pas donné.
 
 ## L'habillage des pièces (le décor)
