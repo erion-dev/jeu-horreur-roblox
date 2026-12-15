@@ -190,6 +190,16 @@ function pickUp(model: Model, player: Player)
 	giveHand(player)
 end
 
+-- Boutique (« Réveil remonté ») : un réveil dans la main d'un joueur libre qui n'en tient pas.
+function ReveilService.Give(player: Player): boolean
+	if not free(player) or player:GetAttribute("ReveilEnMain") then
+		return false
+	end
+	player:SetAttribute("ReveilEnMain", true)
+	giveHand(player)
+	return true
+end
+
 -- Le porteur est pris (ou s'en va) : le réveil tombe là où il était.
 local function drop(player: Player)
 	if not player:GetAttribute("ReveilEnMain") then

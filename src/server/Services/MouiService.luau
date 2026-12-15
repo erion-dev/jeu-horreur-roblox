@@ -901,6 +901,14 @@ local function begin()
 	end)
 end
 
+-- Boutique (seconde chance, trousseau) : Moui ne voit ni n'entend personne pendant
+-- `seconds` secondes (le temps que les prisonniers libérés s'enfuient).
+function MouiService.Daze(seconds: number)
+	if brain then
+		brain.ignore = math.max(brain.ignore or 0, seconds)
+	end
+end
+
 function MouiService.Init()
 	registerGroups()
 	-- Chaque client annonce qu'il est prêt à jouer la cinématique (CinematicController).

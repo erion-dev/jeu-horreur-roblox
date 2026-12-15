@@ -1,0 +1,520 @@
+--[[
+	Boutique de l'internat, « l'économat » (Config.Boutique, logique pure Shared/Boutique) :
+	fournitures payées en Robux, objets gardés, seconde chance et parrainage.
+
+	Produits de développeur : lus au démarrage (puis toutes les Config.Boutique.Relire s) par
+	MarketplaceService:GetDeveloperProductsAsync et reconnus par leur nom ; ceux qui sont en
+	vente vont dans l'attribut « Boutique » de workspace (« PassePartout=25,Trousseau=75 »).
+	Un achat (ProcessReceipt, un seul pour tout le jeu) ajoute l'objet au stock du joueur dans
+	le DataStore Config.Boutique.Magasin (UpdateAsync, chaque reçu compté une fois) ; s'il
+	l'avait acheté pour s'en servir tout de suite (« Utiliser » sans en avoir), il est utilisé.
+	Sans DataStore (Studio sans accès aux API) : stock gardé pour la session.
+
+	Objets (Boutique.usable dit quand) :
+	  PassePartout : CageService.Escape (sa cage s'ouvre) ;
+	  Trousseau    : CageService.ReleaseAll (toutes les cages), Moui étourdi ;
+	  Piles        : PileService.Refill ; Reveil : ReveilService.Give.
+	Seconde chance : quand tout le monde est en cage, CageService.SetReprieve donne
+	Config.Boutique.Sursis secondes si quelqu'un peut encore se servir d'un trousseau ou d'un
+	passe-partout (en vente, ou dans son stock) ; une libération la termine (Moui étourdi).
+
+	Parrainage (système de Roblox) : un joueur arrivé par l'invitation d'un ami
+	(GetJoinData().ReferredByPlayerId) reçoit Parrainage.Nombre × Parrainage.Cadeau une fois ;
+	l'ami aussi, une fois par invité (hors ligne : annoncé à sa prochaine arrivée).
+
+	Attributs : du Player « Stock » et « BoutiqueUtilises » (cette partie), de workspace
+	« Boutique », « BoutiqueEquipe » (cette partie). RemoteEvent Remotes.Boutique :
+	  client → serveur : « Acheter » + clé, « Utiliser » + clé, « Ouvrir » (relire le stock) ;
+	  serveur → client : « Note » + texte (MessageController).
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Boutique = require(ReplicatedStorage.Shared.Boutique)
+local Config = require(ReplicatedStorage.Shared.Config)
+local CageService = require(script.Parent.CageService)
+local MouiService = require(script.Parent.MouiService)
+local PileService = require(script.Parent.PileService)
+local ReveilService = require(script.Parent.ReveilService)
+
+local ShopService = {}
+
+local B = Config.Boutique
+local L = Config.Lampe
+local remote: RemoteEvent
+local store: DataStore? = nil
+local memory: { [number]: any } = {} -- sans DataStore : données de la session
+local products: { [string]: Boutique.Product } = {}
+local byId: { [number]: string } = {}
+local cache: { [Player]: Boutique.Data } = {}
+local used: { [Player]: { [string]: number } } = {}
+local teamUsed: { [string]: number } = {}
+local wanted: { [Player]: { Cle: string, At: number } } = {} -- acheté pour s'en servir tout de suite
+local busy: { [Player]: boolean } = {}
+local lastAsk: { [Player]: number } = {}
+local lastRead: { [Player]: number } = {}
+
+local WANT_TIME = 120 -- secondes : un achat payé plus tard n'est plus utilisé tout de suite
+local PURCHASE_TIME = 20 -- secondes laissées pour payer pendant la seconde chance
+
+local function nameOf(key: string): string
+	local a = Boutique.article(B, key)
+	return if a then a.Nom else key
+end
+
+local function note(player: Player, text: string)
+	if player.Parent then
+		remote:FireClient(player, "Note", text)
+	end
+end
+
+-- Note à tous les joueurs de la partie (pas à ceux du parloir).
+local function noteTeam(text: string)
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Etat") ~= "Attente" then
+			note(player, text)
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------
+-- Données (DataStore)
+
+-- fn(data) modifie les données et rend vrai s'il faut les écrire. → (réussi, données)
+local function update(userId: number, fn: (Boutique.Data) -> boolean): (boolean, Boutique.Data?)
+	if not store then
+		local data = Boutique.clean(memory[userId])
+		fn(data)
+		memory[userId] = data
+		return true, data
+	end
+	local seen: Boutique.Data? = nil
+	local ok, err = pcall(function()
+		(store :: DataStore):UpdateAsync(`Joueur_{userId}`, function(old)
+			local data = Boutique.clean(old)
+			local changed = fn(data)
+			seen = data
+			return if changed then data else nil
+		end)
+	end)
+	if not ok then
+		warn(`[ShopService] DataStore : {err}`)
+		return false, nil
+	end
+	return true, seen
+end
+
+local function publish(player: Player)
+	if not player.Parent then
+		return
+	end
+	local data = cache[player]
+	player:SetAttribute("Stock", if data then Boutique.encode(data.Stock) else "")
+	player:SetAttribute("BoutiqueUtilises", Boutique.encode(used[player] or {}))
+end
+
+local function remember(player: Player, data: Boutique.Data?)
+	if data and player.Parent then
+		cache[player] = data
+		publish(player)
+	end
+end
+
+local function refresh(player: Player)
+	local _, data = update(player.UserId, function()
+		return false
+	end)
+	remember(player, data)
+end
+
+local function stockOf(player: Player, key: string): number
+	local data = cache[player]
+	return data and data.Stock[key] or 0
+end
+
+---------------------------------------------------------------------------------------
+-- Produits
+
+local function publishPrices()
+	local prices = {}
+	for key, product in products do
+		prices[key] = product.Prix or 1 -- prix inconnu : en vente quand même
+	end
+	workspace:SetAttribute("Boutique", Boutique.encode(prices))
+end
+
+local function readProducts()
+	local ok, pages = pcall(MarketplaceService.GetDeveloperProductsAsync, MarketplaceService)
+	if not ok then
+		warn(`[ShopService] Liste des produits illisible : {pages}`)
+		return
+	end
+	local list = {}
+	while true do
+		for _, item in (pages :: Pages):GetCurrentPage() do
+			local id = tonumber(item.ProductId or item.productId)
+			if id then
+				table.insert(list, { Name = item.Name or item.displayName, Id = id, Prix = item.PriceInRobux })
+			end
+		end
+		if (pages :: Pages).IsFinished then
+			break
+		end
+		if not pcall((pages :: Pages).AdvanceToNextPageAsync, pages :: Pages) then
+			break
+		end
+	end
+	products = Boutique.match(B.Articles, list)
+	byId = {}
+	local names = {}
+	for key, product in products do
+		byId[product.Id] = key
+		table.insert(names, key)
+	end
+	table.sort(names)
+	publishPrices()
+	if #names > 0 then
+		print(`[ShopService] En vente : {table.concat(names, ", ")}.`)
+	else
+		print("[ShopService] Aucun produit de la boutique n'est encore créé sur create.roblox.com.")
+	end
+end
+
+---------------------------------------------------------------------------------------
+-- Utilisation
+
+local function context(player: Player): Boutique.Context
+	local pile = player:GetAttribute("Pile")
+	local piles = player:GetAttribute("Piles")
+	return {
+		Phase = workspace:GetAttribute("Phase"),
+		Etat = player:GetAttribute("Etat"),
+		Cache = player:GetAttribute("Cache") ~= nil,
+		Fini = CageService.IsDefeated() and not CageService.InReprieve(),
+		Prisonniers = CageService.PrisonerCount(),
+		Utilises = used[player] or {},
+		Equipe = teamUsed,
+		Pile = if typeof(pile) == "number" then pile else nil,
+		Piles = if typeof(piles) == "number" then piles else 0,
+		LampeMax = L.Max,
+		LampePleine = L.Pleine,
+		Reserve = L.Reserve,
+		ReveilEnMain = player:GetAttribute("ReveilEnMain") == true,
+	}
+end
+
+-- Applique l'effet ; vrai si c'est fait.
+local function apply(player: Player, key: string): boolean
+	local name = player.DisplayName
+	if key == "PassePartout" then
+		local opened, rescued = CageService.Escape(player)
+		if opened then
+			if rescued then
+				MouiService.Daze(B.Etourdi)
+			end
+			noteTeam(`{name} s'est évadé de sa cage avec un passe-partout !`)
+		end
+		return opened
+	elseif key == "Trousseau" then
+		local count = CageService.ReleaseAll()
+		if count > 0 then
+			MouiService.Daze(B.Etourdi)
+			noteTeam(`{name} a ouvert toutes les cages avec le trousseau du surveillant !`)
+		end
+		return count > 0
+	elseif key == "Piles" then
+		local done = PileService.Refill(player)
+		if done then
+			note(player, "Piles neuves : ta lampe repart à fond.")
+		end
+		return done
+	elseif key == "Reveil" then
+		local done = ReveilService.Give(player)
+		if done then
+			note(player, "Un réveil remonté dans ta main : lance-le loin de toi.")
+		end
+		return done
+	end
+	return false
+end
+
+local prompt: (Player, string, boolean) -> ()
+
+local function use(player: Player, key: string)
+	if busy[player] then
+		return
+	end
+	local ok, why = Boutique.usable(B, key, context(player))
+	if not ok then
+		note(player, why or "Pas maintenant.")
+		return
+	end
+	busy[player] = true
+	if stockOf(player, key) <= 0 then
+		refresh(player) -- un cadeau a pu arriver d'un autre serveur
+	end
+	if stockOf(player, key) <= 0 then
+		busy[player] = nil
+		prompt(player, key, true) -- on l'achète, et il sert dès qu'il est payé
+		return
+	end
+	local took = false
+	local saved, data = update(player.UserId, function(d)
+		took = Boutique.take(d, key)
+		return took
+	end)
+	remember(player, data)
+	if not (saved and took) then
+		busy[player] = nil
+		if saved then
+			prompt(player, key, true)
+		else
+			note(player, "La boutique ne répond pas. Réessaie dans un instant.")
+		end
+		return
+	end
+	-- L'état a pu changer pendant l'écriture : on revérifie, sinon l'objet est rendu.
+	local still = Boutique.usable(B, key, context(player))
+	if still and apply(player, key) then
+		local mine = used[player] or {}
+		used[player] = mine
+		mine[key] = (mine[key] or 0) + 1
+		teamUsed[key] = (teamUsed[key] or 0) + 1
+		workspace:SetAttribute("BoutiqueEquipe", Boutique.encode(teamUsed))
+	else
+		local _, back = update(player.UserId, function(d)
+			Boutique.give(d, key, 1)
+			return true
+		end)
+		remember(player, back)
+		note(player, `Trop tard : ton {string.lower(nameOf(key))} t'est rendu.`)
+	end
+	busy[player] = nil
+	publish(player)
+end
+
+prompt = function(player: Player, key: string, thenUse: boolean)
+	local product = products[key]
+	if not product then
+		note(player, `{nameOf(key)} : pas encore en vente.`)
+		return
+	end
+	if thenUse then
+		wanted[player] = { Cle = key, At = os.clock() }
+	end
+	if CageService.InReprieve() and (key == "Trousseau" or key == "PassePartout") then
+		CageService.ExtendReprieve(PURCHASE_TIME) -- le temps de payer
+	end
+	MarketplaceService:PromptProductPurchase(player, product.Id)
+end
+
+---------------------------------------------------------------------------------------
+-- Achats
+
+local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
+	local key = byId[receipt.ProductId]
+	if not key then
+		readProducts() -- produit créé depuis le démarrage du serveur ?
+		key = byId[receipt.ProductId]
+		if not key then
+			warn(`[ShopService] Produit inconnu : {receipt.ProductId}`)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+	end
+	local granted = false
+	local ok, data = update(receipt.PlayerId, function(d)
+		granted = Boutique.receipt(d, tostring(receipt.PurchaseId), key)
+		return granted
+	end)
+	if not ok then
+		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox le renverra
+	end
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	if player then
+		remember(player, data)
+		if granted then
+			local want = wanted[player]
+			local fresh = want and want.Cle == key and os.clock() - want.At < WANT_TIME
+			if fresh then
+				wanted[player] = nil
+			end
+			if fresh and Boutique.usable(B, key, context(player)) then
+				task.spawn(use, player, key)
+			elseif fresh then
+				note(
+					player,
+					`Merci ! {nameOf(key)} rangé dans tes fournitures : trop tard cette fois, il servira plus tard.`
+				)
+			else
+				note(player, `Merci ! {nameOf(key)} rangé dans tes fournitures.`)
+			end
+		end
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+---------------------------------------------------------------------------------------
+-- Seconde chance
+
+local function reprieve(players: { Player }): number?
+	if not B.Actif then
+		return nil
+	end
+	for _, player in players do
+		local ctx = context(player)
+		ctx.Fini = false
+		for _, key in { "Trousseau", "PassePartout" } do
+			if (products[key] or stockOf(player, key) > 0) and Boutique.usable(B, key, ctx) then
+				return B.Sursis
+			end
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------------------
+-- Joueurs, parrainage
+
+local function welcome(player: Player)
+	local gifts = 0
+	local ok, data = update(player.UserId, function(d)
+		gifts = d.Annonces
+		d.Annonces = 0
+		return gifts > 0
+	end)
+	if not player.Parent then
+		return
+	end
+	if ok then
+		remember(player, data)
+	else
+		cache[player] = Boutique.clean(nil)
+		publish(player)
+	end
+	local P = B.Parrainage
+	local gift = string.lower(nameOf(P.Cadeau))
+	if gifts > 0 then
+		note(player, `Tes amis invités sont venus : {gifts} {gift} pour toi !`)
+	end
+
+	local join = player:GetJoinData()
+	local by = tonumber(join and join.ReferredByPlayerId)
+	if not (P.Actif and by and by > 0 and by ~= player.UserId) then
+		return
+	end
+	local got = false
+	local saved, mine = update(player.UserId, function(d)
+		got = Boutique.invited(d, by :: number, P.Cadeau, P.Nombre)
+		return got
+	end)
+	if not (saved and got) then
+		return -- déjà invité une fois
+	end
+	remember(player, mine)
+	note(player, `Invité par un ami : {P.Nombre} {gift} offert !`)
+	local host = Players:GetPlayerByUserId(by :: number)
+	local credited = false
+	local _, theirs = update(by :: number, function(d)
+		credited = Boutique.referred(d, player.UserId, P.Cadeau, P.Nombre, P.Max, host ~= nil)
+		return credited
+	end)
+	if host and credited then
+		remember(host, theirs)
+		note(host, `{player.DisplayName} est venu grâce à ton invitation : {P.Nombre} {gift} pour toi !`)
+	end
+end
+
+local function newGame()
+	table.clear(teamUsed)
+	table.clear(used)
+	table.clear(wanted)
+	workspace:SetAttribute("BoutiqueEquipe", nil)
+	for _, player in Players:GetPlayers() do
+		publish(player)
+	end
+end
+
+function ShopService.Init()
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Boutique"
+	remote.Parent = ReplicatedStorage:WaitForChild("Remotes")
+end
+
+function ShopService.Start()
+	if not B.Actif then
+		return
+	end
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(B.Magasin)
+	end)
+	if ok then
+		store = result
+	else
+		warn(`[ShopService] DataStore indisponible ({result}) : achats gardés pour la session.`)
+	end
+	MarketplaceService.ProcessReceipt = processReceipt
+	CageService.SetReprieve(reprieve)
+	CageService.OnDefeat(newGame)
+	workspace:GetAttributeChangedSignal("Phase"):Connect(function()
+		if workspace:GetAttribute("Phase") == "Partie" then
+			newGame()
+		end
+	end)
+
+	remote.OnServerEvent:Connect(function(player: Player, action: unknown, key: unknown)
+		local now = os.clock()
+		if now - (lastAsk[player] or -math.huge) < B.Delai then
+			return
+		end
+		lastAsk[player] = now
+		if action == "Ouvrir" then
+			if now - (lastRead[player] or -math.huge) > 20 then
+				lastRead[player] = now
+				task.spawn(refresh, player)
+			end
+			return
+		end
+		if typeof(key) ~= "string" or not Boutique.article(B, key) then
+			return
+		end
+		if action == "Acheter" then
+			prompt(player, key, false)
+		elseif action == "Utiliser" then
+			use(player, key)
+		end
+	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, _id: number, purchased: boolean)
+		local player = Players:GetPlayerByUserId(userId)
+		if player and not purchased then
+			wanted[player] = nil
+		end
+	end)
+
+	Players.PlayerAdded:Connect(function(player)
+		task.spawn(welcome, player)
+	end)
+	for _, player in Players:GetPlayers() do
+		task.spawn(welcome, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		cache[player] = nil
+		used[player] = nil
+		wanted[player] = nil
+		busy[player] = nil
+		lastAsk[player] = nil
+		lastRead[player] = nil
+	end)
+
+	readProducts()
+	task.spawn(function()
+		while true do
+			task.wait(B.Relire)
+			readProducts()
+		end
+	end)
+end
+
+return ShopService

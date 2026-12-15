@@ -489,4 +489,59 @@ Config.Badges = {
 	},
 }
 
+-- Boutique de l'internat, « l'économat » (ShopService, ShopController, Shared/Boutique) :
+-- fournitures payées en Robux (produits de développeur, créés sur create.roblox.com ou par
+-- tools/create_products.py). En jeu, chaque produit est reconnu par son NOM (accents,
+-- espaces et majuscules ignorés) : rien à coller ici. Id > 0 : force l'id du produit.
+-- Un objet acheté est gardé (DataStore Magasin) jusqu'à ce qu'on l'utilise ; acheté au
+-- moment où il sert (en cage, seconde chance), il est utilisé tout de suite.
+-- Max : utilisations par joueur et par partie ; MaxEquipe : pour toute l'équipe.
+Config.Boutique = {
+	Actif = true,
+	Magasin = "BoutiqueInternat", -- DataStore : objets gardés, achats déjà comptés, parrainage
+	Articles = {
+		{
+			Cle = "PassePartout",
+			Nom = "Passe-partout",
+			Prix = 25, -- prix conseillé à la création du produit (le vrai prix vient de Roblox)
+			Max = 2,
+			Description = "Ouvre ta propre cage : tu t'évades tout seul.",
+		},
+		{
+			Cle = "Trousseau",
+			Nom = "Trousseau du surveillant",
+			Prix = 75,
+			MaxEquipe = 1,
+			Description = "Ouvre toutes les cages d'un coup, même la tienne.",
+		},
+		{
+			Cle = "Piles",
+			Nom = "Piles neuves",
+			Prix = 15,
+			Max = 3,
+			Description = "Lampe rechargée à fond, et des piles en réserve.",
+		},
+		{
+			Cle = "Reveil",
+			Nom = "Réveil remonté",
+			Prix = 15,
+			Max = 3,
+			Description = "Un réveil en main, à lancer pour attirer Moui.",
+		},
+	},
+	-- Tout le monde attrapé : pendant Sursis secondes (avant l'écran de défaite), chacun peut
+	-- ouvrir toutes les cages (trousseau) ou la sienne (passe-partout). Moui reste figé.
+	Sursis = 12,
+	Etourdi = 8, -- après une seconde chance ou un trousseau, Moui ignore tout le monde (s)
+	Delai = 0.6, -- secondes au moins entre deux demandes d'un joueur
+	Relire = 300, -- secondes entre deux lectures de la liste des produits du jeu
+	-- Parrainage (système officiel de Roblox : SocialService:PromptGameInvite, puis
+	-- GetJoinData().ReferredByPlayerId) : l'invité et celui qui l'a invité reçoivent chacun
+	-- Nombre × Cadeau, une seule fois par invité (au plus Max invités récompensés).
+	Parrainage = { Actif = true, Cadeau = "PassePartout", Nombre = 1, Max = 20 },
+	-- Aimer le jeu ou le mettre en favori : seulement demandé, JAMAIS récompensé (les règles
+	-- de Roblox l'interdisent, et un pouce ne se vérifie pas).
+	Rappel = 4, -- secondes après le retour au parloir de la 1re partie : note « pouce vers le haut »
+}
+
 return Config

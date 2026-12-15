@@ -335,6 +335,33 @@ REPÈRES TECHNIQUES
   `python3 tools/gen_badges.py [--seulement a,b] [--brouillon]` (Blender : médailles de
   bronze, émail, lettres Cinzel, crâne ScatteringSkull CC0) → `assets/badges/*.png` (512 px,
   à mettre à la main sur create.roblox.com) ; `dev/tests/badges.test.luau`.
+- Boutique « l'économat » (`Config.Boutique`, produits de développeur en Robux) :
+  - Logique pure `Shared/Boutique.luau` (`normalize`, `match` des produits par leur nom,
+    `encode`/`decode` « Cle=n,Cle=n », `usable(config, clé, contexte)` → vrai ou raison,
+    `clean`, `give`, `take`, `receipt` (reçu compté une fois), `invited`, `referred`), testée
+    par `dev/tests/boutique.test.luau` (avec un chemin : exporte les articles en JSON).
+  - Serveur : `ShopService` (seul `MarketplaceService.ProcessReceipt` du jeu ; DataStore
+    `Config.Boutique.Magasin` par UpdateAsync ; produits lus par `GetDeveloperProductsAsync` et
+    reconnus par leur nom, sans id à coller ; attributs du Player `Stock`, `BoutiqueUtilises`,
+    de workspace `Boutique` (prix en vente), `BoutiqueEquipe` ; RemoteEvent `Remotes.Boutique` :
+    « Acheter »/« Utiliser » + clé, « Ouvrir » ; « Note » + texte vers le client ; parrainage
+    par `GetJoinData().ReferredByPlayerId`). Effets : `CageService.Escape(joueur)`,
+    `CageService.ReleaseAll()` (libérations sans sauveteur : pas de rappel `OnRelease`),
+    `MouiService.Daze(s)`, `PileService.Refill(joueur)`, `ReveilService.Give(joueur)`.
+  - Seconde chance : `CageService.SetReprieve(fn(joueurs) → secondes?)`, `InReprieve()`,
+    `ExtendReprieve(s)` (plafonnée), `PrisonerCount()` ; attribut de workspace `Sursis`
+    (heure de fin) ; Moui reste figé tant que `CageService.IsDefeated()`.
+  - Client : `Ui/ShopView.luau` (vue pure : bouton « ÉCONOMAT », fenêtre « Comptoir », carte
+    « SecondeChance » ; scènes `pc_boutique`, `pc_parloir_economat`, `pc_boutique_cage`,
+    `pc_seconde_chance`, `mobile_boutique`, `mobile_seconde_chance` de `ui.test.luau`) et
+    `ShopController` (B / SELECT, CAS `SecondeChance1/2`, `SocialService:PromptGameInvite`,
+    `AvatarEditorService:PromptSetFavorite` ; pouce et favori seulement demandés, jamais
+    récompensés).
+  - Produits : `python3 tools/create_products.py [--liste] [--maj]` (API Open Cloud
+    developer-products ; la clé doit avoir les droits « developer-product » lecture et écriture,
+    sinon il explique comment les créer à la main) ; icônes `python3 tools/gen_boutique.py
+    [--seulement a,b] [--brouillon]` (Blender, ~5 min) → `assets/boutique/*.png` (512 px).
+  - `Objets.build` : modèles « PassePartout » et « Trousseau » (icônes de la fenêtre).
 - Icône et miniatures de la page du jeu : `python3 tools/gen_promo.py [--seulement icone|miniature]
   [--brouillon] [--finition] [--brut dossier]` (Blender Cycles : couloir construit pour l'image,
   vrai Moui posé par `rig_moui.apply_pose` d'après les poses de `mouipose.test.luau` retouchées

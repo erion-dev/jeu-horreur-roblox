@@ -28,6 +28,8 @@ local NoteView = load("src/client/Ui/NoteView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
 local QteView = load("src/client/Ui/QteView.luau")
+local ShopView = load("src/client/Ui/ShopView.luau")
+local Config = load("src/shared/Config.luau")
 local Objets = load("src/shared/Objets.luau")
 local Reveil = load("src/shared/Reveil.luau")
 local Pages = load("src/shared/Pages.luau")
@@ -303,6 +305,79 @@ check(
 	not spec.Row.Visible and not spec.Top.Visible and spec.Toggle.Label.Text == "Regarder tes coéquipiers"
 )
 check("spectateur : touche Y", string.find((spec.Toggle.Key :: any).Lettre.Text, "Y", 1, true) ~= nil)
+
+-- Boutique (l'économat) : lignes, boutons, seconde chance.
+local function shopModel(kind: string)
+	if kind == "Reveil" then
+		return Reveil.build({ Scale = 1, Anchored = true, Name = "Reveil" })
+	end
+	return Objets.build(kind, nil, true)
+end
+for _, kind in Objets.Shop do
+	local model = Objets.build(kind, nil, true)
+	check(`boutique : modèle {kind}`, model.PrimaryPart ~= nil and #model:GetChildren() >= 4)
+end
+local SHOP_ROWS = {}
+for i, a in Config.Boutique.Articles do
+	SHOP_ROWS[i] = {
+		Cle = a.Cle,
+		Nom = a.Nom,
+		Description = a.Description,
+		Prix = a.Prix,
+		Stock = 0,
+		Usable = false,
+		Why = "Seulement pendant une partie.",
+	}
+end
+local shop = ShopView.build(Kit, root)
+ShopView.setRows(Kit, shop, SHOP_ROWS, shopModel)
+check("boutique : une ligne par article", #shop.List:GetChildren() == #Config.Boutique.Articles + 1)
+local first = shop.Rows[Config.Boutique.Articles[1].Cle]
+check("boutique : prix en Robux", string.find((first.Buy :: any).Texte.Text, "R", 1, true) ~= nil)
+check("boutique : rien à utiliser", not first.Use.Visible)
+check("boutique : objet en 3D", first.Viewport:FindFirstChildWhichIsA("Model") ~= nil)
+local rows2 = table.clone(SHOP_ROWS)
+rows2[1] = table.clone(SHOP_ROWS[1])
+rows2[1].Stock, rows2[1].Usable, rows2[1].Why = 2, true, nil
+rows2[2] = table.clone(SHOP_ROWS[2])
+rows2[2].Prix = nil
+ShopView.setRows(Kit, shop, rows2, shopModel)
+check("boutique : utiliser ce qu'on a", first.Use.Visible)
+check("boutique : stock affiché", string.find(first.Status.Text, "2", 1, true) ~= nil)
+local second = shop.Rows[Config.Boutique.Articles[2].Cle]
+check("boutique : pas encore en vente", not second.Buy.Active)
+check("boutique : fermée au départ", not shop.Panel.Visible)
+ShopView.setOpen(shop, true)
+check("boutique : ouverte", shop.Panel.Visible and shop.Shade.Visible)
+check("boutique : la fenêtre libère la souris", shop.Close.Modal)
+ShopView.setChip(Kit, shop, true, 76, "")
+check(
+	"boutique : bouton sous le bandeau, sans touche au doigt",
+	shop.Chip.Position.Y.Offset == 76 and not shop.ChipKey.Visible
+)
+ShopView.setSursis(Kit, shop, {
+	Left = 6,
+	Total = 12,
+	Options = {
+		{ Cle = "Trousseau", Titre = "OUVRIR TOUTES LES CAGES", Prix = 75, Stock = 0, Key = "1" },
+		{ Cle = "PassePartout", Titre = "M’ÉVADER SEUL", Prix = 25, Stock = 1, Key = "2" },
+	},
+})
+check("seconde chance : visible", shop.Sursis.Visible and shop.Seconds.Text == "6")
+near("seconde chance : anneau à moitié", shop.Ring.Right.Rotation, 180)
+check("seconde chance : deux choix", shop.Options.Trousseau.Button.Visible and shop.Options.PassePartout.Button.Visible)
+check(
+	"seconde chance : stock à la place du prix",
+	string.find(shop.Options.PassePartout.Sub.Text, "1", 1, true) ~= nil
+)
+ShopView.setSursis(
+	Kit,
+	shop,
+	{ Left = 3, Total = 12, Options = { { Cle = "Trousseau", Titre = "X", Stock = 0, Key = "" } } }
+)
+check("seconde chance : choix caché", not shop.Options.PassePartout.Button.Visible)
+ShopView.setSursis(Kit, shop, nil)
+check("seconde chance : cachée", not shop.Sursis.Visible)
 
 -- Polices : seulement les trois familles, jamais d'espace fine en Special Elite.
 local families = {
@@ -868,6 +943,117 @@ if out then
 		TouchView.button(Kit, t, "Souffle", "SOUFFLE")
 		TouchView.button(Kit, t, "Sortir", "SORTIR")
 		TouchView.place(t, Vector2.new(844 - 60, 390 - 55), 70, { "Souffle", "Sortir" })
+		return nil
+	end)
+
+	local function shopAt(holder, rows, open: boolean, chipTop: number?, keyName: string?)
+		local v = ShopView.build(Kit, holder)
+		ShopView.setRows(Kit, v, rows, shopModel)
+		ShopView.setFooter(
+			Kit,
+			v,
+			true,
+			true,
+			"Invite un ami : quand il arrive par ton invitation, vous recevez chacun 1 passe-partout."
+		)
+		ShopView.setOpen(v, open)
+		ShopView.setKeys(Kit, v, keyName or "B")
+		ShopView.setChip(Kit, v, chipTop ~= nil and not open, chipTop or 8, keyName or "B")
+		return v
+	end
+	local function rowsWith(changes)
+		local list = {}
+		for i, r in SHOP_ROWS do
+			list[i] = table.clone(r)
+			for k, v in changes[r.Cle] or {} do
+				list[i][k] = v
+			end
+		end
+		return list
+	end
+
+	scene("pc_boutique", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setRows(Kit, l, LOBBY)
+		LobbyView.setNight(Kit, l, { Level = "Normal", Votes = 1, Total = 3, Mine = "Normal" })
+		LobbyView.setFooter(Kit, l, "attente", { Ready = 1, Total = 3, MeReady = false, Left = 51 })
+		shopAt(holder, rowsWith({ PassePartout = { Stock = 1 } }), true, 8)
+		return nil
+	end)
+
+	scene("pc_parloir_economat", 1280, 720, function(holder)
+		local l = LobbyView.build(Kit, holder)
+		LobbyView.setRows(Kit, l, LOBBY)
+		LobbyView.setNight(Kit, l, { Level = "Normal", Votes = 1, Total = 3, Mine = "Normal" })
+		LobbyView.setFooter(Kit, l, "attente", { Ready = 1, Total = 3, MeReady = false, Left = 51 })
+		shopAt(holder, SHOP_ROWS, false, 8)
+		return nil
+	end)
+
+	scene("pc_boutique_cage", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 0, "SILENCE", false, 0)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		shopAt(
+			holder,
+			rowsWith({
+				PassePartout = { Stock = 1, Usable = true, Why = nil },
+				Trousseau = { Usable = true, Why = nil },
+				Piles = { Why = "Seulement libre dans l’internat." },
+				Reveil = { Why = "Seulement libre dans l’internat." },
+			}),
+			true,
+			76
+		)
+		return nil
+	end)
+
+	local SURSIS = {
+		Left = 8.4,
+		Total = 12,
+		Options = {
+			{ Cle = "Trousseau", Titre = "OUVRIR TOUTES LES CAGES", Prix = 75, Stock = 0, Key = "1" },
+			{ Cle = "PassePartout", Titre = "M’ÉVADER SEUL", Prix = 25, Stock = 1, Key = "2" },
+		},
+	}
+	scene("pc_seconde_chance", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		local v = shopAt(holder, SHOP_ROWS, false, nil)
+		ShopView.setSursis(Kit, v, SURSIS)
+		return nil
+	end)
+
+	scene("mobile_boutique", 844, 390, function(holder)
+		shopAt(
+			holder,
+			rowsWith({ Piles = { Stock = 2, Usable = true, Why = nil }, Reveil = { Usable = true, Why = nil } }),
+			true,
+			8,
+			""
+		)
+		return nil
+	end)
+
+	scene("mobile_seconde_chance", 844, 390, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setBand(Kit, m, "DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		m.Band.Visible = true
+		local v = shopAt(holder, SHOP_ROWS, false, nil, "")
+		local data = table.clone(SURSIS)
+		data.Options = {
+			{ Cle = "Trousseau", Titre = "OUVRIR TOUTES LES CAGES", Prix = 75, Stock = 0, Key = "" },
+			{ Cle = "PassePartout", Titre = "M’ÉVADER SEUL", Prix = 25, Stock = 1, Key = "" },
+		}
+		ShopView.setSursis(Kit, v, data)
 		return nil
 	end)
 

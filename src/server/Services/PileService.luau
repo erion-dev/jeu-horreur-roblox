@@ -112,6 +112,20 @@ local function change(player: Player)
 	end)
 end
 
+-- Boutique (« Piles neuves ») : la lampe repart pleine, et un paquet de plus dans le sac
+-- s'il y a de la place. Vrai si le joueur est libre dans l'internat.
+function PileService.Refill(player: Player): boolean
+	if player:GetAttribute("Etat") ~= nil or player:GetAttribute("Cache") then
+		return false
+	end
+	setCharge(player, L.Max)
+	local spare = spares(player)
+	if spare < L.Reserve then
+		player:SetAttribute("Piles", spare + 1)
+	end
+	return true
+end
+
 local function spawnPacks()
 	folder:ClearAllChildren()
 	local spots = CollectionService:GetTagged("PlacePile")

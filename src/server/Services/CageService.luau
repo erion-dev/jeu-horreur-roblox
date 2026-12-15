@@ -19,6 +19,16 @@
 	    (« Victoire » ou « Defaite », avant l'écran de fin)
 	  CageService.SetReturn(fn) → à la fin de la partie, fn() ramène tout le monde au parloir
 	    (LobbyService) ; sans elle, chacun réapparaît dans l'internat
+	  Boutique (ShopService) :
+	  CageService.SetReprieve(fn) → fn(joueurs) quand tout le monde est en cage : secondes de
+	    « seconde chance » avant l'écran de défaite (Remotes.Partie « Sursis » + heure de fin,
+	    attribut « Sursis » de workspace ; Moui reste figé), ou nil
+	  CageService.Escape(player) → passe-partout : il ouvre sa propre cage
+	  CageService.ReleaseAll() → trousseau : toutes les cages s'ouvrent
+	    Une libération pendant la seconde chance la termine : la partie continue. Ces
+	    libérations ne comptent pas pour les badges (OnRelease).
+	  CageService.ExtendReprieve(s) → un achat est en cours : encore au moins s secondes
+	  CageService.PrisonerCount(), CageService.InReprieve()
 	  Les joueurs au parloir (Etat « Attente ») ne comptent pas : la partie se joue entre ceux
 	  qui sont dans l'internat, et seulement pendant la phase « Partie » (attribut « Phase » de
 	  workspace, posé par LobbyService ; sans lui, toujours).
@@ -66,6 +76,11 @@ local placing: { [Player]: {} } = {} -- prisonniers ancrés dans leur cage en ce
 local returnAll: (() -> ())? = nil
 local releaseCallbacks: { (Player, Player) -> () } = {}
 local endCallbacks: { (string, { Player }) -> () } = {}
+local reprieveProvider: (({ Player }) -> number?)? = nil
+local reprieve = false -- seconde chance en cours (tout le monde est en cage, Moui figé)
+local reprieveToken = 0
+local reprieveEnds, reprieveLimit = 0, 0 -- heure du serveur : fin, et fin au plus tard
+local checkDefeat: (Player?, boolean?) -> ()
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -163,15 +178,25 @@ local function setPrisoner(cage: Cage, player: Player?)
 	cage.Prompt:SetAttribute("Active", player ~= nil)
 end
 
-local function release(cage: Cage, rescuer: Player)
-	local prisoner = cage.Prisoner
-	if not prisoner or rescuer:GetAttribute("Etat") ~= nil then
-		return -- personne à libérer, ou c'est un prisonnier qui essaie
+-- Seconde chance terminée par une libération (quelqu'un est de nouveau libre) : la partie
+-- continue. Vrai s'il y avait une seconde chance en cours.
+local function endReprieve(): boolean
+	if not reprieve then
+		return false
 	end
-	local root = rootOf(rescuer)
-	local prompt = cage.Prompt.Parent :: Attachment
-	if not root or (root.Position - prompt.WorldPosition).Magnitude > cage.Prompt.MaxActivationDistance + 4 then
-		return
+	reprieve = false
+	reprieveToken += 1
+	defeated = false
+	workspace:SetAttribute("Sursis", nil)
+	return true
+end
+
+-- Ouvre la cage et rend la main au prisonnier. `rescuer` : le coéquipier qui l'a ouverte à la
+-- main (nil = passe-partout ou trousseau de la boutique : pas compté pour les badges).
+local function free(cage: Cage, rescuer: Player?): boolean
+	local prisoner = cage.Prisoner
+	if not prisoner then
+		return false
 	end
 	setPrisoner(cage, nil)
 	if placing[prisoner] then
@@ -186,8 +211,10 @@ local function release(cage: Cage, rescuer: Player)
 	if prisoner.Parent then
 		prisoner:SetAttribute("Etat", nil)
 		remote:FireClient(prisoner, "Libere")
-		for _, callback in releaseCallbacks do
-			task.spawn(callback, rescuer, prisoner)
+		if rescuer then
+			for _, callback in releaseCallbacks do
+				task.spawn(callback, rescuer, prisoner)
+			end
 		end
 	end
 	swing(cage, OPEN_ANGLE)
@@ -197,6 +224,19 @@ local function release(cage: Cage, rescuer: Player)
 			swing(cage, 0)
 		end
 	end)
+	return true
+end
+
+local function release(cage: Cage, rescuer: Player)
+	if not cage.Prisoner or rescuer:GetAttribute("Etat") ~= nil then
+		return -- personne à libérer, ou c'est un prisonnier qui essaie
+	end
+	local root = rootOf(rescuer)
+	local prompt = cage.Prompt.Parent :: Attachment
+	if not root or (root.Position - prompt.WorldPosition).Magnitude > cage.Prompt.MaxActivationDistance + 4 then
+		return
+	end
+	free(cage, rescuer)
 end
 
 local function setup(model: Model)
@@ -263,6 +303,9 @@ end
 
 -- Fin de la partie : cages vidées, puis retour au parloir (ou réapparition dans l'internat).
 local function finish()
+	reprieve = false
+	reprieveToken += 1
+	workspace:SetAttribute("Sursis", nil)
 	table.clear(placing)
 	for _, cage in cages do
 		setPrisoner(cage, nil)
@@ -285,7 +328,24 @@ local function finish()
 end
 
 -- `leaving` : un joueur qui quitte le serveur (encore dans la liste des joueurs).
-local function checkDefeat(leaving: Player?)
+-- `final` : après une seconde chance que personne n'a prise (pas de nouvelle seconde chance).
+-- (Re)lance le compte à rebours de la seconde chance jusqu'à `ends` (heure du serveur).
+local function armReprieve(ends: number)
+	reprieveToken += 1
+	local token = reprieveToken
+	reprieveEnds = ends
+	workspace:SetAttribute("Sursis", ends)
+	task.delay(math.max(0, ends - workspace:GetServerTimeNow()), function()
+		if reprieve and token == reprieveToken then
+			reprieve = false
+			workspace:SetAttribute("Sursis", nil)
+			defeated = false
+			checkDefeat(nil, true) -- personne n'a pris la seconde chance : défaite
+		end
+	end)
+end
+
+function checkDefeat(leaving: Player?, final: boolean?)
 	local phase = workspace:GetAttribute("Phase")
 	if defeated or (phase ~= nil and phase ~= "Partie") then
 		return
@@ -314,6 +374,20 @@ local function checkDefeat(leaving: Player?)
 		if k then
 			kind, detail = k, d
 		end
+	end
+	-- Seconde chance (boutique) : avant l'écran de défaite, quelques secondes pour ouvrir les
+	-- cages (trousseau) ou la sienne (passe-partout). Moui reste figé (IsDefeated).
+	local seconds = if kind == "Defaite" and not final and reprieveProvider then reprieveProvider(inside) else nil
+	if seconds and seconds > 0 then
+		defeated = true
+		reprieve = true
+		local now = workspace:GetServerTimeNow()
+		reprieveLimit = now + seconds * 2.5
+		armReprieve(now + seconds)
+		for _, player in inside do
+			remote:FireClient(player, "Sursis", now + seconds)
+		end
+		return
 	end
 	defeated = true
 	for _, player in inside do
@@ -407,8 +481,62 @@ function CageService.SetReturn(fn: () -> ())
 	returnAll = fn
 end
 
+-- Vrai quand la partie est jouée (et pendant la seconde chance : Moui reste figé).
 function CageService.IsDefeated(): boolean
 	return defeated
+end
+
+function CageService.InReprieve(): boolean
+	return reprieve
+end
+
+-- fn(joueurs de la partie, tous en cage) → secondes de seconde chance, ou nil (défaite).
+function CageService.SetReprieve(fn: ({ Player }) -> number?)
+	reprieveProvider = fn
+end
+
+-- Un achat est en cours pendant la seconde chance : il reste au moins `seconds` secondes
+-- (sans dépasser 2,5 fois la durée de départ).
+function CageService.ExtendReprieve(seconds: number)
+	if not reprieve then
+		return
+	end
+	local ends = math.min(reprieveLimit, math.max(reprieveEnds, workspace:GetServerTimeNow() + seconds))
+	if ends > reprieveEnds + 0.1 then
+		armReprieve(ends)
+	end
+end
+
+function CageService.PrisonerCount(): number
+	local n = 0
+	for _, cage in cages do
+		if cage.Prisoner then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Passe-partout : le prisonnier ouvre sa propre cage. → (ouverte, seconde chance terminée)
+function CageService.Escape(player: Player): (boolean, boolean)
+	for _, cage in cages do
+		if cage.Prisoner == player then
+			free(cage, nil)
+			return true, endReprieve()
+		end
+	end
+	return false, false
+end
+
+-- Trousseau : toutes les cages s'ouvrent. → (prisonniers libérés, seconde chance terminée)
+function CageService.ReleaseAll(): (number, boolean)
+	local n = 0
+	for _, cage in cages do
+		if free(cage, nil) then
+			n += 1
+		end
+	end
+	return n, n > 0 and endReprieve()
 end
 
 function CageService.Init()

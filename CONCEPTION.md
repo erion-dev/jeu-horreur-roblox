@@ -465,6 +465,24 @@ Décision du créateur : une icône et une miniature faites « comme pour les ta
 - **Icône (512 × 512) :** le visage de Moui de trois quarts, penché sur le joueur, éclairé par en dessous à la lampe torche, liseré froid derrière ; titre en bas (une version sans titre existe aussi).
 - **Finition d'affiche :** ombres bleu-vert et lumières chaudes, contraste, halo des lumières, aberration des bords, grain de film, vignettage.
 
+## La boutique (l'économat), le parrainage et le pouce vers le haut
+
+Décision du créateur : des achats en jeu (libérer, « tout libérer »…) et des récompenses de parrainage. Réglages dans `Config.Boutique`, logique pure `Shared/Boutique`, service `ShopService`, fenêtre `ShopView` / `ShopController`, icônes dans `assets/boutique/` (`python3 tools/gen_boutique.py`).
+
+- **L'économat** : la réserve de fournitures de l'internat, payée en Robux (produits de développeur). Quatre fournitures, chacune gardée d'une partie à l'autre tant qu'on ne s'en sert pas :
+  - **Passe-partout** (25 R$) : en cage, on ouvre **sa propre cage** et on s'évade seul. 2 par partie au plus.
+  - **Trousseau du surveillant** (75 R$) : en cage ou libre, **ouvre toutes les cages** d'un coup (la sienne aussi) et Moui reste étourdi 8 s. Un seul par partie pour toute l'équipe.
+  - **Piles neuves** (15 R$) : lampe rechargée à fond, plus une pile en réserve. 3 par partie.
+  - **Réveil remonté** (15 R$) : un réveil en main, à lancer pour attirer Moui ailleurs. 3 par partie.
+- Les limites par partie gardent le jeu difficile : on ne gagne pas en payant, on se rattrape une fois.
+- **Ouvrir l'économat** : bouton « [B] ÉCONOMAT » en haut de l'écran (B au clavier, SELECT à la manette, toucher sur téléphone). Il n'est montré qu'au parloir, en cage, une fois sorti, ou quand une fourniture qu'on a peut servir (toujours sur téléphone) : jamais pendant la cinématique ni sur l'écran de fin. Chaque ligne : l'objet en 3D, son nom, ce qu'il fait, son prix et « UTILISER » quand on en a un. Acheter quand on peut s'en servir : il sert **tout de suite** une fois payé.
+- **Seconde chance** : quand tout le monde est en cage, avant l'écran de défaite, une carte « TOUT LE MONDE EST ATTRAPÉ — Seconde chance » laisse **12 secondes** (plus le temps de payer) pour « OUVRIR TOUTES LES CAGES » (trousseau, touche 1 / X) ou « M’ÉVADER SEUL » (passe-partout, touche 2 / Y). Moui reste figé pendant ce temps, puis étourdi 8 s si quelqu'un s'en sert. Elle n'apparaît que si quelqu'un peut vraiment s'en servir (produit en vente ou déjà en stock).
+- Une libération achetée ne compte pas pour le badge « Libérateur » (il faut ouvrir les cages à la main).
+- **Parrainage** (le système officiel de Roblox) : le bouton « INVITER DES AMIS » ouvre l'invitation de Roblox. Un ami qui arrive par cette invitation reçoit **un passe-partout offert**, et celui qui l'a invité aussi (une fois par ami invité, jusqu'à 20 ; s'il n'est pas en ligne, il le trouve à sa prochaine venue).
+- **Pouce vers le haut et favoris** : seulement **demandés**, jamais récompensés (les règles de Roblox l'interdisent, et un pouce ne se vérifie pas). Une note discrète après la première partie (« Le jeu te plaît ? Un pouce vers le haut sur sa page nous aide beaucoup. »), une ligne en bas de l'économat et un bouton « AJOUTER AUX FAVORIS ».
+- **Les produits** se créent sur create.roblox.com (Monétisation, Produits de développeur) avec **exactement ces noms**, ou par `python3 tools/create_products.py` si la clé Open Cloud a la permission « developer-product » ; le jeu les reconnaît par leur nom, sans id à coller. Tant qu'aucun n'est créé, l'économat et la seconde chance ne s'affichent pas.
+- **Icônes** : les objets posés sur le vieux bureau de noyer de l'économe, à la lumière d'une lampe de bureau (rendus 3D dans Blender) : clé de fer forgé à anneau trilobé avec son étiquette de carton, trousseau de quatre clés (laiton, fer, cuivre, nickel), trois piles d'époque bleu nuit et crème, réveil rouge à deux cloches arrêté à 3 h 07.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*
