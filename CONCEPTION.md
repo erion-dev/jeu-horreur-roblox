@@ -421,6 +421,12 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - **Nuit de cauchemar** : être dehors quand la partie est gagnée en Cauchemar.
   - **Archiviste** : retrouver les 8 pages de l'internat.
 - Un badge gagné affiche aussi une note en laiton dans le jeu (« Badge gagné : Libérateur »).
+- **Icônes (décision du créateur : « comme un graphiste », pas des formes assemblées) :** de vraies **médailles de métal ciselé** rendues en 3D (`tools/gen_badges.py`, Blender) : bronze vieilli au bord perlé, bandeau d'émail noir où le nom est frappé en capitales romaines dorées, champ d'émail translucide sur un fond guilloché, filet d'or, sujet en relief :
+  - Première évasion : grille de fer forgé entrouverte sous un croissant de lune, émail bleu nuit ;
+  - Sans une égratignure : écu d'argent intact, trois coups de griffe passés juste à côté, émail vert ;
+  - Libérateur : cadenas ouvert et chaîne brisée, émail ambre ;
+  - Nuit de cauchemar : crâne d'os devant la pleine lune, émail rouge sang ;
+  - Archiviste : livre ouvert et plume, émail prune.
 - Les badges sont **créés par le créateur** sur create.roblox.com (jamais par script : au-delà de 5 par jour, la création coûte des Robux). Tant que l'id d'un badge vaut 0 dans `Config.Badges`, il n'est pas donné.
 
 ## L'habillage des pièces (le décor)
@@ -429,7 +435,7 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - Posé par script à chaque construction de la carte (`Map/Habillage`), au hasard mais **toujours pareil** pour une pièce donnée (graine tirée de son nom). Chaque pièce a son thème :
   - **dortoirs** : patères à manteaux, dessins d'enfants scotchés, crucifix, traits comptés gravés au mur, « IL ENTEND TOUT » ;
   - **classe** : frise de l'alphabet, panneau « Silence », règlement ; **réfectoire** : règlement, calendrier ; **sanitaires et douches** : patères à serviettes, moisissure ;
-  - **galerie et bureau du directeur** : tableaux dorés (portraits sans visage, l'internat la nuit, la mer en tempête) ; **bibliothèque, archives** : livres et papiers par terre ;
+  - **galerie et bureau du directeur** : tableaux dorés (portraits des anciens de l'internat, l'internat la nuit, la mer en tempête) ; **bibliothèque, archives** : livres et papiers par terre ;
   - **cave, chaufferie, grenier** : toiles d'araignée, suie, crasse.
 - Partout : corniche moulurée sous le plafond (sauf grenier, cave et pièces sous les toits), appliques en laiton, étagères avec livres et bocaux, taches d'humidité, fissures avec des gravats au pied du mur, peinture écaillée, taches au plafond, crasse au sol, toiles d'araignée dans les coins hauts, **poussière qui flotte** dans la lumière.
 - Objets laissés là : chaussures, valises (le parloir garde celles des nouveaux), cubes à lettres, ours en peluche (un lit sur cinq environ, il lui manque un œil), poupées de porcelaine fêlées, bouteilles, seaux, horloges arrêtées, ampoules mortes au bout de leur fil. Quelques **bougies allumées** (chapelle, grenier, cave, bibliothèque...) : quelqu'un vit encore ici. Elles restent allumées pendant les coupures de courant.
@@ -437,7 +443,13 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - Tapis à liseré doré, médaillon et franges ; pupitre du registre mouluré, lampe à huile ronde.
 - Meubles plus fins : pommeaux et drap rabattu des lits, armoires à panneaux et fronton, casiers numérotés, chaises à barreaux, fauteuils capitonnés, horloge comtoise avec cadran peint, balancier et poids.
 - Le calendrier est arrêté au **23 novembre 1963** (la nuit où tout a basculé, à recouper avec les pages).
-- Les images (taches, dessins, affiches, tableaux) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
+- Les images (taches, dessins, affiches) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
+- **Les tableaux sont de vraies peintures à l'huile** (décision du créateur : des têtes qui ressemblent vraiment à des personnes, plus des bonshommes) : `tools/gen_tableaux.py` part d'un **vrai visage scanné** (CC-BY, voir `CREDITS.md`), le coiffe, le rase ou lui pousse une barbe, l'habille, l'éclaire comme un portrait de peintre (lumière de côté, fond sombre), puis peint l'image (aplats, coups de pinceau, vernis jauni, toile, craquelures, crasse). Quatre portraits, des personnages inventés :
+  - **le fondateur** : patriarche à barbe grise, redingote et chaîne de montre ; ses yeux sont noyés d'ombre avec un petit éclat : **il a l'air de vous suivre du regard** (hall, galerie, parloir) ;
+  - **l'aumônier** : soutane, col romain, tête baissée en prière, éclairé par une bougie (chapelle, bibliothèque, galerie) ;
+  - **le directeur** : cheveux plaqués, moustache, lunettes rondes où brille un reflet qui cache ses yeux (son bureau, hall, bibliothèque) ;
+  - **le fondateur gratté** : le même tableau, yeux crevés au couteau et toile entaillée (bureau du surveillant, galerie).
+  - Paysages : **l'internat la nuit** (la vraie façade du jeu vue de derrière le portail, sous un ciel d'orage et un éclair) et **la mer en tempête** (houle, écume, trois-mâts couché par une lame, phare sur son rocher, lune voilée).
 - **Vrais modèles 3D** (modèles libres retravaillés, voir `CREDITS.md`) : les **fauteuils** deviennent de vieux fauteuils de damas rouge sombre, le **parloir** a un canapé de cuir usé à la place d'un banc, et des **crânes jaunis** traînent dans la chapelle, les archives, le grenier et la cave. Ils sont seulement décoratifs : les collisions restent celles des formes simples d'avant (invisibles), et si un modèle ne charge pas, la forme simple reste visible.
 - Sketchfab : prévu pour d'autres objets (cheval à bascule, piano…), seulement CC0 ou CC-BY ; le téléchargement attend que la clé Sketchfab soit réenregistrée dans l'environnement. En attendant, les modèles viennent de la collection libre de Khronos (CC0 / CC-BY).
 

@@ -5,7 +5,6 @@ Images du décor de l'internat (Decal de Roblox), générées par script (numpy 
     fissures, peinture écaillée, suie, griffures, crasse, toiles d'araignée ;
   - papiers : feuille manuscrite, dessins d'enfants, inscriptions sur les murs,
     règlement de l'internat, calendrier, panneau « Silence », frise de l'alphabet ;
-  - tableaux des cadres : portraits sans visage, l'internat la nuit, une mer d'orage ;
   - poussière (particule qui flotte dans le faisceau de la lampe).
 
 Les images ont un canal alpha (PNG RGBA) : le mur reste visible autour d'une tache.
@@ -16,7 +15,8 @@ Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_decals.py --seulement tache1,toile seulement ces images
   python3 tools/gen_decals.py --planche fichier.png   planche de toutes les images (contrôle)
 
-Le résultat est toujours le même (graines fixes).
+Le résultat est toujours le même (graines fixes). Les tableaux des cadres (portraits,
+l'internat la nuit, la mer en tempête) sont peints par tools/gen_tableaux.py.
 """
 
 import math
@@ -539,109 +539,6 @@ def cadran():
 # Tableaux
 
 
-def varnish(a, seed):
-    """Vernis jauni et craquelures d'un vieux tableau."""
-    h, w = a.shape[:2]
-    a = a.copy()
-    a[..., :3] = a[..., :3] * np.array([1.0, 0.9, 0.62]) * 0.92 + np.array([0.03, 0.02, 0.0])
-    cells = noise(h, w, seed, 0.03, 0.8)
-    crack = np.exp(-(((cells * 40) % 1 - 0.5) / 0.035) ** 2) * 0.18
-    a[..., :3] *= (1 - crack)[..., None]
-    x, y = grid(w, h)
-    a[..., :3] *= (1 - 0.45 * np.clip(x * x + y * y, 0, 1.5) ** 1.2)[..., None]
-    return a
-
-
-def brush(h, w, seed, stretch=6):
-    n = noise(h, w, seed, 0.08, 1.6)
-    k = np.ones((1, stretch)) / stretch
-    from numpy.lib.stride_tricks import sliding_window_view
-
-    pad = np.pad(n, ((0, 0), (stretch // 2, stretch - stretch // 2 - 1)), mode="edge")
-    return (sliding_window_view(pad, stretch, axis=1) * k[0]).sum(-1)
-
-
-def portrait(seed, female):
-    w, h = 512, 640
-    x, y = grid(w, h)
-    b = brush(h, w, seed)
-    bg = np.dstack([0.16 + 0.06 * b, 0.12 + 0.05 * b, 0.08 + 0.03 * b])
-    # Épaules et vêtement sombre.
-    shoulders = smooth(0.02, -0.02, (x / 0.85) ** 2 + ((y - 1.05) / 0.62) ** 2 - 1)
-    head_y = -0.18
-    head = smooth(0.03, -0.03, (x / 0.27) ** 2 + ((y - head_y) / 0.36) ** 2 - 1)
-    neck = smooth(0.02, -0.02, np.abs(x) - 0.11) * (y > head_y) * (y < 0.5)
-    img = bg.copy()
-    cloth = np.array([0.08, 0.07, 0.07]) if not female else np.array([0.18, 0.08, 0.10])
-    img = img * (1 - shoulders[..., None]) + (cloth + 0.04 * b[..., None]) * shoulders[..., None]
-    skin = np.array([0.62, 0.50, 0.40])
-    light = np.clip(0.75 - 0.6 * (x + 0.15), 0.25, 1.0)
-    face = skin * (light * (0.85 + 0.15 * b))[..., None]
-    m = np.clip(head + neck, 0, 1)[..., None]
-    img = img * (1 - m) + face * m
-    if female:
-        hair = smooth(0.03, -0.03, (x / 0.36) ** 2 + ((y - head_y + 0.08) / 0.42) ** 2 - 1) * (1 - head * smooth(-0.1, 0.05, y - head_y + 0.05))
-        img = img * (1 - hair[..., None]) + np.array([0.12, 0.08, 0.05]) * hair[..., None]
-    # Le visage est gratté : traits clairs et sombres en travers.
-    g = rng(seed + 3)
-    layer, draw = draw_layer(w, h)
-    for _ in range(70):
-        cx = w / 2 + g.normal(0, 40)
-        cy = h * (0.5 + head_y / 2) + g.normal(0, 50)
-        a = g.uniform(-0.6, 0.6) + math.pi / 2
-        ln = g.uniform(30, 110)
-        col = (25, 20, 18, 200) if g.random() < 0.6 else (190, 170, 140, 160)
-        draw.line([(cx - math.cos(a) * ln / 2, cy - math.sin(a) * ln / 2), (cx + math.cos(a) * ln / 2, cy + math.sin(a) * ln / 2)], fill=col, width=int(g.uniform(2, 5)))
-    out = np.dstack([img, np.ones((h, w))])
-    out = over(out, layer.filter(ImageFilter.GaussianBlur(0.8)))
-    return varnish(out, seed + 9)
-
-
-def internat_nuit():
-    w, h = 640, 480
-    x, y = grid(w, h)
-    b = brush(h, w, 201)
-    sky = np.dstack([0.10 + 0.08 * (1 - y), 0.12 + 0.08 * (1 - y), 0.18 + 0.10 * (1 - y)]) * (0.85 + 0.25 * b[..., None])
-    hills = smooth(0.01, -0.01, y - (0.45 + 0.08 * np.sin(x * 3.1) + 0.04 * np.sin(x * 7 + 1)))
-    img = sky * (1 - hills[..., None]) + np.array([0.06, 0.07, 0.05]) * hills[..., None]
-    # Le bâtiment : un rectangle sombre, un toit, des fenêtres dont une seule éclairée.
-    bx = (np.abs(x - 0.05) < 0.45) & (y > -0.05) & (y < 0.5)
-    roof = (y > -0.25) & (y <= -0.05) & (np.abs(x - 0.05) < 0.45 - (y + 0.05) * -1.2)
-    house = (bx | roof).astype(np.float64)
-    img = img * (1 - house[..., None]) + np.array([0.04, 0.04, 0.05]) * house[..., None]
-    for i in range(6):
-        for j in range(2):
-            wx, wy = -0.3 + i * 0.13, 0.08 + j * 0.2
-            win = (np.abs(x - wx) < 0.03) & (np.abs(y - wy) < 0.05)
-            lit = i == 4 and j == 0
-            col = np.array([0.95, 0.75, 0.35]) if lit else np.array([0.10, 0.11, 0.14])
-            img = np.where(win[..., None], col, img)
-    moonlight = np.exp(-(((x + 0.62) ** 2 + (y + 0.55) ** 2) / 0.012))
-    img = img + np.array([0.6, 0.6, 0.5]) * moonlight[..., None]
-    out = np.dstack([np.clip(img, 0, 1), np.ones((h, w))])
-    return varnish(out, 202)
-
-
-def mer_orage():
-    w, h = 640, 480
-    x, y = grid(w, h)
-    b = brush(h, w, 211, 9)
-    sky = np.dstack([0.22 + 0.15 * b, 0.22 + 0.14 * b, 0.20 + 0.12 * b]) * (0.7 + 0.3 * (1 - y[..., None]) / 2)
-    horizon = 0.15 + 0.05 * np.sin(x * 9) * b
-    sea = smooth(-0.01, 0.01, y - horizon)
-    water = np.dstack([0.08 + 0.1 * b, 0.12 + 0.1 * b, 0.12 + 0.08 * b])
-    foam = smooth(0.7, 0.9, brush(h, w, 212, 14)) * sea * 0.6
-    img = sky * (1 - sea[..., None]) + water * sea[..., None]
-    img = img + foam[..., None] * 0.6
-    # Le voilier penché au loin.
-    hull = (np.abs(x - 0.25) < 0.12 - (y - 0.12) * 0.5) & (y > 0.1) & (y < 0.16)
-    sail = (x > 0.2) & (x < 0.2 + (0.1 - y) * 0.5) & (y > -0.25) & (y < 0.1)
-    boat = (hull | sail).astype(np.float64)
-    img = img * (1 - boat[..., None]) + np.array([0.05, 0.04, 0.04]) * boat[..., None]
-    out = np.dstack([np.clip(img, 0, 1), np.ones((h, w))])
-    return varnish(out, 213)
-
-
 def poussiere():
     n = 64
     x, y = grid(n)
@@ -673,10 +570,6 @@ MAKERS = {
     "Calendrier": calendrier,
     "Silence": silence,
     "Alphabet": alphabet,
-    "Portrait1": lambda: portrait(301, False),
-    "Portrait2": lambda: portrait(302, True),
-    "Internat": internat_nuit,
-    "Mer": mer_orage,
     "Poussiere": poussiere,
     "Cadran": cadran,
 }

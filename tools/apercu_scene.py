@@ -100,6 +100,7 @@ def main():
 	parser.add_argument(
 		"--clair", action="store_true", help="éclairage d'atelier uniforme (juger les formes, pas l'ambiance)"
 	)
+	parser.add_argument("--transparent", action="store_true", help="ciel transparent (PNG RGBA)")
 	args = parser.parse_args(argv)
 	with open(args.json, encoding="utf-8") as f:
 		data = json.load(f)
@@ -118,6 +119,9 @@ def main():
 	for light in data["lights"]:
 		base.add_light(light, static)
 
+	if args.transparent:
+		bpy.context.scene.render.film_transparent = True
+		bpy.context.scene.render.image_settings.color_mode = "RGBA"
 	if args.clair:
 		bpy.context.scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.55, 0.58, 1)
 	only = set(args.only.split(",")) if args.only else None

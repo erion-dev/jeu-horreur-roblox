@@ -3,9 +3,9 @@
 	Tout est décor (aucune collision, rien d'interrogeable), rangé dans le dossier « Decor »
 	de la carte, une sous-dossier par pièce :
 
-	  - aux murs : cadres (tableaux aux visages grattés), crucifix, affiches (règlement,
-	    calendrier, « Silence »), dessins d'enfants punaisés, inscriptions, patères avec
-	    manteaux ou serviettes, appliques éteintes, étagères ;
+	  - aux murs : cadres (portraits et paysages peints à l'huile, tools/gen_tableaux.py),
+	    crucifix, affiches (règlement, calendrier, « Silence »), dessins d'enfants punaisés,
+	    inscriptions, patères avec manteaux ou serviettes, appliques éteintes, étagères ;
 	  - salissures (Decal sur une pièce invisible) : taches d'humidité, moisissure, fissures,
 	    peinture écaillée, suie, griffures, sur les murs et les plafonds ; toiles d'araignée
 	    dans les coins ;
@@ -75,7 +75,7 @@ local Base = {
 	Corniche = true,
 	Moisi = 0.2,
 	Griffures = 0,
-	Tableaux = { "Portrait1", "Portrait2", "Internat", "Mer" },
+	Tableaux = { "Portrait1", "Portrait3", "Internat", "Portrait2", "Mer" },
 	Horloge = 0,
 	Ampoules = 0,
 	Chaussures = 0,
@@ -230,7 +230,7 @@ Habillage.Themes = {
 		Reglement = 1,
 		Patere = "Manteaux",
 		Calendrier = 1,
-		Tableaux = { "Portrait1", "Portrait2" },
+		Tableaux = { "Portrait1", "Portrait3" },
 	},
 	Bureau = {
 		Bouteilles = 1,
@@ -239,7 +239,7 @@ Habillage.Themes = {
 		Reglement = 1,
 		Etageres = 1,
 		Papiers = 4,
-		Tableaux = { "Portrait1" },
+		Tableaux = { "Portrait4" },
 	},
 	Cuisine = {
 		Bouteilles = 4,
@@ -272,7 +272,7 @@ Habillage.Themes = {
 		Papiers = 6,
 		Livres = 6,
 		Toiles = 4,
-		Tableaux = { "Portrait1", "Portrait2" },
+		Tableaux = { "Portrait3", "Portrait2" },
 	},
 	Chapelle = { Cranes = 1, Bougies = 2, Crucifix = 2, Cadres = 2, Toiles = 4, Taches = 6, Tableaux = { "Portrait2" } },
 	Lingerie = {
@@ -290,7 +290,7 @@ Habillage.Themes = {
 		Cadres = 14,
 		Griffures = 1,
 		Toiles = 3,
-		Tableaux = { "Portrait1", "Portrait2", "Portrait1", "Internat" },
+		Tableaux = { "Portrait1", "Portrait2", "Portrait3", "Portrait4", "Internat" },
 	},
 	BureauDirecteur = {
 		Bouteilles = 2,
@@ -300,7 +300,7 @@ Habillage.Themes = {
 		Reglement = 1,
 		Etageres = 1,
 		Papiers = 5,
-		Tableaux = { "Portrait1" },
+		Tableaux = { "Portrait3" },
 	},
 	Archives = {
 		Cranes = 1,
@@ -1957,7 +1957,7 @@ function Habillage.build(
 		end
 		for i = 1, t.Cadres do
 			local key = t.Tableaux[(i - 1) % #t.Tableaux + 1]
-			local portrait = key == "Portrait1" or key == "Portrait2"
+			local portrait = string.sub(key, 1, 8) == "Portrait"
 			local s = rand(0.9, 1.25)
 			local w, h = if portrait then 2.5 * s else 3.6 * s, if portrait then 3.1 * s else 2.7 * s
 			wall(w + 0.6, h + 0.6, 0.3, 6.2, 8.2, function(cf)

@@ -283,9 +283,13 @@ def grade(path):
 	# Étalonnage du jeu (ColorCorrection de default.project.json) : désaturé, contrasté.
 	from PIL import Image, ImageEnhance
 
-	img = Image.open(path).convert("RGB")
+	img = Image.open(path)
+	alpha = img.getchannel("A") if img.mode == "RGBA" else None
+	img = img.convert("RGB")
 	img = ImageEnhance.Color(img).enhance(0.62)
 	img = ImageEnhance.Contrast(img).enhance(1.16)
+	if alpha:
+		img.putalpha(alpha)
 	img.save(path)
 
 

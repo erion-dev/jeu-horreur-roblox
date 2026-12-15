@@ -86,8 +86,11 @@ FILES = {
     "Calendrier": ("decals/Calendrier.png", "image", "Moui Barley : calendrier de 1963 (décor)."),
     "Silence": ("decals/Silence.png", "image", "Moui Barley : panneau « Silence » (décor)."),
     "Alphabet": ("decals/Alphabet.png", "image", "Moui Barley : frise de l'alphabet (décor)."),
-    "Portrait1": ("decals/Portrait1.png", "image", "Moui Barley : portrait sans visage (décor)."),
-    "Portrait2": ("decals/Portrait2.png", "image", "Moui Barley : portrait sans visage (décor)."),
+    # Tableaux peints par tools/gen_tableaux.py.
+    "Portrait1": ("decals/Portrait1.png", "image", "Moui Barley : portrait peint du fondateur (décor)."),
+    "Portrait2": ("decals/Portrait2.png", "image", "Moui Barley : portrait peint de l'aumônier (décor)."),
+    "Portrait3": ("decals/Portrait3.png", "image", "Moui Barley : portrait peint du directeur (décor)."),
+    "Portrait4": ("decals/Portrait4.png", "image", "Moui Barley : portrait gratté du fondateur (décor)."),
     "Internat": ("decals/Internat.png", "image", "Moui Barley : tableau de l'internat la nuit (décor)."),
     "Mer": ("decals/Mer.png", "image", "Moui Barley : tableau de la mer en tempête (décor)."),
     "Poussiere": ("decals/Poussiere.png", "image", "Moui Barley : grain de poussière (particule) (décor)."),

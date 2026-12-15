@@ -263,10 +263,12 @@ REPÈRES TECHNIQUES
 - Aperçu Blender d'un coin de la carte : `lune run dev/apercu/scene.luau sortie.json preset`
   (generateur, verre, fenetre, parloir, salon = le parloir de l'intérieur avec son habillage ;
   `piece <Pièce> [fill]` : 3 vues d'une pièce ;
-  `decor <Pièce> <NomDePièce> [dist]` : gros plan ; caméras avec lampe torche, appoint, flash
+  `decor <Pièce> <NomDePièce> [dist]` : gros plan ; `tableau` : la façade vue de derrière le
+  portail, pour le tableau de l'internat ; caméras avec lampe torche, appoint, flash
   d'éclair) puis `python3 tools/apercu_scene.py --json sortie.json --out dossier [--only a,b]
-  [--clair]` (`--clair` : éclairage d'atelier pour juger les formes ; ~35 s à 2 min par image ;
-  les Decal sont dessinés).
+  [--clair] [--transparent]` (`--clair` : éclairage d'atelier pour juger les formes ;
+  `--transparent` : ciel transparent, PNG RGBA ; ~35 s à 2 min par image ; les Decal sont
+  dessinés).
 - Habillage (décor sans collision) : `src/server/Map/Habillage.luau` (pur :
   `Habillage.build(Builder, Plan, root, images?, rooms?)`, thèmes par pièce
   `Habillage.Themes`, réglages `Habillage.Settings`) construit par `MapService` après la
@@ -281,7 +283,14 @@ REPÈRES TECHNIQUES
   boîtes de toute la carte : rien ne se pose dans un mur, un meuble ou une place du jeu
   (`map.test.luau` le vérifie). Images : `python3 tools/gen_decals.py [--seulement a,b]
   [--planche fichier.png]` → `assets/decals/*.png` (envoyées par `upload_assets.py`, type
-  Image) ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
+  Image) ; les tableaux (Portrait1 à 4, Internat, Mer) viennent de
+  `python3 tools/gen_tableaux.py [--seulement a,b] [--brouillon] [--peinture] [--brut dossier]
+  [--planche fichier.png]` (Blender + OpenCV : tête scannée LeePerrySmith CC-BY, voir
+  `assets/source/leeperrysmith/README.md`, coiffée, habillée et éclairée, ou la carte rendue
+  par le preset `tableau`, puis peinte : Kuwahara, coups de pinceau le long des formes,
+  vernis, toile, craquelures ; rendus gardés dans `~/.cache/moui-tableaux`, `--peinture` les
+  réutilise ; ~5 min par portrait) ; une clé « Portrait… » de `Tableaux` prend un cadre en
+  hauteur ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
   (= `Assets.Images`, réglé par `MapService`) et l'attribut `Image`. Face d'un Decal : sur
   Back, l'image a sa droite vers +X local et son haut vers +Y.
 - Modèles 3D du décor : `python3 tools/gen_decor_models.py [--apercu dossier]` (Blender)
@@ -323,7 +332,9 @@ REPÈRES TECHNIQUES
   (`CageService.OnRelease(fn(sauveteur, prisonnier))`, `CageService.OnEnd(fn(résultat,
   joueurs))`, DataStore `Config.Badges.Magasin` pour les libérations, RemoteEvent
   `Remotes.Badges` « Badge » + nom → note de `MessageController`). Icônes :
-  `python3 tools/gen_badges.py` → `assets/badges/*.png` ; `dev/tests/badges.test.luau`.
+  `python3 tools/gen_badges.py [--seulement a,b] [--brouillon]` (Blender : médailles de
+  bronze, émail, lettres Cinzel, crâne ScatteringSkull CC0) → `assets/badges/*.png` (512 px,
+  à mettre à la main sur create.roblox.com) ; `dev/tests/badges.test.luau`.
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
   d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
 - Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
@@ -384,7 +395,7 @@ REPÈRES TECHNIQUES
   injectée par le proxy), media.sketchfab.com et sketchfab-prod-media.s3.amazonaws.com.
   La recherche marche sans clé ; le téléchargement répond « Authentication credentials were
   not provided » tant que le secret réseau Sketchfab n'est pas (ré)enregistré dans
-  l'environnement.
+  l'environnement (hôte api.sketchfab.com, en-tête Authorization, valeur `Token <clé>`).
   Ne prendre que des modèles CC0 ou CC-BY (jamais NC ni ND), garder l'original dans
   `assets/source/` et créditer l'auteur dans `CREDITS.md`.
 - Envoi direct dans Roblox (Open Cloud) : `python3 tools/upload_assets.py [--only Clé]`

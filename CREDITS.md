@@ -27,9 +27,29 @@ recolorés par `tools/gen_decor_models.py` (détails : `assets/source/khronos/RE
 > « Canapé et fauteuils basés sur "SheenWoodLeatherSofa" et "ChairDamaskPurplegold"
 > d'Eric Chadwick (Khronos glTF Sample Assets), sous licence CC-BY-4.0. »
 
+### Portraits peints (tête scannée)
+
+Les visages des tableaux (`assets/decals/Portrait1.png` à `Portrait4.png`, peints par
+`tools/gen_tableaux.py`) partent de **« Infinite, 3D Head Scan » de Lee Perry-Smith**
+(Infinite-Realities), sous licence **CC-BY-3.0**
+(https://creativecommons.org/licenses/by/3.0/), « Based on a work at www.triplegangers.com ».
+Modifié : pose, coiffure, barbe, vêtements, lunettes, éclairage et peinture numérique ; les
+personnages sont inventés. Détails : `assets/source/leeperrysmith/README.md`.
+
+> Texte à ajouter à la description du jeu sur Roblox :
+> « Portraits peints d'après "Infinite, 3D Head Scan" de Lee Perry-Smith (triplegangers.com),
+> sous licence CC-BY-3.0. »
+
+### Badges
+
+Le crâne de la médaille « Nuit de cauchemar » est le même modèle **ScatteringSkull**
+(Vladimir Petkovic, **CC0**). L'éclairage de studio des médailles est une image HDRI fournie
+avec Blender (Poly Haven, **CC0**).
+
 ## Polices des images du décor
 
 Les écritures des images de `assets/decals/` (dessins d'enfants, inscriptions, page,
 règlement) utilisent des polices Google Fonts sous licence **SIL Open Font License 1.1**
 (https://openfontlicense.org) : **Caveat**, **Rock Salt**, **Gochi Hand** et
-**Special Elite**. Seules les images sont dans le jeu, pas les polices.
+**Special Elite**. Les noms frappés sur les médailles des badges utilisent **Cinzel** (même
+licence). Seules les images sont dans le jeu, pas les polices.
