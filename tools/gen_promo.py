@@ -18,7 +18,9 @@ Images (assets/promo/) :
   Icone_sans_titre.png la même sans le titre
   Miniature_fr.png     1920 × 1080, Moui fonce sur le joueur dans le couloir, titre et
                        accroche « Il t'entend respirer. »
-  Miniature_en.png     la même avec l'accroche en anglais (« He can hear you breathe. »)
+  Miniature_en.png     la même avec l'accroche en anglais (« He can hear you breathe. »),
+  Miniature_es.png     en espagnol (« Te oye respirar. »)
+  Miniature_pt.png     en portugais du Brésil (« Ele ouve você respirar. »)
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_promo.py                     tout
@@ -48,7 +50,12 @@ DECALS = os.path.join(ROOT, "assets", "decals")
 FBX = os.path.join(ROOT, "assets", "models", "MouiBarley.fbx")
 
 TITLE = "MOUI BARLEY"
-TAGLINES = {"fr": "Il t'entend respirer.", "en": "He can hear you breathe."}
+TAGLINES = {
+    "fr": "Il t'entend respirer.",
+    "en": "He can hear you breathe.",
+    "es": "Te oye respirar.",
+    "pt": "Ele ouve você respirar.",
+}
 
 # Couloir (unités = studs, repère Blender : x est, y nord, z haut). Le joueur regarde le nord.
 HALF = 6.0  # demi-largeur (couloirs de 12 studs)
@@ -1118,7 +1125,7 @@ def main():
             shutil.copy(raw, os.path.join(args.brut, os.path.basename(raw)))
         rng = np.random.default_rng(11)
         if name == "miniature":
-            for lang in ("fr", "en"):
+            for lang in TAGLINES:
                 size = (640, 360) if args.brouillon else (1920, 1080)
                 save(finish(raw, name, np.random.default_rng(11), lang), os.path.join(out, f"Miniature_{lang}.png"), size)
         else:

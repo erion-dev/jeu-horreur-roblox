@@ -340,7 +340,8 @@ REPÈRES TECHNIQUES
   vrai Moui posé par `rig_moui.apply_pose` d'après les poses de `mouipose.test.luau` retouchées
   dans `pose_for`, images de `assets/decals/` ; puis finition numpy/OpenCV/Pillow et titre en
   Cinzel, accroche en Special Elite) → `assets/promo/Icone.png`, `Icone_sans_titre.png` (512 px),
-  `Miniature_fr.png`, `Miniature_en.png` (1920 × 1080), à mettre à la main sur create.roblox.com
+  `Miniature_fr.png`, `_en`, `_es`, `_pt` (1920 × 1080, accroche traduite : `TAGLINES`), à mettre à
+  la main sur create.roblox.com
   (rendus bruts gardés dans `~/.cache/moui-promo`, `--finition` refait seulement l'affiche ;
   ~25 min en tout sur 4 cœurs).
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
