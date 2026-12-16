@@ -8,6 +8,10 @@
 	Lampe torche : un SpotLight dans la tête de chaque personnage, allumé ou éteint par le
 	RemoteEvent ReplicatedStorage.Remotes.LampeTorche (true / false). Tout le monde voit la
 	lampe des autres ; le propriétaire la vise lui-même avec la caméra (FlashlightController).
+	L'attribut « Lampe » du Player suit l'état réel de la lampe (le serveur peut l'éteindre :
+	cachette, piles vides ou changées) : le client s'y recale. Le chargement de l'avatar peut
+	remplacer la tête (têtes animées…) et emporter la lampe : elle est alors reposée dans la
+	nouvelle tête (et aussi à la demande, si elle manque quand on l'allume).
 
 	Accroupi : le RemoteEvent Remotes.Accroupi (true / false) donne au personnage l'attribut
 	« Accroupi », que Moui lit pour voir de moins loin (MouiService).
@@ -45,10 +49,20 @@ function PlayerService.Spawn(player: Player)
 	player:LoadCharacterAsync()
 end
 
-local function addFlashlight(character: Model)
-	local head = character:WaitForChild("Head", 10)
-	if not head or not head:IsA("BasePart") then
-		return
+-- La lampe de ce personnage (posée dans sa tête si elle n'y est pas). `on` : son état si elle
+-- doit être (re)posée ; `newHead` : la tête qui vient remplacer l'ancienne.
+local function ensureFlashlight(player: Player, character: Model, on: boolean?, newHead: Instance?): SpotLight?
+	local head = newHead or character:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return nil
+	end
+	local existing = head:FindFirstChild("LampeTorche")
+	local found = existing and existing:FindFirstChild("Faisceau")
+	if found and found:IsA("SpotLight") then
+		return found
+	end
+	if existing then
+		existing:Destroy()
 	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "LampeTorche"
@@ -61,13 +75,39 @@ local function addFlashlight(character: Model)
 	light.Brightness = Config.Flashlight.Brightness
 	light.Color = Config.Flashlight.Color
 	light.Shadows = true
-	light.Enabled = false
+	light.Enabled = on == true
 	light.Parent = attachment
 	attachment.Parent = head
+	-- L'attribut « Lampe » du joueur suit l'état réel de la lampe (FlashlightController s'y recale).
+	light:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if player.Character == character then
+			player:SetAttribute("Lampe", light.Enabled)
+		end
+	end)
+	if player.Character == character then
+		player:SetAttribute("Lampe", light.Enabled)
+	end
+	return light
 end
 
 local function onCharacter(player: Player, character: Model)
-	addFlashlight(character)
+	character:WaitForChild("Head", 10)
+	ensureFlashlight(player, character, false)
+	-- L'avatar chargé peut remplacer la tête (et la lampe avec) : on la repose dans la nouvelle.
+	character.ChildAdded:Connect(function(child)
+		if child.Name == "Head" and child:IsA("BasePart") then
+			task.defer(function()
+				if player.Character == character and child.Parent == character then
+					ensureFlashlight(player, character, player:GetAttribute("Lampe") == true, child)
+				end
+			end)
+		end
+	end)
+	character.ChildRemoved:Connect(function(child)
+		if child.Name == "Head" and player.Character == character and character.Parent then
+			task.defer(ensureFlashlight, player, character, player:GetAttribute("Lampe") == true)
+		end
+	end)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	if not humanoid then
 		return
@@ -102,10 +142,9 @@ local function onFlashlight(player: Player, on: unknown)
 	end
 	lastToggle[player] = now
 	local character = player.Character
-	local head = character and character:FindFirstChild("Head")
-	local attachment = head and head:FindFirstChild("LampeTorche")
-	local light = attachment and attachment:FindFirstChild("Faisceau")
-	if light and light:IsA("SpotLight") then
+	-- (reposée si elle a disparu avec une tête remplacée)
+	local light = if character then ensureFlashlight(player, character, false) else nil
+	if light then
 		-- Pas de lampe dans une cachette, ni sans piles, ni pendant qu'on les change (PileService).
 		local pile = player:GetAttribute("Pile")
 		local charged = typeof(pile) ~= "number" or pile > 0
@@ -152,6 +191,18 @@ end
 
 function PlayerService.Start()
 	Players.PlayerAdded:Connect(onPlayer)
+	-- Avatar entièrement chargé : la lampe est-elle toujours dans la tête ?
+	local function watchAppearance(player: Player)
+		player.CharacterAppearanceLoaded:Connect(function(character)
+			if player.Character == character then
+				ensureFlashlight(player, character, player:GetAttribute("Lampe") == true)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watchAppearance)
+	for _, player in Players:GetPlayers() do
+		watchAppearance(player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil
 		lastCrouch[player] = nil

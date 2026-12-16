@@ -7,6 +7,9 @@
 	(logique pure : Shared/Groupes) ; un joueur de trop est reconduit dans la salle. En sortir
 	fait quitter le groupe. Attribut du Player « Porte » = numéro de son groupe.
 
+	On reste dans son groupe malgré un saut ou une bousculade (Config.Attente.Marge et Sortie).
+	Sur le serveur d'un groupe, tout le monde fait partie du groupe, même hors de l'alcôve.
+
 	Chaque groupe a son registre (invite « Signer » étiquetée « RegistreInvite », attribut
 	« Porte » ; attribut du Player « Pret »), son ardoise « Quelle nuit ? » (invites « Voter »
 	étiquetées « ChoixInvite », attributs « Niveau » et « Porte » ; attribut du Player « Vote »)
@@ -20,8 +23,11 @@
 	  - dans Studio, ou sur le serveur d'un groupe : la partie se joue ici, dans l'internat de
 	    ce serveur, avec les seuls joueurs du groupe (un groupe à la fois : les autres portes
 	    sont « occupées »).
+	Un joueur dont la téléportation a raté (après Config.Attente.Essais essais) rejoint le
+	serveur de son groupe en signant à nouveau le registre de sa porte (Config.Attente.Rejoindre).
 	Sur le serveur d'un groupe, la première partie commence d'elle-même quand tout le groupe
-	est arrivé (au plus tard Config.Attente.Arrivee s après le premier). Après chaque partie,
+	est arrivé (au plus tard Config.Attente.Arrivee s après le premier) ; un joueur du groupe
+	qui arrive pendant la partie y entre directement. Après chaque partie,
 	le groupe revient dans le parloir de son serveur et peut rejouer par une porte ; le
 	portemanteau (invite « Retourner au grand parloir ») ramène dans un grand parloir public.
 
@@ -85,7 +91,11 @@ local roundSpawns: { SpawnLocation } = {}
 local lastSign: { [Player]: number } = {}
 local lastVote: { [Player]: number } = {}
 local lastRefused: { [Player]: number } = {}
-local tries: { [Player]: number } = {}
+local tries: { [Player]: number } = {} -- essais de la téléportation en cours (nil : aucune)
+local outside: { [Player]: number } = {} -- (os.clock) depuis quand un membre est hors de son alcôve
+-- Joueurs partis (ou qui devaient partir) dans le serveur d'un groupe : de quoi les y renvoyer.
+local departed: { [Player]: { Options: TeleportOptions, Porte: number, At: number } } = {}
+local seen: { [Player]: boolean } = {} -- (serveur d'un groupe) déjà apparu une fois ici
 local turn = 0
 local remote: RemoteEvent
 -- Serveur d'un groupe : qui est attendu, depuis quand.
@@ -129,8 +139,33 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+-- Serveur d'un groupe : un joueur du groupe qui arrive pendant la partie (téléportation lente
+-- ou ratée puis reprise) y entre directement au lieu d'attendre la fin au parloir.
+local function lateJoin(player: Player): boolean
+	if not TEAM or roundPorte == nil or seen[player] or inRound[player] then
+		return false
+	end
+	if workspace:GetAttribute("Phase") ~= "Partie" or CageService.IsDefeated() then
+		return false
+	end
+	return Groupes.expected(journey, player.UserId)
+end
+
 -- Où apparaît ce joueur : dans l'internat s'il fait partie de la partie, sinon au parloir.
 local function spawnRule(player: Player): SpawnLocation?
+	if lateJoin(player) then
+		inRound[player] = true
+		player:SetAttribute("Etat", nil)
+		player:SetAttribute("Pret", nil)
+		player:SetAttribute("Porte", roundPorte)
+		print(`[LobbyService] {player.Name} rejoint la partie en cours de son groupe.`)
+		task.delay(6, function()
+			if player.Parent == Players and inRound[player] then
+				note(player, "Ton groupe avait déjà commencé : tu le rejoins dans l’internat.")
+			end
+		end)
+	end
+	seen[player] = true
 	if inRound[player] then
 		return pick(roundSpawns)
 	end
@@ -257,6 +292,8 @@ local function launchAway(porte: Porte, members: { Player })
 			for _, player in members do
 				if player.Parent == Players then
 					table.insert(here, player)
+					-- (de quoi le renvoyer dans ce serveur si sa téléportation rate)
+					departed[player] = { Options = options, Porte = porte.N, At = os.clock() }
 				end
 			end
 			local err
@@ -267,6 +304,10 @@ local function launchAway(porte: Porte, members: { Player })
 		end
 		if not ok then
 			warn(`[LobbyService] Porte {porte.N} : téléportation impossible ({result}).`)
+			for _, player in members do
+				tries[player] = nil
+				departed[player] = nil -- (personne n'est parti : on repartira dans un autre serveur)
+			end
 			if porte.Etat == "Voyage" then
 				for _, player in groups:members(porte.N) do
 					note(player, "Le départ a échoué. Signez à nouveau le registre pour réessayer.")
@@ -330,19 +371,40 @@ local function refuse(player: Player, porte: Porte, why: string?)
 	end
 end
 
+-- Dans l'alcôve (margin = 0), ou assez près pour y rester (un saut, une bousculade).
+local function inZone(porte: Porte, position: Vector3, margin: number): boolean
+	return Groupes.inside(porte.Zone.CFrame:PointToObjectSpace(position), porte.Zone.Size / 2, margin)
+end
+
 local function zoneAt(position: Vector3): Porte?
 	for _, porte in portes do
-		local p = porte.Zone.CFrame:PointToObjectSpace(position)
-		local h = porte.Zone.Size / 2
-		if math.abs(p.X) <= h.X and math.abs(p.Y) <= h.Y and math.abs(p.Z) <= h.Z then
+		if inZone(porte, position, 0) then
 			return porte
 		end
 	end
 	return nil
 end
 
+-- Serveur d'un groupe : la porte du groupe.
+local function teamPorte(): Porte
+	return portes[if journey then math.clamp(journey.Porte, 1, #portes) else 1]
+end
+
+-- Serveur d'un groupe : tout le monde fait partie du groupe, même hors de l'alcôve (personne
+-- ne reste au parloir au départ de la partie suivante).
+local function joinTeam()
+	local porte = teamPorte()
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Etat") == "Attente" and groups:porteOf(player) == nil then
+			if groups:join(player, porte.N) then
+				setPorte(player, porte.N)
+			end
+		end
+	end
+end
+
 -- Qui est dans quelle alcôve : on rejoint le groupe en y entrant, on le quitte en sortant.
-local function updateMembers()
+local function updateMembers(now: number)
 	for _, player in Players:GetPlayers() do
 		if player:GetAttribute("Etat") ~= "Attente" then
 			continue -- (dans l'internat)
@@ -355,15 +417,19 @@ local function updateMembers()
 		if not root then
 			continue
 		end
-		local porte = zoneAt(root.Position)
-		local n = porte and porte.N
-		if n == current then
-			continue
-		end
 		if current then
+			-- On reste dans son groupe tant qu'on est près de son alcôve, ou qu'on n'en est sorti
+			-- que depuis peu.
+			local stays, since =
+				Groupes.stays(inZone(portes[current], root.Position, A.Marge), outside[player], now, A.Sortie)
+			outside[player] = since
+			if stays then
+				continue
+			end
 			groups:leave(player)
 			setPorte(player, nil)
 		end
+		local porte = zoneAt(root.Position)
 		if porte then
 			local ok, why = groups:join(player, porte.N)
 			if ok then
@@ -375,13 +441,44 @@ local function updateMembers()
 	end
 end
 
+-- Téléportation ratée : le joueur rejoint le serveur de son groupe (même serveur réservé).
+local function rejoin(player: Player): boolean
+	local trip = departed[player]
+	if not trip or os.clock() - trip.At > A.Rejoindre or tries[player] ~= nil then
+		return false -- (tries : une téléportation est déjà en cours)
+	end
+	tries[player] = 0
+	note(player, "Tu rejoins ton groupe…")
+	task.spawn(function()
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, { player }, trip.Options)
+		end)
+		if not ok then
+			tries[player] = nil
+			warn(`[LobbyService] {player.Name} ne peut pas rejoindre son groupe : {err}`)
+			note(player, "Impossible de rejoindre ton groupe pour l’instant. Réessaie dans un moment.")
+		end
+	end)
+	return true
+end
+
 local function onSign(player: Player, n: number)
 	local porte = portes[n]
-	if not porte or player:GetAttribute("Etat") ~= "Attente" or groups:porteOf(player) ~= n or not groups:isOpen(n) then
+	if not porte or player:GetAttribute("Etat") ~= "Attente" then
 		return
 	end
 	local now = os.clock()
 	if now - (lastSign[player] or 0) < 0.4 then
+		return
+	end
+	local trip = departed[player]
+	if trip and trip.Porte == n then
+		lastSign[player] = now
+		if rejoin(player) then
+			return -- son groupe est parti sans lui : il le rejoint
+		end
+	end
+	if groups:porteOf(player) ~= n or not groups:isOpen(n) then
 		return
 	end
 	lastSign[player] = now
@@ -404,7 +501,7 @@ end
 
 -- Serveur d'un groupe : la première partie part quand tout le groupe est là.
 local function tickArrivals(serverNow: number, now: number)
-	local porte = portes[if journey then math.clamp(journey.Porte, 1, #portes) else 1]
+	local porte = teamPorte()
 	local present = {}
 	for _, player in Players:GetPlayers() do
 		table.insert(present, player.UserId)
@@ -443,7 +540,13 @@ local function tickPorte(porte: Porte, serverNow: number, now: number)
 			reopen(porte) -- tout le groupe est parti
 		elseif now - porte.Since > VOYAGE_MAX then
 			for _, player in members do
-				note(player, "Le départ a échoué. Signez à nouveau le registre pour réessayer.")
+				tries[player] = nil -- (le voyage a raté : il pourra rejoindre son groupe)
+				note(
+					player,
+					if departed[player]
+						then "Tu n’es pas parti avec ton groupe. Signe à nouveau le registre pour le rejoindre."
+						else "Le départ a échoué. Signez à nouveau le registre pour réessayer."
+				)
 			end
 			reopen(porte)
 		end
@@ -493,7 +596,11 @@ local function tick()
 	if TEAM and arrivals then
 		tickArrivals(serverNow, now)
 	else
-		updateMembers()
+		if TEAM then
+			joinTeam()
+		else
+			updateMembers(now)
+		end
 		for _, porte in portes do
 			tickPorte(porte, serverNow, now)
 		end
@@ -705,7 +812,12 @@ function LobbyService.Start()
 			end
 		else
 			tries[player] = nil
-			note(player, "La téléportation a échoué. Signe à nouveau le registre pour réessayer.")
+			note(
+				player,
+				if departed[player]
+					then "La téléportation a échoué. Signe à nouveau le registre de ta porte pour rejoindre ton groupe."
+					else "La téléportation a échoué. Signe à nouveau le registre pour réessayer."
+			)
 		end
 	end)
 
@@ -719,6 +831,9 @@ function LobbyService.Start()
 		lastVote[player] = nil
 		lastRefused[player] = nil
 		tries[player] = nil
+		outside[player] = nil
+		departed[player] = nil
+		seen[player] = nil
 		groups:leave(player)
 	end)
 	print(

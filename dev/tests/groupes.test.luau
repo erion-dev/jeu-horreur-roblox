@@ -1,6 +1,7 @@
 -- Groupes du grand parloir (src/shared/Groupes.luau). Lancer : lune run dev/tests/groupes.test.luau
 local Check = require("./lib/check")
 local load = require("./lib/load")
+local roblox = require("@lune/roblox")
 
 local Config = load("src/shared/Config.luau")
 local Groupes = load("src/shared/Groupes.luau")
@@ -78,5 +79,28 @@ check("il en manque : on attend", not Groupes.arrived({ 1, 2 }, { 1 }, 3, A.Arri
 check("tout le monde est là", Groupes.arrived({ 1, 2 }, { 2, 1 }, 0, A.Arrivee))
 check("délai passé : on part sans lui", Groupes.arrived({ 1, 2 }, { 1 }, A.Arrivee, A.Arrivee))
 check("sans liste : seul au délai", Groupes.arrived({}, { 7 }, 0, A.Arrivee))
+
+-- Arrivée en retard sur le serveur du groupe : seulement les joueurs du voyage.
+check("du voyage", Groupes.expected({ Joueurs = { 5, 8 } }, 8))
+check("pas du voyage", not Groupes.expected({ Joueurs = { 5, 8 } }, 9))
+check("sans données de voyage : accepté", Groupes.expected(nil, 9))
+
+-- Rester dans son groupe malgré un saut ou une bousculade.
+local Vector3 = roblox.Vector3
+check("réglages de tolérance", A.Marge > 0 and A.Sortie > 0 and A.Rejoindre > 0)
+local half = Vector3.new(4, 4.5, 3)
+check("au milieu de l'alcôve", Groupes.inside(Vector3.zero, half, 0))
+check("sur le bord, dehors sans marge", not Groupes.inside(Vector3.new(0, 0, 3.5), half, 0))
+check("sur le bord, dedans avec la marge", Groupes.inside(Vector3.new(0, 0, 3.5), half, A.Marge))
+check("en plein saut : dedans avec la marge", Groupes.inside(Vector3.new(0, 4.5 + 6, 0), half, A.Marge))
+check("loin dans la salle : dehors", not Groupes.inside(Vector3.new(0, 0, 3 + A.Marge + 1), half, A.Marge))
+local stays, since = Groupes.stays(true, 12, 20, A.Sortie)
+check("près : il reste, plus de compte", stays and since == nil)
+stays, since = Groupes.stays(false, nil, 20, A.Sortie)
+check("vient de sortir : il reste, on compte", stays and since == 20)
+stays, since = Groupes.stays(false, 20, 20 + A.Sortie / 2, A.Sortie)
+check("dehors depuis peu : il reste", stays and since == 20)
+stays, since = Groupes.stays(false, 20, 20 + A.Sortie, A.Sortie)
+check("dehors trop longtemps : il quitte le groupe", not stays and since == nil)
 
 Check.finish("Groupes du parloir")

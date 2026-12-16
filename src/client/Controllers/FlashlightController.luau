@@ -3,7 +3,9 @@
 
 	La lumière est un SpotLight dans la tête (créé par PlayerService) : le serveur
 	l'allume pour que tout le monde la voie. On l'allume aussi tout de suite ici (pas
-	d'attente réseau) et on la vise chaque image là où regarde la caméra.
+	d'attente réseau) et on la vise chaque image là où regarde la caméra. L'état réel est
+	l'attribut « Lampe » du Player (posé par le serveur) : on s'y recale quand le serveur
+	l'éteint (cachette, piles), et peu après chaque bascule s'il l'a refusée.
 
 	Piles (attribut « Pile » du Player, PileService) : sans piles elle ne s'allume plus ;
 	presque vide (Config.Lampe.Faible), elle grésille ; pendant qu'on change les piles
@@ -28,6 +30,7 @@ local remote: RemoteEvent? = nil
 local on = false
 local flicker = 1 -- intensité du grésillement (1 = normal)
 local lastCharge: number? = nil
+local toggles = 0 -- (numéro de la dernière bascule, pour la vérifier ensuite)
 
 local function charge(): number
 	local value = player:GetAttribute("Pile")
@@ -72,6 +75,16 @@ function FlashlightController.Toggle()
 	if remote then
 		remote:FireServer(on)
 	end
+	-- Le serveur l'a-t-il suivie ? Sinon (refus, bascule trop rapide), on se recale sur lui.
+	toggles += 1
+	local mine = toggles
+	task.delay(0.8, function()
+		local actual = player:GetAttribute("Lampe")
+		if mine == toggles and typeof(actual) == "boolean" and actual ~= on then
+			on = actual
+			apply()
+		end
+	end)
 end
 
 local function onToggle(_: string, state: Enum.UserInputState): Enum.ContextActionResult
@@ -127,6 +140,14 @@ function FlashlightController.Start()
 
 	ContextActionService:BindAction("Lampe", onToggle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
 
+	-- État réel de la lampe, d'après le serveur.
+	player:GetAttributeChangedSignal("Lampe"):Connect(function()
+		local actual = player:GetAttribute("Lampe")
+		if typeof(actual) == "boolean" and actual ~= on then
+			on = actual
+			apply()
+		end
+	end)
 	player:GetAttributeChangedSignal("Pile"):Connect(onCharge)
 	player:GetAttributeChangedSignal("Etat"):Connect(refreshPilePrompts)
 	player:GetAttributeChangedSignal("Piles"):Connect(refreshPilePrompts)
@@ -145,6 +166,9 @@ function FlashlightController.Start()
 		-- Presque vide : la lumière grésille et baisse par à-coups (seulement chez soi).
 		local light = attachment and attachment:FindFirstChild("Faisceau")
 		if light and light:IsA("SpotLight") then
+			if light.Enabled ~= on then
+				light.Enabled = on -- (lampe reposée par le serveur dans une nouvelle tête)
+			end
 			local low = FlashlightController.Charge() < Config.Lampe.Faible
 			if low and rng:NextNumber() < dt * 6 then
 				flicker = if rng:NextNumber() < 0.3 then 0.08 else rng:NextNumber(0.35, 0.8)

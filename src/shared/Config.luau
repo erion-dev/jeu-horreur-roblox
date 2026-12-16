@@ -141,7 +141,16 @@ Config.Attente = {
 	-- En ligne, un groupe part dans son propre serveur (serveur réservé) ; là, la partie
 	-- commence quand tout le groupe est arrivé, ou au plus tard après ce délai (secondes).
 	Arrivee = 20,
-	Essais = 3, -- tentatives de téléportation par joueur
+	Essais = 4, -- tentatives de téléportation par joueur
+	-- On ne quitte pas son groupe pour un saut ou une bousculade : un membre reste dans son
+	-- groupe tant qu'il est à moins de Marge studs de l'alcôve, et ne le quitte qu'après en
+	-- être sorti depuis Sortie secondes.
+	Marge = 3,
+	Sortie = 1.5,
+	-- Un joueur dont la téléportation a raté peut rejoindre le serveur de son groupe (en signant
+	-- à nouveau le registre de sa porte) pendant ce délai (secondes) ; là-bas, il entre dans la
+	-- partie en cours.
+	Rejoindre = 900,
 }
 
 -- Cachettes (placards, casiers, lits) : E pour entrer et sortir, Espace maintenu pour

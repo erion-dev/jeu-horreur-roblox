@@ -15,6 +15,9 @@
 	  Groupes.label(etat, nombre, places, reste?) → texte de l'enseigne au-dessus de la porte
 	  Groupes.journey(data, niveaux, places)      → données de téléportation vérifiées, ou nil
 	  Groupes.arrived(attendus, presents, depuis, delai) → vrai : la partie peut commencer
+	  Groupes.expected(voyage, userId) → ce joueur fait-il partie du groupe attendu ?
+	  Groupes.inside(p, demiTaille, marge) → dans l'alcôve (p : dans le repère de la zone)
+	  Groupes.stays(près, depuis, maintenant, délai) → reste-t-il dans son groupe ? + nouveau « depuis »
 ]]
 
 local Groupes = {}
@@ -165,6 +168,41 @@ function Groupes.arrived(expected: { number }, present: { number }, since: numbe
 		end
 	end
 	return true
+end
+
+--[[
+	Serveur d'un groupe : ce joueur était-il du voyage ? (sans données de voyage : oui, seul
+	un groupe téléporté peut entrer dans un serveur réservé)
+]]
+function Groupes.expected(journey: any, userId: number): boolean
+	return journey == nil or table.find(journey.Joueurs, userId) ~= nil
+end
+
+--[[
+	Position p (dans le repère de la zone de l'alcôve, de demi-taille h) dans la zone élargie de
+	margin studs (trois fois plus vers le haut : un saut).
+]]
+function Groupes.inside(p: Vector3, h: Vector3, margin: number): boolean
+	return math.abs(p.X) <= h.X + margin
+		and math.abs(p.Z) <= h.Z + margin
+		and p.Y >= -h.Y - margin
+		and p.Y <= h.Y + margin * 3
+end
+
+--[[
+	Un membre reste-t-il dans son groupe ? near : près de son alcôve ; since : depuis quand il en
+	est sorti (nil : il y était). Rend la réponse et le nouveau « since ». On ne quitte son
+	groupe qu'après en être resté loin `delay` secondes (une bousculade ne compte pas).
+]]
+function Groupes.stays(near: boolean, since: number?, now: number, delay: number): (boolean, number?)
+	if near then
+		return true, nil
+	end
+	local from = since or now
+	if now - from < delay then
+		return true, from
+	end
+	return false, nil
 end
 
 return Groupes

@@ -96,7 +96,9 @@ REPÈRES TECHNIQUES
   Generateur (groupe électrogène, `Builder:generator`).
 - Serveur : `MapService` construit `workspace.Internat` avant tout ; `PlayerService` fait
   apparaître les joueurs (`CharacterAutoLoads = false`) et gère la lampe torche
-  (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche`) ; `NoiseService` mesure le bruit de
+  (RemoteEvent `ReplicatedStorage.Remotes.LampeTorche` ; `ensureFlashlight` la repose si le
+  chargement de l'avatar remplace la tête ; attribut du Player `Lampe` = état réel, sur lequel
+  `FlashlightController` se recale) ; `NoiseService` mesure le bruit de
   chaque joueur (attributs `NiveauBruit` et `Bruit` du personnage). Client :
   `MovementController` (course, endurance, accroupi), `FlashlightController`,
   `HudController`, `AmbianceController` (néons qui clignotent).
@@ -178,7 +180,12 @@ REPÈRES TECHNIQUES
     attribut de workspace `Equipe`), partie sur place avec les seuls joueurs du groupe.
     Serveur d'un groupe : `GetJoinData()`, première partie quand tout le groupe est là
     (`Config.Attente.Arrivee`) ; portemanteau = invite `RetourInvite` (retour à un serveur
-    public). RemoteEvent `Remotes.Parloir` (« Note » + texte). En fin de partie, `CageService`
+    public). Tolérance d'alcôve (`Config.Attente.Marge`, `Sortie` ; `Groupes.inside`,
+    `Groupes.stays`) ; serveur d'un groupe : tout le monde est dans le groupe (`joinTeam`), un
+    joueur du voyage qui arrive pendant la partie y entre (`lateJoin`, `Groupes.expected`) ;
+    téléportation ratée : `departed` garde le serveur réservé du groupe, signer le registre de
+    sa porte l'y renvoie (`Config.Attente.Rejoindre`). RemoteEvent `Remotes.Parloir` (« Note » +
+    texte). En fin de partie, `CageService`
     appelle `CageService.SetReturn` (retour au parloir des joueurs de la partie).
     `MouiService.begin` attend la phase « Partie » ; les joueurs « Attente » ne comptent ni
     pour Moui ni pour la défaite. La téléportation ne marche qu'en ligne (pas dans Studio).
