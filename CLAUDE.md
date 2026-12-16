@@ -458,9 +458,10 @@ REPÈRES TECHNIQUES
   Roblox. Dans un module pur testé par Lune, construire l'orientation avec
   `CFrame.fromMatrix` (voir `lookAt` de `Cinematique.luau`).
 - Nombre de joueurs : 1 à 4 par partie (`Config.Attente.Places`) ; un grand parloir reçoit
-  16 joueurs (4 groupes de 4). Le maximum par serveur (16) se règle dans Studio : Game
-  Settings, Places, Max Players (l'API Open Cloud `serverSize` demande la permission
-  « universe.place:write » de la clé, qu'elle n'a pas).
+  16 joueurs (4 groupes de 4). Le maximum par serveur (16, réglé) : Creator Hub,
+  Configurations, Lieux, Moui Barley, Accès ; ou Studio : Game Settings, Places, Max Players ;
+  ou l'API Open Cloud (`PATCH .../places/<id>?updateMask=serverSize`, permission
+  « universe.place:write » de la clé, ajoutée).
 - Figma (connecteur Figma de la session) : à utiliser pour la conception
   visuelle avant de coder. Maquettes d'UI (HUD, jauges d'endurance et de
   souffle, écrans de salle d'attente, de victoire et de défaite) dans
