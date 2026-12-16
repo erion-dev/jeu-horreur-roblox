@@ -12,6 +12,11 @@
 	de la carte (dossier Lumieres de l'internat) s'éteignent, l'image s'assombrit encore
 	(Config.Courant.Exposition) et un message dit où relancer le groupe électrogène. Au retour du
 	courant, chaque lampe reprend son état.
+
+	AmbianceController.Lamps() : les lampes de la carte ; AmbianceController.Wave(lampes, pas,
+	noir) : frisson des lampes (FrissonController) : elles s'éteignent une à une (une ampoule
+	qui grille, « Claque »), restent éteintes `noir` secondes, puis se rallument ensemble.
+	Chez soi seulement ; le clignotement de ces lampes attend la fin.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -34,6 +39,7 @@ local TAG = "Clignote"
 local OFF_COLOR = Color3.fromRGB(86, 86, 82) -- même gris que les lampes éteintes de la carte
 
 local running: { [BasePart]: boolean } = {}
+local held: { [BasePart]: boolean } = {} -- lampes éteintes par un frisson (Wave)
 local powered = true
 local saved: { [BasePart]: { Material: Enum.Material, Color: Color3, Lit: boolean } } = {}
 
@@ -78,8 +84,8 @@ local function flicker(part: BasePart)
 		if not running[part] then
 			break
 		end
-		if not powered then
-			continue -- pas de courant : la lampe reste éteinte
+		if not powered or held[part] then
+			continue -- pas de courant (ou un frisson) : la lampe reste éteinte
 		end
 		for _ = 1, rng:NextInteger(2, 7) do
 			set(0)
@@ -144,7 +150,10 @@ local function setPower(on: boolean, announce: boolean)
 	if not on then
 		for _, part in lamps() do
 			local light = part:FindFirstChildOfClass("PointLight")
-			saved[part] = { Material = part.Material, Color = part.Color, Lit = light ~= nil and light.Enabled }
+			local color = part:GetAttribute("Couleur")
+			saved[part] = if held[part] and typeof(color) == "Color3"
+				then { Material = Enum.Material.Neon, Color = color, Lit = true } -- (éteinte par un frisson)
+				else { Material = part.Material, Color = part.Color, Lit = light ~= nil and light.Enabled }
 			part.Material = if part.Shape == Enum.PartType.Ball
 				then Enum.Material.Glass
 				else Enum.Material.SmoothPlastic
@@ -185,6 +194,52 @@ local function setPower(on: boolean, announce: boolean)
 			)
 		end
 	end
+end
+
+function AmbianceController.Lamps(): { BasePart }
+	return lamps()
+end
+
+-- Frisson : les lampes s'éteignent une à une (dans l'ordre de la liste), puis se rallument
+-- toutes ensemble. Faux si le courant est coupé (rien ne se passe).
+function AmbianceController.Wave(list: { BasePart }, step: number, dark: number): boolean
+	if not powered then
+		return false
+	end
+	task.spawn(function()
+		for _, part in list do
+			if not powered then
+				break
+			end
+			held[part] = true
+			local light = part:FindFirstChildOfClass("PointLight")
+			part.Material = if part:IsA("Part") and part.Shape == Enum.PartType.Ball
+				then Enum.Material.Glass
+				else Enum.Material.SmoothPlastic
+			part.Color = OFF_COLOR
+			if light then
+				light.Enabled = false
+			end
+			Son.play("Claque", part, Config.Sons.Claque, 60)
+			task.wait(step)
+		end
+		task.wait(dark)
+		for _, part in list do
+			if held[part] then
+				held[part] = nil
+				local color = part:GetAttribute("Couleur")
+				if powered and part.Parent then
+					part.Material = Enum.Material.Neon
+					part.Color = if typeof(color) == "Color3" then color else part.Color
+					local light = part:FindFirstChildOfClass("PointLight")
+					if light then
+						light.Enabled = true
+					end
+				end
+			end
+		end
+	end)
+	return true
 end
 
 function AmbianceController.Start()

@@ -478,5 +478,30 @@
     "id": "132086512155522",
     "sha256": "5881fd21312274fc20808cfc5824802215b8849ab95789ccc7ec9c34a234800d",
     "file": "models/Fillette.fbx"
+  },
+  "Coups": {
+    "id": "85802525905709",
+    "sha256": "a575c35e55233dfa601cce6601a96eed300a36864680262597343724098cf0f3",
+    "file": "sounds/Coups.ogg"
+  },
+  "Claque": {
+    "id": "112770252802394",
+    "sha256": "eed560d15f11e474ea00206ae1e51ca4e124f7a11db4851063e54093179e5782",
+    "file": "sounds/Claque.ogg"
+  },
+  "Balle": {
+    "id": "95110946360281",
+    "sha256": "fdbcc912bc3e08b91ebcb14e20d1441d1767c6ae589fede9f1105cfb4bd6f83f",
+    "file": "sounds/Balle.ogg"
+  },
+  "HorlogeCoups": {
+    "id": "132918845100342",
+    "sha256": "d26ded0b83cfe627af1789c6087a00efbde2bac329e1f67a80ec721dcca98301",
+    "file": "sounds/HorlogeCoups.ogg"
+  },
+  "SouffleNuque": {
+    "id": "123631745373428",
+    "sha256": "25a4719b6ad629c438591bf42a6247c7a049961424437597de5410b3b958cfd0",
+    "file": "sounds/SouffleNuque.ogg"
   }
 }

@@ -75,6 +75,22 @@ check("cadenas sur la sortie", exitDoor ~= nil and exitDoor:FindFirstChild("Cade
 check("points de ronde", #tagged("PointDeRonde") == #Plan.Patrol, tostring(#tagged("PointDeRonde")))
 check("au moins 12 cachettes", #tagged("Cachette") >= 12, tostring(#tagged("Cachette")))
 check("des néons qui clignotent", #tagged("Clignote") >= 3, tostring(#tagged("Clignote")))
+-- L'horloge de la galerie (FrissonService : treize coups ; FrissonController : son balancier).
+local comtoise = tagged("Comtoise")
+check("1 horloge comtoise dans l'internat", #comtoise == 1, tostring(#comtoise))
+do
+	local clock = comtoise[1]
+	local rod = clock and clock:FindFirstChild("Tige")
+	local bob = clock and clock:FindFirstChild("Balancier")
+	check(
+		"horloge : cadran, tige et lentille",
+		clock ~= nil and clock:FindFirstChild("Cadran") ~= nil and rod ~= nil and bob ~= nil
+	)
+	if rod and bob then
+		local top = (rod :: any).CFrame * CFrame.new(0, (rod :: any).Size.Y / 2, 0)
+		check("horloge : la lentille pend sous la tige", (bob :: any).CFrame.Position.Y < top.Position.Y - 1.5)
+	end
+end
 for _, cage in tagged("Cage") do
 	local door = cage:FindFirstChild("Porte")
 	check(`porte de cage ({cage:GetFullName()})`, door ~= nil and door:GetAttribute("Ouverte") == false)

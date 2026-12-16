@@ -108,6 +108,12 @@ Config.Sons = {
 	TelephoneVoix = 0.8, -- au bout du fil (2D, chez celui qui a décroché)
 	Rafale = 0.7, -- courant d'air avant qu'une porte claque toute seule (3D)
 	Murmure = 0.55, -- chuchotement quand la silhouette disparaît (3D)
+	Coups = 0.9, -- coups frappés dans une armoire (3D)
+	Claque = 0.6, -- une ampoule qui grille (3D, sur la lampe)
+	Balle = 0.7, -- une balle qui rebondit et roule (3D)
+	HorlogeCoups = 1, -- l'horloge de la galerie qui sonne treize coups (3D)
+	HorlogeDistance = 170,
+	SouffleNuque = 0.9, -- un souffle dans le cou (3D, juste derrière la tête)
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -380,14 +386,66 @@ Config.Frisson = {
 		Distance = { 7, 24 }, -- la porte est devant le joueur, à cette distance
 		Calme = 35, -- Moui à plus de tant de studs du joueur
 	},
+	-- Frissons qu'on vit seul (FrissonController ; chacun les siens), un à la fois, choisis
+	-- par Shared/Frissons : jamais avant Debut, seulement quand Moui fait sa ronde à plus de
+	-- Calme studs, au moins Ecart secondes entre deux, avec une chance Chance par seconde
+	-- quand tout s'y prête. Pour chacun : Max par partie, Poids (plus lourd = plus souvent
+	-- choisi), Apres (pas avant tant de secondes de partie).
+	Seul = { Ecart = 40, Chance = 0.08, Calme = 45 },
 	Silhouette = {
 		Max = 1, -- par partie et par joueur (chacun voit la sienne)
-		Chance = 0.06, -- chance par seconde quand tout s'y prête
+		Poids = 1,
 		Distance = { 26, 70 }, -- au bout du couloir, à cette distance
 		Duree = 5, -- elle disparaît au plus tard après tant de secondes…
 		Regard = 0.35, -- … ou dès qu'on la fixe tant de secondes
 		Approche = 16, -- … ou quand on s'approche à tant de studs
 		Hauteur = 4.1, -- studs : la fillette (modèle « Fillette », tools/gen_fantome.py), environ 9 ans
+	},
+	-- Les lampes devant soi s'éteignent une à une, de la plus loin à la plus proche, puis le
+	-- noir, puis elles se rallument toutes ensemble.
+	Lampes = {
+		Max = 1,
+		Poids = 1.2,
+		Apres = 60,
+		Portee = 46, -- lampes allumées devant soi, à moins de tant de studs
+		Min = 3, -- au moins tant de lampes
+		Nombre = 6, -- au plus tant de lampes
+		Pas = 0.45, -- secondes entre deux lampes
+		Noir = 2.4, -- secondes de noir avant qu'elles se rallument
+	},
+	-- Des coups frappés de l'intérieur d'une armoire (ou d'un casier) libre, tout près.
+	Armoire = {
+		Max = 2,
+		Poids = 1,
+		Distance = { 6, 15 }, -- l'armoire est à cette distance
+		Approche = 4.5, -- les coups s'arrêtent net quand on s'approche à tant de studs
+	},
+	-- Une petite balle rouge sort d'un côté du couloir devant soi, rebondit, roule et s'arrête.
+	Balle = {
+		Max = 1,
+		Poids = 1,
+		Distance = { 10, 22 }, -- elle traverse le passage à cette distance devant soi
+		Course = 7, -- studs de chaque côté au plus
+		Duree = 3.4, -- secondes pour traverser
+		Reste = 30, -- elle disparaît quand on ne la regarde plus, au plus tard après tant de s
+	},
+	-- Un souffle froid dans le cou quand on reste immobile : il s'arrête dès qu'on se retourne
+	-- ou qu'on bouge.
+	Souffle = {
+		Max = 1,
+		Poids = 0.8,
+		Apres = 90,
+		Immobile = 4, -- secondes sans bouger
+		Tourne = 100, -- degrés : on s'est retourné
+	},
+	-- L'horloge arrêtée de la galerie des portraits sonne treize coups (FrissonService, pour
+	-- tout le monde), une fois par partie ; Moui l'entend et vient voir.
+	Horloge = {
+		Hasard = { 170, 330 }, -- secondes de partie
+		Coups = 13,
+		Debut = 1.0, -- secondes avant le premier coup (le mécanisme se dégage)
+		Ecart = 1.55, -- secondes entre deux coups (comme HorlogeCoups.ogg)
+		Bruit = 40, -- Moui entend chaque coup à tant de studs
 	},
 }
 

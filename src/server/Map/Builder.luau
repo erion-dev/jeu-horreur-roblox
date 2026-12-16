@@ -2414,6 +2414,7 @@ end
 -- Horloge comtoise (dos au mur), arrêtée.
 function Builder:clock(cf: CFrame)
 	local m = self:furniture("Horloge")
+	m:AddTag("Comtoise") -- (celle de la galerie sonne treize coups : FrissonService)
 	local brass = Color3.fromRGB(150, 120, 60)
 	self:box(m, "Caisse", cf, Vector3.new(2, 6.6, 1.3), 0, 3.3, 0, M.Wood, C.BoisSombre)
 	self:box(m, "Tete", cf, Vector3.new(2.4, 1.8, 1.5), 0, 7.5, 0, M.Wood, C.BoisSombre)

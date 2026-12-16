@@ -11,6 +11,11 @@
 	    qui a décroché entend une respiration au bout du fil (Remotes.Frisson « Voix »).
 	  - Une porte ouverte devant un joueur claque toute seule (DoorService.Slam), au plus
 	    Porte.Max fois par partie, quand Moui fait sa ronde loin de lui.
+	  - L'horloge arrêtée de la galerie des portraits (étiquette « Comtoise », Builder:clock)
+	    sonne treize coups une fois par partie, au bout de Horloge.Hasard secondes, quand Moui
+	    est calme : Remotes.Frisson « Horloge » + heure du serveur du départ vers tout le monde
+	    (FrissonController joue le son et balance le balancier) ; Moui entend chaque coup
+	    (NoiseService.Emit, Horloge.Bruit studs) et vient voir.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -37,6 +42,9 @@ local startedAt = 0 -- os.clock() du début de la partie
 local phoneDone = false
 local phoneAt = 0 -- il sonne tout seul à cette heure (os.clock)
 local slams, lastSlam = 0, -math.huge
+local clockDone = false
+local clockAt = 0 -- l'horloge sonne à cette heure (os.clock)
+local clockFace: BasePart? = nil
 
 -- Téléphone
 local phone: Model? = nil
@@ -175,10 +183,43 @@ local function setupPhone()
 	end)
 end
 
+-- L'horloge de la galerie (la seule de l'internat ; celle du parloir ne sonne pas).
+local function setupClock()
+	local map = workspace:FindFirstChild("Internat")
+	for _, clock in CollectionService:GetTagged("Comtoise") do
+		local face = clock:FindFirstChild("Cadran")
+		if map and clock:IsDescendantOf(map) and face and face:IsA("BasePart") then
+			clockFace = face
+			return
+		end
+	end
+	warn("[FrissonService] Pas d'horloge dans l'internat.")
+end
+
+local function checkClock(now: number)
+	local H = F.Horloge
+	if clockDone or not clockFace or now < clockAt or not calm() then
+		return
+	end
+	clockDone = true
+	local position = (clockFace :: BasePart).Position
+	local round = startedAt
+	remote:FireAllClients("Horloge", workspace:GetServerTimeNow())
+	for k = 0, H.Coups - 1 do
+		task.delay(H.Debut + k * H.Ecart, function()
+			if startedAt == round and workspace:GetAttribute("Phase") == "Partie" then
+				NoiseService.Emit(position, H.Bruit, 1.2)
+			end
+		end)
+	end
+end
+
 local function newGame()
 	startedAt = os.clock()
 	phoneDone = false
 	phoneAt = startedAt + rng:NextNumber(T.Hasard[1], T.Hasard[2])
+	clockDone = false
+	clockAt = startedAt + rng:NextNumber(F.Horloge.Hasard[1], F.Horloge.Hasard[2])
 	slams, lastSlam = 0, -math.huge
 	stopRing(nil)
 end
@@ -242,6 +283,7 @@ function FrissonService.Start()
 		return
 	end
 	setupPhone()
+	setupClock()
 	local phase = workspace:GetAttribute("Phase")
 	if phase == "Partie" then
 		newGame()
@@ -264,6 +306,7 @@ function FrissonService.Start()
 		local roots = freeRoots()
 		checkPhone(now, roots)
 		checkDoors(now, roots)
+		checkClock(now)
 	end
 end
 

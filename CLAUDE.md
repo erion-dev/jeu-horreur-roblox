@@ -336,8 +336,16 @@ REPÈRES TECHNIQUES
 - Frissons (`Config.Frisson`) : `FrissonService` (téléphone `Builder:telephone` étiqueté
   `Telephone` sur le bureau du surveillant, invite `TelephoneInvite` « Décrocher », RemoteEvent
   `Remotes.Frisson` « Voix » ; porte qui claque : `DoorService.Ahead(position, regard, min, max)`
-  et `DoorService.Slam(porte)`) ; `FrissonController` (silhouette locale au bout de la ligne de
-  vue, voix du téléphone). La silhouette est le modèle « Fillette » (fantôme de petite fille :
+  et `DoorService.Slam(porte)` ; horloge de la galerie : première horloge étiquetée `Comtoise`
+  (`Builder:clock`) de l'internat, « Horloge » + heure du serveur vers tous les clients,
+  `NoiseService.Emit` à chaque coup) ; `FrissonController` (voix du téléphone, son de
+  l'horloge calé sur l'heure du serveur et balancier « Tige » + « Balancier » ; frissons locaux
+  choisis par le metteur en scène pur `Shared/Frissons.luau` (`new`, `ready`, `allowed`,
+  `choose`, `done`, `reset` ; testé par `dev/tests/frissons.test.luau`) : chaque frisson a un
+  « plan » qui renvoie une fonction `run(done)` ou nil : Silhouette, Lampes
+  (`AmbianceController.Lamps()` / `Wave(lampes, pas, noir)`), Armoire, Balle, Souffle). Sons
+  `Coups`, `Claque`, `Balle`, `HorlogeCoups`, `SouffleNuque` : `gen_sons.py --jeu`.
+  La silhouette est le modèle « Fillette » (fantôme de petite fille :
   `python3 tools/gen_fantome.py [--apercu dossier]`, Blender + corps MakeHuman CC0 d'un commit
   figé, voir `assets/source/makehuman/README.md` ; pièces Peau, Chemise, Cheveux, Yeux colorées
   par `FrissonController`, hauteur `Config.Frisson.Silhouette.Hauteur`) ; `ModelService` en met

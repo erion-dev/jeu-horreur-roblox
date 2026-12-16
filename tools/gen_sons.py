@@ -27,6 +27,9 @@ de droits et reproductibles.
       Disjoncteur.ogg (ancien disjoncteur) et Coupure.ogg (AmbianceController, 2D) : le courant ;
       GenerateurTirage.ogg, GenerateurRate.ogg, GenerateurDemarre.ogg (PowerService, 3D) et
         GenerateurMoteur.ogg (boucle de 2 s, GeneratorController) : le groupe électrogène.
+      Coups.ogg (coups dans une armoire), Claque.ogg (ampoule qui grille), Balle.ogg (balle qui
+        roule), HorlogeCoups.ogg (l'horloge qui sonne treize coups), SouffleNuque.ogg (souffle
+        dans le cou) : les frissons (FrissonController, FrissonService).
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -1625,6 +1628,103 @@ def generator_loop():
     return normalized(highpass(out, 30), 0.8)
 
 
+def knock(rng, gain=1.0):
+    """Un coup de poing d'enfant frappé de l'intérieur d'une armoire : bois creux, étouffé."""
+    n = sec(0.5)
+    t = axis(n)
+    wood = modal(n, [(142, 0.09, 1), (233, 0.07, 0.8), (371, 0.05, 0.5), (590, 0.03, 0.3)], rng)
+    body = tone(n, 70 + 60 * np.exp(-t / 0.01)) * decay(n, 0.05, 0.001)
+    hit = unit(wood) + 0.6 * unit(body) + 0.3 * lowpass(noise(n, rng), 900) * np.exp(-t / 0.008)
+    return gain * unit(lowpass(hit, 1500))
+
+
+def wardrobe_knocks():
+    """Des coups frappés de l'intérieur d'une armoire : trois vite, un silence, puis deux,
+    lents, et la porte qui vibre contre son pêne."""
+    rng = rng_for("coups-armoire")
+    n = sec(4.2)
+    out = np.zeros(n)
+    for t0, g in ((0.0, 1.0), (0.26, 0.9), (0.5, 1.0), (2.1, 0.8), (2.95, 1.0)):
+        place(out, knock(rng, g * rng.uniform(0.9, 1.0)), t0 + rng.uniform(0, 0.02))
+    for t0 in (0.52, 2.97):  # la porte qui tremble dans son cadre
+        m = sec(0.25)
+        rattle = crackle(m, rng, 260, 900, 4000) * np.exp(-axis(m) / 0.06)
+        place(out, unit(rattle), t0, 0.25)
+    return normalized(tail(out, 0.2))
+
+
+def lamp_pop():
+    """Une ampoule qui grille : un claquement sec, le filament qui grésille et tinte."""
+    rng = rng_for("ampoule-claque")
+    n = sec(0.9)
+    t = axis(n)
+    out = 0.9 * unit(highpass(noise(n, rng), 1500)) * np.exp(-t / 0.004)
+    out += 0.5 * unit(modal(n, [(2400, 0.05, 1), (3900, 0.03, 0.6), (6100, 0.02, 0.4)], rng))
+    buzz = square(n, 100) * curve(n, [(0, 0.6), (0.08, 0.3), (0.12, 0)])
+    out += 0.35 * unit(bandpass(buzz, 200, 3000))
+    out += 0.2 * unit(crackle(n, rng, 300, 3000, 9000)) * np.exp(-t / 0.15)
+    return normalized(tail(out, 0.1))
+
+
+def ball_roll():
+    """Une petite balle de caoutchouc qui rebondit trois fois sur le parquet, puis roule et
+    s'arrête."""
+    rng = rng_for("balle")
+    n = sec(4.0)
+    out = np.zeros(n)
+    t0 = 0.0
+    for k, gain in enumerate((1.0, 0.6, 0.38, 0.22)):
+        m = sec(0.25)
+        tt = axis(m)
+        bounce = modal(m, [(180, 0.03, 1), (420, 0.02, 0.5)], rng) + 0.5 * tone(m, 90) * np.exp(-tt / 0.02)
+        place(out, unit(bounce) * gain, t0)
+        t0 += 0.42 * (0.62**k)
+    m = n - sec(t0)
+    roll = brown(m, rng) * (1 + 0.5 * np.sin(2 * np.pi * 7 * axis(m)))
+    roll = bandpass(roll, 120, 900) * curve(m, [(0, 0.35), (1.2, 0.25), (m / SR, 0)])
+    place(out, unit(roll) * 0.3, t0)
+    return normalized(tail(out, 0.1))
+
+
+def clock_strikes():
+    """L'horloge arrêtée de la galerie qui sonne treize coups : le mécanisme qui se dégage
+    (cliquet, rouages), puis treize coups de gong grave, un peu faux."""
+    rng = rng_for("horloge-coups")
+    gap = 1.55
+    n = sec(1.0 + 12 * gap + 4.5)
+    out = np.zeros(n)
+    for k in range(9):  # les rouages qui se remettent à tourner
+        place(out, tick(rng, sec(0.05), 1800, 0.5), 0.1 + k * 0.08, 0.3)
+    m = sec(4.5)
+    for k in range(13):
+        f = 196 * rng.uniform(0.995, 1.005)
+        modes = [(f, 2.2, 1), (f * 2.76, 1.1, 0.5), (f * 5.4, 0.5, 0.25), (f * 8.93, 0.25, 0.12), (f * 0.5, 1.6, 0.3)]
+        gong = unit(modal(m, modes, rng, 0.001))
+        hammer = lowpass(noise(m, rng), 2500) * np.exp(-axis(m) / 0.006)
+        place(out, unit(gong + 0.3 * hammer), 1.0 + k * gap, 1.0 - 0.02 * k)
+    ir = impulse_response(rng_for("echo-galerie"), 1.6, 2.0, 0.02, [(0.03, 0.3), (0.05, 0.2)])
+    wet = np.convolve(out, ir[:, 0])[: len(out)]
+    return normalized(tail(out + 0.4 * wet * rms(out) / rms(wet), 0.3))
+
+
+def neck_breath():
+    """Un souffle froid tout près de la nuque : une inspiration lente, puis une expiration
+    longue, sans voix."""
+    rng = rng_for("souffle-nuque")
+    n = sec(4.0)
+    out = np.zeros(n)
+    m = sec(1.3)
+    s = axis(m) / 1.3
+    inhale = formants(noise(m, rng), "h", "o", s, scale=1.2, widen=1.1) * curve(m, [(0, 0), (0.7, 1), (1.3, 0)])
+    place(out, unit(inhale), 0.1, 0.55)
+    m = sec(2.0)
+    s = axis(m) / 2.0
+    exhale = formants(noise(m, rng), "h", "a", s, scale=1.25, widen=1.3) * curve(m, [(0, 0), (0.2, 1), (1.2, 0.6), (2.0, 0)])
+    place(out, unit(exhale), 1.75, 1.0)
+    out = lowpass(highpass(out, 250), 5000)
+    return normalized(tail(out, 0.2))
+
+
 GAME_SOUNDS = {
     "MouiPas": moui_step,
     "MouiSouffle": moui_breath,
@@ -1656,6 +1756,11 @@ GAME_SOUNDS = {
     "TelephoneVoix": phone_voice,
     "Rafale": gust,
     "Murmure": whisper,
+    "Coups": wardrobe_knocks,
+    "Claque": lamp_pop,
+    "Balle": ball_roll,
+    "HorlogeCoups": clock_strikes,
+    "SouffleNuque": neck_breath,
 }
 
 
