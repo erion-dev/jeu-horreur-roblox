@@ -168,6 +168,21 @@ sys.argv = ["run.py", *sys.argv[2:]]
 runpy.run_path("run.py", run_name="__main__")
 """
 
+# Lance l'assemblage : bpy 4.2 plante en se fermant après un export .glb pourtant réussi, alors on
+# quitte sans le laisser se fermer.
+ASSEMBLER = """import os
+import runpy
+import sys
+
+try:
+    runpy.run_module("src.inference.merge", run_name="__main__", alter_sys=True)
+except SystemExit as fin:
+    if fin.code:
+        raise
+sys.stdout.flush()
+os._exit(0)
+"""
+
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -239,6 +254,7 @@ def write_shims():
     write(os.path.join(CALES, "flash_attn", "modules", "mha.py"), MHA)
     write(os.path.join(CALES, "open3d.py"), OPEN3D)
     write(os.path.join(CALES, "lancer.py"), LANCER)
+    write(os.path.join(CALES, "assembler.py"), ASSEMBLER)
     write(os.path.join(CALES, "opt", "config.json"), json.dumps(OPT))
     cpu = [("precision: bf16-mixed", "precision: 32-true"), ("accelerator: gpu", "accelerator: cpu")]
     adapt(
@@ -314,7 +330,7 @@ def rig(source, output, seed, faces):
     step("3/5 Lecture du squelette", args, log("3"), os.path.join(folder, "raw_data.npz"))
     step("4/5 Poids des os", predict("cpu_peau", skeleton, skin, "--data_name=raw_data.npz"), log("4"), skin)
     step("5/5 Assemblage", [
-        "-m", "src.inference.merge", "--require_suffix=obj,fbx,FBX,dae,glb,gltf,vrm", "--num_runs=1", "--id=0",
+        os.path.join(CALES, "assembler.py"), "--require_suffix=obj,fbx,FBX,dae,glb,gltf,vrm", "--num_runs=1", "--id=0",
         f"--source={skin}", f"--target={model}", f"--output={merged}",
     ], log("5"), merged)  # fmt: skip
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
