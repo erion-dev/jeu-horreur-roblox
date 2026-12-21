@@ -911,8 +911,11 @@ local function furnishFirst(b: any)
 	b:bucket(at(46, 12, "N"))
 	b:puddle(42, -7, 3, 2)
 
-	-- Galerie des portraits : horloge, fauteuils, tapis ; trémie du grand escalier.
+	-- Galerie des portraits : horloge entre deux bustes, fauteuils, tapis ; trémie du grand
+	-- escalier. (Son horloge garde ses pavés : FrissonController anime son balancier.)
 	b:clock(at(-84 + IN + 0.7, 46, "E"))
+	b:bust(at(-84 + IN + 0.9, 42, "E"))
+	b:bust(at(-84 + IN + 0.9, 50, "E"))
 	b:portrait(at(-84 + IN + 0.1, 38, "E"))
 	b:portrait(at(-84 + IN + 0.1, 54, "E"))
 	for _, x in { -76, -66, -58 } do
@@ -955,8 +958,8 @@ local function furnishFirst(b: any)
 
 	-- Chambre du surveillant : grand lit (cachette), placards, fauteuil.
 	b:bigBed(at(66, 62 - IN - 3.8, "N"))
-	b:nightstand(at(61.6, 62 - IN - 0.9, "N"))
-	b:nightstand(at(70.4, 62 - IN - 0.9, "N"))
+	b:nightstand(at(61.6, 62 - IN - 0.9, "N"), "ChevetSculpte")
+	b:nightstand(at(70.4, 62 - IN - 0.9, "N"), "ChevetSculpte")
 	b:clockSpot(at(70.4, 62 - IN - 0.9, "N") * CFrame.new(-0.36, 0, -0.1) * CFrame.Angles(0, math.rad(-6), 0), 2.2)
 	b:wardrobe(at(48 + IN + 1.55, 40, "E"))
 	b:wardrobe(at(48 + IN + 1.55, 46, "E"))
@@ -1158,7 +1161,7 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	-- trouvées (NoteService : « Relire »), radiateurs, fenêtres, plantes dans les coins.
 	b:blackboard(at(-10, z1 + IN + 0.1, "S"), p.Reglement)
 	b:bench(at(-10, z1 + IN + 0.8, "S"), 9)
-	b:clock(at(0, z1 + IN + 0.75, "S"))
+	b:clock(at(0, z1 + IN + 0.75, "S"), true)
 	b:pageBoard(at(10, z1 + IN + 0.1, "S"))
 	for _, x in { -26, 26 } do
 		b:window(at(x, z1 + IN, "S"))

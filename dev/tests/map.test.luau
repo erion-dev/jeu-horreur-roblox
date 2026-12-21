@@ -1272,6 +1272,27 @@ do
 		local deep = nearest(cx + 4, PP.Back - 3)
 		check(`parloir : porte {n} : on entre dans l'alcôve`, deep <= 1, `{deep}`)
 	end
+	-- Modèles 3D du décor (Builder:meshSpot) : chaque ébauche a sa pose, et sa clé a un
+	-- fichier, une hauteur (ModelService), un envoi (upload_assets.py) et un id (Assets).
+	local heights = fs.readFile("src/server/Services/ModelService.luau"):match("HEIGHTS = (%b{})") or ""
+	local uploads = fs.readFile("tools/upload_assets.py")
+	local ids = fs.readFile("src/shared/Assets.luau"):match("Models = (%b{})") or ""
+	local spots = {}
+	for _, place in { root, lobbyRoot } do
+		for _, m in place:GetDescendants() do
+			if m:HasTag("ModeleDecor") then
+				local key = m:GetAttribute("Modele")
+				spots[key] = (spots[key] or 0) + 1
+				check(`modèle {key} : l'ébauche {m.Name} a une pose`, m:FindFirstChild("Pose") ~= nil)
+			end
+		end
+	end
+	for key, count in spots do
+		check(`modèle {key} ({count}) : fichier FBX`, fs.isFile(`assets/models/decor/{key}.fbx`))
+		check(`modèle {key} : hauteur dans ModelService`, heights:find(`%f[%w]{key} = [%d%.]+`) ~= nil)
+		check(`modèle {key} : envoyé par upload_assets.py`, uploads:find(`"models/decor/{key}.fbx"`, 1, true) ~= nil)
+		check(`modèle {key} : id dans Assets`, ids:find(`%f[%w]{key} = [1-9]%d+`) ~= nil)
+	end
 	-- Plaque des crédits : contre le mur ouest, devant un endroit où l'on peut se tenir, avec
 	-- chaque auteur et chaque licence CC-BY de CREDITS.md.
 	local plaque = lobbyRoot:FindFirstChild("Credits", true)

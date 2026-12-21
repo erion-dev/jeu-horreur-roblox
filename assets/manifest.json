@@ -503,5 +503,40 @@
     "id": "123631745373428",
     "sha256": "25a4719b6ad629c438591bf42a6247c7a049961424437597de5410b3b958cfd0",
     "file": "sounds/SouffleNuque.ogg"
+  },
+  "ChaiseBois": {
+    "id": "116528042122974",
+    "sha256": "01b9cb7cf3e87859eb3e48970eff4dcab44b6cf7c6a1bafc60df63d0bee8e530",
+    "file": "models/decor/ChaiseBois.fbx"
+  },
+  "TableDeChevet": {
+    "id": "96969268462333",
+    "sha256": "d97fbae9c00ecf0d20a6f61c8c78180f0303cc4eae15b204ff9ab149e6bb1f2d",
+    "file": "models/decor/TableDeChevet.fbx"
+  },
+  "ChevetSculpte": {
+    "id": "95522455154996",
+    "sha256": "bd5eceff841cc65c71bda575676080f12a4934673a97a16abb0197dc988458ad",
+    "file": "models/decor/ChevetSculpte.fbx"
+  },
+  "FauteuilRoulant": {
+    "id": "131447290381342",
+    "sha256": "9b156c7ff65368637f31e1cbdec3942e5e9cf29db02c154d1acb47b1fe3cd0a1",
+    "file": "models/decor/FauteuilRoulant.fbx"
+  },
+  "GrandLit": {
+    "id": "134657789398456",
+    "sha256": "e2509183b07197ca850b87c36425717e44020fdf0ac43b2cd2eda2a5497cdb6a",
+    "file": "models/decor/GrandLit.fbx"
+  },
+  "Comtoise": {
+    "id": "138252799200495",
+    "sha256": "a5b12131de9a243a54ecdff7e53de44f6d2b1ce202dc2368f7602a7b2ec5f647",
+    "file": "models/decor/Comtoise.fbx"
+  },
+  "Buste": {
+    "id": "116583678068994",
+    "sha256": "bae367c9fbbd7f3389e9f91e8e8a30a7ed721bdf5c6e19da2776964eeb89e793",
+    "file": "models/decor/Buste.fbx"
   }
 }

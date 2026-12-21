@@ -351,7 +351,8 @@ local BRASS = Color3.fromRGB(150, 120, 60)
 -- DecorService pose en jeu : `m` reçoit l'étiquette ModeleDecor et l'attribut Modele (sa clé),
 -- la pièce invisible « Pose » marque le milieu du dessous du modèle (devant vers -Z). Avec
 -- `hide`, les pièces simples de `m` (l'ébauche) deviennent invisibles quand le modèle arrive ;
--- leurs collisions restent. Sans modèle chargé, l'ébauche reste telle quelle.
+-- leurs collisions restent, et celles qui ont l'attribut Garder restent visibles. Sans modèle
+-- chargé, l'ébauche reste telle quelle.
 function Builder:meshSpot(m: Instance, key: string, cf: CFrame, hide: boolean)
 	m:AddTag("ModeleDecor")
 	m:SetAttribute("Modele", key)
@@ -1023,7 +1024,9 @@ function Builder:teddy(parent: Instance, cf: CFrame)
 	self:detail(parent, "Peluche", cf, Vector3.new(0.012, 0.09, 0.012), 0.09, 0.8, -0.23, M.Fabric, dark) -- fil
 end
 
-function Builder:nightstand(cf: CFrame)
+-- Table de chevet : modèle « TableDeChevet » (peinture usée, dortoirs) ou `key` (« ChevetSculpte »,
+-- chambre du surveillant) ; dessus à 2,2 du sol, la bougie reste posée dessus.
+function Builder:nightstand(cf: CFrame, key: string?)
 	local m = self:furniture("TableDeChevet")
 	self:box(m, "Caisson", cf, Vector3.new(1.5, 1.9, 1.4), 0, 1.2, 0, M.Wood, C.Bois)
 	self:box(m, "Dessus", cf, Vector3.new(1.66, 0.08, 1.56), 0, 2.16, 0, M.Wood, C.BoisSombre)
@@ -1037,9 +1040,12 @@ function Builder:nightstand(cf: CFrame)
 	self:ball(m, "Bouton", cf, 0.12, 0, 1.8, -0.78, M.Metal, BRASS)
 	self:ball(m, "Bouton", cf, 0.1, 0.48, 1.0, -0.77, M.Metal, BRASS)
 	-- Bougie à moitié fondue dans son bougeoir.
-	self:cylinder(m, "Bougeoir", cf, 0.05, 0.34, 0.45, 2.225, 0.3, M.Metal, BRASS, DETAIL)
+	local holder = self:cylinder(m, "Bougeoir", cf, 0.05, 0.34, 0.45, 2.225, 0.3, M.Metal, BRASS, DETAIL)
 	local wax = 0.4 - Builder.hash(cf, 4) * 0.15
-	self:cylinder(m, "Bougie", cf, wax, 0.18, 0.45, 2.25 + wax / 2, 0.3, M.SmoothPlastic, C.Papier)
+	local candle = self:cylinder(m, "Bougie", cf, wax, 0.18, 0.45, 2.25 + wax / 2, 0.3, M.SmoothPlastic, C.Papier)
+	holder:SetAttribute("Garder", true)
+	candle:SetAttribute("Garder", true)
+	self:meshSpot(m, key or "TableDeChevet", cf, true)
 	return m
 end
 
@@ -1257,6 +1263,7 @@ function Builder:chair(cf: CFrame)
 		self:detail(m, "Entretoise", cf, Vector3.new(0.1, 0.1, 1.3), x, 0.55, 0, M.Wood, C.BoisSombre)
 	end
 	self:detail(m, "Entretoise", cf, Vector3.new(1.3, 0.1, 0.1), 0, 0.75, 0, M.Wood, C.BoisSombre)
+	self:meshSpot(m, "ChaiseBois", cf, true)
 	return m
 end
 
@@ -2037,6 +2044,7 @@ function Builder:wheelchair(cf: CFrame)
 		})
 		self:box(m, "Repose-pied", cf, Vector3.new(0.6, 0.08, 0.5), x * 0.45, 0.65, -1.1, M.Metal, C.MetalSombre)
 	end
+	self:meshSpot(m, "FauteuilRoulant", cf, true)
 	return m
 end
 
@@ -2411,8 +2419,9 @@ function Builder:clothesline(cf: CFrame, length: number)
 	return m
 end
 
--- Horloge comtoise (dos au mur), arrêtée.
-function Builder:clock(cf: CFrame)
+-- Horloge comtoise (dos au mur), arrêtée. `mesh` : remplacée par le modèle « Comtoise », dont
+-- la porte pleine cache le balancier (pas pour celle que FrissonController fait sonner).
+function Builder:clock(cf: CFrame, mesh: boolean?)
 	local m = self:furniture("Horloge")
 	m:AddTag("Comtoise") -- (celle de la galerie sonne treize coups : FrissonService)
 	local brass = Color3.fromRGB(150, 120, 60)
@@ -2450,6 +2459,9 @@ function Builder:clock(cf: CFrame)
 	self:box(m, "Vitre", cf, Vector3.new(1.3, 3.3, 0.04), 0, 3.85, -0.8, M.Glass, C.Vitre, { Transparency = 0.6 })
 	local bob = self:cylinder(m, "Balancier", cf, 0.05, 0.5, 0.06, 3.1, -0.71, M.Metal, brass, DETAIL)
 	bob.CFrame = cf * CFrame.new(0.06, 3.1 + self.base, -0.71) * CFrame.Angles(0, math.pi / 2, 0)
+	if mesh then
+		self:meshSpot(m, "Comtoise", cf, true)
+	end
 	return m
 end
 
@@ -2469,6 +2481,23 @@ function Builder:portrait(cf: CFrame, height: number?)
 		self:box(m, "Toile", c, Vector3.new(2.1, 2.8, 0.06), 0, 0, -0.12, M.SmoothPlastic, Color3.fromRGB(42, 34, 28))
 	local pick = math.min(math.floor(self:rand(0, 1) * 4) + 1, 4)
 	Builder.decal(canvas, `Portrait{pick}`, Enum.NormalId.Front)
+	return m
+end
+
+-- Buste de marbre sur son socle (dos au mur, regard vers -Z) : modèle « Buste », ou une
+-- ébauche en boules. Socle de 1,5 × 1,5, haut de 3,5.
+function Builder:bust(cf: CFrame)
+	local m = self:furniture("Buste")
+	local stone, dark = Color3.fromRGB(150, 144, 132), Color3.fromRGB(112, 106, 96)
+	for _, s in { { 1.5, 0.4, 0.2 }, { 1.2, 2.7, 1.75 }, { 1.36, 0.14, 0.47 }, { 1.36, 0.14, 3.03 }, { 1.5, 0.4, 3.3 } } do
+		local color = if s[1] == 1.2 then stone else dark
+		self:box(m, "Socle", cf, Vector3.new(s[1], s[2], s[1]), 0, s[3], 0, M.Marble, color)
+			:SetAttribute("Garder", true)
+	end
+	self:cylinder(m, "Pied", cf, 0.3, 0.7, 0, 3.65, 0, M.Marble, stone)
+	self:ball(m, "Epaules", cf, 1.0, 0, 4.15, 0, M.Marble, stone)
+	self:ball(m, "Tete", cf, 0.8, 0, 4.95, 0, M.Marble, stone)
+	self:meshSpot(m, "Buste", cf * CFrame.new(0, 3.5, 0), true)
 	return m
 end
 
@@ -2493,6 +2522,16 @@ function Builder:bigBed(cf: CFrame)
 	cover.CFrame *= CFrame.Angles(0, math.rad(self:rand(-5, 5)), 0)
 	self:box(m, "Tete", cf, Vector3.new(hw * 2, 4.4, 0.25), 0, 2.2, hl - 0.1, M.Wood, C.BoisSombre)
 	self:box(m, "PiedDeLit", cf, Vector3.new(hw * 2, 2.4, 0.25), 0, 1.2, -hl + 0.1, M.Wood, C.BoisSombre)
+	-- Le modèle (7,2 de long) garde sa tête au mur ; son pied reste derrière la vue du joueur
+	-- caché dessous (HideService). Surélevé sur quatre cales : on voit qu'on peut s'y glisser,
+	-- et son matelas arrive à la hauteur de celui de l'ébauche.
+	for _, x in { -2.35, 2.35 } do
+		for _, z in { -3.2, 3.5 } do
+			local block = self:detail(m, "Cale", cf, Vector3.new(0.5, 0.66, 0.5), x, 0.33, z, M.Wood, C.BoisSombre)
+			block:SetAttribute("Garder", true)
+		end
+	end
+	self:meshSpot(m, "GrandLit", cf * CFrame.new(0, 0.65, 0.15), true)
 	return m
 end
 

@@ -32,6 +32,23 @@ recolorés par `tools/gen_decor_models.py` (détails : `assets/source/khronos/RE
 > « Canapé et fauteuils basés sur "SheenWoodLeatherSofa" et "ChairDamaskPurplegold"
 > d'Eric Chadwick (Khronos glTF Sample Assets), sous licence CC-BY-4.0. »
 
+### Décor (Poly Haven)
+
+Modèles de https://polyhaven.com, tous en **CC0** (aucune obligation, merci aux auteurs),
+préparés par `tools/gen_decor_models.py` (détails : `assets/source/polyhaven/README.md`) :
+
+- **Chaise en bois** : « painted_wooden_chair_01 » par **Kuutti Siitonen**.
+- **Table de chevet** : « painted_wooden_nightstand » par **Kirill Sannikov**.
+- **Chevet sculpté** : « ClassicNightstand_01 » par **Kirill Sannikov**.
+- **Fauteuil roulant** : « wheelchair_01 » par **Garreth Dean**.
+- **Lit gothique** : « GothicBed_01 » par **Kirill Sannikov**.
+- **Horloge comtoise** : « vintage_grandfather_clock_01 » par **James Ray Cock et Yann Kervran**.
+- **Buste de marbre** : « marble_bust_01 » par **Rico Cilliers**.
+
+Ils sont importés avec l'extension **MCP for Blender** de Siddharth Ahuja
+(https://github.com/ahujasid/mcp-for-blender, licence GPL-3.0), utilisée comme outil : son code
+n'est ni dans le jeu ni dans le dépôt.
+
 ### Fantôme de la petite fille (MakeHuman)
 
 Le corps de la petite fille qui apparaît au bout des couloirs (`assets/models/Fillette.fbx`,

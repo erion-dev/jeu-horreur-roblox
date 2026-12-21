@@ -25,6 +25,13 @@ local HEIGHTS = {
 	Crane = 0.8,
 	Canape = 3.1,
 	FauteuilDamas = 2.5,
+	ChaiseBois = 3.6,
+	TableDeChevet = 2.2,
+	ChevetSculpte = 2.2,
+	FauteuilRoulant = 3.7,
+	GrandLit = 5.4,
+	Comtoise = 9,
+	Buste = 1.9,
 	Fillette = Config.Frisson.Silhouette.Hauteur,
 }
 local CLIENT = { Fillette = true }

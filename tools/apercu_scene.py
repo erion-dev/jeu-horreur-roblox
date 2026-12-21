@@ -27,6 +27,7 @@ import apercu_cinematique as base  # noqa: E402
 
 
 DECALS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "decals")
+MODELS = os.path.join(os.path.dirname(DECALS), "models", "decor")
 # Face d'un Decal (repère local de Roblox) : normale, droite et haut de l'image vue de face.
 DECAL_AXES = {
 	"Back": ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
@@ -90,6 +91,39 @@ def add_decals(p, collection):
 		obj.matrix_world = m
 
 
+_meshes = {}
+
+
+def add_mesh(entry, collection):
+	"""Modèle 3D du décor (assets/models/decor/<clé>.fbx) posé comme par DecorService."""
+	key = entry["key"]
+	if key not in _meshes:
+		before = set(bpy.data.objects)
+		bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, key + ".fbx"))
+		objects = [o for o in bpy.data.objects if o not in before]
+		bpy.context.view_layer.update()
+		meshes = [o for o in objects if o.type == "MESH"]
+		points = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
+		lo = Vector([min(p[i] for p in points) for i in range(3)])
+		hi = Vector([max(p[i] for p in points) for i in range(3)])
+		center = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+		datas = []
+		for o in meshes:
+			o.data.transform(Matrix.Translation(-center) @ o.matrix_world)
+			datas.append(o.data)
+		for o in objects:
+			bpy.data.objects.remove(o, do_unlink=True)
+		_meshes[key] = (datas, hi.z - lo.z)
+	datas, height = _meshes[key]
+	# Blender (Z en haut) vers le repère local de Roblox (Y en haut), comme l'export FBX.
+	axes = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+	m = base.roblox_matrix(entry["cf"]) @ axes @ Matrix.Scale(entry["height"] / height, 4)
+	for data in datas:
+		obj = bpy.data.objects.new(key, data)
+		collection.objects.link(obj)
+		obj.matrix_world = m
+
+
 def main():
 	argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
 	parser = argparse.ArgumentParser()
@@ -115,6 +149,8 @@ def main():
 			base.add_part(p, static)
 		if p.get("decals"):
 			add_decals(p, static)
+	for entry in data.get("meshes", []):
+		add_mesh(entry, static)
 	for light in data["lights"]:
 		base.add_light(light, static)
 

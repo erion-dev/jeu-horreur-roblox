@@ -66,6 +66,41 @@ FILES = {
         "model",
         'Moui Barley : fauteuil. Basé sur "ChairDamaskPurplegold" d\'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0.',
     ),
+    "ChaiseBois": (
+        "models/decor/ChaiseBois.fbx",
+        "model",
+        'Moui Barley : chaise en bois. Basé sur "painted_wooden_chair_01" de Kuutti Siitonen (Poly Haven), CC0.',
+    ),
+    "TableDeChevet": (
+        "models/decor/TableDeChevet.fbx",
+        "model",
+        'Moui Barley : table de chevet. Basé sur "painted_wooden_nightstand" de Kirill Sannikov (Poly Haven), CC0.',
+    ),
+    "ChevetSculpte": (
+        "models/decor/ChevetSculpte.fbx",
+        "model",
+        'Moui Barley : chevet sculpté. Basé sur "ClassicNightstand_01" de Kirill Sannikov (Poly Haven), CC0.',
+    ),
+    "FauteuilRoulant": (
+        "models/decor/FauteuilRoulant.fbx",
+        "model",
+        'Moui Barley : fauteuil roulant. Basé sur "wheelchair_01" de Garreth Dean (Poly Haven), CC0.',
+    ),
+    "GrandLit": (
+        "models/decor/GrandLit.fbx",
+        "model",
+        'Moui Barley : lit gothique. Basé sur "GothicBed_01" de Kirill Sannikov (Poly Haven), CC0.',
+    ),
+    "Comtoise": (
+        "models/decor/Comtoise.fbx",
+        "model",
+        'Moui Barley : horloge comtoise. Basé sur "vintage_grandfather_clock_01" de James Ray Cock et Yann Kervran (Poly Haven), CC0.',
+    ),
+    "Buste": (
+        "models/decor/Buste.fbx",
+        "model",
+        'Moui Barley : buste de marbre. Basé sur "marble_bust_01" de Rico Cilliers (Poly Haven), CC0.',
+    ),
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
     "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),

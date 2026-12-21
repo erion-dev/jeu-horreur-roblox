@@ -11,6 +11,7 @@
 	éclair ; la façade vue du dehors), parloir (l'internat vu par une fenêtre du parloir).
 	« flash » d'une caméra : l'éclair éclaire le dehors (soleil bleuté de cette direction et
 	ciel plus clair dans le rendu).
+	Les modèles 3D du décor (assets/models/decor) sont dessinés à leur place, comme en jeu.
 ]]
 
 local fs = require("@lune/fs")
@@ -77,12 +78,44 @@ local function bounds(cf: CFrame, size: Vector3): (Vector3, Vector3)
 	return Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6])
 end
 
--- Pièces et lampes dont la boîte touche la région (centre ± demi-taille).
+-- Hauteur en jeu de chaque modèle 3D du décor (table HEIGHTS de ModelService).
+local function meshHeights(): { [string]: number }
+	local heights = {}
+	local source = fs.readFile("src/server/Services/ModelService.luau")
+	for key, value in source:match("HEIGHTS = (%b{})"):gmatch("(%w+) = ([%d%.]+),") do
+		heights[key] = tonumber(value)
+	end
+	return heights
+end
+
+-- Pièces et lampes dont la boîte touche la région (centre ± demi-taille). Les ébauches
+-- étiquetées ModeleDecor sont remplacées par leur modèle, comme DecorService le fait en jeu.
 local function export(containers: { Instance }, center: Vector3, half: Vector3, cameras: { any })
 	local lo, hi = center - half, center + half
-	local parts, lights = {}, {}
+	local parts, lights, meshes, hidden = {}, {}, {}, {}
+	local heights = meshHeights()
 	for _, container in containers do
+		for _, m in container:GetDescendants() do
+			local key = if m:HasTag("ModeleDecor") then m:GetAttribute("Modele") else nil
+			if key and heights[key] and fs.isFile(`assets/models/decor/{key}.fbx`) then
+				local pose = (m:FindFirstChild("Pose") :: BasePart).CFrame
+				local p = pose.Position
+				if p.X <= hi.X and p.X >= lo.X and p.Y <= hi.Y and p.Y >= lo.Y and p.Z <= hi.Z and p.Z >= lo.Z then
+					table.insert(meshes, { key = key, cf = cframe(pose), height = heights[key] })
+				end
+				if m:GetAttribute("Cacher") then
+					for _, d in m:GetDescendants() do
+						if not d:GetAttribute("Garder") then
+							hidden[d] = true
+						end
+					end
+				end
+			end
+		end
 		for _, d in container:GetDescendants() do
+			if hidden[d] then
+				continue
+			end
 			if d:IsA("BasePart") and (d.Transparency < 1 or d:FindFirstChildOfClass("Decal")) then
 				local a, b = bounds(d.CFrame, d.Size)
 				if a.X <= hi.X and b.X >= lo.X and a.Y <= hi.Y and b.Y >= lo.Y and a.Z <= hi.Z and b.Z >= lo.Z then
@@ -128,8 +161,8 @@ local function export(containers: { Instance }, center: Vector3, half: Vector3, 
 			flashCf = if cam.FlashFrom then cframe(lookAt(cam.FlashFrom, cam.FlashTo)) else nil,
 		})
 	end
-	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, cameras = list }))
-	print(`{#parts} pièces, {#lights} lampes, {#list} caméras -> {out}`)
+	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, meshes = meshes, cameras = list }))
+	print(`{#parts} pièces, {#meshes} modèles, {#lights} lampes, {#list} caméras -> {out}`)
 end
 
 local function tagged(tag: string): { Instance }
@@ -332,6 +365,23 @@ elseif preset == "piece" then
 		{ Name = name .. "_a", CFrame = lookAt(a, Vector3.new(c.X, y + 3.5, c.Z)), Fov = 75, Lamp = true, Fill = fill },
 		{ Name = name .. "_b", CFrame = lookAt(b, Vector3.new(c.X, y + 3.5, c.Z)), Fov = 75, Lamp = true, Fill = fill },
 		{ Name = name .. "_haut", CFrame = lookAt(d, Vector3.new(c.X, y, c.Z)), Fov = 80, Fill = fill * 1.5 },
+	})
+elseif preset == "meuble" then
+	-- Un meuble remplacé par un modèle 3D, vu de trois quarts : `... meuble Nom [distance] [n]`
+	-- (le n-ième meuble de ce nom).
+	local name, dist, rank = process.args[3], tonumber(process.args[4]) or 7, tonumber(process.args[5]) or 1
+	local found = {}
+	for _, m in tagged("ModeleDecor") do
+		if m.Name == name then
+			table.insert(found, m)
+		end
+	end
+	assert(found[rank], "meuble introuvable : " .. tostring(name))
+	local pose = (found[rank]:FindFirstChild("Pose") :: BasePart).CFrame
+	local p = pose.Position + Vector3.new(0, 2, 0)
+	local eye = p + (pose.LookVector + pose.RightVector * 0.6).Unit * dist + Vector3.new(0, 2.6, 0)
+	export({ root }, p, Vector3.new(14, 9, 14), {
+		{ Name = name, CFrame = lookAt(eye, p), Fov = 65, Lamp = true, Fill = 0.6 },
 	})
 elseif preset == "decor" then
 	-- Gros plan sur un objet de l'habillage : `... decor Piece Nom [distance]` (le premier

@@ -2,8 +2,10 @@
 Modèles 3D libres du décor (Blender en module Python) : télécharge les originaux, les
 prépare pour Roblox et écrit assets/models/decor/<Clé>.fbx.
 
-Originaux : dépôt KhronosGroup/glTF-Sample-Assets (fichiers .glb), version figée par
-COMMIT ci-dessous. Licences CC0 ou CC-BY 4.0 : voir CREDITS.md.
+Originaux, licences CC0 ou CC-BY 4.0 (voir CREDITS.md) :
+  - dépôt KhronosGroup/glTF-Sample-Assets (fichiers .glb), version figée par COMMIT ci-dessous ;
+  - Poly Haven (« polyhaven:<nom> », CC0), importés par l'extension MCP for Blender
+    (tools/blender_mcp.py) ; accès réseau à api.polyhaven.com et dl.polyhaven.org.
 
 Préparation de chaque modèle :
   - objets maillés seulement, transformations appliquées ;
@@ -48,7 +50,47 @@ MODELS = {
     "Crane": ("ScatteringSkull", 7000, 0.3, (), {"": (0.86, 0.80, 0.66)}),
     "Canape": ("SheenWoodLeatherSofa", 15000, 0.35, ("Fringe",), {}),  # franges : texture à trous
     "FauteuilDamas": ("ChairDamaskPurplegold", 6000, 0.25, ("label",), {"fabric": (0.30, 0.10, 0.13)}),
+    "ChaiseBois": ("polyhaven:painted_wooden_chair_01", 2000, 0.0, (), {"": (0.36, 0.23, 0.14)}),
+    "TableDeChevet": ("polyhaven:painted_wooden_nightstand", 2000, 0.15, (), {}),
+    "ChevetSculpte": ("polyhaven:ClassicNightstand_01", 2500, 0.1, (), {}),
+    "FauteuilRoulant": ("polyhaven:wheelchair_01", 9000, 0.25, (), {}),
+    "GrandLit": ("polyhaven:GothicBed_01", 9000, 0.15, (), {}),
+    "Comtoise": ("polyhaven:vintage_grandfather_clock_01", 3000, 0.15, (), {}),
+    "Buste": ("polyhaven:marble_bust_01", 6000, 0.3, (), {}),
 }
+
+# Bois presque noirs éclaircis (puissance sur les couleurs sRGB, 1 = inchangé) : à la lampe
+# torche, sans les reflets de Blender, ils ne se liraient plus.
+RELEVER = {"ChevetSculpte": 0.68, "GrandLit": 0.75, "Comtoise": 0.85}
+
+
+def import_polyhaven(asset):
+    """Importe un modèle Poly Haven par l'extension MCP for Blender, puis fige chaque objet :
+    modificateurs appliqués, parents retirés sans rien déplacer."""
+    global BLENDER_MCP
+    if BLENDER_MCP is None:
+        from blender_mcp import BlenderMCP
+
+        BLENDER_MCP = BlenderMCP()
+    result = BLENDER_MCP.run("download_polyhaven_asset", asset_id=asset, asset_type="models", resolution="1k")
+    print(f"{asset} : auteurs {result.get('authors')}, {len(result['imported_objects'])} objets")
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    baked = []
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render]:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+        me.transform(o.matrix_world)
+        if o.matrix_world.determinant() < 0:
+            me.flip_normals()
+        baked.append(bpy.data.objects.new(o.name + "_fige", me))
+    for o in list(bpy.data.objects):
+        if o not in baked:
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in baked:
+        bpy.context.scene.collection.objects.link(o)
+
+
+BLENDER_MCP = None
 
 
 def download(name):
@@ -142,6 +184,20 @@ def tint(tints):
                 bsdf.inputs["Base Color"].default_value = tuple(color) + (1.0,)
 
 
+def lift(power):
+    """Éclaircit les textures de couleur (sRGB) sans brûler les parties claires."""
+    import numpy as np
+
+    for img in bpy.data.images:
+        if img.size[0] == 0 or img.colorspace_settings.name != "sRGB":
+            continue
+        px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(-1, 4)
+        px[:, :3] = np.clip(px[:, :3], 0, 1) ** power
+        img.pixels.foreach_set(px.ravel())
+
+
 FACTORED = set()
 
 
@@ -232,7 +288,10 @@ def flatten(obj):
 def prepare(key, source, max_tris, dull, drop, tints):
     quarter = 2
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=download(source))
+    if source.startswith("polyhaven:"):
+        import_polyhaven(source.removeprefix("polyhaven:"))
+    else:
+        bpy.ops.import_scene.gltf(filepath=download(source))
     for o in list(bpy.context.scene.objects):
         if o.type != "MESH" or any(d in o.name for d in drop):
             bpy.data.objects.remove(o, do_unlink=True)
@@ -256,6 +315,8 @@ def prepare(key, source, max_tris, dull, drop, tints):
     tint(tints)
     for o in meshes:
         flatten(o)
+    if key in RELEVER:
+        lift(RELEVER[key])
     shrink_and_tarnish_images(dull)
     # Devant vers -Y de Blender (= -Z de Roblox après l'export), origine au milieu du dessous.
     lo = Vector((1e9, 1e9, 1e9))

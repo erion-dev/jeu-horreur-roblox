@@ -3,8 +3,9 @@
 	les ébauches de la carte étiquetées ModeleDecor (Builder:meshSpot) par le modèle que
 	ModelService a chargé, posé sur leur pièce invisible « Pose » (milieu du dessous, devant
 	vers -Z). Le modèle ne touche rien (pas de collision ni de requête) ; l'ébauche devient
-	invisible si son attribut Cacher est vrai et garde ses collisions. Sans modèle (pas encore
-	envoyé, chargement raté), l'ébauche reste.
+	invisible si son attribut Cacher est vrai et garde ses collisions ; ses pièces qui ont
+	l'attribut Garder restent visibles (bougie d'une table de chevet, socle d'un buste). Sans
+	modèle (pas encore envoyé, chargement raté), l'ébauche reste.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -39,7 +40,9 @@ local function place(holder: Instance)
 	mesh:PivotTo(pose.CFrame * bottom:ToObjectSpace(mesh:GetPivot()))
 	if holder:GetAttribute("Cacher") then
 		for _, d in holder:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:GetAttribute("Garder") then
+				continue
+			elseif d:IsA("BasePart") then
 				d.Transparency = 1
 				d.CastShadow = false
 			elseif d:IsA("Decal") then

@@ -10,6 +10,13 @@ return {
 		Crane = 70557752267433,
 		Canape = 136607579614073,
 		FauteuilDamas = 133441840172155,
+		ChaiseBois = 116528042122974,
+		TableDeChevet = 96969268462333,
+		ChevetSculpte = 95522455154996,
+		FauteuilRoulant = 131447290381342,
+		GrandLit = 134657789398456,
+		Comtoise = 138252799200495,
+		Buste = 116583678068994,
 	},
 	Images = {
 		Grain = 80477222682707,
