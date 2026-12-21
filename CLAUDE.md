@@ -354,6 +354,18 @@ REPÈRES TECHNIQUES
   `gen_decor_models.py`, une source « polyhaven:<nom> » passe par lui. Hôtes autorisés dans
   l'environnement « Jeux Roblox » : api.polyhaven.com, dl.polyhaven.org (et api.poly.pizza,
   download.blender.org, pas encore utilisés).
+- Plugin Claude Code « LihFolk » (https://github.com/lihfolk-cy/v2-vault, demandé par le
+  créateur) : base de notes Roblox, skills `lihfolk:*` et contrôle automatique de chaque fichier
+  Luau écrit. Installé par le script de l'environnement cloud « Jeux Roblox », figé sur le commit
+  43ba05d (relu ; relire avant de changer de version). Recherche :
+  `python3 "<plugin>/LihFolk Vault V2/_tools/vault.py" "<question en anglais>"` (`--api
+  Classe.Membre` : à jour ou déprécié), `<plugin>` =
+  `~/.claude/plugins/cache/lihfolk/lihfolk/2.5.0` ; tout le code :
+  `sh <plugin>/hooks/scripts/lihfolk-check.sh --scan src`. C'est une aide : CONCEPTION.md et ce
+  fichier passent avant, ses chiffres importants se vérifient dans la doc Roblox
+  (raw.githubusercontent.com/Roblox/creator-docs), ses systèmes tout faits (boutique, données) ne
+  remplacent pas les nôtres, et ses notes ne se copient pas dans le dépôt. Faux positifs connus :
+  `remote-unvalidated-args` sur les RemoteEvent qui comparent `action` à des textes fixes.
 - Détails des meubles : `Builder:detail` (pavé sans collision ni requête), `Builder:cylinder`
   (debout), `Builder:ball` ; `Builder.hash(cf, k)` varie un détail d'après la place du meuble
   sans toucher à `Builder:rand` (dont dépendent les autres placements). Après une création, un
