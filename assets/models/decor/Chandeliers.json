@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.262,
+  1.0,
+  0.436
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "Chandeliers_1": {
+   "couleur": "textures/decor/Chandeliers_1_Couleur.jpg",
+   "rugosite": "textures/decor/Chandeliers_1_Rugosite.jpg",
+   "metal": "textures/decor/Chandeliers_1_Metal.jpg",
+   "relief": "textures/decor/Chandeliers_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "Basé sur \"brass_candleholders\" (Poly Haven), CC0"
+}

@@ -1,0 +1,21 @@
+{
+ "taille": [
+  2.726,
+  4.51,
+  2.647
+ ],
+ "centre": [
+  -0.104,
+  -0.01,
+  -0.118
+ ],
+ "surfaces": {
+  "PlanteMorte_1": {
+   "couleur": "textures/decor/PlanteMorte_1_Couleur.jpg",
+   "rugosite": "textures/decor/PlanteMorte_1_Rugosite.jpg",
+   "relief": "textures/decor/PlanteMorte_1_Relief.jpg"
+  }
+ },
+ "triangles": 6356,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

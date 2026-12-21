@@ -673,9 +673,20 @@ function Habillage.build(
 	-- ---------------------------------------------------------------- objets du mur
 	-- Chacun construit dans le repère cf (X le long du mur, Y vers le haut, Z vers la pièce).
 
+	-- Objet dont un modèle 3D prend la place (Builder:meshSpot) : ses pièces dans un Model à part.
+	-- Accroché au mur, le modèle regarde vers -Z : BACK le tourne vers la pièce.
+	local BACK = CFrame.Angles(0, math.pi, 0)
+	local function prop(parent, name: string): Model
+		local m = Instance.new("Model")
+		m.Name = name
+		m.Parent = parent
+		return m
+	end
+
 	local GILT = Color3.fromRGB(112, 88, 46)
 
 	local function cadre(parent, cf, w, h, key, rand)
+		parent = prop(parent, "Tableau")
 		local t, d = 0.24, 0.16
 		local gold = rand(0, 1) < 0.4
 		local mat, col = if gold then M.Metal else M.Wood, if gold then GILT else C.BoisSombre
@@ -695,12 +706,25 @@ function Habillage.build(
 			{ CastShadow = false }
 		)
 		decal(canvas, key, Enum.NormalId.Back)
+		canvas:SetAttribute("Garder", true)
+		-- Cadre doré : en largeur, le modèle (en hauteur) est couché.
+		local turn = if w > h then CFrame.Angles(0, 0, math.pi / 2) else CFrame.identity
+		local a, c = math.min(w, h), math.max(w, h)
+		b:meshSpot(
+			parent,
+			"CadrePortrait",
+			f * BACK * turn * CFrame.new(0, -c / 2, -0.1),
+			true,
+			Vector3.new(a, c, 0.24)
+		)
 	end
 
 	local function crucifix(parent, cf, s)
+		parent = prop(parent, "Crucifix")
 		local col = Color3.fromRGB(46, 32, 22)
 		piece(parent, "Crucifix", Vector3.new(0.22 * s, 2.0 * s, 0.14), cf * CFrame.new(0, 0, 0.07), M.Wood, col)
 		piece(parent, "Crucifix", Vector3.new(1.1 * s, 0.22 * s, 0.14), cf * CFrame.new(0, 0.42 * s, 0.07), M.Wood, col)
+		b:meshSpot(parent, "Crucifix", cf * BACK, true, s)
 	end
 
 	local function affiche(parent, cf, w, h, key, rand)
@@ -768,6 +792,7 @@ function Habillage.build(
 	}
 
 	local function patere(parent, cf, len, kind, rand)
+		parent = prop(parent, "Patere")
 		piece(parent, "Patere", Vector3.new(len, 0.45, 0.12), cf * CFrame.new(0, 0, 0.06), M.Wood, C.BoisSombre)
 		local count = math.max(2, math.floor(len / 1.2))
 		for i = 1, count do
@@ -784,8 +809,11 @@ function Habillage.build(
 						M.Fabric,
 						col
 					)
+					b:meshSpot(parent, "Serviette", cf * CFrame.new(x, 0, 0.26) * BACK, true, nil, col)
 				else
 					local col = pick(rand, COATS)
+					-- Le tissu du modèle est gris moyen : sa teinte est deux fois plus claire.
+					local wool = Color3.new(col.R * 2, col.G * 2, col.B * 2)
 					local long = rand(2.0, 2.5)
 					local swing = CFrame.Angles(rand(-0.06, 0.02), 0, rand(-0.05, 0.05))
 					local top = cf * CFrame.new(x, -0.12, 0.42) * swing
@@ -833,12 +861,15 @@ function Habillage.build(
 						M.Fabric,
 						col:Lerp(Color3.new(0, 0, 0), 0.25)
 					)
+					b:meshSpot(parent, "Manteau", cf * CFrame.new(x, 0, 0.26) * swing * BACK, true, nil, wool)
 				end
 			end
 		end
+		b:modules(parent, "Patere", cf * BACK, len, 1.2)
 	end
 
 	local function applique(parent, cf)
+		parent = prop(parent, "Applique")
 		local brass = Color3.fromRGB(96, 78, 46)
 		piece(parent, "Applique", Vector3.new(0.4, 0.62, 0.1), cf * CFrame.new(0, 0, 0.05), M.Metal, brass)
 		piece(parent, "Applique", Vector3.new(0.1, 0.1, 0.5), cf * CFrame.new(0, 0.05, 0.3), M.Metal, brass)
@@ -851,6 +882,7 @@ function Habillage.build(
 			Color3.fromRGB(200, 186, 150),
 			{ Shape = Enum.PartType.Ball, Transparency = 0.25, CastShadow = false }
 		)
+		b:meshSpot(parent, "Applique", cf * BACK, true)
 	end
 
 	local JARS = { Color3.fromRGB(70, 90, 70), Color3.fromRGB(110, 80, 50), Color3.fromRGB(90, 90, 100) }
@@ -863,6 +895,7 @@ function Habillage.build(
 	}
 
 	local function etagere(parent, cf, len, rand)
+		parent = prop(parent, "Etagere")
 		piece(parent, "Etagere", Vector3.new(len, 0.12, 0.7), cf * CFrame.new(0, 0, 0.35), M.Wood, C.Bois)
 		for _, x in { -1, 1 } do
 			piece(
@@ -905,6 +938,7 @@ function Habillage.build(
 				x += rand(0.3, 0.7)
 			end
 		end
+		b:meshSpot(parent, "EtagereMurale", cf * BACK, true, Vector3.new(len, 0, 0))
 	end
 
 	-- ---------------------------------------------------------------- objets au sol
@@ -920,6 +954,7 @@ function Habillage.build(
 	local GLASS = { Color3.fromRGB(40, 70, 40), Color3.fromRGB(80, 50, 24), Color3.fromRGB(60, 70, 74) }
 
 	local function chaussures(parent, cf, rand)
+		parent = prop(parent, "Chaussures")
 		local col = pick(rand, LEATHER)
 		for _, x in { -0.24, 0.24 } do
 			local f = cf * CFrame.new(x, 0, 0) * CFrame.Angles(0, rand(-0.3, 0.3), 0)
@@ -950,9 +985,11 @@ function Habillage.build(
 				FLAT
 			)
 		end
+		b:meshSpot(parent, "Chaussures", cf, true)
 	end
 
 	local function valise(parent, cf, rand)
+		parent = prop(parent, "Valise")
 		local col = pick(rand, { Color3.fromRGB(92, 60, 38), Color3.fromRGB(60, 52, 44), Color3.fromRGB(96, 40, 34) })
 		local open = rand(0, 1) < 0.3
 		piece(parent, "Valise", Vector3.new(2.0, 0.34, 1.3), cf * CFrame.new(0, 0.17, 0), M.Leather, col)
@@ -1010,6 +1047,11 @@ function Habillage.build(
 					FLAT
 				)
 			end
+		end
+		if Builder.hash(cf, 1) < 0.4 then
+			b:meshSpot(parent, "Valises", cf, true, 0.6)
+		else
+			b:meshSpot(parent, "Valise", cf, true)
 		end
 	end
 
@@ -1133,6 +1175,7 @@ function Habillage.build(
 	end
 
 	local function bouteilles(parent, cf, rand)
+		parent = prop(parent, "Bouteilles")
 		for k = 1, math.floor(rand(2, 5)) do
 			local col = pick(rand, GLASS)
 			local h = rand(0.8, 1.2)
@@ -1172,9 +1215,20 @@ function Habillage.build(
 				)
 			end
 		end
+		b:meshSpot(parent, "Bouteilles", cf, true)
 	end
 
+	-- Mèches du modèle « Bougies » (tools/gen_objets.py) : { x, z, hauteur }.
+	local WICKS = {
+		{ 0, 0.04, 0.78 },
+		{ 0.27, -0.12, 0.5 },
+		{ -0.25, -0.16, 0.36 },
+		{ -0.12, 0.3, 0.56 },
+		{ 0.22, 0.26, 0.24 },
+	}
+
 	local function seau(parent, cf, rand)
+		parent = prop(parent, "Seau")
 		local col = if rand(0, 1) < 0.5 then C.Rouille else C.Inox:Lerp(C.Rouille, 0.3)
 		piece(
 			parent,
@@ -1212,9 +1266,12 @@ function Habillage.build(
 			C.Fonte,
 			FLAT
 		)
+		local kind = Builder.hash(cf, 1)
+		b:meshSpot(parent, if kind < 0.5 then "SeauFer" elseif kind < 0.8 then "SeauBois" else "Baquet", cf, true)
 	end
 
 	local function bougies(parent, cf, rand)
+		parent = prop(parent, "Bougies")
 		piece(
 			parent,
 			"Cire",
@@ -1225,9 +1282,13 @@ function Habillage.build(
 			{ Shape = Enum.PartType.Cylinder, CastShadow = false }
 		)
 		local tallest, best = nil :: BasePart?, 0
-		for _ = 1, math.floor(rand(3, 6)) do
+		for i = 1, math.floor(rand(3, 6)) do
 			local h = rand(0.2, 0.8)
 			local x, z = rand(-0.4, 0.4), rand(-0.4, 0.4)
+			local wick = WICKS[i]
+			if wick then
+				x, z, h = wick[1], wick[2], wick[3]
+			end
 			piece(
 				parent,
 				"Bougie",
@@ -1246,6 +1307,7 @@ function Habillage.build(
 				Color3.fromRGB(255, 176, 90),
 				FLAT
 			)
+			flame:SetAttribute("Garder", true)
 			if h > best then
 				tallest, best = flame, h
 			end
@@ -1259,6 +1321,7 @@ function Habillage.build(
 			light.Shadows = false
 			light.Parent = tallest
 		end
+		b:meshSpot(parent, "Bougies", cf, true)
 	end
 
 	-- Crâne jauni (ébauche) ; DecorService le remplace par le modèle « Crane ».
@@ -1762,6 +1825,7 @@ function Habillage.build(
 
 	-- Panneau de liège encadré, quelques feuilles punaisées de travers.
 	local function liege(parent, cf, w, h, rand)
+		parent = prop(parent, "Liege")
 		piece(parent, "Cadre", Vector3.new(w, h, 0.08), cf * CFrame.new(0, 0, 0.044), M.Wood, C.BoisSombre)
 		piece(
 			parent,
@@ -1801,10 +1865,15 @@ function Habillage.build(
 				merge(FLAT, { Shape = Enum.PartType.Ball })
 			)
 		end
+		for _, p in parent:GetChildren() do
+			Builder.keep(p)
+		end
+		b:meshSpot(parent, "CadreSimple", cf * BACK, true, Vector3.new(w + 0.1, h + 0.1, 0))
 	end
 
 	-- Sonnerie d'école : timbre rouge sur une platine, marteau dessous.
 	local function sonnerie(parent, cf)
+		parent = prop(parent, "Sonnerie")
 		local red = Color3.fromRGB(140, 34, 28)
 		piece(parent, "Platine", Vector3.new(0.5, 0.75, 0.06), cf * CFrame.new(0, -0.1, 0.034), M.Metal, C.Fonte)
 		piece(
@@ -1849,6 +1918,7 @@ function Habillage.build(
 			})
 		)
 		piece(parent, "Gaine", Vector3.new(0.06, 1.6, 0.06), cf * CFrame.new(0.18, 1.1, 0.06), M.Metal, C.Fonte, FLAT)
+		b:meshSpot(parent, "Sonnerie", cf * BACK, true)
 	end
 
 	-- ---------------------------------------------------------------- poussière
@@ -2179,9 +2249,10 @@ function Habillage.build(
 			local x, top, z = findFloor(rand, rect, 1.6, 0.6, y0, true)
 			if x then
 				local from = #parent:GetChildren()
+				local pile = prop(parent, "Livres")
 				for k = 1, math.floor(rand(1, 4)) do
 					piece(
-						parent,
+						pile,
 						"Livre",
 						Vector3.new(0.75, 0.18, 0.95),
 						CFrame.new(
@@ -2193,12 +2264,15 @@ function Habillage.build(
 						pick(rand, BOOKS)
 					)
 				end
+				local at = CFrame.new(x :: number, top :: number, z :: number)
+				b:meshSpot(pile, "PileLivres", at * CFrame.Angles(0, Builder.hash(at, 1) * 6.28, 0), true)
 				remember(parent, from)
 			end
 		end
 		-- Horloge murale arrêtée, haut sur le mur.
 		for _ = 1, t.Horloge do
 			wall(1.8, 1.8, 0.32, 8.4, 9.2, function(cf)
+				local parent = prop(parent, "Horloge")
 				piece(
 					parent,
 					"Horloge",
@@ -2230,6 +2304,7 @@ function Habillage.build(
 					C.Fonte,
 					FLAT
 				)
+				b:meshSpot(parent, "HorlogeMurale", cf * BACK, true)
 			end)
 		end
 		-- Ampoules éteintes au bout de leur fil.

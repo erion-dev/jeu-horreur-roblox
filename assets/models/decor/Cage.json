@@ -1,0 +1,22 @@
+{
+ "taille": [
+  6.36,
+  7.9,
+  6.36
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Cage_1": {
+   "couleur": "textures/decor/Cage_1_Couleur.jpg",
+   "rugosite": "textures/decor/Cage_1_Rugosite.jpg",
+   "metal": "textures/decor/Cage_1_Metal.jpg",
+   "relief": "textures/decor/Cage_1_Relief.jpg"
+  }
+ },
+ "triangles": 10352,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.0,
+  1.666,
+  0.72
+ ],
+ "centre": [
+  0.0,
+  -0.67,
+  -0.36
+ ],
+ "surfaces": {
+  "EtagereMurale_1": {
+   "couleur": "textures/decor/EtagereMurale_1_Couleur.jpg",
+   "rugosite": "textures/decor/EtagereMurale_1_Rugosite.jpg",
+   "metal": "textures/decor/EtagereMurale_1_Metal.jpg",
+   "relief": "textures/decor/EtagereMurale_1_Relief.jpg"
+  }
+ },
+ "triangles": 2738,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

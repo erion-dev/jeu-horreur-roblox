@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.59,
+  1.611,
+  1.015
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.007
+ ],
+ "surfaces": {
+  "Jerrican_1": {
+   "couleur": "textures/decor/Jerrican_1_Couleur.jpg",
+   "rugosite": "textures/decor/Jerrican_1_Rugosite.jpg",
+   "metal": "textures/decor/Jerrican_1_Metal.jpg",
+   "relief": "textures/decor/Jerrican_1_Relief.jpg"
+  }
+ },
+ "triangles": 1432,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

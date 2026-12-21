@@ -1,0 +1,22 @@
+{
+ "taille": [
+  7.0,
+  6.65,
+  4.27
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.115
+ ],
+ "surfaces": {
+  "Chaudiere_1": {
+   "couleur": "textures/decor/Chaudiere_1_Couleur.jpg",
+   "rugosite": "textures/decor/Chaudiere_1_Rugosite.jpg",
+   "metal": "textures/decor/Chaudiere_1_Metal.jpg",
+   "relief": "textures/decor/Chaudiere_1_Relief.jpg"
+  }
+ },
+ "triangles": 11812,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

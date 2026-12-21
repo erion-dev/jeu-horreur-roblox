@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.226,
+  0.884,
+  1.27
+ ],
+ "centre": [
+  -0.007,
+  -0.043,
+  -0.008
+ ],
+ "surfaces": {
+  "Bougies_1": {
+   "couleur": "textures/decor/Bougies_1_Couleur.jpg",
+   "rugosite": "textures/decor/Bougies_1_Rugosite.jpg",
+   "metal": "textures/decor/Bougies_1_Metal.jpg",
+   "relief": "textures/decor/Bougies_1_Relief.jpg"
+  }
+ },
+ "triangles": 2898,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,21 @@
+{
+ "taille": [
+  4.0,
+  3.0,
+  0.171
+ ],
+ "centre": [
+  0.0,
+  -1.5,
+  -0.085
+ ],
+ "surfaces": {
+  "CadreSimple_1": {
+   "couleur": "textures/decor/CadreSimple_1_Couleur.jpg",
+   "rugosite": "textures/decor/CadreSimple_1_Rugosite.jpg",
+   "relief": "textures/decor/CadreSimple_1_Relief.jpg"
+  }
+ },
+ "triangles": 1296,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

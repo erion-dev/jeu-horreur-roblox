@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.305,
+  4.6,
+  1.723
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Echelle_1": {
+   "couleur": "textures/decor/Echelle_1_Couleur.jpg",
+   "relief": "textures/decor/Echelle_1_Relief.jpg",
+   "rugosite": "textures/decor/Echelle_1_Rugosite.jpg",
+   "metal": "textures/decor/Echelle_1_Metal.jpg"
+  }
+ },
+ "triangles": 5000,
+ "credit": "Basé sur \"wooden_ladder\" (Poly Haven), CC0"
+}

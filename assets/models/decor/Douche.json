@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.143,
+  5.194,
+  1.522
+ ],
+ "centre": [
+  0.0,
+  2.7,
+  -0.761
+ ],
+ "surfaces": {
+  "Douche_1": {
+   "couleur": "textures/decor/Douche_1_Couleur.jpg",
+   "rugosite": "textures/decor/Douche_1_Rugosite.jpg",
+   "metal": "textures/decor/Douche_1_Metal.jpg",
+   "relief": "textures/decor/Douche_1_Relief.jpg"
+  }
+ },
+ "triangles": 1712,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  5.95,
+  5.63,
+  11.736
+ ],
+ "centre": [
+  0.01,
+  0.0,
+  -0.338
+ ],
+ "surfaces": {
+  "LitInfirmerie_1": {
+   "couleur": "textures/decor/LitInfirmerie_1_Couleur.jpg",
+   "rugosite": "textures/decor/LitInfirmerie_1_Rugosite.jpg",
+   "metal": "textures/decor/LitInfirmerie_1_Metal.jpg",
+   "relief": "textures/decor/LitInfirmerie_1_Relief.jpg"
+  }
+ },
+ "triangles": 12288,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,21 @@
+{
+ "taille": [
+  5.642,
+  3.742,
+  3.869
+ ],
+ "centre": [
+  -0.045,
+  0.023,
+  0.101
+ ],
+ "surfaces": {
+  "DrapFauteuil_1": {
+   "couleur": "textures/decor/DrapFauteuil_1_Couleur.jpg",
+   "rugosite": "textures/decor/DrapFauteuil_1_Rugosite.jpg",
+   "relief": "textures/decor/DrapFauteuil_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

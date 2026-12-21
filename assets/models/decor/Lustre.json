@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.244,
+  3.4,
+  2.226
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Lustre_1": {
+   "couleur": "textures/decor/Lustre_1_Couleur.jpg",
+   "rugosite": "textures/decor/Lustre_1_Rugosite.jpg",
+   "metal": "textures/decor/Lustre_1_Metal.jpg",
+   "relief": "textures/decor/Lustre_1_Relief.jpg"
+  }
+ },
+ "triangles": 5961,
+ "credit": "Basé sur \"lantern_chandelier_01\" (Poly Haven), CC0"
+}

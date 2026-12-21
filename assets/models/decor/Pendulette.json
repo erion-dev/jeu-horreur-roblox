@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.987,
+  1.4,
+  1.1
+ ],
+ "centre": [
+  -0.0,
+  -0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Pendulette_1": {
+   "couleur": "textures/decor/Pendulette_1_Couleur.jpg",
+   "relief": "textures/decor/Pendulette_1_Relief.jpg",
+   "rugosite": "textures/decor/Pendulette_1_Rugosite.jpg",
+   "metal": "textures/decor/Pendulette_1_Metal.jpg"
+  }
+ },
+ "triangles": 6999,
+ "credit": "Basé sur \"mantel_clock_01\" (Poly Haven), CC0"
+}

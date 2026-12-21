@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.16,
+  0.99,
+  2.16
+ ],
+ "centre": [
+  0.0,
+  0.05,
+  0.0
+ ],
+ "surfaces": {
+  "Ampoule_1": {
+   "couleur": "textures/decor/Ampoule_1_Couleur.jpg",
+   "rugosite": "textures/decor/Ampoule_1_Rugosite.jpg",
+   "metal": "textures/decor/Ampoule_1_Metal.jpg",
+   "relief": "textures/decor/Ampoule_1_Relief.jpg"
+  }
+ },
+ "triangles": 744,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

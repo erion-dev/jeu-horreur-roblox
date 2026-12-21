@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.849,
+  1.401,
+  1.333
+ ],
+ "centre": [
+  0.0,
+  -0.001,
+  0.001
+ ],
+ "surfaces": {
+  "Radio_1": {
+   "couleur": "textures/decor/Radio_1_Couleur.jpg",
+   "rugosite": "textures/decor/Radio_1_Rugosite.jpg",
+   "metal": "textures/decor/Radio_1_Metal.jpg",
+   "relief": "textures/decor/Radio_1_Relief.jpg"
+  }
+ },
+ "triangles": 12000,
+ "credit": "Basé sur \"vintage_radio_transceiver\" (Poly Haven), CC0"
+}

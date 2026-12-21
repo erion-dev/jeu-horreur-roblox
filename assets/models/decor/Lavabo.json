@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.081,
+  6.55,
+  1.645
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.153
+ ],
+ "surfaces": {
+  "Lavabo_1": {
+   "couleur": "textures/decor/Lavabo_1_Couleur.jpg",
+   "rugosite": "textures/decor/Lavabo_1_Rugosite.jpg",
+   "metal": "textures/decor/Lavabo_1_Metal.jpg",
+   "relief": "textures/decor/Lavabo_1_Relief.jpg"
+  }
+ },
+ "triangles": 3600,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,45 @@
+{
+ "surfaces": {
+  "Fillette": {
+   "couleur": "textures/decor/Fillette_Couleur.jpg",
+   "rugosite": "textures/decor/Fillette_Rugosite.jpg",
+   "relief": "textures/decor/Fillette_Relief.jpg"
+  }
+ },
+ "os": {
+  "Racine": [
+   0.001,
+   2.167,
+   0.045
+  ],
+  "Buste": [
+   0.001,
+   2.414,
+   0.097
+  ],
+  "Cou": [
+   0.001,
+   3.38,
+   0.092
+  ],
+  "Tete": [
+   0.001,
+   3.621,
+   -0.03
+  ]
+ },
+ "yeux": [
+  [
+   -0.103,
+   3.6,
+   -0.295
+  ],
+  [
+   0.069,
+   3.624,
+   -0.308
+  ]
+ ],
+ "triangles": 18864,
+ "credit": "corps d'après MakeHuman (CC0), matières Poly Haven (CC0)"
+}

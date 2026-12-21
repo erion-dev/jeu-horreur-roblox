@@ -1,0 +1,21 @@
+{
+ "taille": [
+  0.32,
+  7.08,
+  3.54
+ ],
+ "centre": [
+  0.0,
+  0.1,
+  -1.77
+ ],
+ "surfaces": {
+  "CloisonDouche_1": {
+   "couleur": "textures/decor/CloisonDouche_1_Couleur.jpg",
+   "rugosite": "textures/decor/CloisonDouche_1_Rugosite.jpg",
+   "relief": "textures/decor/CloisonDouche_1_Relief.jpg"
+  }
+ },
+ "triangles": 6264,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -229,6 +229,16 @@ local function attach(model: Instance)
 		Rest = if handle and handle:IsA("BasePart") then handle.CFrame else nil,
 	}
 	engine = e
+	if moving then
+		-- Le modèle 3D du moteur (DecorService) arrive un peu après : il vibre aussi.
+		moving:GetAttributeChangedSignal("Habille"):Connect(function()
+			for _, part in moving:GetDescendants() do
+				if part:IsA("BasePart") and not parts[part] then
+					parts[part] = part.CFrame
+				end
+			end
+		end)
+	end
 	model:GetAttributeChangedSignal("Rates"):Connect(function()
 		backfire(model)
 	end)

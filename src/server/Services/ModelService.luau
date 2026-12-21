@@ -4,8 +4,11 @@
 	Les autres services en prennent une copie avec ModelService.Get(nom).
 
 	Un modèle pas encore envoyé (id 0) est ignoré avec un avertissement.
-	Les modèles qui ont une hauteur dans HEIGHTS sont remis à cette taille au chargement,
-	quelle que soit l'unité choisie par l'import de Roblox.
+	Modèles du décor (Map/Modeles.luau, écrit par upload_assets.py d'après les fiches de
+	assets/models/decor) : chaque pièce est remise dans le repère du meuble, à sa taille en studs,
+	et reçoit ses textures (couleur, relief, rugosité, métal : SurfaceAppearance du même nom rangée
+	dans ServerStorage.Surfaces, qui vient du fichier du jeu car un script ne peut pas la remplir).
+	Les personnages de HEIGHTS sont seulement remis à leur hauteur.
 	Ceux de CLIENT sont aussi copiés dans ReplicatedStorage.ModelesClient : les contrôleurs
 	les montrent chez un seul joueur (la fillette de FrissonController).
 ]]
@@ -16,30 +19,71 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Modeles = require(script.Parent.Parent.Map.Modeles)
+local Pose3D = require(ReplicatedStorage.Shared.Pose3D)
 
 local ModelService = {}
 
 local HEIGHTS = {
 	MouiBarley = Config.MouiHeight,
-	-- Modèles du décor (DecorService), d'après leur hauteur réelle (tools/gen_decor_models.py).
-	Crane = 0.8,
-	Canape = 3.1,
-	FauteuilDamas = 2.5,
-	ChaiseBois = 3.6,
-	TableDeChevet = 2.2,
-	ChevetSculpte = 2.2,
-	FauteuilRoulant = 3.7,
-	GrandLit = 5.4,
-	Comtoise = 9,
-	Buste = 1.9,
 	Fillette = Config.Frisson.Silhouette.Hauteur,
 }
 local CLIENT = { Fillette = true }
+local LOADERS = 8 -- modèles demandés en même temps
+local TRIES = 3
 
 local folder: Folder
 
+local function parts(model: Instance): { BasePart }
+	local list = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+-- Modèle du décor : pièces dans le repère du meuble (à l'origine du monde), inertes, habillées
+-- de leurs textures.
+local function furnish(model: Model, name: string)
+	local sheet = Modeles[name]
+	local list = parts(model)
+	local pieces = {}
+	for i, part in list do
+		pieces[i] = { CFrame = part.CFrame, Size = part.Size }
+	end
+	local surfaces = ServerStorage:FindFirstChild("Surfaces")
+	local surface = surfaces and surfaces:FindFirstChild(name)
+	for i, piece in Pose3D.normalize(pieces, sheet.Taille, sheet.Centre) do
+		local part = list[i]
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Size = piece.Size
+		part.CFrame = piece.CFrame
+		if surface and part:IsA("MeshPart") then
+			local old = part:FindFirstChildOfClass("SurfaceAppearance")
+			if old then
+				old:Destroy()
+			end
+			surface:Clone().Parent = part
+		end
+	end
+	model.PrimaryPart = nil
+	model.WorldPivot = CFrame.identity
+end
+
 local function load(name: string, id: number)
-	local ok, result = pcall(InsertService.LoadAsset, InsertService, id)
+	local ok, result
+	for try = 1, TRIES do
+		ok, result = pcall(InsertService.LoadAsset, InsertService, id)
+		if ok then
+			break
+		end
+		task.wait(try * 2)
+	end
 	if not ok then
 		warn(`[ModelService] Impossible de charger {name} ({id}) : {result}`)
 		return
@@ -55,7 +99,9 @@ local function load(name: string, id: number)
 	model.Name = name
 
 	local height = HEIGHTS[name]
-	if height then
+	if Modeles[name] then
+		furnish(model, name)
+	elseif height then
 		local size = model:GetExtentsSize()
 		if size.Y > 0 then
 			model:ScaleTo(model:GetScale() * height / size.Y)
@@ -73,12 +119,12 @@ local function load(name: string, id: number)
 	end
 end
 
--- Copie d'un modèle chargé (attend jusqu'à 30 s qu'il soit prêt), ou nil.
+-- Copie d'un modèle chargé (attend jusqu'à 60 s qu'il soit prêt), ou nil.
 function ModelService.Get(name: string): Model?
 	if (Assets.Models[name] or 0) == 0 then
 		return nil
 	end
-	local model = folder:WaitForChild(name, 30)
+	local model = folder:WaitForChild(name, 60)
 	return if model then model:Clone() else nil
 end
 
@@ -108,12 +154,25 @@ function ModelService.Init()
 end
 
 function ModelService.Start()
+	-- Les personnages d'abord, puis le décor, quelques-uns à la fois.
+	local queue = {}
 	for name, id in Assets.Models do
-		if id ~= 0 then
-			task.spawn(load, name, id)
-		else
+		if id == 0 then
 			warn(`[ModelService] {name} n'est pas encore envoyé sur Roblox (python3 tools/upload_assets.py).`)
+		elseif Modeles[name] then
+			table.insert(queue, name)
+		else
+			task.spawn(load, name, id)
 		end
+	end
+	table.sort(queue)
+	for _ = 1, LOADERS do
+		task.spawn(function()
+			while #queue > 0 do
+				local name = table.remove(queue, 1) :: string
+				load(name, Assets.Models[name])
+			end
+		end)
 	end
 	if Config.MouiPreview then
 		task.spawn(showPreview)

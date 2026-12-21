@@ -1,0 +1,22 @@
+{
+ "taille": [
+  7.14,
+  5.53,
+  2.23
+ ],
+ "centre": [
+  0.0,
+  4.32,
+  0.585
+ ],
+ "surfaces": {
+  "Fenetre_1": {
+   "couleur": "textures/decor/Fenetre_1_Couleur.jpg",
+   "rugosite": "textures/decor/Fenetre_1_Rugosite.jpg",
+   "metal": "textures/decor/Fenetre_1_Metal.jpg",
+   "relief": "textures/decor/Fenetre_1_Relief.jpg"
+  }
+ },
+ "triangles": 6008,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

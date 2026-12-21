@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.32,
+  7.15,
+  0.47
+ ],
+ "centre": [
+  1.2,
+  0.225,
+  -3.135
+ ],
+ "surfaces": {
+  "CagePorte_1": {
+   "couleur": "textures/decor/CagePorte_1_Couleur.jpg",
+   "rugosite": "textures/decor/CagePorte_1_Rugosite.jpg",
+   "metal": "textures/decor/CagePorte_1_Metal.jpg",
+   "relief": "textures/decor/CagePorte_1_Relief.jpg"
+  }
+ },
+ "triangles": 1672,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

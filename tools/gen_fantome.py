@@ -16,15 +16,17 @@ Le reste est construit ici :
     qui tombent avec la gravité sans traverser le corps, devant le visage (une fente au milieu
     laisse voir les yeux) ;
   - deux yeux pâles (Neon dans le jeu).
-Quatre objets, un par couleur (Roblox ne garde que la géométrie : les couleurs et matériaux sont
-posés par le jeu d'après le nom de chaque MeshPart) : Peau, Chemise, Cheveux, Yeux. Devant vers
--Z de Roblox, origine au milieu du dessous (pieds).
+Un seul maillage, à sa taille en jeu (HAUTEUR studs), avec des matières scannées cuites dans une
+texture (tools/atelier.py : peau marbrée, lin sale, cheveux) et quatre os : Racine, Buste, Cou, Tete
+(poids d'après ceux de MakeHuman). FrissonController lui fait tourner lentement la tête vers le
+joueur (Shared/Fantome, qui reprend les places du cou et des yeux écrites dans Fillette.json) et
+pose deux petites billes Neon sur les yeux. Devant vers -Z de Roblox, origine au milieu du dessous.
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/gen_fantome.py                      écrit le FBX
   python3 tools/gen_fantome.py --apercu dossier     et rend des images (face, trois quarts,
                                                     profil, dans le noir à la lampe)
-Hauteur en jeu : HEIGHTS de src/server/Services/ModelService.luau (Fillette).
+Hauteur en jeu : Config.Frisson.Silhouette.Hauteur (la même que HAUTEUR ici).
 """
 
 import argparse
@@ -37,10 +39,15 @@ import urllib.request
 
 import bpy
 import numpy as np
-from mathutils import Vector, kdtree
+from mathutils import Matrix, Vector, kdtree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atelier  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "models", "Fillette.fbx")
+SHEET = os.path.join(ROOT, "assets", "models", "Fillette.json")
+HAUTEUR = 4.1  # studs (Config.Frisson.Silhouette.Hauteur)
 CACHE = os.path.join(os.path.expanduser("~"), ".cache", "moui-fantome")
 COMMIT = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"
 URL = "https://raw.githubusercontent.com/makehumancommunity/makehuman/" + COMMIT + "/makehuman/data/{}"
@@ -56,12 +63,20 @@ MORPH = [
     ("universal-female-baby-averagemuscle-averageweight", (1 - CHILD) * (1 - THIN)),
     ("universal-female-baby-averagemuscle-minweight", (1 - CHILD) * THIN),
 ]
-MAX_TRIS = {"Peau": 9000, "Chemise": 9000, "Cheveux": 19000, "Yeux": 400}
-COLORS = {  # pour l'aperçu seulement (le jeu pose les siennes : FrissonController)
-    "Peau": (0.55, 0.60, 0.64),
-    "Chemise": (0.70, 0.69, 0.64),
-    "Cheveux": (0.015, 0.015, 0.018),
-    "Yeux": (0.89, 0.87, 0.78),
+MAX_TRIS = {"Peau": 5200, "Chemise": 4600, "Cheveux": 9400, "Yeux": 300}  # 20 000 au plus en tout
+# Matière (tools/atelier.py), couleur, réglages.
+LOOK = {
+    "Peau": ("marbre", (150, 148, 142), {"scale": 0.35, "rough": 0.62, "wear": 0, "dirt": 1.6, "bump": 0.06}),
+    "Chemise": ("lin", (148, 142, 124), {"scale": 0.7, "dirt": 1.7}),
+    "Cheveux": ("boisfin", (15, 13, 13), {"scale": 0.3, "rough": 0.6, "wear": 0, "dirt": 0, "along": "y", "bump": 0.15}),
+    "Yeux": ("faience", (222, 218, 200), {"dirt": 0}),
+}
+# Os (parent, articulation de MakeHuman où il commence).
+BONES = {
+    "Racine": (None, "spine05"),
+    "Buste": ("Racine", "spine03"),
+    "Cou": ("Buste", "neck01"),
+    "Tete": ("Cou", "head"),
 }
 
 HAND = ("wrist", "finger", "metacarpal", "thumb")
@@ -321,7 +336,7 @@ def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
         rel = root - center
         front = float(np.dot(unit(rel), forward))
         across = float(np.dot(rel, right))
-        if front > 0.3 and abs(across) < 0.36:
+        if front > 0.2 and abs(across) < 0.62:
             continue  # la raie au milieu : les yeux se voient entre les mèches
         normal = unit(rel)
         length = rng.uniform(4.6, 5.6) if front < 0.2 else rng.uniform(3.4, 4.4)
@@ -332,7 +347,7 @@ def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
         d = gravity - normal * float(np.dot(gravity, normal))
         d = unit(d) if np.linalg.norm(d) > 1e-3 else unit(-forward)
         if front > 0.3:
-            d = unit(d + right * math.copysign(0.55, across))  # la raie s'entrouvre
+            d = unit(d + right * math.copysign(0.95, across))  # la raie s'entrouvre
         p = root + normal * 0.06
         pts = [p.copy()]
         for k in range(segs):
@@ -351,7 +366,7 @@ def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
             pts.append(p.copy())
             if k > 0:
                 d = unit(pts[-1] - pts[-2])
-        pts = np.array(pts)
+        pts = np.array(pts[::2])  # (la moitié des points suffit : budget de triangles)
         widths = np.linspace(0.32, 0.1, len(pts)) * rng.uniform(0.85, 1.15)
         side = []
         for k in range(len(pts)):
@@ -377,23 +392,20 @@ def to_blender(p):
     return np.stack([-p[..., 0], p[..., 2], p[..., 1]], axis=-1) * 0.1
 
 
-def make_object(name, verts, faces):
+def from_blender(p):
+    return np.stack([-p[:, 0], p[:, 2], p[:, 1]], axis=-1) * 10
+
+
+def make_object(a, name, verts, faces):
+    """Objet de l'atelier (repère Blender, en décimètres de MakeHuman pour l'instant)."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in to_blender(np.array(verts))], [], [tuple(f) for f in faces])
     me.validate()
     me.update()
     obj = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(obj)
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    color = COLORS[name]
-    bsdf.inputs["Base Color"].default_value = (*color, 1)
-    bsdf.inputs["Roughness"].default_value = 0.8
-    if name == "Yeux":
-        bsdf.inputs["Emission Color"].default_value = (*color, 1)
-        bsdf.inputs["Emission Strength"].default_value = 3.0
-    me.materials.append(mat)
+    kind, color, options = LOOK[name]
+    me.materials.append(a.mat(kind, color, **options))
     return obj
 
 
@@ -460,9 +472,6 @@ def build():
 
     kinds = np.array([kind(v) for v in range(len(posed))])
 
-    # Peau : le corps entier.
-    pv, pf, _ = compact(posed, body_faces)
-    objects = {"Peau": (pv, pf)}
 
     # Chemise : buste et manches gonflés (manches évasées vers le poignet), jupe.
     gown = Builder()
@@ -485,6 +494,15 @@ def build():
     ankle = rig.place("foot.L", H["foot.L"])[1] - floor
     y_top = hip + 0.9
     y_hem = knee - 0.62 * (knee - ankle)
+    # Peau : ce qui dépasse de la chemise (tête, cou, mains, bas des jambes).
+    pv, _, _ = compact(posed, body_faces)
+    seen = [
+        f
+        for f in body_faces
+        if any(kinds[v] != "corps" for v in f)
+        and not all(kinds[v] == "jambe" and posed[v][1] > y_hem + 0.7 for v in f)
+    ]
+    objects = {"Peau": compact(posed, seen)[:2]}
     torso = posed[(kinds == "corps") & np.array([not main[v].startswith(("upperarm", "lowerarm", "shoulder", "clavicle")) for v in range(len(posed))])]
     gown.add(*skirt(torso, rig, 0.16, y_top, y_hem, rng))
     objects["Chemise"] = (gown.verts, gown.faces)
@@ -510,6 +528,7 @@ def build():
 
     # Yeux : une petite bille pâle devant chaque œil.
     eyes = Builder()
+    centers = []
     forward = rig.R["head"] @ np.array([0.0, 0.0, 1.0])
     for g in ("helper-l-eye", "helper-r-eye"):
         ix = sorted({v for f in groups[g] for v in f})
@@ -517,6 +536,7 @@ def build():
         r = np.linalg.norm(posed[ix] - c, axis=1).mean()
         center = c + forward * r * 0.72
         rr = r * 0.32
+        centers.append(center)
         ring, rows = 10, 6
         ev, ef = [], []
         for k in range(rows + 1):
@@ -530,45 +550,180 @@ def build():
                 ef.append([a, b, b + ring, a + ring])
         eyes.add(ev, ef)
     objects["Yeux"] = (eyes.verts, eyes.faces)
-    return objects
+
+    # Poids des quatre os sur chaque sommet du corps, d'après ceux de MakeHuman.
+    def bone_of(b):
+        if b.startswith("neck"):
+            return 2
+        if b.startswith(HEADISH):
+            return 3
+        if b.startswith(LEGS) or b in ("root", "spine05", "spine04") or b.startswith("pelvis"):
+            return 0
+        return 1
+
+    share = np.zeros((len(posed), len(BONES)))
+    for b, (idx, w) in rig.weights.items():
+        np.add.at(share[:, bone_of(b)], idx, w)
+    used = sorted({v for f in body_faces for v in f})
+    joints = {}
+    for name, (_, joint) in BONES.items():
+        at = rig.place(joint, H[joint])
+        joints[name] = np.array([at[0], at[1] - floor, at[2]])
+    guide = {
+        "corps": posed[used],
+        "genre": kinds[used],
+        "poids": share[used] / np.maximum(share[used].sum(1, keepdims=True), 1e-9),
+        "os": joints,
+        "yeux": centers,
+        "menton": float(posed[(kinds == "tete")][:, 1].min()),
+    }
+    return objects, guide
 
 
-def export(objects):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    made = {}
-    for name, (v, f) in objects.items():
-        made[name] = make_object(name, v, f)
+def smooth(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def weigh(name, points, guide):
+    """Poids (n × 4 os) des sommets d'un objet, en repère de MakeHuman."""
+    out = np.zeros((len(points), len(BONES)))
+    if name == "Yeux":
+        out[:, 3] = 1
+        return out
+    if name == "Cheveux":
+        # Attachés à la tête ; plus bas que le menton ils suivent de moins en moins.
+        chin = guide["os"]["Cou"][1] + 0.35
+        for i, p in enumerate(points):
+            head = smooth(chin - 1.5, chin + 0.3, p[1])
+            low = smooth(guide["os"]["Racine"][1] - 0.5, guide["os"]["Buste"][1] + 0.5, p[1])
+            out[i] = [(1 - head) * (1 - low), (1 - head) * low * 0.75, (1 - head) * low * 0.25, head]
+        return out
+    keep = guide["genre"] == "corps" if name == "Chemise" else np.ones(len(guide["corps"]), bool)
+    source, weights = guide["corps"][keep], guide["poids"][keep]
+    tree = kdtree.KDTree(len(source))
+    for i, p in enumerate(source):
+        tree.insert(Vector(p), i)
+    tree.balance()
+    for i, p in enumerate(points):
+        near = tree.find_n(Vector(p), 6)
+        k = np.array([1 / (d + 0.02) ** 2 for _, _, d in near])
+        out[i] = (weights[[j for _, j, _ in near]] * k[:, None]).sum(0) / k.sum()
+    return out
+
+
+def skeleton(joints, height):
+    arm = bpy.data.objects.new("Squelette", bpy.data.armatures.new("Squelette"))
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    names = list(BONES)
+    for i, name in enumerate(names):
+        bone = arm.data.edit_bones.new(name)
+        bone.head = joints[name]
+        after = joints[names[i + 1]] if i + 1 < len(names) else Vector((joints[name].x, joints[name].y, height * 0.97))
+        bone.tail = after
+        parent = BONES[name][0]
+        if parent:
+            bone.parent = arm.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return arm
+
+
+def export(objects, guide):
+    a = atelier.Atelier("Fillette", seed=7, tex=1024, credit="corps d'après MakeHuman (CC0), matières Poly Haven (CC0)")
+    made = {name: make_object(a, name, v, f) for name, (v, f) in objects.items()}
     report = {}
     for name, obj in made.items():
         report[name] = limit(obj, MAX_TRIS[name])
-        bpy.context.view_layer.objects.active = obj
         for p in obj.data.polygons:
             p.use_smooth = True
-    # Origine au milieu du dessous.
-    lo = Vector((1e9, 1e9, 1e9))
-    hi = Vector((-1e9, -1e9, -1e9))
+        # Poids calculés avant la mise à l'échelle (Blender → repère de MakeHuman).
+        points = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices])
+        w = weigh(name, from_blender(points), guide)
+        for k, bone in enumerate(BONES):
+            group = obj.vertex_groups.new(name=bone)
+            for i in np.nonzero(w[:, k] > 0.01)[0]:
+                group.add([int(i)], float(w[i, k]), "REPLACE")
+    # À la taille du jeu, origine au milieu du dessous.
+    corners = np.array([tuple(v.co) for o in made.values() for v in o.data.vertices])
+    lo, hi = corners.min(0), corners.max(0)
+    k = HAUTEUR / (hi[2] - lo[2])
+    move = Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2])))
+
+    def place(p):
+        return move @ Vector(to_blender(np.array([p]))[0])
+
     for obj in made.values():
-        for v in obj.data.vertices:
-            lo = Vector(map(min, lo, v.co))
-            hi = Vector(map(max, hi, v.co))
-    center = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
-    for obj in made.values():
-        for v in obj.data.vertices:
-            v.co -= center
+        obj.data.transform(move)
+        a.objects.append(obj)
+    obj = a.join()
+    a.unwrap(obj, margin=0.003)
+    images = a.bake(obj)
+    obj.name = obj.data.name = "Fillette"
+    paths = atelier.save_maps("Fillette", images)
+    atelier.flat_material(obj, "Fillette", images["couleur"])
+    joints = {name: place(p) for name, p in guide["os"].items()}
+    arm = skeleton(joints, HAUTEUR)
+    obj.parent = arm
+    mod = obj.modifiers.new("Squelette", "ARMATURE")
+    mod.object = arm
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    arm.select_set(True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.fbx(
         filepath=OUT,
         use_selection=True,
+        object_types={"ARMATURE", "MESH"},
         apply_scale_options="FBX_SCALE_UNITS",
         axis_forward="-Z",
         axis_up="Y",
         mesh_smooth_type="FACE",
+        use_tspace=True,
+        path_mode="COPY",
+        embed_textures=True,
+        add_leaf_bones=False,
+        use_armature_deform_only=False,
+        bake_anim=False,
     )
-    return report, hi - lo
+
+    def game(p):
+        """Blender → repère du modèle dans Roblox (devant vers -Z)."""
+        return [round(p.x, 3), round(p.z, 3), round(-p.y, 3)]
+
+    sheet = {
+        "surfaces": {"Fillette": paths},
+        "os": {name: game(p) for name, p in joints.items()},
+        "yeux": [game(place(c)) for c in guide["yeux"]],
+        "triangles": sum(report.values()),
+        "credit": a.credit,
+    }
+    with open(SHEET, "w", encoding="utf-8") as file:
+        json.dump(sheet, file, indent=1, ensure_ascii=False)
+        file.write("\n")
+    mat = atelier.pbr_material("Apercu", paths)
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    size = (hi - lo) * k
+    return report, Vector(size), arm
 
 
-def preview(folder):
+def bend(arm, turns):
+    """Tourne les os pour l'aperçu : os -> (x, y, z) en degrés, axes de Roblox (Shared/Fantome)."""
+    basis = atelier.AXES.to_3x3()
+    for name, (x, y, z) in turns.items():
+        bone = arm.pose.bones[name]
+        # CFrame.Angles(x, y, z) = Rx · Ry · Rz.
+        world = Matrix.Rotation(math.radians(x), 3, "X") @ Matrix.Rotation(math.radians(y), 3, "Y")
+        world = basis @ (world @ Matrix.Rotation(math.radians(z), 3, "Z")) @ basis.inverted()
+        rest = bone.bone.matrix_local.to_3x3()
+        bone.rotation_mode = "QUATERNION"
+        bone.rotation_quaternion = (rest.inverted() @ world @ rest).to_quaternion()
+    bpy.context.view_layer.update()
+
+
+def preview(folder, arm, only=None):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 48
@@ -601,37 +756,42 @@ def preview(folder):
         "tete": (15, 0.42, 0.3),
     }
     for name, (yaw, zoom, lift) in views.items():
+        if only and name not in only:
+            continue
         a = math.radians(yaw)
         dist = height * 2.1 * zoom
-        aim = target if zoom >= 1 else Vector((target.x, target.y, hi.z - 0.12))
+        aim = target if zoom >= 1 else Vector((target.x, target.y, hi.z - 0.1 * height))
         cam.location = aim + Vector((math.sin(a) * dist, math.cos(a) * dist, height * lift))
         cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
         world.node_tree.nodes["Background"].inputs[0].default_value = (0.3, 0.3, 0.32, 1)
-        light.data.energy = 300
-        light.data.size = 2
-        light.location = cam.location + Vector((1.2, 0.5, 1.5))
+        light.data.energy = 300 * (height / 1.35) ** 2
+        light.data.size = 2 * height / 1.35
+        light.location = cam.location + Vector((1.2, 0.5, 1.5)) * (height / 1.35)
         light.rotation_euler = (target - light.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = os.path.join(folder, f"fillette_{name}.png")
         bpy.ops.render.render(write_still=True)
-    # Sans les cheveux (pour juger le corps et la chemise).
-    hair_obj = scene.objects.get("Cheveux")
-    if hair_obj:
-        hair_obj.hide_render = True
-        a = math.radians(20)
-        cam.location = target + Vector((math.sin(a) * height * 2.1, math.cos(a) * height * 2.1, 0))
-        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
-        light.location = cam.location + Vector((1.2, 0.5, 1.5))
+    # La tête tournée vers le joueur (vue de trois quarts, puis de face).
+    bend(arm, {"Buste": (0, 14, 0), "Cou": (8, 24, 0), "Tete": (12, 34, 16)})
+    for name, yaw, zoom in (("tournee", -72, 1.0), ("tournee_tete", -72, 0.42), ("tournee_corps", 0, 1.0)):
+        if only and name not in only:
+            continue
+        a = math.radians(yaw)
+        aim = target if zoom >= 1 else Vector((target.x, target.y, hi.z - 0.12 * height))
+        cam.location = aim + Vector((math.sin(a) * height * 2.1 * zoom, math.cos(a) * height * 2.1 * zoom, 0))
+        cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
+        light.location = cam.location + Vector((1.2, 0.5, 1.5)) * (height / 1.35)
         light.rotation_euler = (target - light.location).to_track_quat("-Z", "Y").to_euler()
-        scene.render.filepath = os.path.join(folder, "fillette_sans_cheveux.png")
+        scene.render.filepath = os.path.join(folder, f"fillette_{name}.png")
         bpy.ops.render.render(write_still=True)
-        hair_obj.hide_render = False
+    if only and "nuit" not in only:
+        return
     # Dans le noir, à la lampe torche, comme au bout d'un couloir.
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.005, 0.007, 1)
-    a = math.radians(5)
+    a = math.radians(-72)
     cam.location = target + Vector((math.sin(a) * height * 3.2, math.cos(a) * height * 3.2, height * 0.12))
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     light.data.type = "SPOT"
-    light.data.energy = 220
+    light.data.energy = 900 * (height / 1.35) ** 2
     light.data.spot_size = math.radians(40)
     light.data.color = (0.85, 0.9, 1.0)
     light.location = cam.location + Vector((0.15, 0, -0.1))
@@ -642,14 +802,14 @@ def preview(folder):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--apercu")
+    ap.add_argument("--apercu", help="dossier des images")
+    ap.add_argument("--vues", help="seulement ces images (face,tete,tournee_tete,nuit…)")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:])
-    objects = build()
-    report, size = export(objects)
+    report, size, arm = export(*build())
     print("Fillette.fbx :", ", ".join(f"{k} {v} triangles" for k, v in report.items()))
-    print(f"taille : {size.x:.2f} × {size.y:.2f} × {size.z:.2f} m")
+    print(f"taille : {size.x:.2f} × {size.y:.2f} × {size.z:.2f} studs")
     if args.apercu:
-        preview(args.apercu)
+        preview(args.apercu, arm, args.vues and args.vues.split(","))
 
 
 if __name__ == "__main__":

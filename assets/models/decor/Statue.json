@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.41,
+  5.2,
+  4.674
+ ],
+ "centre": [
+  -0.005,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Statue_1": {
+   "couleur": "textures/decor/Statue_1_Couleur.jpg",
+   "relief": "textures/decor/Statue_1_Relief.jpg",
+   "rugosite": "textures/decor/Statue_1_Rugosite.jpg",
+   "metal": "textures/decor/Statue_1_Metal.jpg"
+  }
+ },
+ "triangles": 14000,
+ "credit": "Basé sur \"gothic_statue\" (Poly Haven), CC0"
+}

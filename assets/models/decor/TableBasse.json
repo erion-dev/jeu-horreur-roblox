@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.125,
+  1.597,
+  4.125
+ ],
+ "centre": [
+  0.0,
+  0.002,
+  -0.0
+ ],
+ "surfaces": {
+  "TableBasse_1": {
+   "couleur": "textures/decor/TableBasse_1_Couleur.jpg",
+   "relief": "textures/decor/TableBasse_1_Relief.jpg",
+   "rugosite": "textures/decor/TableBasse_1_Rugosite.jpg",
+   "metal": "textures/decor/TableBasse_1_Metal.jpg"
+  }
+ },
+ "triangles": 7000,
+ "credit": "Basé sur \"gothic_coffee_table\" (Poly Haven), CC0"
+}

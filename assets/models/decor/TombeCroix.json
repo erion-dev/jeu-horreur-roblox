@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.8,
+  4.15,
+  1.275
+ ],
+ "centre": [
+  0.0,
+  -0.1,
+  0.0
+ ],
+ "surfaces": {
+  "TombeCroix_1": {
+   "couleur": "textures/decor/TombeCroix_1_Couleur.jpg",
+   "rugosite": "textures/decor/TombeCroix_1_Rugosite.jpg",
+   "relief": "textures/decor/TombeCroix_1_Relief.jpg"
+  }
+ },
+ "triangles": 1156,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

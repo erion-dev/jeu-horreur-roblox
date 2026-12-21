@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.332,
+  0.75,
+  0.337
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Bougeoir_1": {
+   "couleur": "textures/decor/Bougeoir_1_Couleur.jpg",
+   "relief": "textures/decor/Bougeoir_1_Relief.jpg",
+   "rugosite": "textures/decor/Bougeoir_1_Rugosite.jpg",
+   "metal": "textures/decor/Bougeoir_1_Metal.jpg"
+  }
+ },
+ "triangles": 4999,
+ "credit": "Basé sur \"wooden_candlestick\" (Poly Haven), CC0"
+}

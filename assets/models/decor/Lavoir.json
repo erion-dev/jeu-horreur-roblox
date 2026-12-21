@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.595,
+  4.52,
+  2.678
+ ],
+ "centre": [
+  0.0,
+  -0.026,
+  0.0
+ ],
+ "surfaces": {
+  "Lavoir_1": {
+   "couleur": "textures/decor/Lavoir_1_Couleur.jpg",
+   "rugosite": "textures/decor/Lavoir_1_Rugosite.jpg",
+   "metal": "textures/decor/Lavoir_1_Metal.jpg",
+   "relief": "textures/decor/Lavoir_1_Relief.jpg"
+  }
+ },
+ "triangles": 6240,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

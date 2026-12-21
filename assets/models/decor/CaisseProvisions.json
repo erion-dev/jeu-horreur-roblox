@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.122,
+  2.501,
+  2.605
+ ],
+ "centre": [
+  -0.059,
+  -0.025,
+  0.213
+ ],
+ "surfaces": {
+  "CaisseProvisions_1": {
+   "couleur": "textures/decor/CaisseProvisions_1_Couleur.jpg",
+   "rugosite": "textures/decor/CaisseProvisions_1_Rugosite.jpg",
+   "metal": "textures/decor/CaisseProvisions_1_Metal.jpg",
+   "relief": "textures/decor/CaisseProvisions_1_Relief.jpg"
+  }
+ },
+ "triangles": 7296,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

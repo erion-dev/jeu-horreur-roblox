@@ -28,6 +28,8 @@ local Eclats = load("src/shared/Eclats.luau")
 local Exterieur = load("src/server/Map/Exterieur.luau")
 local Foudre = load("src/shared/Foudre.luau")
 local Habillage = load("src/server/Map/Habillage.luau")
+local Modeles = load("src/server/Map/Modeles.luau")
+local Pose3D = load("src/shared/Pose3D.luau")
 
 local out, preset = process.args[1], process.args[2] or "generateur"
 assert(out, "usage : lune run dev/apercu/scene.luau sortie.json preset")
@@ -59,6 +61,7 @@ local function partEntry(p: BasePart): any
 	entry.c = { p.Color.R, p.Color.G, p.Color.B }
 	entry.t = p.Transparency
 	entry.mat = p.Material.Name
+	entry.variant = if p.MaterialVariant ~= "" then p.MaterialVariant else nil
 	entry.shape = if p:IsA("WedgePart") then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
 	-- Images collées (Decal) : face et clé de l'image (assets/decals/<clé>.png).
 	local decals = {}
@@ -78,42 +81,67 @@ local function bounds(cf: CFrame, size: Vector3): (Vector3, Vector3)
 	return Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6])
 end
 
--- Hauteur en jeu de chaque modèle 3D du décor (table HEIGHTS de ModelService).
-local function meshHeights(): { [string]: number }
-	local heights = {}
-	local source = fs.readFile("src/server/Services/ModelService.luau")
-	for key, value in source:match("HEIGHTS = (%b{})"):gmatch("(%w+) = ([%d%.]+),") do
-		heights[key] = tonumber(value)
-	end
-	return heights
-end
-
 -- Pièces et lampes dont la boîte touche la région (centre ± demi-taille). Les ébauches
 -- étiquetées ModeleDecor sont remplacées par leur modèle, comme DecorService le fait en jeu.
 local function export(containers: { Instance }, center: Vector3, half: Vector3, cameras: { any })
 	local lo, hi = center - half, center + half
 	local parts, lights, meshes, hidden = {}, {}, {}, {}
-	local heights = meshHeights()
 	for _, container in containers do
 		for _, m in container:GetDescendants() do
-			local key = if m:HasTag("ModeleDecor") then m:GetAttribute("Modele") else nil
-			if key and heights[key] and fs.isFile(`assets/models/decor/{key}.fbx`) then
-				local pose = (m:FindFirstChild("Pose") :: BasePart).CFrame
-				local p = pose.Position
-				if p.X <= hi.X and p.X >= lo.X and p.Y <= hi.Y and p.Y >= lo.Y and p.Z <= hi.Z and p.Z >= lo.Z then
-					table.insert(meshes, { key = key, cf = cframe(pose), height = heights[key] })
+			if not m:HasTag("ModeleDecor") then
+				continue
+			end
+			-- Comme DecorService : un modèle par pose, l'ébauche cachée sauf ce qu'elle garde.
+			local poses = {}
+			for _, pose in m:GetChildren() do
+				local key = pose:GetAttribute("Modele")
+				if pose.Name == "Pose" and key then
+					if not (Modeles[key] and fs.isFile(`assets/models/decor/{key}.fbx`)) then
+						poses = {}
+						break
+					end
+					table.insert(poses, pose)
 				end
-				if m:GetAttribute("Cacher") then
-					for _, d in m:GetDescendants() do
-						if not d:GetAttribute("Garder") then
-							hidden[d] = true
+			end
+			for _, pose in poses do
+				local key = pose:GetAttribute("Modele")
+				local p = pose.CFrame.Position
+				if
+					p.X <= hi.X + 6
+					and p.X >= lo.X - 6
+					and p.Y <= hi.Y
+					and p.Y >= lo.Y - 6
+					and p.Z <= hi.Z + 6
+					and p.Z >= lo.Z - 6
+				then
+					local sheet = Modeles[key]
+					local k = Pose3D.factor(sheet.Taille, pose:GetAttribute("Taille"))
+					local tint = pose:GetAttribute("Teinte")
+					table.insert(meshes, {
+						key = key,
+						cf = cframe(pose.CFrame),
+						size = { sheet.Taille.X * k.X, sheet.Taille.Y * k.Y, sheet.Taille.Z * k.Z },
+						center = { sheet.Centre.X * k.X, sheet.Centre.Y * k.Y, sheet.Centre.Z * k.Z },
+						tint = if tint then { tint.R, tint.G, tint.B } else nil,
+					})
+				end
+			end
+			if #poses > 0 and m:GetAttribute("Cacher") then
+				local function hide(at: Instance)
+					for _, d in at:GetChildren() do
+						if not d:HasTag("ModeleDecor") then
+							if not d:GetAttribute("Garder") then
+								hidden[d] = true
+							end
+							hide(d)
 						end
 					end
 				end
+				hide(m)
 			end
 		end
 		for _, d in container:GetDescendants() do
-			if hidden[d] then
+			if hidden[d] and not d:IsA("Light") then
 				continue
 			end
 			if d:IsA("BasePart") and (d.Transparency < 1 or d:FindFirstChildOfClass("Decal")) then
@@ -212,7 +240,8 @@ elseif preset == "verre" then
 	local size = spot.Size
 	local alongX = size.X >= size.Z
 	local p = spot.CFrame.Position
-	local cf = CFrame.new(p.X, p.Y - size.Y / 2, p.Z) * (if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0))
+	local cf = CFrame.new(p.X, p.Y - size.Y / 2, p.Z)
+		* (if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0))
 	local glass = Instance.new("Model")
 	Eclats.build(glass, cf, (if alongX then size.X else size.Z) - 0.6, if alongX then size.Z else size.X, 4242)
 	local across = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)

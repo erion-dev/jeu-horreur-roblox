@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.22,
+  2.901,
+  0.9
+ ],
+ "centre": [
+  0.16,
+  -0.001,
+  0.0
+ ],
+ "surfaces": {
+  "Radiateur_1": {
+   "couleur": "textures/decor/Radiateur_1_Couleur.jpg",
+   "rugosite": "textures/decor/Radiateur_1_Rugosite.jpg",
+   "metal": "textures/decor/Radiateur_1_Metal.jpg",
+   "relief": "textures/decor/Radiateur_1_Relief.jpg"
+  }
+ },
+ "triangles": 10072,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

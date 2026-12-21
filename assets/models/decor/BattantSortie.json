@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.42,
+  9.499,
+  0.59
+ ],
+ "centre": [
+  0.0,
+  -4.749,
+  0.0
+ ],
+ "surfaces": {
+  "BattantSortie_1": {
+   "couleur": "textures/decor/BattantSortie_1_Couleur.jpg",
+   "rugosite": "textures/decor/BattantSortie_1_Rugosite.jpg",
+   "metal": "textures/decor/BattantSortie_1_Metal.jpg",
+   "relief": "textures/decor/BattantSortie_1_Relief.jpg"
+  }
+ },
+ "triangles": 2612,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

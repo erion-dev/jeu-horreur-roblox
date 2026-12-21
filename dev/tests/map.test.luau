@@ -28,6 +28,7 @@ local CFrame = roblox.CFrame
 local Vector3 = roblox.Vector3
 local check = Check.check
 
+local Modeles = load("src/server/Map/Modeles.luau")
 local Builder = load("src/server/Map/Builder.luau")
 local Plan = load("src/server/Map/Plan.luau")
 
@@ -1272,27 +1273,34 @@ do
 		local deep = nearest(cx + 4, PP.Back - 3)
 		check(`parloir : porte {n} : on entre dans l'alcôve`, deep <= 1, `{deep}`)
 	end
-	-- Modèles 3D du décor (Builder:meshSpot) : chaque ébauche a sa pose, et sa clé a un
-	-- fichier, une hauteur (ModelService), un envoi (upload_assets.py) et un id (Assets).
-	local heights = fs.readFile("src/server/Services/ModelService.luau"):match("HEIGHTS = (%b{})") or ""
-	local uploads = fs.readFile("tools/upload_assets.py")
+	-- Modèles 3D du décor (Builder:meshSpot) : chaque ébauche a au moins une pose, et la clé de
+	-- chaque pose a un fichier, une fiche (Modeles) et un id (Assets).
 	local ids = fs.readFile("src/shared/Assets.luau"):match("Models = (%b{})") or ""
 	local spots = {}
 	for _, place in { root, lobbyRoot } do
 		for _, m in place:GetDescendants() do
 			if m:HasTag("ModeleDecor") then
-				local key = m:GetAttribute("Modele")
-				spots[key] = (spots[key] or 0) + 1
-				check(`modèle {key} : l'ébauche {m.Name} a une pose`, m:FindFirstChild("Pose") ~= nil)
+				local poses = 0
+				for _, pose in m:GetChildren() do
+					local key = pose:GetAttribute("Modele")
+					if pose.Name == "Pose" and key then
+						poses += 1
+						spots[key] = (spots[key] or 0) + 1
+					end
+				end
+				check(`modèle : l'ébauche {m.Name} a une pose`, poses > 0)
 			end
 		end
 	end
+	local kinds, total = 0, 0
 	for key, count in spots do
+		kinds += 1
+		total += count
 		check(`modèle {key} ({count}) : fichier FBX`, fs.isFile(`assets/models/decor/{key}.fbx`))
-		check(`modèle {key} : hauteur dans ModelService`, heights:find(`%f[%w]{key} = [%d%.]+`) ~= nil)
-		check(`modèle {key} : envoyé par upload_assets.py`, uploads:find(`"models/decor/{key}.fbx"`, 1, true) ~= nil)
+		check(`modèle {key} : fiche dans Map/Modeles`, Modeles[key] ~= nil)
 		check(`modèle {key} : id dans Assets`, ids:find(`%f[%w]{key} = [1-9]%d+`) ~= nil)
 	end
+	print(`modèles 3D : {total} meubles et objets, {kinds} modèles différents`)
 	-- Plaque des crédits : contre le mur ouest, devant un endroit où l'on peut se tenir, avec
 	-- chaque auteur et chaque licence CC-BY de CREDITS.md.
 	local plaque = lobbyRoot:FindFirstChild("Credits", true)
@@ -1429,7 +1437,7 @@ do
 					if d.CanCollide or d.CanQuery or d.CanTouch then
 						table.insert(solid, `{room.Name}/{d.Name}`)
 					end
-					if d.Name ~= "Poussiere" then
+					if d.Name ~= "Poussiere" and d.Name ~= "Pose" then
 						local box = Builder.aabb(d.CFrame, d.Size)
 						for _, w in walls do
 							if inter(box, w, 0.03) then

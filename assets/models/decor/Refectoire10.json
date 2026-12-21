@@ -1,0 +1,21 @@
+{
+ "taille": [
+  10.005,
+  2.987,
+  6.975
+ ],
+ "centre": [
+  0.01,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Refectoire10_1": {
+   "couleur": "textures/decor/Refectoire10_1_Couleur.jpg",
+   "rugosite": "textures/decor/Refectoire10_1_Rugosite.jpg",
+   "relief": "textures/decor/Refectoire10_1_Relief.jpg"
+  }
+ },
+ "triangles": 3236,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

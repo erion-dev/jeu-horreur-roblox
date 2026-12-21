@@ -1,0 +1,21 @@
+{
+ "taille": [
+  3.971,
+  9.7,
+  3.6
+ ],
+ "centre": [
+  0.0,
+  -0.2,
+  0.0
+ ],
+ "surfaces": {
+  "Calvaire_1": {
+   "couleur": "textures/decor/Calvaire_1_Couleur.jpg",
+   "rugosite": "textures/decor/Calvaire_1_Rugosite.jpg",
+   "relief": "textures/decor/Calvaire_1_Relief.jpg"
+  }
+ },
+ "triangles": 948,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

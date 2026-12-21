@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.4,
+  6.82,
+  5.12
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.06
+ ],
+ "surfaces": {
+  "CloisonWC_1": {
+   "couleur": "textures/decor/CloisonWC_1_Couleur.jpg",
+   "rugosite": "textures/decor/CloisonWC_1_Rugosite.jpg",
+   "metal": "textures/decor/CloisonWC_1_Metal.jpg",
+   "relief": "textures/decor/CloisonWC_1_Relief.jpg"
+  }
+ },
+ "triangles": 660,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,21 @@
+{
+ "taille": [
+  3.351,
+  1.482,
+  6.619
+ ],
+ "centre": [
+  0.02,
+  -0.329,
+  -0.132
+ ],
+ "surfaces": {
+  "LiterieRouge_1": {
+   "couleur": "textures/decor/LiterieRouge_1_Couleur.jpg",
+   "rugosite": "textures/decor/LiterieRouge_1_Rugosite.jpg",
+   "relief": "textures/decor/LiterieRouge_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

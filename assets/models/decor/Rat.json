@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.341,
+  0.36,
+  1.577
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Rat_1": {
+   "couleur": "textures/decor/Rat_1_Couleur.jpg",
+   "relief": "textures/decor/Rat_1_Relief.jpg",
+   "rugosite": "textures/decor/Rat_1_Rugosite.jpg",
+   "metal": "textures/decor/Rat_1_Metal.jpg"
+  }
+ },
+ "triangles": 4999,
+ "credit": "Basé sur \"street_rat\" (Poly Haven), CC0"
+}

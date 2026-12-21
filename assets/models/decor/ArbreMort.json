@@ -1,0 +1,21 @@
+{
+ "taille": [
+  16.204,
+  24.822,
+  16.826
+ ],
+ "centre": [
+  0.388,
+  -0.511,
+  0.307
+ ],
+ "surfaces": {
+  "ArbreMort_1": {
+   "couleur": "textures/decor/ArbreMort_1_Couleur.jpg",
+   "rugosite": "textures/decor/ArbreMort_1_Rugosite.jpg",
+   "relief": "textures/decor/ArbreMort_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

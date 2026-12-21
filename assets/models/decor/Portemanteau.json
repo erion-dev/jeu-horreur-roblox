@@ -1,0 +1,21 @@
+{
+ "taille": [
+  2.233,
+  6.939,
+  1.821
+ ],
+ "centre": [
+  0.3,
+  -0.019,
+  -0.172
+ ],
+ "surfaces": {
+  "Portemanteau_1": {
+   "couleur": "textures/decor/Portemanteau_1_Couleur.jpg",
+   "rugosite": "textures/decor/Portemanteau_1_Rugosite.jpg",
+   "relief": "textures/decor/Portemanteau_1_Relief.jpg"
+  }
+ },
+ "triangles": 10582,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

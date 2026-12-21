@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.342,
+  0.628,
+  1.098
+ ],
+ "centre": [
+  0.104,
+  -0.155,
+  0.064
+ ],
+ "surfaces": {
+  "Chaussures_1": {
+   "couleur": "textures/decor/Chaussures_1_Couleur.jpg",
+   "rugosite": "textures/decor/Chaussures_1_Rugosite.jpg",
+   "metal": "textures/decor/Chaussures_1_Metal.jpg",
+   "relief": "textures/decor/Chaussures_1_Relief.jpg"
+  }
+ },
+ "triangles": 5000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

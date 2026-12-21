@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.123,
+  8.635,
+  0.451
+ ],
+ "centre": [
+  0.011,
+  -0.001,
+  -0.011
+ ],
+ "surfaces": {
+  "RideauHopital_1": {
+   "couleur": "textures/decor/RideauHopital_1_Couleur.jpg",
+   "rugosite": "textures/decor/RideauHopital_1_Rugosite.jpg",
+   "metal": "textures/decor/RideauHopital_1_Metal.jpg",
+   "relief": "textures/decor/RideauHopital_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

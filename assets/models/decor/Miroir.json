@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.354,
+  3.6,
+  0.126
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "Miroir_1": {
+   "couleur": "textures/decor/Miroir_1_Couleur.jpg",
+   "relief": "textures/decor/Miroir_1_Relief.jpg",
+   "rugosite": "textures/decor/Miroir_1_Rugosite.jpg",
+   "metal": "textures/decor/Miroir_1_Metal.jpg"
+  }
+ },
+ "triangles": 8999,
+ "credit": "Basé sur \"ornate_mirror_01\" (Poly Haven), CC0"
+}

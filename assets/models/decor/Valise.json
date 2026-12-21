@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.1,
+  0.68,
+  1.585
+ ],
+ "centre": [
+  0.0,
+  -0.01,
+  -0.093
+ ],
+ "surfaces": {
+  "Valise_1": {
+   "couleur": "textures/decor/Valise_1_Couleur.jpg",
+   "rugosite": "textures/decor/Valise_1_Rugosite.jpg",
+   "metal": "textures/decor/Valise_1_Metal.jpg",
+   "relief": "textures/decor/Valise_1_Relief.jpg"
+  }
+ },
+ "triangles": 2196,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

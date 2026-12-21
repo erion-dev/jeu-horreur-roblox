@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.88,
+  5.6,
+  0.28
+ ],
+ "centre": [
+  -0.01,
+  0.0,
+  -0.02
+ ],
+ "surfaces": {
+  "PorteWC_1": {
+   "couleur": "textures/decor/PorteWC_1_Couleur.jpg",
+   "rugosite": "textures/decor/PorteWC_1_Rugosite.jpg",
+   "metal": "textures/decor/PorteWC_1_Metal.jpg",
+   "relief": "textures/decor/PorteWC_1_Relief.jpg"
+  }
+ },
+ "triangles": 1296,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

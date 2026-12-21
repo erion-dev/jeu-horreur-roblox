@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.053,
+  1.0,
+  0.815
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Bouilloire_1": {
+   "couleur": "textures/decor/Bouilloire_1_Couleur.jpg",
+   "rugosite": "textures/decor/Bouilloire_1_Rugosite.jpg",
+   "metal": "textures/decor/Bouilloire_1_Metal.jpg",
+   "relief": "textures/decor/Bouilloire_1_Relief.jpg"
+  }
+ },
+ "triangles": 6000,
+ "credit": "Basé sur \"vintage_electric_kettle\" (Poly Haven), CC0"
+}

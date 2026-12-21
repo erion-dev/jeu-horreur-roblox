@@ -1,0 +1,22 @@
+{
+ "taille": [
+  7.0,
+  5.05,
+  3.415
+ ],
+ "centre": [
+  0.0,
+  0.01,
+  -0.008
+ ],
+ "surfaces": {
+  "Bureau_1": {
+   "couleur": "textures/decor/Bureau_1_Couleur.jpg",
+   "rugosite": "textures/decor/Bureau_1_Rugosite.jpg",
+   "metal": "textures/decor/Bureau_1_Metal.jpg",
+   "relief": "textures/decor/Bureau_1_Relief.jpg"
+  }
+ },
+ "triangles": 4158,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

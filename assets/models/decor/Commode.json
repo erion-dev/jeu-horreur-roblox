@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.172,
+  3.2,
+  1.533
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Commode_1": {
+   "couleur": "textures/decor/Commode_1_Couleur.jpg",
+   "relief": "textures/decor/Commode_1_Relief.jpg",
+   "rugosite": "textures/decor/Commode_1_Rugosite.jpg",
+   "metal": "textures/decor/Commode_1_Metal.jpg"
+  }
+ },
+ "triangles": 3897,
+ "credit": "Basé sur \"GothicCommode_01\" (Poly Haven), CC0"
+}

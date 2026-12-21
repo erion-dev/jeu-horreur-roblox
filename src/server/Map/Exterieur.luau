@@ -121,6 +121,10 @@ local function tree(b: any, ground: number, x: number, z: number, scale: number)
 			limb(b, m, "Rameau", from, from + t * b:rand(1.8, 3.4) * scale, math.max(0.18, w * 0.45), bark)
 		end
 	end
+	-- Trois arbres différents, tournés au hasard de leur place.
+	local at = CFrame.new(x, ground, z)
+	local key = ({ "ArbreMort", "ArbreMortB", "ArbreMortC" })[1 + math.floor(b.hash(at, 1) * 3)]
+	b:meshSpot(m, key, at * CFrame.Angles(0, b.hash(at, 2) * 2 * math.pi, 0), true, scale)
 end
 
 -- Mur d'enceinte : pans de pierre, chaperon, piliers ; ouverture du portail au sud.
@@ -140,7 +144,7 @@ local function enclosure(b: any, ground: number)
 		local at = if alongX
 			then Vector3.new(mid, ground + h / 2 - 0.5, fixed)
 			else Vector3.new(fixed, ground + h / 2 - 0.5, mid)
-		b:part(g, "Mur", size, CFrame.new(at), M.Cobblestone, C.Pierre)
+		b:part(g, "Mur", size, CFrame.new(at), M.Slate, C.Pierre, { MaterialVariant = "MurCave" })
 		local cap = if alongX then Vector3.new(len, 0.4, t + 0.5) else Vector3.new(t + 0.5, 0.4, len)
 		b:part(g, "Chaperon", cap, CFrame.new(at + Vector3.new(0, h / 2 + 0.2, 0)), M.Slate, C.Granit)
 	end
@@ -151,7 +155,15 @@ local function enclosure(b: any, ground: number)
 	run(false, x2, z1, z2)
 	local function pillar(x: number, z: number, big: boolean)
 		local s, ph = if big then 2.6 else 1.9, if big then h + 2.2 else h + 0.9
-		b:part(g, "Pilier", Vector3.new(s, ph, s), CFrame.new(x, ground + ph / 2 - 0.5, z), M.Cobblestone, C.Pierre)
+		b:part(
+			g,
+			"Pilier",
+			Vector3.new(s, ph, s),
+			CFrame.new(x, ground + ph / 2 - 0.5, z),
+			M.Slate,
+			C.Pierre,
+			{ MaterialVariant = "MurCave" }
+		)
 		b:part(
 			g,
 			"Chapiteau",
@@ -220,6 +232,9 @@ local function enclosure(b: any, ground: number)
 	end
 	b:part(m, "Chaine", Vector3.new(0.5, 1.2, 0.5), CFrame.new(gate.X, ground + 3.6, z2 + 0.2), M.Metal, C.Rouille)
 	b:part(m, "Cadenas", Vector3.new(0.6, 0.7, 0.3), CFrame.new(gate.X, ground + 2.8, z2 + 0.35), M.Metal, C.Rouille)
+	local wide = Vector3.new(gate.Largeur, 7.6, 0)
+	b:meshSpot(m, "Portail", CFrame.new(gate.X, ground, z2), true, wide)
+	b:meshSpot(m, "ChaineCadenas", CFrame.new(gate.X, ground + 3.4, z2 + 0.3) * CFrame.Angles(0, math.pi, 0), true, 0.6)
 end
 
 -- Réverbère de fonte : socle, fût, lanterne (allumée ou non, alors penchée).
@@ -251,16 +266,18 @@ local function lampPost(b: any, ground: number, x: number, z: number, lit: boole
 	b:part(m, "Pointe", Vector3.new(0.7, 0.6, 0.7), base * CFrame.new(0, 12.3, 0), M.Metal, C.Fer)
 	if lit then
 		local flame =
-			b:part(m, "Flamme", Vector3.new(0.35, 0.6, 0.35), base * CFrame.new(0, 10.95, 0), M.Neon, C.Lumiere, DECOR)
+			b:part(m, "Flamme", Vector3.new(0.35, 0.6, 0.35), base * CFrame.new(0, 11.3, 0), M.Neon, C.Lumiere, DECOR)
 		local light = Instance.new("PointLight")
 		light.Color = C.Lumiere
 		light.Range = 24
 		light.Brightness = 0.9
 		light.Shadows = true
 		light.Parent = flame
+		b.keep(flame)
 	else
 		glass.Transparency = 0.2
 	end
+	b:meshSpot(m, "Reverbere", base, true)
 end
 
 -- Tombes : stèle arrondie, croix ou dalle couchée, de travers.
@@ -289,6 +306,10 @@ local function grave(b: any, parent: Instance, ground: number, x: number, z: num
 		b:part(m, "Dalle", Vector3.new(4.6, 0.5, 2.2), base * CFrame.new(-0.4, 0.15, 0), M.Slate, stone)
 		b:part(m, "Stele", Vector3.new(0.4, 1.6, 1.8), base * CFrame.new(2.1, 1, 0), M.Slate, stone)
 	end
+	-- Les modèles regardent vers -Z ; ici la face des tombes est vers +X (l'allée).
+	local key = if kind == 1 then "TombeStele" elseif kind == 2 then "TombeCroix" else "TombeDalle"
+	local turn = CFrame.Angles(0, if kind == 3 then -math.pi / 2 else 0, 0)
+	b:meshSpot(m, key, base * CFrame.new(0, -0.05, 0) * turn, true)
 end
 
 local function cemetery(b: any, ground: number)
@@ -336,6 +357,7 @@ local function cemetery(b: any, ground: number)
 	b:part(cross, "Socle", Vector3.new(2.6, 1.6, 2.6), CFrame.new(cx, ground + 0.5, cz), M.Slate, C.Pierre)
 	b:part(cross, "Croix", Vector3.new(0.7, 8, 0.7), CFrame.new(cx, ground + 5.2, cz), M.Slate, C.Pierre)
 	b:part(cross, "Croix", Vector3.new(0.7, 0.7, 3.6), CFrame.new(cx, ground + 7, cz), M.Slate, C.Pierre)
+	b:meshSpot(cross, "Calvaire", CFrame.new(cx, ground, cz) * CFrame.Angles(0, math.pi / 2, 0), true)
 end
 
 -- Vieille balançoire rouillée : deux chevalets, une barre, un siège qui pend d'une chaîne.
@@ -374,6 +396,7 @@ local function swing(b: any, ground: number, x: number, z: number)
 		C.Ecorce,
 		DECOR
 	)
+	b:meshSpot(m, "Balancoire", CFrame.new(x, ground, z), true)
 end
 
 -- Toit d'ardoise à deux pans du parloir (faîtage d'est en ouest), pignons de brique.
@@ -398,7 +421,8 @@ local function lobbyRoof(b: any, Plan: any, Builder: any)
 			Vector3.new(x2 - x1 + 2, 0.4, run / math.cos(angle)),
 			mid * CFrame.new(0, 0.2, 0),
 			M.Slate,
-			slate
+			slate,
+			{ MaterialVariant = "Ardoises" }
 		)
 		-- Pignons (la pente du coin monte vers +Z local), dans l'épaisseur du mur et de la façade.
 		for _, wx in { x1 + 0.7, x2 - 0.7 } do

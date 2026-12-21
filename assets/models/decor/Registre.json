@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.86,
+  5.162,
+  2.779
+ ],
+ "centre": [
+  -0.71,
+  0.0,
+  0.01
+ ],
+ "surfaces": {
+  "Registre_1": {
+   "couleur": "textures/decor/Registre_1_Couleur.jpg",
+   "rugosite": "textures/decor/Registre_1_Rugosite.jpg",
+   "metal": "textures/decor/Registre_1_Metal.jpg",
+   "relief": "textures/decor/Registre_1_Relief.jpg"
+  }
+ },
+ "triangles": 6536,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

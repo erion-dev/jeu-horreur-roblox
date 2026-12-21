@@ -1,0 +1,22 @@
+{
+ "taille": [
+  8.207,
+  0.688,
+  0.28
+ ],
+ "centre": [
+  0.01,
+  -0.348,
+  0.0
+ ],
+ "surfaces": {
+  "Planche_1": {
+   "couleur": "textures/decor/Planche_1_Couleur.jpg",
+   "rugosite": "textures/decor/Planche_1_Rugosite.jpg",
+   "metal": "textures/decor/Planche_1_Metal.jpg",
+   "relief": "textures/decor/Planche_1_Relief.jpg"
+  }
+ },
+ "triangles": 684,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

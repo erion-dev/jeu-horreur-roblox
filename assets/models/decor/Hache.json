@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.195,
+  2.6,
+  0.884
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "Hache_1": {
+   "couleur": "textures/decor/Hache_1_Couleur.jpg",
+   "relief": "textures/decor/Hache_1_Relief.jpg",
+   "rugosite": "textures/decor/Hache_1_Rugosite.jpg",
+   "metal": "textures/decor/Hache_1_Metal.jpg"
+  }
+ },
+ "triangles": 2999,
+ "credit": "Basé sur \"wooden_axe\" (Poly Haven), CC0"
+}

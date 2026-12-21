@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.323,
+  12.995,
+  2.333
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Pilier_1": {
+   "couleur": "textures/decor/Pilier_1_Couleur.jpg",
+   "rugosite": "textures/decor/Pilier_1_Rugosite.jpg",
+   "metal": "textures/decor/Pilier_1_Metal.jpg",
+   "relief": "textures/decor/Pilier_1_Relief.jpg"
+  }
+ },
+ "triangles": 5688,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

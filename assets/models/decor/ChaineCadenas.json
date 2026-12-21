@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.577,
+  1.315,
+  0.501
+ ],
+ "centre": [
+  0.001,
+  -0.86,
+  -0.125
+ ],
+ "surfaces": {
+  "ChaineCadenas_1": {
+   "couleur": "textures/decor/ChaineCadenas_1_Couleur.jpg",
+   "rugosite": "textures/decor/ChaineCadenas_1_Rugosite.jpg",
+   "metal": "textures/decor/ChaineCadenas_1_Metal.jpg",
+   "relief": "textures/decor/ChaineCadenas_1_Relief.jpg"
+  }
+ },
+ "triangles": 3788,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

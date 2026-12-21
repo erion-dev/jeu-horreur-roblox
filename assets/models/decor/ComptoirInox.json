@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.0,
+  3.55,
+  2.763
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.022
+ ],
+ "surfaces": {
+  "ComptoirInox_1": {
+   "couleur": "textures/decor/ComptoirInox_1_Couleur.jpg",
+   "rugosite": "textures/decor/ComptoirInox_1_Rugosite.jpg",
+   "metal": "textures/decor/ComptoirInox_1_Metal.jpg",
+   "relief": "textures/decor/ComptoirInox_1_Relief.jpg"
+  }
+ },
+ "triangles": 1488,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

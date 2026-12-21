@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.57,
+  9.001,
+  1.753
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Comtoise_1": {
+   "couleur": "textures/decor/Comtoise_1_Couleur.jpg",
+   "relief": "textures/decor/Comtoise_1_Relief.jpg",
+   "rugosite": "textures/decor/Comtoise_1_Rugosite.jpg",
+   "metal": "textures/decor/Comtoise_1_Metal.jpg"
+  }
+ },
+ "triangles": 4999,
+ "credit": "Basé sur \"vintage_grandfather_clock_01\" (Poly Haven), CC0"
+}

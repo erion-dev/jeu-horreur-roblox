@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.948,
+  1.25,
+  1.462
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.001
+ ],
+ "surfaces": {
+  "Caisson_1": {
+   "couleur": "textures/decor/Caisson_1_Couleur.jpg",
+   "relief": "textures/decor/Caisson_1_Relief.jpg",
+   "rugosite": "textures/decor/Caisson_1_Rugosite.jpg",
+   "metal": "textures/decor/Caisson_1_Metal.jpg"
+  }
+ },
+ "triangles": 4000,
+ "credit": "Basé sur \"wooden_crate_01\" (Poly Haven), CC0"
+}

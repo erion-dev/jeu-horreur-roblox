@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.052,
+  1.882,
+  0.33
+ ],
+ "centre": [
+  -0.008,
+  -1.802,
+  -0.29
+ ],
+ "surfaces": {
+  "Serviette_1": {
+   "couleur": "textures/decor/Serviette_1_Couleur.jpg",
+   "rugosite": "textures/decor/Serviette_1_Rugosite.jpg",
+   "relief": "textures/decor/Serviette_1_Relief.jpg"
+  }
+ },
+ "triangles": 2500,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

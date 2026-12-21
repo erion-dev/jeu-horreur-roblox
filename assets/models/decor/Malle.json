@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.798,
+  2.298,
+  2.398
+ ],
+ "centre": [
+  0.001,
+  0.001,
+  -0.001
+ ],
+ "surfaces": {
+  "Malle_1": {
+   "couleur": "textures/decor/Malle_1_Couleur.jpg",
+   "relief": "textures/decor/Malle_1_Relief.jpg",
+   "rugosite": "textures/decor/Malle_1_Rugosite.jpg",
+   "metal": "textures/decor/Malle_1_Metal.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "Basé sur \"treasure_chest\" (Poly Haven), CC0"
+}

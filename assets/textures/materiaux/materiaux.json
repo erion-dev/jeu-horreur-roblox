@@ -1,0 +1,291 @@
+{
+ "PlatreUse": {
+  "base": "Plaster",
+  "studs": 11,
+  "defaut": true,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/PlatreUse_Couleur.jpg",
+   "relief": "textures/materiaux/PlatreUse_Relief.jpg",
+   "rugosite": "textures/materiaux/PlatreUse_Rugosite.jpg"
+  },
+  "source": "painted_plaster_wall"
+ },
+ "PlatreEcaille": {
+  "base": "Plaster",
+  "studs": 9,
+  "defaut": false,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/PlatreEcaille_Couleur.jpg",
+   "relief": "textures/materiaux/PlatreEcaille_Relief.jpg",
+   "rugosite": "textures/materiaux/PlatreEcaille_Rugosite.jpg"
+  },
+  "source": "peeling_painted_wall"
+ },
+ "PlatreAbime": {
+  "base": "Plaster",
+  "studs": 12,
+  "defaut": false,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/PlatreAbime_Couleur.jpg",
+   "relief": "textures/materiaux/PlatreAbime_Relief.jpg",
+   "rugosite": "textures/materiaux/PlatreAbime_Rugosite.jpg"
+  },
+  "source": "worn_plaster_wall"
+ },
+ "PapierPeint": {
+  "base": "Plaster",
+  "studs": 9,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/PapierPeint_Couleur.jpg",
+   "relief": "textures/materiaux/PapierPeint_Relief.jpg",
+   "rugosite": "textures/materiaux/PapierPeint_Rugosite.jpg"
+  },
+  "source": "decrepit_wallpaper"
+ },
+ "MurCave": {
+  "base": "Slate",
+  "studs": 9,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/MurCave_Couleur.jpg",
+   "relief": "textures/materiaux/MurCave_Relief.jpg",
+   "rugosite": "textures/materiaux/MurCave_Rugosite.jpg"
+  },
+  "source": "old_stone_wall"
+ },
+ "BriqueUsee": {
+  "base": "Brick",
+  "studs": 7,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/BriqueUsee_Couleur.jpg",
+   "relief": "textures/materiaux/BriqueUsee_Relief.jpg",
+   "rugosite": "textures/materiaux/BriqueUsee_Rugosite.jpg"
+  },
+  "source": "red_brick_03"
+ },
+ "Ardoises": {
+  "base": "Slate",
+  "studs": 10,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Ardoises_Couleur.jpg",
+   "relief": "textures/materiaux/Ardoises_Relief.jpg",
+   "rugosite": "textures/materiaux/Ardoises_Rugosite.jpg"
+  },
+  "source": "roof_slates_02"
+ },
+ "FaienceMurale": {
+  "base": "CeramicTiles",
+  "studs": 5.5,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/FaienceMurale_Couleur.jpg",
+   "relief": "textures/materiaux/FaienceMurale_Relief.jpg",
+   "rugosite": "textures/materiaux/FaienceMurale_Rugosite.jpg"
+  },
+  "source": "tiled_floor_001"
+ },
+ "Damier": {
+  "base": "CeramicTiles",
+  "studs": 8,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Damier_Couleur.jpg",
+   "relief": "textures/materiaux/Damier_Relief.jpg",
+   "rugosite": "textures/materiaux/Damier_Rugosite.jpg"
+  },
+  "source": "checkered_pavement_tiles"
+ },
+ "CarreauxUses": {
+  "base": "CeramicTiles",
+  "studs": 8,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/CarreauxUses_Couleur.jpg",
+   "relief": "textures/materiaux/CarreauxUses_Relief.jpg",
+   "rugosite": "textures/materiaux/CarreauxUses_Rugosite.jpg"
+  },
+  "source": "worn_tile_floor"
+ },
+ "Tomettes": {
+  "base": "CeramicTiles",
+  "studs": 8,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Tomettes_Couleur.jpg",
+   "relief": "textures/materiaux/Tomettes_Relief.jpg",
+   "rugosite": "textures/materiaux/Tomettes_Rugosite.jpg"
+  },
+  "source": "floor_tiles_08"
+ },
+ "PointDeHongrie": {
+  "base": "WoodPlanks",
+  "studs": 9,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/PointDeHongrie_Couleur.jpg",
+   "relief": "textures/materiaux/PointDeHongrie_Relief.jpg",
+   "rugosite": "textures/materiaux/PointDeHongrie_Rugosite.jpg"
+  },
+  "source": "herringbone_parquet"
+ },
+ "PlanchesUsees": {
+  "base": "WoodPlanks",
+  "studs": 8,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/PlanchesUsees_Couleur.jpg",
+   "relief": "textures/materiaux/PlanchesUsees_Relief.jpg",
+   "rugosite": "textures/materiaux/PlanchesUsees_Rugosite.jpg"
+  },
+  "source": "old_wood_floor"
+ },
+ "BoisUse": {
+  "base": "Wood",
+  "studs": 5,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/BoisUse_Couleur.jpg",
+   "relief": "textures/materiaux/BoisUse_Relief.jpg",
+   "rugosite": "textures/materiaux/BoisUse_Rugosite.jpg"
+  },
+  "source": "wood_table_worn"
+ },
+ "Lambris": {
+  "base": "Wood",
+  "studs": 7,
+  "defaut": false,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Lambris_Couleur.jpg",
+   "relief": "textures/materiaux/Lambris_Relief.jpg",
+   "rugosite": "textures/materiaux/Lambris_Rugosite.jpg"
+  },
+  "source": "weathered_brown_planks"
+ },
+ "BetonSale": {
+  "base": "Concrete",
+  "studs": 10,
+  "defaut": true,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/BetonSale_Couleur.jpg",
+   "relief": "textures/materiaux/BetonSale_Relief.jpg",
+   "rugosite": "textures/materiaux/BetonSale_Rugosite.jpg"
+  },
+  "source": "dirty_concrete"
+ },
+ "BetonFissure": {
+  "base": "Concrete",
+  "studs": 11,
+  "defaut": false,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/BetonFissure_Couleur.jpg",
+   "relief": "textures/materiaux/BetonFissure_Relief.jpg",
+   "rugosite": "textures/materiaux/BetonFissure_Rugosite.jpg"
+  },
+  "source": "damaged_concrete_floor"
+ },
+ "Dalles": {
+  "base": "Slate",
+  "studs": 10,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Dalles_Couleur.jpg",
+   "relief": "textures/materiaux/Dalles_Relief.jpg",
+   "rugosite": "textures/materiaux/Dalles_Rugosite.jpg"
+  },
+  "source": "monastery_stone_floor"
+ },
+ "TapisSale": {
+  "base": "Carpet",
+  "studs": 4,
+  "defaut": true,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/TapisSale_Couleur.jpg",
+   "relief": "textures/materiaux/TapisSale_Relief.jpg",
+   "rugosite": "textures/materiaux/TapisSale_Rugosite.jpg"
+  },
+  "source": "dirty_carpet"
+ },
+ "Paves": {
+  "base": "Cobblestone",
+  "studs": 9,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/Paves_Couleur.jpg",
+   "relief": "textures/materiaux/Paves_Relief.jpg",
+   "rugosite": "textures/materiaux/Paves_Rugosite.jpg"
+  },
+  "source": "cobblestone_floor_08"
+ },
+ "TerreEtFeuilles": {
+  "base": "Ground",
+  "studs": 10,
+  "defaut": true,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/TerreEtFeuilles_Couleur.jpg",
+   "relief": "textures/materiaux/TerreEtFeuilles_Relief.jpg",
+   "rugosite": "textures/materiaux/TerreEtFeuilles_Rugosite.jpg"
+  },
+  "source": "brown_mud_leaves_01"
+ },
+ "MarbreUse": {
+  "base": "Marble",
+  "studs": 8,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/MarbreUse_Couleur.jpg",
+   "relief": "textures/materiaux/MarbreUse_Relief.jpg",
+   "rugosite": "textures/materiaux/MarbreUse_Rugosite.jpg"
+  },
+  "source": "marble_01"
+ },
+ "TolePeinte": {
+  "base": "Metal",
+  "studs": 6,
+  "defaut": true,
+  "motif": "Organic",
+  "maps": {
+   "couleur": "textures/materiaux/TolePeinte_Couleur.jpg",
+   "relief": "textures/materiaux/TolePeinte_Relief.jpg",
+   "rugosite": "textures/materiaux/TolePeinte_Rugosite.jpg",
+   "metal": "textures/materiaux/TolePeinte_Metal.jpg"
+  },
+  "source": "green_metal_rust"
+ },
+ "TissuRude": {
+  "base": "Fabric",
+  "studs": 2.5,
+  "defaut": true,
+  "motif": "Regular",
+  "maps": {
+   "couleur": "textures/materiaux/TissuRude_Couleur.jpg",
+   "relief": "textures/materiaux/TissuRude_Relief.jpg",
+   "rugosite": "textures/materiaux/TissuRude_Rugosite.jpg"
+  },
+  "source": "rough_linen"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.709,
+  1.7,
+  0.753
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Lanterne_1": {
+   "couleur": "textures/decor/Lanterne_1_Couleur.jpg",
+   "relief": "textures/decor/Lanterne_1_Relief.jpg",
+   "rugosite": "textures/decor/Lanterne_1_Rugosite.jpg",
+   "metal": "textures/decor/Lanterne_1_Metal.jpg"
+  }
+ },
+ "triangles": 6999,
+ "credit": "Basé sur \"wooden_lantern_01\" (Poly Haven), CC0"
+}

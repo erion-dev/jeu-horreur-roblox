@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.6,
+  7.4,
+  1.6
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "PoteauLinge_1": {
+   "couleur": "textures/decor/PoteauLinge_1_Couleur.jpg",
+   "rugosite": "textures/decor/PoteauLinge_1_Rugosite.jpg",
+   "relief": "textures/decor/PoteauLinge_1_Relief.jpg"
+  }
+ },
+ "triangles": 900,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

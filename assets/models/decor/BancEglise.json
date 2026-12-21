@@ -1,0 +1,21 @@
+{
+ "taille": [
+  7.9,
+  3.6,
+  1.53
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.145
+ ],
+ "surfaces": {
+  "BancEglise_1": {
+   "couleur": "textures/decor/BancEglise_1_Couleur.jpg",
+   "rugosite": "textures/decor/BancEglise_1_Rugosite.jpg",
+   "relief": "textures/decor/BancEglise_1_Relief.jpg"
+  }
+ },
+ "triangles": 1104,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

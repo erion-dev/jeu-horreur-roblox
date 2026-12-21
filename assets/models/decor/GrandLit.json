@@ -1,0 +1,22 @@
+{
+ "taille": [
+  5.253,
+  5.403,
+  7.182
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "GrandLit_1": {
+   "couleur": "textures/decor/GrandLit_1_Couleur.jpg",
+   "relief": "textures/decor/GrandLit_1_Relief.jpg",
+   "rugosite": "textures/decor/GrandLit_1_Rugosite.jpg",
+   "metal": "textures/decor/GrandLit_1_Metal.jpg"
+  }
+ },
+ "triangles": 12000,
+ "credit": "Basé sur \"GothicBed_01\" (Poly Haven), CC0"
+}

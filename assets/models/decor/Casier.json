@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.32,
+  7.02,
+  2.497
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.129
+ ],
+ "surfaces": {
+  "Casier_1": {
+   "couleur": "textures/decor/Casier_1_Couleur.jpg",
+   "rugosite": "textures/decor/Casier_1_Rugosite.jpg",
+   "metal": "textures/decor/Casier_1_Metal.jpg",
+   "relief": "textures/decor/Casier_1_Relief.jpg"
+  }
+ },
+ "triangles": 2608,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

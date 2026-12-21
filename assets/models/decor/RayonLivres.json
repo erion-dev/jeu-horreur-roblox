@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.08,
+  7.35,
+  2.06
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "RayonLivres_1": {
+   "couleur": "textures/decor/RayonLivres_1_Couleur.jpg",
+   "rugosite": "textures/decor/RayonLivres_1_Rugosite.jpg",
+   "metal": "textures/decor/RayonLivres_1_Metal.jpg",
+   "relief": "textures/decor/RayonLivres_1_Relief.jpg"
+  }
+ },
+ "triangles": 3972,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

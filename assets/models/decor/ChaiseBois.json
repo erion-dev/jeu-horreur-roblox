@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.625,
+  3.6,
+  2.032
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "ChaiseBois_1": {
+   "couleur": "textures/decor/ChaiseBois_1_Couleur.jpg",
+   "relief": "textures/decor/ChaiseBois_1_Relief.jpg",
+   "rugosite": "textures/decor/ChaiseBois_1_Rugosite.jpg",
+   "metal": "textures/decor/ChaiseBois_1_Metal.jpg"
+  }
+ },
+ "triangles": 724,
+ "credit": "Basé sur \"painted_wooden_chair_01\" (Poly Haven), CC0"
+}

@@ -36,6 +36,7 @@ export type Door = {
 	Parts: { BasePart },
 	Closed: { [BasePart]: CFrame },
 	Transparency: { [BasePart]: number },
+	Mesh: BasePart?, -- modèle 3D du battant (DecorService)
 	Hinge: CFrame,
 	OpenAngle: number,
 	Angle: number,
@@ -73,7 +74,7 @@ end
 local function setSolid(door: Door, solid: boolean)
 	for _, part in door.Parts do
 		part.CanCollide = solid and part == door.Leaf
-		part.CanQuery = solid
+		part.CanQuery = solid and part ~= door.Mesh
 	end
 end
 
@@ -159,6 +160,30 @@ local function onTriggered(door: Door, player: Player)
 	setClosed(door, not door.Fermee, quiet)
 end
 
+-- Pièces qui tournent avec la porte (attribut Ferme), modèle 3D compris (DecorService).
+local function adopt(door: Door)
+	table.clear(door.Parts)
+	local turn = door.Hinge * CFrame.Angles(0, door.Angle, 0) * door.Hinge:Inverse()
+	for _, part in door.Model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local closed = part:GetAttribute("Ferme")
+			if typeof(closed) == "CFrame" then
+				table.insert(door.Parts, part)
+				door.Closed[part] = closed
+				if part.Parent and part.Parent.Name == "Modele" then
+					door.Mesh = part
+					if not door.Cassee then
+						part.CFrame = turn * closed
+					end
+				end
+				if not door.Cassee then
+					door.Transparency[part] = part.Transparency
+				end
+			end
+		end
+	end
+end
+
 local function setup(model: Model)
 	local hinge = model:GetAttribute("Charniere")
 	local angle = model:GetAttribute("Angle")
@@ -192,16 +217,11 @@ local function setup(model: Model)
 		Prompt = nil :: any,
 		Last = 0,
 	}
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
-			local closed = part:GetAttribute("Ferme")
-			if typeof(closed) == "CFrame" then
-				table.insert(door.Parts, part)
-				door.Closed[part] = closed
-				door.Transparency[part] = part.Transparency
-			end
-		end
-	end
+	adopt(door)
+	-- Le modèle 3D du battant peut arriver après nous.
+	model:GetAttributeChangedSignal("Habille"):Connect(function()
+		adopt(door)
+	end)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Porte"
 	prompt.Style = Enum.ProximityPromptStyle.Custom
@@ -285,9 +305,12 @@ function DoorService.Break(door: Door, from: Vector3)
 	for _, part in door.Parts do
 		part.CanCollide = false
 		part.CanQuery = false
-		if part ~= door.Leaf then
+		if part ~= door.Leaf and part ~= door.Mesh then
 			part.Transparency = 1
 		end
+	end
+	if door.Mesh then
+		door.Mesh.CFrame = door.Leaf.CFrame * closed:Inverse() * door.Closed[door.Mesh]
 	end
 	NoiseService.Emit(door.Center, P.BruitCasse, 0.8)
 	Son.play("PorteCasse", door.Leaf, Config.Sons.Porte, Config.Sons.PorteDistance)

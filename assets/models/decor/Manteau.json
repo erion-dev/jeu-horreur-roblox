@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.45,
+  2.745,
+  0.55
+ ],
+ "centre": [
+  -0.016,
+  -2.635,
+  -0.293
+ ],
+ "surfaces": {
+  "Manteau_1": {
+   "couleur": "textures/decor/Manteau_1_Couleur.jpg",
+   "rugosite": "textures/decor/Manteau_1_Rugosite.jpg",
+   "relief": "textures/decor/Manteau_1_Relief.jpg"
+  }
+ },
+ "triangles": 6000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

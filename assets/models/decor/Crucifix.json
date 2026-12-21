@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.417,
+  2.317,
+  0.17
+ ],
+ "centre": [
+  0.0,
+  -1.158,
+  -0.085
+ ],
+ "surfaces": {
+  "Crucifix_1": {
+   "couleur": "textures/decor/Crucifix_1_Couleur.jpg",
+   "rugosite": "textures/decor/Crucifix_1_Rugosite.jpg",
+   "metal": "textures/decor/Crucifix_1_Metal.jpg",
+   "relief": "textures/decor/Crucifix_1_Relief.jpg"
+  }
+ },
+ "triangles": 1096,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

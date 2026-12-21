@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.562,
+  3.6,
+  3.017
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "ChaiseBascule_1": {
+   "couleur": "textures/decor/ChaiseBascule_1_Couleur.jpg",
+   "relief": "textures/decor/ChaiseBascule_1_Relief.jpg",
+   "rugosite": "textures/decor/ChaiseBascule_1_Rugosite.jpg",
+   "metal": "textures/decor/ChaiseBascule_1_Metal.jpg"
+  }
+ },
+ "triangles": 8000,
+ "credit": "Basé sur \"Rockingchair_01\" (Poly Haven), CC0"
+}

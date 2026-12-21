@@ -1,0 +1,21 @@
+{
+ "taille": [
+  2.612,
+  0.806,
+  2.0
+ ],
+ "centre": [
+  -0.002,
+  -0.003,
+  0.001
+ ],
+ "surfaces": {
+  "Panier_1": {
+   "couleur": "textures/decor/Panier_1_Couleur.jpg",
+   "relief": "textures/decor/Panier_1_Relief.jpg",
+   "rugosite": "textures/decor/Panier_1_Rugosite.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "Basé sur \"wicker_basket_01\" (Poly Haven), CC0"
+}

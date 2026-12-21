@@ -273,15 +273,17 @@ local function openDoor()
 	for _, leaf in leaves do
 		moves[leaf] = hingeSwing(leaf, center) * leaf.CFrame:Inverse() -- déplacement du battant
 	end
-	for _, part in door:GetChildren() do
-		if not part:IsA("BasePart") then
+	for _, part in door:GetDescendants() do
+		if not part:IsA("BasePart") or part.Name == "Pose" then
 			continue
 		end
 		save(part)
-		if part.Name == "Planche" or part.Name == "Chaine" or part.Name == "Cadenas" then
+		-- Pièces des modèles 3D (DecorService) : l'attribut Piece dit de quoi elles tiennent lieu.
+		local name = part:GetAttribute("Piece") or part.Name
+		if name == "Planche" or name == "Chaine" or name == "Cadenas" then
 			part.Transparency = 1
 			part.CanCollide = false
-		elseif part.Name == "Battant" or part.Name == "Ferrure" then
+		elseif name == "Battant" or name == "Ferrure" then
 			-- Les ferrures suivent le battant le plus proche.
 			local nearest, d = nil, math.huge
 			for _, leaf in leaves do

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.351,
+  2.103,
+  7.32
+ ],
+ "centre": [
+  -0.486,
+  -0.002,
+  0.0
+ ],
+ "surfaces": {
+  "LitDeCamp_1": {
+   "couleur": "textures/decor/LitDeCamp_1_Couleur.jpg",
+   "rugosite": "textures/decor/LitDeCamp_1_Rugosite.jpg",
+   "metal": "textures/decor/LitDeCamp_1_Metal.jpg",
+   "relief": "textures/decor/LitDeCamp_1_Relief.jpg"
+  }
+ },
+ "triangles": 8760,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

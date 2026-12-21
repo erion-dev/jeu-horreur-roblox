@@ -1,0 +1,21 @@
+{
+ "taille": [
+  5.681,
+  3.905,
+  3.6
+ ],
+ "centre": [
+  -0.072,
+  0.032,
+  -0.038
+ ],
+ "surfaces": {
+  "DrapTable_1": {
+   "couleur": "textures/decor/DrapTable_1_Couleur.jpg",
+   "rugosite": "textures/decor/DrapTable_1_Rugosite.jpg",
+   "relief": "textures/decor/DrapTable_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

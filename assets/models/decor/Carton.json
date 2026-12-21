@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.699,
+  1.499,
+  2.264
+ ],
+ "centre": [
+  0.0,
+  0.001,
+  0.0
+ ],
+ "surfaces": {
+  "Carton_1": {
+   "couleur": "textures/decor/Carton_1_Couleur.jpg",
+   "relief": "textures/decor/Carton_1_Relief.jpg",
+   "rugosite": "textures/decor/Carton_1_Rugosite.jpg"
+  }
+ },
+ "triangles": 4000,
+ "credit": "Basé sur \"cardboard_box_01\" (Poly Haven), CC0"
+}

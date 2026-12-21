@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.1,
+  6.43,
+  2.565
+ ],
+ "centre": [
+  0.15,
+  0.0,
+  1.242
+ ],
+ "surfaces": {
+  "CuvetteWC_1": {
+   "couleur": "textures/decor/CuvetteWC_1_Couleur.jpg",
+   "rugosite": "textures/decor/CuvetteWC_1_Rugosite.jpg",
+   "metal": "textures/decor/CuvetteWC_1_Metal.jpg",
+   "relief": "textures/decor/CuvetteWC_1_Relief.jpg"
+  }
+ },
+ "triangles": 1676,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

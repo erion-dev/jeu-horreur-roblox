@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.2,
+  3.013,
+  3.849
+ ],
+ "centre": [
+  0.0,
+  0.02,
+  1.009
+ ],
+ "surfaces": {
+  "Pupitre_1": {
+   "couleur": "textures/decor/Pupitre_1_Couleur.jpg",
+   "rugosite": "textures/decor/Pupitre_1_Rugosite.jpg",
+   "metal": "textures/decor/Pupitre_1_Metal.jpg",
+   "relief": "textures/decor/Pupitre_1_Relief.jpg"
+  }
+ },
+ "triangles": 3174,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

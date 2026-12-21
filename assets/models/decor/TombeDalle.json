@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.291,
+  2.85,
+  4.523
+ ],
+ "centre": [
+  -0.001,
+  -0.05,
+  -0.712
+ ],
+ "surfaces": {
+  "TombeDalle_1": {
+   "couleur": "textures/decor/TombeDalle_1_Couleur.jpg",
+   "rugosite": "textures/decor/TombeDalle_1_Rugosite.jpg",
+   "metal": "textures/decor/TombeDalle_1_Metal.jpg",
+   "relief": "textures/decor/TombeDalle_1_Relief.jpg"
+  }
+ },
+ "triangles": 696,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,13 +1,15 @@
 --[[
-	Rendu « pellicule », dans l'esprit des jeux d'horreur rétro (Roblox n'a pas de shaders :
-	on pose des calques d'image sur l'écran, sous le HUD et la vignette de danger) :
-	  - lignes de balayage et trame fine (image Trame, pixels nets) ;
-	  - grain de pellicule qui bouge 24 fois par seconde (image Grain) ;
-	  - coins assombris (image Vignette).
-	Pendant une poursuite (ou quand Moui t'emporte), le grain s'épaissit et l'image se durcit :
-	un ColorCorrectionEffect local « EtalonnageDanger » s'ajoute à l'étalonnage de Lighting.
-	Le reste du rendu (étalonnage, halo, flou lointain, matériaux en relief) est dans
-	default.project.json. Une image pas encore envoyée (id 0) est simplement ignorée.
+	Image du jeu (Roblox n'a pas de shaders : des calques sur l'écran, sous le HUD et la vignette
+	de danger, et des étalonnages locaux ajoutés à celui de Lighting) :
+	  - grain de pellicule très fin qui bouge (image Grain) ;
+	  - coins assombris (image Vignette) ;
+	  - « EtalonnageLieu » : chaque étage a sa couleur (cave froide et verdâtre, dortoirs plus
+	    chauds, grenier bleu, parloir doré : Config.Rendu.Ambiances, Shared/Lumiere) ;
+	  - « EtalonnageDanger » : pendant une poursuite (ou quand Moui t'emporte), le grain et les
+	    coins s'épaississent et l'image se durcit.
+	Le reste du rendu (étalonnage général, halo, flou lointain, matériaux) est dans
+	default.project.json ; les lumières ajoutées dans LumiereController. Une image pas encore
+	envoyée (id 0) est simplement ignorée.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +21,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared:WaitForChild("Assets"))
 local Config = require(Shared:WaitForChild("Config"))
+local Lumiere = require(Shared:WaitForChild("Lumiere"))
 
 local RenduController = {}
 
@@ -26,7 +29,10 @@ local player = Players.LocalPlayer
 local settings = Config.Rendu
 
 local grain: ImageLabel? = nil
+local vignette: ImageLabel? = nil
 local danger: ColorCorrectionEffect
+local place: ColorCorrectionEffect
+local mood: Lumiere.Mood = settings.Ambiances.Rez
 local level = 0 -- 0 = calme, 1 = poursuite
 local nextGrain = 0
 
@@ -60,16 +66,6 @@ local function build(parent: Instance)
 	gui.DisplayOrder = -2 -- sous la vignette de danger (-1) et le HUD (0)
 	gui.Parent = parent
 
-	local trame = image("Trame")
-	if trame then
-		layer("Trame", trame, {
-			ScaleType = Enum.ScaleType.Tile,
-			TileSize = UDim2.fromOffset(settings.TrameTaille, settings.TrameTaille),
-			ResampleMode = Enum.ResamplerMode.Pixelated,
-			ImageTransparency = settings.Trame,
-		}, gui)
-	end
-
 	local grainImage = image("Grain")
 	if grainImage then
 		local size = settings.GrainTaille
@@ -80,14 +76,13 @@ local function build(parent: Instance)
 			Size = UDim2.new(1, size * 2, 1, size * 2),
 			ScaleType = Enum.ScaleType.Tile,
 			TileSize = UDim2.fromOffset(size, size),
-			ResampleMode = Enum.ResamplerMode.Pixelated,
 			ImageTransparency = settings.Grain,
 		}, gui)
 	end
 
-	local vignette = image("Vignette")
-	if vignette then
-		layer("Vignette", vignette, {
+	local corners = image("Vignette")
+	if corners then
+		vignette = layer("Vignette", corners, {
 			ScaleType = Enum.ScaleType.Stretch,
 			ImageTransparency = settings.Vignette,
 		}, gui)
@@ -115,6 +110,23 @@ local function update(dt: number)
 	danger.Saturation = tint.Saturation * level
 	danger.TintColor = Color3.new(1, 1, 1):Lerp(tint.TintColor, level)
 
+	-- Couleur du lieu où est la caméra (en spectateur : là où est le coéquipier).
+	local camera = workspace.CurrentCamera
+	if camera then
+		local lobby = player:GetAttribute("Etat") == "Attente"
+		local goal = Lumiere.mood(settings.Ambiances, camera.CFrame.Position.Y, lobby)
+		if goal then
+			mood = Lumiere.toward(mood, goal, 1 - math.exp(-dt * settings.Glisse))
+			place.TintColor = mood.Tint
+			place.Saturation = mood.Saturation
+			place.Contrast = mood.Contrast
+			place.Brightness = mood.Brightness
+		end
+	end
+
+	if vignette then
+		vignette.ImageTransparency = settings.Vignette + (settings.VignetteDanger - settings.Vignette) * level
+	end
 	if grain then
 		local now = os.clock()
 		if now >= nextGrain then
@@ -131,6 +143,9 @@ function RenduController.Start()
 	if not settings.Actif then
 		return
 	end
+	place = Instance.new("ColorCorrectionEffect")
+	place.Name = "EtalonnageLieu"
+	place.Parent = Lighting
 	danger = Instance.new("ColorCorrectionEffect")
 	danger.Name = "EtalonnageDanger"
 	danger.Parent = Lighting

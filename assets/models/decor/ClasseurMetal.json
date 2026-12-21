@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.0,
+  5.0,
+  2.936
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.368
+ ],
+ "surfaces": {
+  "ClasseurMetal_1": {
+   "couleur": "textures/decor/ClasseurMetal_1_Couleur.jpg",
+   "rugosite": "textures/decor/ClasseurMetal_1_Rugosite.jpg",
+   "metal": "textures/decor/ClasseurMetal_1_Metal.jpg",
+   "relief": "textures/decor/ClasseurMetal_1_Relief.jpg"
+  }
+ },
+ "triangles": 1928,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

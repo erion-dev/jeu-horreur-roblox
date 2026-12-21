@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.01,
+  7.85,
+  1.958
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.011
+ ],
+ "surfaces": {
+  "RayonCaisses_1": {
+   "couleur": "textures/decor/RayonCaisses_1_Couleur.jpg",
+   "rugosite": "textures/decor/RayonCaisses_1_Rugosite.jpg",
+   "metal": "textures/decor/RayonCaisses_1_Metal.jpg",
+   "relief": "textures/decor/RayonCaisses_1_Relief.jpg"
+  }
+ },
+ "triangles": 6308,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

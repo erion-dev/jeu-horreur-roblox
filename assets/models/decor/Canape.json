@@ -1,0 +1,22 @@
+{
+ "taille": [
+  7.563,
+  3.1,
+  2.561
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Canape_1": {
+   "couleur": "textures/decor/Canape_1_Couleur.jpg",
+   "rugosite": "textures/decor/Canape_1_Rugosite.jpg",
+   "metal": "textures/decor/Canape_1_Metal.jpg",
+   "relief": "textures/decor/Canape_1_Relief.jpg"
+  }
+ },
+ "triangles": 15000,
+ "credit": "Basé sur \"SheenWoodLeatherSofa\" d'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0"
+}

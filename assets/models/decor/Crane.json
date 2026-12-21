@@ -1,0 +1,21 @@
+{
+ "taille": [
+  0.648,
+  0.801,
+  1.076
+ ],
+ "centre": [
+  0.0,
+  -0.001,
+  0.0
+ ],
+ "surfaces": {
+  "Crane_1": {
+   "couleur": "textures/decor/Crane_1_Couleur.jpg",
+   "rugosite": "textures/decor/Crane_1_Rugosite.jpg",
+   "relief": "textures/decor/Crane_1_Relief.jpg"
+  }
+ },
+ "triangles": 4999,
+ "credit": "Basé sur \"ScatteringSkull\" de Vladimir Petkovic (Khronos glTF Sample Assets), CC0"
+}

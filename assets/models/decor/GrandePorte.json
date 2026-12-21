@@ -1,0 +1,22 @@
+{
+ "taille": [
+  8.8,
+  11.06,
+  0.953
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.316
+ ],
+ "surfaces": {
+  "GrandePorte_1": {
+   "couleur": "textures/decor/GrandePorte_1_Couleur.jpg",
+   "rugosite": "textures/decor/GrandePorte_1_Rugosite.jpg",
+   "metal": "textures/decor/GrandePorte_1_Metal.jpg",
+   "relief": "textures/decor/GrandePorte_1_Relief.jpg"
+  }
+ },
+ "triangles": 6232,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

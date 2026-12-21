@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.891,
+  5.2,
+  0.966
+ ],
+ "centre": [
+  0.015,
+  0.0,
+  -0.057
+ ],
+ "surfaces": {
+  "BouteilleOxygene_1": {
+   "couleur": "textures/decor/BouteilleOxygene_1_Couleur.jpg",
+   "rugosite": "textures/decor/BouteilleOxygene_1_Rugosite.jpg",
+   "metal": "textures/decor/BouteilleOxygene_1_Metal.jpg",
+   "relief": "textures/decor/BouteilleOxygene_1_Relief.jpg"
+  }
+ },
+ "triangles": 1132,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

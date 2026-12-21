@@ -1,0 +1,22 @@
+{
+ "taille": [
+  9.6,
+  8.571,
+  4.709
+ ],
+ "centre": [
+  0.0,
+  -0.341,
+  0.0
+ ],
+ "surfaces": {
+  "Balancoire_1": {
+   "couleur": "textures/decor/Balancoire_1_Couleur.jpg",
+   "rugosite": "textures/decor/Balancoire_1_Rugosite.jpg",
+   "metal": "textures/decor/Balancoire_1_Metal.jpg",
+   "relief": "textures/decor/Balancoire_1_Relief.jpg"
+  }
+ },
+ "triangles": 6000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

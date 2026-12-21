@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.927,
+  1.101,
+  1.93
+ ],
+ "centre": [
+  0.0,
+  -0.001,
+  -0.0
+ ],
+ "surfaces": {
+  "Baquet_1": {
+   "couleur": "textures/decor/Baquet_1_Couleur.jpg",
+   "relief": "textures/decor/Baquet_1_Relief.jpg",
+   "rugosite": "textures/decor/Baquet_1_Rugosite.jpg",
+   "metal": "textures/decor/Baquet_1_Metal.jpg"
+  }
+ },
+ "triangles": 4000,
+ "credit": "Basé sur \"wooden_bucket_02\" (Poly Haven), CC0"
+}

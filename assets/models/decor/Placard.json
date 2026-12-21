@@ -1,0 +1,22 @@
+{
+ "taille": [
+  5.5,
+  8.7,
+  2.9
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  0.1
+ ],
+ "surfaces": {
+  "Placard_1": {
+   "couleur": "textures/decor/Placard_1_Couleur.jpg",
+   "relief": "textures/decor/Placard_1_Relief.jpg",
+   "rugosite": "textures/decor/Placard_1_Rugosite.jpg",
+   "metal": "textures/decor/Placard_1_Metal.jpg"
+  }
+ },
+ "triangles": 11999,
+ "credit": "Basé sur \"GothicCabinet_01\" (Poly Haven), CC0"
+}

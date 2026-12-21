@@ -89,16 +89,35 @@ function Builder.decal(part: BasePart, key: string, face: Enum.NormalId, props: 
 	return d
 end
 
+-- Sols : matériau, couleur, et matériau scanné (tools/gen_materiaux.py ; sans nom : celui qui
+-- remplace le matériau de base partout).
 local FLOORS = {
-	Couloir = { M.CeramicTiles, Color3.fromRGB(92, 88, 80) },
-	Parquet = { M.WoodPlanks, Color3.fromRGB(82, 60, 42) },
-	Carrelage = { M.CeramicTiles, Color3.fromRGB(136, 138, 130) },
-	Beton = { M.Concrete, Color3.fromRGB(76, 74, 70) },
-	Marbre = { M.Marble, Color3.fromRGB(112, 104, 92) },
+	Couloir = { M.CeramicTiles, Color3.fromRGB(116, 110, 98), "Damier" },
+	Parquet = { M.WoodPlanks, Color3.fromRGB(102, 74, 50), "PointDeHongrie" },
+	Carrelage = { M.CeramicTiles, Color3.fromRGB(140, 142, 132), "CarreauxUses" },
+	Beton = { M.Concrete, Color3.fromRGB(92, 89, 84), "BetonFissure" },
+	Marbre = { M.Marble, Color3.fromRGB(124, 115, 100), "MarbreUse" },
 	Tole = { M.DiamondPlate, Color3.fromRGB(104, 110, 114) },
-	Moquette = { M.Carpet, Color3.fromRGB(70, 40, 38) },
-	Pierre = { M.Slate, Color3.fromRGB(80, 78, 74) },
+	Moquette = { M.Carpet, Color3.fromRGB(82, 42, 40) },
+	Pierre = { M.Slate, Color3.fromRGB(96, 93, 86), "Dalles" },
 	Plancher = { M.WoodPlanks, Color3.fromRGB(98, 80, 60) },
+}
+
+-- Murs de chaque étage : haut puis bas (soubassement). Peinture écaillée et lambris peint au
+-- rez-de-chaussée, papier peint fané et lambris de bois à l'étage, pierre à la cave.
+local WALLS = {
+	Rez = {
+		{ M.Plaster, C.Platre, "PlatreEcaille" },
+		{ M.Wood, Color3.fromRGB(58, 78, 62), "Lambris" },
+	},
+	Etage = {
+		{ M.Plaster, Color3.fromRGB(164, 138, 104), "PapierPeint" },
+		{ M.Wood, Color3.fromRGB(92, 64, 44), "Lambris" },
+	},
+	Cave = {
+		{ M.Slate, Color3.fromRGB(124, 116, 104), "MurCave" },
+		{ M.Slate, Color3.fromRGB(104, 98, 88), "MurCave" },
+	},
 }
 
 local FACING = { N = 0, S = 180, E = -90, W = 90 }
@@ -347,17 +366,24 @@ end
 
 local BRASS = Color3.fromRGB(150, 120, 60)
 
--- Place d'un modèle 3D du décor (Shared/Assets.Models, tools/gen_decor_models.py) que
--- DecorService pose en jeu : `m` reçoit l'étiquette ModeleDecor et l'attribut Modele (sa clé),
--- la pièce invisible « Pose » marque le milieu du dessous du modèle (devant vers -Z). Avec
--- `hide`, les pièces simples de `m` (l'ébauche) deviennent invisibles quand le modèle arrive ;
--- leurs collisions restent, et celles qui ont l'attribut Garder restent visibles. Sans modèle
--- chargé, l'ébauche reste telle quelle.
-function Builder:meshSpot(m: Instance, key: string, cf: CFrame, hide: boolean)
+-- Place d'un modèle 3D du décor (Shared/Assets.Models, tools/gen_meubles.py et
+-- tools/gen_decor_models.py) que DecorService pose en jeu : `m` reçoit l'étiquette ModeleDecor,
+-- et une pièce invisible « Pose » marque l'origine du modèle (repère du meuble, devant vers -Z)
+-- avec les attributs Modele (sa clé), Taille (`fit` : taille voulue, 0 sur un axe = taille
+-- d'origine) ou Echelle (`fit` = un nombre), et Teinte. Un meuble peut avoir plusieurs poses. Avec `hide`, les pièces simples de
+-- `m` (l'ébauche) deviennent invisibles quand les modèles arrivent ; leurs collisions restent, et
+-- celles qui ont l'attribut Garder restent visibles. Sans modèle chargé, l'ébauche reste.
+function Builder:meshSpot(
+	m: Instance,
+	key: string,
+	cf: CFrame,
+	hide: boolean,
+	fit: (Vector3 | number)?,
+	tint: Color3?
+): Part
 	m:AddTag("ModeleDecor")
-	m:SetAttribute("Modele", key)
 	m:SetAttribute("Cacher", hide)
-	self:part(
+	local pose = self:part(
 		m,
 		"Pose",
 		Vector3.new(0.2, 0.2, 0.2),
@@ -366,6 +392,33 @@ function Builder:meshSpot(m: Instance, key: string, cf: CFrame, hide: boolean)
 		C.Papier,
 		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 	)
+	pose:SetAttribute("Modele", key)
+	if typeof(fit) == "number" then
+		pose:SetAttribute("Echelle", fit)
+	elseif fit then
+		pose:SetAttribute("Taille", fit)
+	end
+	if tint then
+		pose:SetAttribute("Teinte", tint)
+	end
+	return pose
+end
+
+-- Pièces de l'ébauche qui restent visibles à côté du modèle 3D (flamme, vitre, ardoise).
+function Builder.keep(...: Instance)
+	for _, d in { ... } do
+		d:SetAttribute("Garder", true)
+	end
+end
+
+-- Modèle répété côte à côte sur `length` (le long de X) : autant de modules d'environ `step`
+-- studs que possible, étirés pour tomber juste.
+function Builder:modules(m: Instance, key: string, cf: CFrame, length: number, step: number)
+	local n = math.max(1, math.round(length / step))
+	local w = length / n
+	for i = 1, n do
+		self:meshSpot(m, key, cf * CFrame.new((i - (n + 1) / 2) * w, 0, 0), true, Vector3.new(w, 0, 0))
+	end
 end
 
 -- ------------------------------------------------------------------ structure
@@ -382,7 +435,8 @@ function Builder:floor(rect: { number }, style: string, holes: { { number } }?)
 			Vector3.new(r[3] - r[1], t, r[4] - r[2]),
 			CFrame.new((r[1] + r[3]) / 2, -t / 2, (r[2] + r[4]) / 2),
 			f[1],
-			f[2]
+			f[2],
+			f[3] and { MaterialVariant = f[3] }
 		)
 	end
 end
@@ -412,6 +466,12 @@ local function wallFrame(alongX: boolean, fixed: number): (number, number) -> CF
 	end
 end
 
+-- Habillage des murs de l'étage en cours : haut et bas (table WALLS).
+function Builder:wallSkin(): (any, any)
+	local skin = if self.base > 0 then WALLS.Etage elseif self.base < 0 then WALLS.Cave else WALLS.Rez
+	return skin[1], skin[2]
+end
+
 function Builder:wallSpan(frame: (number, number) -> CFrame, s: number, e: number)
 	local len = e - s
 	if len <= 0.05 then
@@ -426,8 +486,10 @@ function Builder:wallSpan(frame: (number, number) -> CFrame, s: number, e: numbe
 		self:part(g, "Plinthe", Vector3.new(len, 0.5, t + 0.2), frame(mid, 0.25), M.Wood, C.Plinthe)
 		return
 	end
-	self:part(g, "Mur", Vector3.new(len, h - band, t), frame(mid, band + (h - band) / 2), M.Plaster, C.Platre)
-	self:part(g, "Soubassement", Vector3.new(len, band, t), frame(mid, band / 2), M.Plaster, C.Soubassement)
+	local top, low = self:wallSkin()
+	local upper, lower = Vector3.new(len, h - band, t), Vector3.new(len, band, t)
+	self:part(g, "Mur", upper, frame(mid, band + (h - band) / 2), top[1], top[2], { MaterialVariant = top[3] })
+	self:part(g, "Soubassement", lower, frame(mid, band / 2), low[1], low[2], { MaterialVariant = low[3] })
 	self:part(g, "Cimaise", Vector3.new(len, 0.3, t + 0.3), frame(mid, band), M.Wood, C.BoisSombre)
 	self:part(g, "Plinthe", Vector3.new(len, 0.6, t + 0.2), frame(mid, 0.3), M.Wood, C.Plinthe)
 end
@@ -449,6 +511,7 @@ function Builder:wall(w: { From: { number }, To: { number }, Doors: { any }? })
 		return a.At < b.At
 	end)
 	local cursor = a0 - self.thickness / 2
+	local skin = self:wallSkin()
 	for _, d in doors do
 		local s, e = d.At - d.Width / 2, d.At + d.Width / 2
 		self:wallSpan(frame, cursor, s)
@@ -458,8 +521,9 @@ function Builder:wall(w: { From: { number }, To: { number }, Doors: { any }? })
 				"Linteau",
 				Vector3.new(e - s, self.height - d.Height, self.thickness),
 				frame(d.At, d.Height + (self.height - d.Height) / 2),
-				M.Plaster,
-				C.Platre
+				skin[1],
+				skin[2],
+				{ MaterialVariant = skin[3] }
 			)
 		end
 		self:doorway(frame, d)
@@ -546,6 +610,26 @@ function Builder:exitDoor(frame: (number, number) -> CFrame, d: any)
 		M.Metal,
 		C.Rouille
 	)
+	-- Modèles : l'attribut Piece dit à ObjectiveService ce qui tourne et ce qui tombe.
+	local function dress(key: string, piece: string, at: CFrame, fit: Vector3?)
+		self:meshSpot(door, key, at, true, fit):SetAttribute("Piece", piece)
+	end
+	for _, side in { -1, 1 } do
+		local leaf = frame(d.At + side * inner / 4, h / 2)
+		dress(
+			"BattantSortie",
+			"Battant",
+			if side < 0 then leaf else leaf * CFrame.Angles(0, math.pi, 0), -- pentures vers le dehors
+			Vector3.new(inner / 2 - 0.05, h, 0)
+		)
+	end
+	for _, z in { -0.5, 0.5 } do
+		for i, y in { 2.6, 5.2, 7.6 } do
+			local turn = CFrame.Angles(0, if i == 2 then math.pi else 0, math.rad(if i % 2 == 0 then -9 else -7))
+			dress("Planche", "Planche", frame(d.At, y) * CFrame.new(0, 0, z) * turn, Vector3.new(inner + 1.2, 0, 0))
+		end
+	end
+	dress("ChaineCadenas", "Chaine", frame(d.At, 4.2) * CFrame.new(0, 0, -0.68))
 end
 
 -- Panneaux qui recouvrent les murs d'une pièce de l'intérieur (faïence, tôle...).
@@ -715,14 +799,31 @@ function Builder:facade(rect: { number }, y0: number, y1: number, opts: { [strin
 	local skin = o.Skin or 0.4
 	-- Couche hors des murs, de d0 à d1 comptés depuis leur face extérieure, entre ya et yb.
 	local function ring(d0: number, d1: number, ya: number, yb: number, name: string, mat: Enum.Material, color: Color3)
+		local look = if name == "Socle" then { MaterialVariant = "MurCave" } else nil
 		local o0, o1 = t + d0, t + d1
 		local ym, h = (ya + yb) / 2, yb - ya
 		for _, side in { -1, 1 } do
 			-- Nord et sud sur toute la longueur (coins compris), est et ouest entre les deux.
 			local zc = if side < 0 then z1 - (o0 + o1) / 2 else z2 + (o0 + o1) / 2
-			self:part(g, name, Vector3.new(x2 - x1 + 2 * o1, h, o1 - o0), CFrame.new((x1 + x2) / 2, ym, zc), mat, color)
+			self:part(
+				g,
+				name,
+				Vector3.new(x2 - x1 + 2 * o1, h, o1 - o0),
+				CFrame.new((x1 + x2) / 2, ym, zc),
+				mat,
+				color,
+				look
+			)
 			local xc = if side < 0 then x1 - (o0 + o1) / 2 else x2 + (o0 + o1) / 2
-			self:part(g, name, Vector3.new(o1 - o0, h, z2 - z1 + 2 * o0), CFrame.new(xc, ym, (z1 + z2) / 2), mat, color)
+			self:part(
+				g,
+				name,
+				Vector3.new(o1 - o0, h, z2 - z1 + 2 * o0),
+				CFrame.new(xc, ym, (z1 + z2) / 2),
+				mat,
+				color,
+				look
+			)
 		end
 	end
 	local top = if o.Parapet then y1 - 0.3 else y1 - 0.4
@@ -792,7 +893,9 @@ function Builder:light(x: number, z: number, l: any)
 	local light = Instance.new("PointLight")
 	if l.Kind == "Ampoule" then
 		local drop = l.Drop or 2.4 -- longueur du fil
-		self:box(lamp, "Fil", cf, Vector3.new(0.08, drop, 0.08), 0, h - drop / 2, 0, M.SmoothPlastic, C.Fonte)
+		Builder.keep(
+			self:box(lamp, "Fil", cf, Vector3.new(0.08, drop, 0.08), 0, h - drop / 2, 0, M.SmoothPlastic, C.Fonte)
+		)
 		glow = self:box(
 			lamp,
 			"Ampoule",
@@ -806,6 +909,7 @@ function Builder:light(x: number, z: number, l: any)
 			{ Shape = Enum.PartType.Ball, CastShadow = false }
 		)
 		light.Range = 16
+		self:meshSpot(lamp, "Ampoule", cf * CFrame.new(0, h - drop - 0.2, 0), true):SetAttribute("SansOmbre", true)
 		light.Brightness = 0.9
 	else
 		self:box(lamp, "Boitier", cf, Vector3.new(5, 0.35, 1.1), 0, h - 0.18, 0, M.Metal, C.MetalSombre)
@@ -822,6 +926,7 @@ function Builder:light(x: number, z: number, l: any)
 			{ CastShadow = false }
 		)
 		light.Range = 20
+		self:meshSpot(lamp, "Neon", cf * CFrame.new(0, h, 0), true):SetAttribute("SansOmbre", true)
 		light.Brightness = 1
 	end
 	light.Color = color
@@ -829,6 +934,7 @@ function Builder:light(x: number, z: number, l: any)
 	light.Enabled = on
 	light.Parent = glow
 	glow:SetAttribute("Couleur", color)
+	Builder.keep(glow)
 	if l.State == "Clignote" then
 		glow:AddTag("Clignote")
 	end
@@ -919,6 +1025,8 @@ function Builder:window(cf: CFrame)
 	moon.Range = 12
 	moon.Angle = 60
 	moon.Parent = glass
+	Builder.keep(glass)
+	self:meshSpot(w, if hang == 0 then "FenetreVolet" else "Fenetre", cf, true)
 end
 
 -- ------------------------------------------------------------------ repères
@@ -1001,12 +1109,16 @@ function Builder:bed(cf: CFrame)
 				* CFrame.Angles(0, (Builder.hash(cf, 3) - 0.5) * 0.8, 0)
 		)
 	end
+	self:meshSpot(m, "LitFer", cf, true)
+	local linen = if blanket == C.CouvertureRouge then "LiterieRouge" else "LiterieGrise"
+	self:meshSpot(m, linen, cf * CFrame.new(0, 1.34, 0), true)
 	return m
 end
 
 -- Vieil ours en peluche assis (repère au creux de son assise, il regarde vers -Z) : il lui
 -- manque un œil.
 function Builder:teddy(parent: Instance, cf: CFrame)
+	parent = self:model(parent, "Ours")
 	local fur = Color3.fromRGB(104, 78, 54)
 	local pale = Color3.fromRGB(150, 122, 92)
 	local dark = Color3.fromRGB(20, 18, 16)
@@ -1022,6 +1134,7 @@ function Builder:teddy(parent: Instance, cf: CFrame)
 	self:ball(parent, "Peluche", cf, 0.07, 0, 0.76, -0.31, M.SmoothPlastic, dark) -- truffe
 	self:ball(parent, "Peluche", cf, 0.065, -0.09, 0.85, -0.22, M.SmoothPlastic, dark) -- œil restant
 	self:detail(parent, "Peluche", cf, Vector3.new(0.012, 0.09, 0.012), 0.09, 0.8, -0.23, M.Fabric, dark) -- fil
+	self:meshSpot(parent, "Peluche", cf, true)
 end
 
 -- Table de chevet : modèle « TableDeChevet » (peinture usée, dortoirs) ou `key` (« ChevetSculpte »,
@@ -1073,6 +1186,7 @@ function Builder:wardrobe(cf: CFrame)
 		end
 	end
 	self:detail(m, "Serrure", cf, Vector3.new(0.22, 0.34, 0.03), -0.22, 4.75, -1.24, M.Metal, BRASS)
+	self:meshSpot(m, "Placard", cf, true)
 	return m
 end
 
@@ -1094,7 +1208,7 @@ function Builder:lockers(cf: CFrame, count: number)
 		end
 		self:box(m, "Poignee", cf, Vector3.new(0.12, 0.7, 0.14), x + 0.7, 3.4, -1.2, M.Metal, C.Metal)
 		local label =
-			self:box(m, "Etiquette", cf, Vector3.new(0.6, 0.3, 0.04), x, 6.6, -1.17, M.SmoothPlastic, C.Papier)
+			self:box(m, "Etiquette", cf, Vector3.new(0.52, 0.26, 0.04), x, 6.6, -1.225, M.SmoothPlastic, C.Papier)
 		local gui = Instance.new("SurfaceGui")
 		gui.Name = "Numero"
 		gui.Face = Enum.NormalId.Front
@@ -1130,6 +1244,9 @@ function Builder:lockers(cf: CFrame, count: number)
 		if Builder.hash(cf, i + 20) < 0.2 then
 			self:detail(m, "Cadenas", cf, Vector3.new(0.22, 0.28, 0.1), x + 0.7, 2.85, -1.24, M.Metal, C.Rouille)
 		end
+		Builder.keep(label)
+		local tint = if color == C.CasierBleu then Color3.fromRGB(196, 214, 255) else nil
+		self:meshSpot(m, "Casier", cf * CFrame.new(x, 0, 0), true, nil, tint)
 	end
 end
 
@@ -1196,6 +1313,8 @@ function Builder:cage(cf: CFrame, side: number?)
 		)
 	end
 	self:box(door, "Cadenas", cf, Vector3.new(0.5, 0.7, 0.3), half - 0.6, 3.6, -half - 0.25, M.Metal, C.Rouille)
+	self:meshSpot(door, "CagePorte", cf, true)
+	self:meshSpot(m, "Cage", cf, true)
 	-- Couverture sale au fond et chaîne au mur.
 	self:box(m, "Couverture", cf, Vector3.new(2.6, 0.12, 1.8), 0.6, 0.36, 1.6, M.Fabric, C.CouvertureRouge)
 	self:box(m, "Seau", cf, Vector3.new(0.9, 1, 0.9), -1.9, 0.8, 1.9, M.Metal, C.Rouille)
@@ -1226,12 +1345,14 @@ function Builder:table(cf: CFrame, length: number)
 			local z = if self:rand(0, 1) < 0.5 then -1.1 else 1.1
 			local tray = self:box(m, "Plateau-repas", cf, Vector3.new(1.3, 0.08, 0.9), x, 3.02, z, M.Metal, C.Inox)
 			tray.CFrame *= CFrame.Angles(0, math.rad(self:rand(-20, 20)), 0)
+			self:meshSpot(m, "Couverts", tray.CFrame * CFrame.new(0, -0.03 - self.base, 0), true)
 			self:box(m, "Gobelet", cf, Vector3.new(0.3, 0.45, 0.3), x + 0.8, 3.2, z * 0.6, M.Metal, C.Inox)
 			-- Bol en fer blanc et cuillère sur le plateau.
 			self:cylinder(m, "Bol", cf, 0.22, 0.55, x - 0.2, 3.17, z, M.Metal, C.Email, DETAIL)
 			self:detail(m, "Cuillere", cf, Vector3.new(0.5, 0.03, 0.07), x + 0.35, 3.08, z, M.Metal, C.Inox)
 		end
 	end
+	self:meshSpot(m, if length > 13 then "Refectoire16" else "Refectoire10", cf, true, Vector3.new(length, 0, 0))
 	return m
 end
 
@@ -1242,6 +1363,7 @@ function Builder:bench(cf: CFrame, length: number)
 	for _, x in { -length / 2 + 0.4, length / 2 - 0.4 } do
 		self:box(m, "Pied", cf, Vector3.new(0.3, 1.55, 1), x, 0.78, 0, M.Metal, C.MetalSombre)
 	end
+	self:meshSpot(m, "BancEglise", cf, true, Vector3.new(length, 0, 0))
 	return m
 end
 
@@ -1282,6 +1404,7 @@ function Builder:radiator(cf: CFrame)
 	end
 	self:detail(m, "Robinet", cf, Vector3.new(0.14, 0.4, 0.14), 1.85, 2.5, 0, M.Metal, C.Rouille)
 	self:cylinder(m, "Volant", cf, 0.06, 0.36, 1.85, 2.75, 0, M.Metal, C.Rouille, DETAIL)
+	self:meshSpot(m, "Radiateur", cf, true)
 	return m
 end
 
@@ -1303,6 +1426,10 @@ function Builder:noticeBoard(cf: CFrame, height: number?)
 		)
 		sheet.CFrame *= CFrame.Angles(0, 0, math.rad(self:rand(-10, 10)))
 	end
+	for _, p in m:GetChildren() do
+		Builder.keep(p)
+	end
+	self:meshSpot(m, "CadreSimple", cf * CFrame.new(0, y, 0.05), true, Vector3.new(5.15, 3.15, 0.3))
 	return m
 end
 
@@ -1311,6 +1438,8 @@ function Builder:counter(cf: CFrame, length: number, steel: boolean?)
 	local body = if steel then C.Inox else C.Bois
 	self:box(m, "Caisson", cf, Vector3.new(length, 2.9, 2.4), 0, 1.45, 0, if steel then M.Metal else M.Wood, body)
 	self:box(m, "Dessus", cf, Vector3.new(length + 0.2, 0.2, 2.7), 0, 3, 0, M.Metal, C.Inox)
+	-- Modules d'environ 4 studs, étirés pour remplir la longueur.
+	self:modules(m, if steel then "ComptoirInox" else "ComptoirBois", cf, length + 0.2, 4)
 	return m
 end
 
@@ -1334,6 +1463,8 @@ function Builder:stove(cf: CFrame)
 		{ Shape = Enum.PartType.Cylinder, CFrame = cf * CFrame.new(-1, 3.9, 0) * CFrame.Angles(0, 0, math.pi / 2) }
 	)
 	self:box(m, "Poele", cf, Vector3.new(1.4, 0.2, 1.4), 1.3, 3.1, 0.2, M.Metal, C.Fonte)
+	self:meshSpot(m, "Cuisiniere", cf, true)
+	self:meshSpot(m, "Hotte", cf * CFrame.new(0, 8.75, 0), true)
 	return m
 end
 
@@ -1347,6 +1478,9 @@ local BOOKS = {
 
 -- Étagère métallique ; items = "Caisses" | "Bocaux" | "Classeurs" | "Livres".
 -- `wood` : rayonnage en bois (bibliothèque) au lieu du métal.
+-- Modèle 3D des rayons selon ce qu'ils portent.
+local SHELVES = { Bocaux = "RayonBocaux", Livres = "RayonLivres", Classeurs = "RayonClasseurs" }
+
 function Builder:shelf(cf: CFrame, length: number, items: string, wood: boolean?)
 	local m = self:furniture("Etagere")
 	local mat = if wood then M.Wood else M.Metal
@@ -1427,12 +1561,17 @@ function Builder:shelf(cf: CFrame, length: number, items: string, wood: boolean?
 			x += w + 0.15
 		end
 	end
+	self:modules(m, SHELVES[items] or "RayonCaisses", cf, length, 4)
 	return m
 end
 
 function Builder:crate(cf: CFrame, size: number)
 	local m = self:furniture("Caisse")
 	self:box(m, "Caisse", cf, Vector3.new(size, size, size), 0, size / 2, 0, M.WoodPlanks, C.Carton)
+	-- Caisse tournée d'un quart de tour ou deux : deux caisses voisines ne se ressemblent pas.
+	local turn = math.floor(Builder.hash(cf, 1) * 4) * math.pi / 2
+	local fit = Vector3.new(size, size, size)
+	self:meshSpot(m, "CaisseBois", cf * CFrame.Angles(0, turn, 0), true, fit)
 	return m
 end
 
@@ -1461,13 +1600,14 @@ function Builder:food(cf: CFrame)
 	glow.Range = 7
 	glow.Brightness = 0.6
 	glow.Parent = m:FindFirstChild("Caisse")
+	self:meshSpot(m, "CaisseProvisions", cf, true)
 	return m
 end
 
 -- Rail de crochets avec des carcasses (on passe dessous, elles ne bloquent pas).
 function Builder:meatRail(cf: CFrame, length: number)
 	local m = self:furniture("Crochets")
-	self:box(m, "Rail", cf, Vector3.new(length, 0.3, 0.3), 0, 10.6, 0, M.Metal, C.MetalSombre)
+	Builder.keep(self:box(m, "Rail", cf, Vector3.new(length, 0.3, 0.3), 0, 10.6, 0, M.Metal, C.MetalSombre))
 	local x = -length / 2 + 1.5
 	while x < length / 2 - 1 do
 		self:box(m, "Crochet", cf, Vector3.new(0.1, 1.6, 0.1), x, 9.7, 0, M.Metal, C.Metal, { CanCollide = false })
@@ -1485,6 +1625,8 @@ function Builder:meatRail(cf: CFrame, length: number)
 		)
 		slab.CFrame *= CFrame.Angles(0, math.rad(self:rand(-30, 30)), math.rad(self:rand(-4, 4)))
 		self:box(m, "Gras", cf, Vector3.new(1.5, 0.5, 0.95), x, 8.6, 0, M.SmoothPlastic, C.Gras, { CanCollide = false })
+		local yaw = (Builder.hash(cf, math.floor(x * 10)) - 0.5) * 1.4
+		self:meshSpot(m, "Carcasse", cf * CFrame.new(x, 4.3, 0) * CFrame.Angles(0, yaw, 0), true)
 		x += self:rand(2.6, 3.6)
 	end
 	return m
@@ -1498,6 +1640,7 @@ function Builder:sinks(cf: CFrame, count: number)
 		self:box(m, "Pied", cf, Vector3.new(0.5, 2.6, 0.5), x, 1.3, 0.2, M.SmoothPlastic, C.Faience)
 		self:box(m, "Robinet", cf, Vector3.new(0.15, 0.5, 0.4), x, 3.5, 0.3, M.Metal, C.Rouille)
 		self:box(m, "Miroir", cf, Vector3.new(1.8, 2.2, 0.08), x, 5.4, 0.36, M.Glass, C.Miroir, { Reflectance = 0.25 })
+		self:meshSpot(m, "Lavabo", cf * CFrame.new(x, 0, 0), true)
 	end
 end
 
@@ -1508,18 +1651,22 @@ function Builder:stalls(cf: CFrame, count: number)
 	for i = 0, count do
 		local x = (i - count / 2) * width
 		self:box(m, "Cloison", cf, Vector3.new(0.25, 6.5, depth), x, 3.55, 0, M.SmoothPlastic, C.Faience)
+		self:meshSpot(m, "CloisonWC", cf * CFrame.new(x, 0, 0), true)
 	end
 	for i = 1, count do
 		local x = (i - (count + 1) / 2) * width
 		self:box(m, "Cuvette", cf, Vector3.new(1.4, 1.4, 1.8), x, 0.7, 1.4, M.SmoothPlastic, C.Faience)
 		self:box(m, "Reservoir", cf, Vector3.new(1.6, 1.2, 0.6), x, 2, 2.2, M.SmoothPlastic, C.Faience)
 		local open = self:rand(0, 70)
+		self:meshSpot(m, "CuvetteWC", cf * CFrame.new(x, 0, 0), true)
 		self:box(m, "Porte", cf, Vector3.new(2.9, 5.6, 0.15), x, 3.3, -depth / 2, M.SmoothPlastic, C.Couverture, {
 			CFrame = cf
 				* CFrame.new(x - 1.45, 3.3, -depth / 2)
 				* CFrame.Angles(0, math.rad(open), 0)
 				* CFrame.new(1.45, 0, 0),
 		})
+		local hinge = cf * CFrame.new(x - 1.45, 0.5, -depth / 2) * CFrame.Angles(0, math.rad(open), 0)
+		self:meshSpot(m, "PorteWC", hinge * CFrame.new(1.45, 0, 0), true)
 	end
 	return m
 end
@@ -1577,6 +1724,7 @@ function Builder:desk(cf: CFrame)
 	light.Brightness = 0.9
 	light.Shadows = true
 	light.Parent = shade
+	self:meshSpot(m, "Bureau", cf, true)
 	return m
 end
 
@@ -1602,6 +1750,7 @@ function Builder:cabinet(cf: CFrame)
 	if Builder.hash(cf, 5) < 0.5 then
 		self:detail(m, "Dossiers", cf, Vector3.new(1.5, 0.3, 0.6), 0, 4.45, -1.3, M.SmoothPlastic, C.Carton)
 	end
+	self:meshSpot(m, "ClasseurMetal", cf, true)
 	return m
 end
 
@@ -1644,6 +1793,7 @@ function Builder:cot(cf: CFrame)
 		end
 	end
 	self:box(m, "Couverture", cf, Vector3.new(3.1, 0.15, 3.5), 0, 1.8, -1, M.Fabric, C.Sang)
+	self:meshSpot(m, "LitDeCamp", cf, true)
 	return m
 end
 
@@ -1778,6 +1928,7 @@ function Builder:coatRack(cf: CFrame)
 		sleeve.CFrame *= CFrame.Angles(0, 0, math.rad(if x > 0 then -4 else 4))
 	end
 	self:detail(m, "Col", coat, Vector3.new(0.8, 0.3, 0.46), 0, 6.08, 0, M.Fabric, cloth:Lerp(Color3.new(0, 0, 0), 0.2))
+	self:meshSpot(m, "Portemanteau", cf, true)
 	return m
 end
 
@@ -1818,6 +1969,7 @@ function Builder:plant(cf: CFrame)
 		local stem = self:box(m, "Tige", cf, Vector3.new(0.12, 2.4, 0.12), 0, 2.8, 0, M.Wood, C.Plante)
 		stem.CFrame *= CFrame.Angles(math.rad(self:rand(-25, 25)), math.rad(i * 90), math.rad(self:rand(-25, 25)))
 	end
+	self:meshSpot(m, "PlanteMorte", cf * CFrame.Angles(0, Builder.hash(cf, 1) * 6.28, 0), true)
 	return m
 end
 
@@ -1838,6 +1990,8 @@ function Builder:bucket(cf: CFrame)
 	self:box(m, "Seau", cf, Vector3.new(1.2, 1.2, 1.2), 0, 0.6, 0, M.Plastic, Color3.fromRGB(150, 120, 40))
 	local mop = self:box(m, "Balai", cf, Vector3.new(0.15, 5, 0.15), 0.2, 2.6, 0, M.Wood, C.BoisClair)
 	mop.CFrame *= CFrame.Angles(0, 0, math.rad(14))
+	self:meshSpot(m, "SeauBois", cf, true)
+	self:meshSpot(m, "Balai", cf * CFrame.new(0.15, 0.12, 0.1) * CFrame.Angles(0, 0, math.rad(12)), true)
 	return m
 end
 
@@ -1904,6 +2058,7 @@ function Builder:hospitalBed(cf: CFrame)
 	end
 	self:box(m, "Ridelle", cf, Vector3.new(0.12, 0.12, 7), -hw - 0.1, 1.55, 0.3, M.Metal, C.Metal)
 	self:box(m, "Manivelle", cf, Vector3.new(0.12, 0.12, 0.7), -1.2, 1.4, -hl - 0.35, M.Metal, C.MetalSombre)
+	self:meshSpot(m, "LitInfirmerie", cf, true)
 	return m
 end
 
@@ -1945,6 +2100,8 @@ function Builder:oxygen(cf: CFrame, count: number)
 		)
 		self:box(m, "Robinet", cf, Vector3.new(0.26, 0.6, 0.26), x, 4.8, 0, M.Metal, C.Inox)
 		self:box(m, "Manometre", cf, Vector3.new(0.34, 0.34, 0.12), x + 0.2, 4.9, -0.18, M.Metal, C.Inox)
+		local yaw = (Builder.hash(cf, i) - 0.5) * 0.9
+		self:meshSpot(m, "BouteilleOxygene", cf * CFrame.new(x, 0, 0) * CFrame.Angles(0, yaw, 0), true)
 	end
 	for _, y in { 1.6, 3.4 } do
 		self:box(m, "Sangle", cf, Vector3.new(count * 0.95 + 0.2, 0.18, 0.1), 0, y, 0.38, M.Fabric, C.Cuir)
@@ -1998,6 +2155,12 @@ function Builder:medicineCabinet(cf: CFrame)
 	end
 	self:box(m, "Croix", cf, Vector3.new(0.9, 0.28, 0.04), 0, 6.1, -0.73, M.SmoothPlastic, C.CroixRouge)
 	self:box(m, "Croix", cf, Vector3.new(0.28, 0.9, 0.04), 0, 6.1, -0.73, M.SmoothPlastic, C.CroixRouge)
+	self:meshSpot(m, "Pharmacie", cf, true)
+	for _, d in m:GetChildren() do
+		if d.Name == "Vitre" then
+			Builder.keep(d)
+		end
+	end
 	return m
 end
 
@@ -2006,7 +2169,20 @@ end
 function Builder:curtain(cf: CFrame, length: number, drawn: number)
 	local m = self:furniture("Rideau")
 	local h = self.height
-	self:box(m, "Rail", cf, Vector3.new(length, 0.12, 0.16), 0, h - 0.5, 0, M.Metal, C.Metal, { CanCollide = false })
+	Builder.keep(
+		self:box(
+			m,
+			"Rail",
+			cf,
+			Vector3.new(length, 0.12, 0.16),
+			0,
+			h - 0.5,
+			0,
+			M.Metal,
+			C.Metal,
+			{ CanCollide = false }
+		)
+	)
 	local n = math.max(2, math.floor(length * drawn / 0.5))
 	for i = 0, n - 1 do
 		local x = -length / 2 + 0.3 + i * 0.5
@@ -2024,6 +2200,9 @@ function Builder:curtain(cf: CFrame, length: number, drawn: number)
 		)
 		panel.CFrame *= CFrame.Angles(0, math.rad(if i % 2 == 0 then 32 else -32), 0)
 	end
+	-- Pans du modèle (3 studs), de la gauche vers la droite comme l'ébauche.
+	local w = n * 0.5 + 0.1
+	self:modules(m, "RideauHopital", cf * CFrame.new(-length / 2 + w / 2, h - 9.1, 0), w, 3)
 	return m
 end
 
@@ -2159,6 +2338,11 @@ function Builder:railing(x1: number, z1: number, x2: number, z2: number)
 	end
 	self:box(m, "MainCourante", cf, Vector3.new(len + 0.32, 0.3, 0.4), 0, h + 0.15, 0, M.Wood, C.BoisSombre)
 	self:box(m, "Lisse", cf, Vector3.new(len, 0.2, 0.25), 0, 0.45, 0, M.Wood, C.BoisSombre)
+	self:modules(m, "Rambarde", cf, len, 4)
+	local spans = math.max(1, math.round(len / 4))
+	for i = 0, spans do
+		self:meshSpot(m, "PoteauRampe", cf * CFrame.new(-len / 2 + len * i / spans, 0, 0), true)
+	end
 	return m
 end
 
@@ -2195,7 +2379,8 @@ function Builder:roof(rect: { number }, rise: number, skin: number?)
 				Vector3.new(x2 - x1 + 2 * skin + 1.6, 0.3, slant + 1.6),
 				mid * CFrame.new(0, 1.15, 0),
 				M.Slate,
-				DEHORS.Ardoise
+				DEHORS.Ardoise,
+				{ MaterialVariant = "Ardoises" }
 			)
 		end
 		local x = x1 + 2
@@ -2287,6 +2472,8 @@ function Builder:blackboard(cf: CFrame, text: string?)
 		label.Parent = gui
 		gui.Parent = board
 	end
+	Builder.keep(board)
+	self:meshSpot(m, "CadreTableau", cf, true)
 	return m
 end
 
@@ -2317,7 +2504,10 @@ function Builder:schoolDesk(cf: CFrame)
 			C.Papier
 		)
 		book.CFrame *= CFrame.Angles(0, math.rad(self:rand(-30, 30)), 0)
+		book.CFrame += Vector3.new(0, 0.09, 0)
+		Builder.keep(book)
 	end
+	self:meshSpot(m, "Pupitre", c, true)
 	return m
 end
 
@@ -2329,6 +2519,7 @@ function Builder:showers(cf: CFrame, count: number)
 	for i = 0, count do
 		local x = (i - count / 2) * width
 		self:box(m, "Cloison", cf, Vector3.new(0.25, 7, depth), x, 3.6, -depth / 2, M.SmoothPlastic, C.Faience)
+		self:meshSpot(m, "CloisonDouche", cf * CFrame.new(x, 0, 0), true)
 	end
 	for i = 1, count do
 		local x = (i - (count + 1) / 2) * width
@@ -2336,6 +2527,7 @@ function Builder:showers(cf: CFrame, count: number)
 		self:box(m, "Bras", cf, Vector3.new(0.12, 0.12, 0.8), x, 7.6, -0.5, M.Metal, C.Rouille)
 		self:box(m, "Pommeau", cf, Vector3.new(0.6, 0.15, 0.6), x, 7.5, -0.9, M.Metal, C.Inox)
 		self:box(m, "Robinet", cf, Vector3.new(0.4, 0.4, 0.2), x + 0.6, 4, -0.15, M.Metal, C.Inox)
+		self:meshSpot(m, "Douche", cf * CFrame.new(x, 0, 0), true)
 		self:box(
 			m,
 			"Bonde",
@@ -2386,6 +2578,12 @@ function Builder:altar(cf: CFrame)
 	light.Brightness = 0.8
 	light.Shadows = true
 	light.Parent = center
+	for _, d in m:GetChildren() do
+		if d.Name == "Flamme" then
+			Builder.keep(d)
+		end
+	end
+	self:meshSpot(m, "Autel", cf, true)
 	return m
 end
 
@@ -2396,8 +2594,11 @@ function Builder:clothesline(cf: CFrame, length: number)
 	for _, x in { -length / 2, length / 2 } do
 		self:box(m, "Poteau", cf, Vector3.new(0.3, 7.4, 0.3), x, 3.7, 0, M.Wood, C.BoisSombre)
 		self:box(m, "Pied", cf, Vector3.new(1.4, 0.2, 1.4), x, 0.1, 0, M.Wood, C.BoisSombre)
+		self:meshSpot(m, "PoteauLinge", cf * CFrame.new(x, 0, 0), true)
 	end
-	self:box(m, "Corde", cf, Vector3.new(length, 0.06, 0.06), 0, 7.1, 0, M.Fabric, C.Toile, { CanCollide = false })
+	Builder.keep(
+		self:box(m, "Corde", cf, Vector3.new(length, 0.06, 0.06), 0, 7.1, 0, M.Fabric, C.Toile, { CanCollide = false })
+	)
 	local x = -length / 2 + 1.2
 	while x < length / 2 - 3.2 do
 		local w, h = self:rand(2.2, 3), self:rand(3.6, 4.6)
@@ -2414,6 +2615,13 @@ function Builder:clothesline(cf: CFrame, length: number)
 			{ CanCollide = false }
 		)
 		sheet.CFrame *= CFrame.Angles(math.rad(self:rand(-6, 6)), 0, 0)
+		self:meshSpot(
+			m,
+			"DrapPendu",
+			sheet.CFrame * CFrame.new(0, h / 2, 0) - Vector3.new(0, self.base, 0),
+			true,
+			Vector3.new(w, h, 0)
+		)
 		x += w + self:rand(0.4, 1)
 	end
 	return m
@@ -2462,6 +2670,16 @@ function Builder:clock(cf: CFrame, mesh: boolean?)
 	if mesh then
 		self:meshSpot(m, "Comtoise", cf, true)
 	end
+	-- Le cadran, les aiguilles, le balancier et les poids bougent ou se règlent au jeu : la caisse
+	-- du modèle est ouverte devant eux (celle du parloir, `mesh`, est d'une seule pièce).
+	if not mesh then
+		for _, p in m:GetChildren() do
+			if table.find({ "Cadran", "Aiguille", "Tige", "Balancier", "Poids", "Chaine", "Vitre" }, p.Name) then
+				Builder.keep(p)
+			end
+		end
+		self:meshSpot(m, "ComtoiseGalerie", cf, true)
+	end
 	return m
 end
 
@@ -2481,6 +2699,8 @@ function Builder:portrait(cf: CFrame, height: number?)
 		self:box(m, "Toile", c, Vector3.new(2.1, 2.8, 0.06), 0, 0, -0.12, M.SmoothPlastic, Color3.fromRGB(42, 34, 28))
 	local pick = math.min(math.floor(self:rand(0, 1) * 4) + 1, 4)
 	Builder.decal(canvas, `Portrait{pick}`, Enum.NormalId.Front)
+	Builder.keep(canvas)
+	self:meshSpot(m, "CadrePortrait", c * CFrame.new(0, -1.8, 0), true)
 	return m
 end
 
@@ -2553,6 +2773,7 @@ function Builder:trunk(cf: CFrame)
 	for k = -3, 3 do
 		self:ball(m, "Rivet", cf, 0.07, k * 0.45, 1.98, -1.17, M.Metal, C.Fonte)
 	end
+	self:meshSpot(m, "Malle", cf, true)
 	return m
 end
 
@@ -2567,6 +2788,9 @@ function Builder:shroud(cf: CFrame, w: number, h: number, d: number)
 		pan.CFrame *= CFrame.Angles(0, 0, math.rad(side * 3))
 		self:box(m, "Pan", cf, Vector3.new(w, h - 0.6, 0.08), 0, h / 2 + 0.2, side * d / 2, M.Fabric, C.Drap)
 	end
+	-- Le drap du modèle le plus proche de cette forme, ajusté à la taille du meuble.
+	local key = if h > w then "DrapHaut" elseif w >= 5 then "DrapTable" else "DrapFauteuil"
+	self:meshSpot(m, key, cf, true, Vector3.new(w + 0.4, h, d + 0.4))
 	return m
 end
 
@@ -2597,6 +2821,7 @@ function Builder:washtub(cf: CFrame)
 	)
 	local board = self:box(m, "PlancheALaver", cf, Vector3.new(1.4, 2.2, 0.15), 1, 3.3, 0.7, M.Wood, C.BoisClair)
 	board.CFrame *= CFrame.Angles(math.rad(-20), 0, 0)
+	self:meshSpot(m, "Lavoir", cf, true)
 	return m
 end
 
@@ -2752,6 +2977,13 @@ function Builder:boiler(cf: CFrame)
 		self:box(m, "Tuyau", cf, Vector3.new(0.5, h, 0.5), x, 5 + h / 2, 0.6 + i * 0.2, M.Metal, C.Rouille)
 	end
 	self:box(m, "Collecteur", cf, Vector3.new(5.6, 0.6, 0.6), 0, self.height - 1.2, 1, M.Metal, C.Rouille)
+	Builder.keep(glow)
+	for _, d in m:GetChildren() do
+		if d.Name == "Tuyau" or d.Name == "Collecteur" then
+			Builder.keep(d) -- jusqu'au plafond, plus haut que le modèle
+		end
+	end
+	self:meshSpot(m, "Chaudiere", cf, true)
 	return m
 end
 
@@ -2965,6 +3197,20 @@ function Builder:generator(cf: CFrame)
 	box(m, "CableBatterie", Vector3.new(0.08, 0.08, 1.4), 1.8, 1.0, 0.3, M.Rubber, red)
 	box(m, "CableBatterie", Vector3.new(0.08, 1.2, 0.08), 2.4, 1.5, -0.62, M.Rubber, C.Fonte)
 	box(m, "Compteur", Vector3.new(0.34, 0.2, 0.05), 0.8, 1.86, -1.08, M.SmoothPlastic, C.Fonte)
+	Builder.keep(handle)
+	self:meshSpot(engine, "GenerateurMoteur", cf, true)
+	for _, p in m:GetChildren() do
+		if
+			table.find(
+				{ "Echappement", "Collier", "Suie", "Voyant", "Boitier", "Cable", "Panneau", "Eclair", "Huile" },
+				p.Name
+			)
+		then
+			Builder.keep(p)
+		end
+	end
+	self:meshSpot(m, "GenerateurChassis", cf, true)
+	self:meshSpot(m, "Jerrican", can * CFrame.new(0, -0.7, 0), true)
 	return m
 end
 
@@ -3133,6 +3379,12 @@ function Builder:hangDoors(prefer: ((number, number, number) -> boolean)?)
 				)
 			)
 		end
+		-- Modèle 3D du battant : sa poignée est à droite, on le retourne si elle est à gauche.
+		local spot = pick.closed
+		if handleX < 0 then
+			spot *= CFrame.Angles(0, math.pi, 0)
+		end
+		table.insert(parts, self:meshSpot(m, "PorteBois", spot, true, Vector3.new(leafW, h, 0)))
 		local hingeWorld = pick.hinge + Vector3.new(0, self.base, 0)
 		local turn = hingeWorld * CFrame.Angles(0, pick.angle, 0) * hingeWorld:Inverse()
 		for _, part in parts do
@@ -3240,6 +3492,7 @@ function Builder:telephone(cf: CFrame): Model
 	end
 	self:box(m, "Fil", cf, Vector3.new(0.05, 0.05, 0.5), 0.62, 0.2, 0.35, M.SmoothPlastic, black, show)
 	m.PrimaryPart = base
+	self:meshSpot(m, "Telephone", cf, true)
 	return m
 end
 
@@ -3276,6 +3529,10 @@ function Builder:pageBoard(cf: CFrame)
 			if i % 2 == 0 then C.Sang else C.Metal
 		)
 	end
+	for _, p in m:GetChildren() do
+		Builder.keep(p)
+	end
+	self:meshSpot(m, "CadreSimple", cf * CFrame.new(0, 5.2, -0.02), true, Vector3.new(3.9, 2.9, 0))
 	return m
 end
 
@@ -3503,6 +3760,12 @@ function Builder:nightBoard(cf: CFrame, choices: { { any } })
 		self:box(m, "Montant", cf, Vector3.new(0.2, 4.8, 0.25), x, 5.9, -0.08, M.Wood, C.BoisSombre)
 	end
 	self:box(m, "Auget", cf, Vector3.new(7.2, 0.15, 0.5), 0, 3.75, -0.3, M.Wood, C.BoisSombre)
+	for _, p in m:GetChildren() do
+		if p.Name ~= "Montant" and p.Name ~= "Auget" and p.Name ~= "Craie" then
+			Builder.keep(p)
+		end
+	end
+	self:meshSpot(m, "CadreTableau", cf * CFrame.new(0, 1.05, 0), true, Vector3.new(7.7, 5, 0))
 	return m
 end
 
@@ -3571,7 +3834,7 @@ function Builder:registry(cf: CFrame)
 	self:box(m, "Tablette", cf, Vector3.new(1.4, 0.15, 1.2), -2.4, 3.2, 0.3, M.Wood, C.BoisSombre)
 	self:box(m, "Potence", cf, Vector3.new(0.15, 3.1, 0.15), -2.4, 1.55, 0.3, M.Metal, C.Fonte)
 	self:cylinder(m, "Reservoir", cf, 0.45, 0.7, -2.4, 3.5, 0.3, M.Metal, Color3.fromRGB(150, 120, 60))
-	self:cylinder(m, "Verre", cf, 0.9, 0.45, -2.4, 4.17, 0.3, M.Glass, Color3.fromRGB(230, 214, 180), {
+	local chimney = self:cylinder(m, "Verre", cf, 0.9, 0.45, -2.4, 4.17, 0.3, M.Glass, Color3.fromRGB(230, 214, 180), {
 		Transparency = 0.55,
 		CastShadow = false,
 	})
@@ -3597,6 +3860,8 @@ function Builder:registry(cf: CFrame)
 	light.Brightness = 1.1
 	light.Shadows = true
 	light.Parent = flame
+	Builder.keep(flame, chimney)
+	self:meshSpot(m, "Registre", cf, true)
 	return m, book
 end
 
@@ -3634,7 +3899,9 @@ function Builder:doubleDoor(cf: CFrame, text: string?)
 		label.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy)
 		label.Parent = gui
 		gui.Parent = plate
+		Builder.keep(plate)
 	end
+	self:meshSpot(m, "GrandePorte", cf, true)
 	return m
 end
 
@@ -3673,6 +3940,8 @@ function Builder:porteSign(cf: CFrame, n: number, doorHeight: number)
 	for _, x in { -3.75, 3.75 } do
 		self:ball(m, "Clou", cf, 0.16, x, y + 0.9, -0.2, M.Metal, BRASS)
 	end
+	Builder.keep(board)
+	self:meshSpot(m, "CadreSimple", cf * CFrame.new(0, y, -0.12), true, Vector3.new(7.3, 2.5, 0))
 	return m
 end
 
@@ -3701,6 +3970,7 @@ function Builder:pillar(x: number, z: number, height: number)
 	self:box(m, "Socle", cf, Vector3.new(2.1, 1.1, 2.1), 0, 0.55, 0, M.Wood, C.BoisSombre)
 	self:detail(m, "Chapiteau", cf, Vector3.new(2.1, 0.7, 2.1), 0, height - 0.35, 0, M.Wood, C.BoisSombre)
 	self:detail(m, "Bague", cf, Vector3.new(1.85, 0.25, 1.85), 0, height - 1, 0, M.Wood, C.BoisSombre)
+	self:meshSpot(m, "Pilier", cf, true, Vector3.new(0, height, 0))
 	return m
 end
 

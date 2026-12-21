@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.003,
+  1.9,
+  1.106
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "Buste_1": {
+   "couleur": "textures/decor/Buste_1_Couleur.jpg",
+   "relief": "textures/decor/Buste_1_Relief.jpg",
+   "rugosite": "textures/decor/Buste_1_Rugosite.jpg",
+   "metal": "textures/decor/Buste_1_Metal.jpg"
+  }
+ },
+ "triangles": 7000,
+ "credit": "Basé sur \"marble_bust_01\" (Poly Haven), CC0"
+}

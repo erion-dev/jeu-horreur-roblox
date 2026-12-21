@@ -1,0 +1,21 @@
+{
+ "taille": [
+  3.331,
+  1.545,
+  6.563
+ ],
+ "centre": [
+  0.058,
+  -0.36,
+  -0.092
+ ],
+ "surfaces": {
+  "LiterieGrise_1": {
+   "couleur": "textures/decor/LiterieGrise_1_Couleur.jpg",
+   "rugosite": "textures/decor/LiterieGrise_1_Rugosite.jpg",
+   "relief": "textures/decor/LiterieGrise_1_Relief.jpg"
+  }
+ },
+ "triangles": 9000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  5.716,
+  8.65,
+  2.975
+ ],
+ "centre": [
+  0.154,
+  0.0,
+  -0.177
+ ],
+ "surfaces": {
+  "Cuisiniere_1": {
+   "couleur": "textures/decor/Cuisiniere_1_Couleur.jpg",
+   "rugosite": "textures/decor/Cuisiniere_1_Rugosite.jpg",
+   "metal": "textures/decor/Cuisiniere_1_Metal.jpg",
+   "relief": "textures/decor/Cuisiniere_1_Relief.jpg"
+  }
+ },
+ "triangles": 5402,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

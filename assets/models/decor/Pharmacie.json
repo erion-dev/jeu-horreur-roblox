@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.3,
+  7.5,
+  1.673
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.087
+ ],
+ "surfaces": {
+  "Pharmacie_1": {
+   "couleur": "textures/decor/Pharmacie_1_Couleur.jpg",
+   "rugosite": "textures/decor/Pharmacie_1_Rugosite.jpg",
+   "metal": "textures/decor/Pharmacie_1_Metal.jpg",
+   "relief": "textures/decor/Pharmacie_1_Relief.jpg"
+  }
+ },
+ "triangles": 7142,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

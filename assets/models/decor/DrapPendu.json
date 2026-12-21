@@ -1,0 +1,21 @@
+{
+ "taille": [
+  2.624,
+  4.351,
+  0.451
+ ],
+ "centre": [
+  -0.001,
+  -4.22,
+  0.005
+ ],
+ "surfaces": {
+  "DrapPendu_1": {
+   "couleur": "textures/decor/DrapPendu_1_Couleur.jpg",
+   "rugosite": "textures/decor/DrapPendu_1_Rugosite.jpg",
+   "relief": "textures/decor/DrapPendu_1_Relief.jpg"
+  }
+ },
+ "triangles": 6000,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

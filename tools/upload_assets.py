@@ -4,7 +4,9 @@ Cloud, Assets API), puis écrit leurs ids :
   - src/shared/Assets.luau : modèles, images et sons utilisés par les scripts ;
   - default.project.json, nœud MaterialService : les matériaux en relief (MaterialVariant).
     Leurs textures ne se règlent pas par script (propriétés réservées aux plugins) : elles
-    doivent être dans le fichier du jeu, que Rojo construit à partir de ce nœud.
+    doivent être dans le fichier du jeu, que Rojo construit à partir de ce nœud ;
+  - src/server/Map/Modeles.luau et assets/Surfaces.model.json : taille et textures (relief,
+    rugosité, métal) de chaque modèle du décor, d'après les fiches de assets/models/decor.
 
 Utilisation (depuis la racine du dépôt) :
   python3 tools/upload_assets.py                   envoie les fichiers nouveaux ou modifiés
@@ -19,12 +21,15 @@ Les fichiers déjà envoyés sont suivis par empreinte dans assets/manifest.json
 le script n'envoie que ce qui a changé.
 """
 
+import glob
 import hashlib
 import json
 import os
 import sys
+import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import roblox_api
 
@@ -33,7 +38,10 @@ ASSETS = os.path.join(ROOT, "assets")
 MANIFEST = os.path.join(ASSETS, "manifest.json")
 OUTPUT = os.path.join(ROOT, "src", "shared", "Assets.luau")
 PROJECT = os.path.join(ROOT, "default.project.json")
+MODELES = os.path.join(ROOT, "src", "server", "Map", "Modeles.luau")
+SURFACES_FILE = os.path.join(ASSETS, "Surfaces.model.json")
 API = "https://apis.roblox.com/assets/v1"
+WORKERS = 4  # envois en même temps
 
 # clé -> (fichier dans assets/, type, description sur Roblox). Types : « model », « image » et
 # « sound » vont dans Assets.luau, « texture » (image d'un matériau) seulement dans
@@ -50,59 +58,8 @@ FILES = {
         "model",
         "Moui Barley : le fantôme de la petite fille. Corps d'après MakeHuman (CC0).",
     ),
-    # Modèles du décor préparés par tools/gen_decor_models.py (DecorService).
-    "Crane": (
-        "models/decor/Crane.fbx",
-        "model",
-        'Moui Barley : crâne. Basé sur "ScatteringSkull" de Vladimir Petkovic (Khronos glTF Sample Assets), CC0.',
-    ),
-    "Canape": (
-        "models/decor/Canape.fbx",
-        "model",
-        'Moui Barley : canapé. Basé sur "SheenWoodLeatherSofa" d\'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0.',
-    ),
-    "FauteuilDamas": (
-        "models/decor/FauteuilDamas.fbx",
-        "model",
-        'Moui Barley : fauteuil. Basé sur "ChairDamaskPurplegold" d\'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0.',
-    ),
-    "ChaiseBois": (
-        "models/decor/ChaiseBois.fbx",
-        "model",
-        'Moui Barley : chaise en bois. Basé sur "painted_wooden_chair_01" de Kuutti Siitonen (Poly Haven), CC0.',
-    ),
-    "TableDeChevet": (
-        "models/decor/TableDeChevet.fbx",
-        "model",
-        'Moui Barley : table de chevet. Basé sur "painted_wooden_nightstand" de Kirill Sannikov (Poly Haven), CC0.',
-    ),
-    "ChevetSculpte": (
-        "models/decor/ChevetSculpte.fbx",
-        "model",
-        'Moui Barley : chevet sculpté. Basé sur "ClassicNightstand_01" de Kirill Sannikov (Poly Haven), CC0.',
-    ),
-    "FauteuilRoulant": (
-        "models/decor/FauteuilRoulant.fbx",
-        "model",
-        'Moui Barley : fauteuil roulant. Basé sur "wheelchair_01" de Garreth Dean (Poly Haven), CC0.',
-    ),
-    "GrandLit": (
-        "models/decor/GrandLit.fbx",
-        "model",
-        'Moui Barley : lit gothique. Basé sur "GothicBed_01" de Kirill Sannikov (Poly Haven), CC0.',
-    ),
-    "Comtoise": (
-        "models/decor/Comtoise.fbx",
-        "model",
-        'Moui Barley : horloge comtoise. Basé sur "vintage_grandfather_clock_01" de James Ray Cock et Yann Kervran (Poly Haven), CC0.',
-    ),
-    "Buste": (
-        "models/decor/Buste.fbx",
-        "model",
-        'Moui Barley : buste de marbre. Basé sur "marble_bust_01" de Rico Cilliers (Poly Haven), CC0.',
-    ),
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
-    "Trame": ("textures/Trame.png", "image", "Moui Barley : lignes de balayage et trame (rendu)."),
+    "Halo": ("textures/Halo.png", "image", "Moui Barley : halo de lumière dans la brume (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),
     "Goutte": ("textures/Goutte.png", "image", "Moui Barley : goutte de pluie (particule de l'orage)."),
     # Décor des murs, sols et plafonds généré par tools/gen_decals.py (Map/Habillage).
@@ -184,30 +141,31 @@ FILES = {
     "GenerateurMoteur": ("sounds/GenerateurMoteur.ogg", "sound", "Moui Barley : moteur du groupe électrogène (boucle)."),
 }
 
-# Matériaux en relief, générés par tools/gen_textures.py. Chaque MaterialVariant remplace un
-# matériau de base dans tout le jeu (propriété <Matériau>Name de MaterialService).
-# nom -> (matériau de base, préfixe des fichiers, studs par motif, avec carte de métal)
-MATERIALS = {
-    "PlatreSale": ("Plaster", "Platre", 10, False),
-    "CarrelageUse": ("CeramicTiles", "Carrelage", 8, False),
-    "ParquetUse": ("WoodPlanks", "Parquet", 8, False),
-    "BoisVieux": ("Wood", "Bois", 5, False),
-    "MetalRouille": ("Metal", "Metal", 4, True),
-    "BetonTache": ("Concrete", "Beton", 10, False),
-    "TissuSale": ("Fabric", "Tissu", 2, False),
-}
-MAPS = {"ColorMap": "Couleur", "NormalMap": "Relief", "RoughnessMap": "Rugosite", "MetalnessMap": "Metal"}
+# Modèles du décor (tools/gen_meubles.py, tools/gen_decor_models.py) : une fiche <Clé>.json à côté
+# de chaque FBX donne sa taille, sa place, son origine et ses textures (type « surface » : elles ne
+# servent que dans la SurfaceAppearance du modèle).
+SHEETS = {}
+SURFACES = {"couleur": "ColorMap", "relief": "NormalMap", "rugosite": "RoughnessMap", "metal": "MetalnessMap"}
+for _path in sorted(glob.glob(os.path.join(ASSETS, "models", "decor", "*.json"))):
+    _key = os.path.splitext(os.path.basename(_path))[0]
+    with open(_path, encoding="utf-8") as _file:
+        SHEETS[_key] = json.load(_file)
+    FILES[_key] = (f"models/decor/{_key}.fbx", "model", f"Moui Barley : {_key} (décor). {SHEETS[_key]['credit']}.")
+    _maps = next(iter(SHEETS[_key]["surfaces"].values()))
+    for _kind, _rel in _maps.items():
+        FILES[f"{_key}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_key} ({_kind}).")
+
+# Matériaux des murs, des sols et du dehors (tools/gen_materiaux.py) : MaterialVariant décrits par
+# assets/textures/materiaux/materiaux.json. « defaut » : remplace le matériau de base partout ;
+# sinon seules les pièces qui le nomment (BasePart.MaterialVariant) le portent.
+with open(os.path.join(ASSETS, "textures", "materiaux", "materiaux.json"), encoding="utf-8") as _file:
+    MATERIALS = json.load(_file)
+for _name, _material in MATERIALS.items():
+    for _kind, _rel in _material["maps"].items():
+        _source = f"Basé sur « {_material['source']} » (Poly Haven), CC0."
+        FILES[f"{_name}/{_kind}"] = (_rel, "material", f"Moui Barley : matériau {_name} ({_kind}). {_source}")
 
 
-def material_maps(prefix, metal):
-    """Propriété du MaterialVariant -> clé du fichier dans FILES."""
-    return {prop: prefix + suffix for prop, suffix in MAPS.items() if metal or prop != "MetalnessMap"}
-
-
-for _name, (_base, _prefix, _studs, _metal) in MATERIALS.items():
-    for _key in material_maps(_prefix, _metal).values():
-        _suffix = _key[len(_prefix) :]
-        FILES[_key] = (f"textures/{_prefix}_{_suffix}.png", "texture", f"Moui Barley : texture {_prefix} ({_suffix}).")
 
 
 def sha256(path):
@@ -255,9 +213,13 @@ def create_asset(creator, path, asset_type, name, description, content_type):
         + content
         + f"\r\n--{boundary}--\r\n".encode()
     )
-    status, data = roblox_api.request(
-        "POST", f"{API}/assets", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=600
-    )
+    for attempt in range(8):
+        status, data = roblox_api.request(
+            "POST", f"{API}/assets", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=600
+        )
+        if status != 429 and status < 500:
+            break
+        time.sleep(5 * (attempt + 1))  # trop d'envois à la minute : on attend
     if status >= 300:
         raise RuntimeError(explain(status, data))
     return wait_operation(json.loads(data))
@@ -275,6 +237,8 @@ def wait_operation(operation):
         status, data = roblox_api.request("GET", f"{API}/{path}")
         if status < 300:
             operation = json.loads(data)
+        elif status == 429:
+            time.sleep(6)
         elif status in (401, 403, 404):
             raise RuntimeError(explain(status, data))
     raise RuntimeError(f"L'opération {path} n'est pas terminée après 4 minutes : relancer plus tard.")
@@ -286,7 +250,8 @@ def upload(creator, key, rel_path, kind, description):
         return create_asset(creator, path, "Model", key, description, "model/fbx")
     if kind == "sound":
         return create_asset(creator, path, "Audio", key, description, "audio/ogg")
-    return create_asset(creator, path, "Image", key, description, "image/png")
+    mime = "image/jpeg" if path.endswith(".jpg") else "image/png"
+    return create_asset(creator, path, "Image", key.replace("/", " "), description, mime)
 
 
 def write_luau(manifest):
@@ -314,6 +279,40 @@ def write_luau(manifest):
     print("écrit", os.path.relpath(OUTPUT, ROOT))
 
 
+def write_models(manifest):
+    """Écrit src/server/Map/Modeles.luau (taille et place de chaque modèle du décor) et
+    assets/Surfaces.model.json (une SurfaceAppearance par modèle, rangée dans ServerStorage)."""
+    lines = [
+        "--[[",
+        "\tGÉNÉRÉ par tools/upload_assets.py d'après les fiches de assets/models/decor : ne pas",
+        "\tmodifier à la main. Pour chaque modèle 3D du décor : Taille en studs, Centre = milieu de son",
+        "\tdessous dans le repère du meuble (sol à Y = 0, devant vers -Z).",
+        "]]",
+        "",
+        "local v = Vector3.new",
+        "",
+        "return {",
+    ]
+    children = []
+    for key, sheet in SHEETS.items():
+        size, center = (", ".join(f"{v:g}" for v in sheet[name]) for name in ("taille", "centre"))
+        lines.append(f"\t{key} = {{ Taille = v({size}), Centre = v({center}) }},")
+        maps = next(iter(sheet["surfaces"].values()))
+        ids = {SURFACES[kind]: (manifest.get(f"{key}/{kind}") or {}).get("id") for kind in maps}
+        if all(ids.values()):
+            properties = {prop: f"rbxassetid://{asset_id}" for prop, asset_id in ids.items()}
+            if sheet.get("alpha"):
+                properties["AlphaMode"] = sheet["alpha"]
+            children.append({"Name": key, "ClassName": "SurfaceAppearance", "Properties": properties})
+    lines += ["}", ""]
+    with open(MODELES, "w", encoding="utf-8", newline="\n") as file:
+        file.write("\n".join(lines))
+    with open(SURFACES_FILE, "w", encoding="utf-8", newline="\n") as file:
+        json.dump({"ClassName": "Folder", "Children": children}, file, indent=1, ensure_ascii=False)
+        file.write("\n")
+    print(f"écrit Modeles.luau ({len(SHEETS)} modèles) et Surfaces.model.json ({len(children)} habillages)")
+
+
 def dump_json(value, indent=0):
     """JSON lisible comme default.project.json : listes courtes de nombres sur une ligne."""
     pad = "  " * indent
@@ -337,15 +336,20 @@ def write_materials(manifest):
         project = json.load(file)
     properties = {"Use2022Materials": True}
     node = {"$properties": properties}
-    for name, (base, prefix, studs, metal) in MATERIALS.items():
-        maps = material_maps(prefix, metal)
-        ids = {prop: (manifest.get(key) or {}).get("id") for prop, key in maps.items()}
+    for name, material in MATERIALS.items():
+        ids = {SURFACES[k]: (manifest.get(f"{name}/{k}") or {}).get("id") for k in material["maps"]}
         if not all(ids.values()):
             continue
-        variant = {"BaseMaterial": base, "StudsPerTile": studs}
+        variant = {"BaseMaterial": material["base"], "StudsPerTile": material["studs"]}
         variant.update({prop: f"rbxassetid://{asset_id}" for prop, asset_id in ids.items()})
-        node[name] = {"$className": "MaterialVariant", "$properties": variant}
-        properties[f"{base}Name"] = name
+        # Rojo ne connaît pas MaterialPattern : MapService le règle d'après cet attribut.
+        node[name] = {
+            "$className": "MaterialVariant",
+            "$properties": variant,
+            "$attributes": {"Motif": material["motif"]},
+        }
+        if material["defaut"]:
+            properties[f"{material['base']}Name"] = name
     if project["tree"].get("MaterialService") == node:
         return
     project["tree"]["MaterialService"] = node
@@ -373,23 +377,42 @@ def main():
         unknown = [key for key in only or [] if key not in FILES]
         if unknown:
             sys.exit(f"--only attend des clés parmi : {', '.join(FILES)} (inconnues : {', '.join(unknown)})")
+        todo = []
         for key, (rel_path, kind, description) in FILES.items():
-            if only and key not in only:
+            if only and key.split("/")[0] not in only:
                 continue
             digest = sha256(os.path.join(ASSETS, rel_path))
             entry = manifest.get(key)
             if entry and entry.get("sha256") == digest and entry.get("id"):
-                print(f"= {key} : déjà à jour ({entry['id']})")
                 continue
-            print(f"^ {key} : envoi de {rel_path}...")
+            todo.append((key, rel_path, kind, description, digest))
+        print(f"{len(todo)} fichier(s) à envoyer")
+        failures = []
+        lock = threading.Lock()
+
+        def send(item):
+            key, rel_path, kind, description, digest = item
             try:
                 asset_id = upload(creator, key, rel_path, kind, description)
-            except RuntimeError as error:
-                sys.exit(f"Échec pour {key} : {error}")
-            manifest[key] = {"id": str(asset_id), "sha256": digest, "file": rel_path}
-            save_manifest(manifest)
-            print(f"  -> id {asset_id}")
+            except (RuntimeError, OSError) as error:
+                with lock:
+                    failures.append(key)
+                    print(f"X {key} : {error}", flush=True)
+                return
+            with lock:
+                manifest[key] = {"id": str(asset_id), "sha256": digest, "file": rel_path}
+                save_manifest(manifest)
+                print(f"^ {key} -> {asset_id}", flush=True)
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            list(pool.map(send, todo))
+        if failures:
+            write_luau(manifest)
+            write_models(manifest)
+            write_materials(manifest)
+            sys.exit(f"Échec pour {len(failures)} fichier(s) (relancer la commande) : {', '.join(failures)}")
     write_luau(manifest)
+    write_models(manifest)
     write_materials(manifest)
 
 

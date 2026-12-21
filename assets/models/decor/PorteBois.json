@@ -1,0 +1,22 @@
+{
+ "taille": [
+  3.965,
+  8.4,
+  0.82
+ ],
+ "centre": [
+  -0.032,
+  -4.2,
+  0.0
+ ],
+ "surfaces": {
+  "PorteBois_1": {
+   "couleur": "textures/decor/PorteBois_1_Couleur.jpg",
+   "rugosite": "textures/decor/PorteBois_1_Rugosite.jpg",
+   "metal": "textures/decor/PorteBois_1_Metal.jpg",
+   "relief": "textures/decor/PorteBois_1_Relief.jpg"
+  }
+ },
+ "triangles": 4296,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

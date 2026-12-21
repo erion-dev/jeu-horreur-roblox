@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.48,
+  0.92,
+  0.76
+ ],
+ "centre": [
+  0.0,
+  -0.24,
+  -0.38
+ ],
+ "surfaces": {
+  "Applique_1": {
+   "couleur": "textures/decor/Applique_1_Couleur.jpg",
+   "rugosite": "textures/decor/Applique_1_Rugosite.jpg",
+   "metal": "textures/decor/Applique_1_Metal.jpg",
+   "relief": "textures/decor/Applique_1_Relief.jpg"
+  }
+ },
+ "triangles": 1110,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

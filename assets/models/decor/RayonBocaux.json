@@ -1,0 +1,22 @@
+{
+ "taille": [
+  4.01,
+  7.686,
+  1.945
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.017
+ ],
+ "surfaces": {
+  "RayonBocaux_1": {
+   "couleur": "textures/decor/RayonBocaux_1_Couleur.jpg",
+   "rugosite": "textures/decor/RayonBocaux_1_Rugosite.jpg",
+   "metal": "textures/decor/RayonBocaux_1_Metal.jpg",
+   "relief": "textures/decor/RayonBocaux_1_Relief.jpg"
+  }
+ },
+ "triangles": 7582,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

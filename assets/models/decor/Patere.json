@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.2,
+  0.525,
+  0.432
+ ],
+ "centre": [
+  0.0,
+  -0.225,
+  -0.216
+ ],
+ "surfaces": {
+  "Patere_1": {
+   "couleur": "textures/decor/Patere_1_Couleur.jpg",
+   "rugosite": "textures/decor/Patere_1_Rugosite.jpg",
+   "metal": "textures/decor/Patere_1_Metal.jpg",
+   "relief": "textures/decor/Patere_1_Relief.jpg"
+  }
+ },
+ "triangles": 860,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

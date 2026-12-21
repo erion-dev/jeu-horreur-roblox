@@ -1,0 +1,22 @@
+{
+ "taille": [
+  5.7,
+  2.6,
+  2.95
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  -0.025
+ ],
+ "surfaces": {
+  "Hotte_1": {
+   "couleur": "textures/decor/Hotte_1_Couleur.jpg",
+   "rugosite": "textures/decor/Hotte_1_Rugosite.jpg",
+   "metal": "textures/decor/Hotte_1_Metal.jpg",
+   "relief": "textures/decor/Hotte_1_Relief.jpg"
+  }
+ },
+ "triangles": 724,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

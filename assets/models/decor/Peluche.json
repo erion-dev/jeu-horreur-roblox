@@ -1,0 +1,21 @@
+{
+ "taille": [
+  0.997,
+  1.162,
+  0.85
+ ],
+ "centre": [
+  0.004,
+  -0.018,
+  -0.12
+ ],
+ "surfaces": {
+  "Peluche_1": {
+   "couleur": "textures/decor/Peluche_1_Couleur.jpg",
+   "rugosite": "textures/decor/Peluche_1_Rugosite.jpg",
+   "relief": "textures/decor/Peluche_1_Relief.jpg"
+  }
+ },
+ "triangles": 5300,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

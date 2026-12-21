@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.619,
+  4.799,
+  0.372
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Balai_1": {
+   "couleur": "textures/decor/Balai_1_Couleur.jpg",
+   "rugosite": "textures/decor/Balai_1_Rugosite.jpg",
+   "metal": "textures/decor/Balai_1_Metal.jpg",
+   "relief": "textures/decor/Balai_1_Relief.jpg"
+  }
+ },
+ "triangles": 6000,
+ "credit": "Basé sur \"wooden_broom\" (Poly Haven), CC0"
+}

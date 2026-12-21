@@ -1,0 +1,21 @@
+{
+ "taille": [
+  0.821,
+  1.2,
+  0.816
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "Broc_1": {
+   "couleur": "textures/decor/Broc_1_Couleur.jpg",
+   "relief": "textures/decor/Broc_1_Relief.jpg",
+   "rugosite": "textures/decor/Broc_1_Rugosite.jpg"
+  }
+ },
+ "triangles": 5000,
+ "credit": "Basé sur \"metal_jug\" (Poly Haven), CC0"
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.771,
+  1.497,
+  1.197
+ ],
+ "centre": [
+  -0.0,
+  0.003,
+  -0.0
+ ],
+ "surfaces": {
+  "Cheval_1": {
+   "couleur": "textures/decor/Cheval_1_Couleur.jpg",
+   "relief": "textures/decor/Cheval_1_Relief.jpg",
+   "rugosite": "textures/decor/Cheval_1_Rugosite.jpg",
+   "metal": "textures/decor/Cheval_1_Metal.jpg"
+  }
+ },
+ "triangles": 5000,
+ "credit": "Basé sur \"horse_head\" (Poly Haven), CC0"
+}

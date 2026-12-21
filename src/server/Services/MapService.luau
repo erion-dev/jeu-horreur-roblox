@@ -22,6 +22,7 @@
 	joue sa propre copie pendant la cinématique (CinematicController).
 ]]
 
+local MaterialService = game:GetService("MaterialService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
@@ -80,7 +81,18 @@ function MapService.GetNavigation(): any
 	return Plan.navigation()
 end
 
+-- Matériaux scannés (tools/gen_materiaux.py) : les plâtres, le béton et la terre se répètent sans
+-- motif visible (« Organic »). Rojo ne connaît pas cette propriété : l'attribut Motif la donne.
+local function softenPatterns()
+	for _, variant in MaterialService:GetChildren() do
+		if variant:IsA("MaterialVariant") and variant:GetAttribute("Motif") == "Organic" then
+			variant.MaterialPattern = Enum.MaterialPattern.Organic
+		end
+	end
+end
+
 function MapService.Init()
+	softenPatterns()
 	for _, name in { "Internat", "Parloir", "Exterieur" } do
 		local old = workspace:FindFirstChild(name)
 		if old then

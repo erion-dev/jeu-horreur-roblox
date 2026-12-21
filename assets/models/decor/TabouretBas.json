@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.604,
+  1.101,
+  1.108
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  0.0
+ ],
+ "surfaces": {
+  "TabouretBas_1": {
+   "couleur": "textures/decor/TabouretBas_1_Couleur.jpg",
+   "relief": "textures/decor/TabouretBas_1_Relief.jpg",
+   "rugosite": "textures/decor/TabouretBas_1_Rugosite.jpg",
+   "metal": "textures/decor/TabouretBas_1_Metal.jpg"
+  }
+ },
+ "triangles": 4000,
+ "credit": "Basé sur \"wooden_stool_02\" (Poly Haven), CC0"
+}

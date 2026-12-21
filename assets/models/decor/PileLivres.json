@@ -1,0 +1,21 @@
+{
+ "taille": [
+  1.267,
+  0.715,
+  1.333
+ ],
+ "centre": [
+  0.044,
+  -0.001,
+  0.026
+ ],
+ "surfaces": {
+  "PileLivres_1": {
+   "couleur": "textures/decor/PileLivres_1_Couleur.jpg",
+   "rugosite": "textures/decor/PileLivres_1_Rugosite.jpg",
+   "relief": "textures/decor/PileLivres_1_Relief.jpg"
+  }
+ },
+ "triangles": 1032,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

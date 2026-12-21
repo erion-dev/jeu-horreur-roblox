@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.06,
+  1.014,
+  1.056
+ ],
+ "centre": [
+  -0.0,
+  -0.014,
+  -0.027
+ ],
+ "surfaces": {
+  "SeauFer_1": {
+   "couleur": "textures/decor/SeauFer_1_Couleur.jpg",
+   "rugosite": "textures/decor/SeauFer_1_Rugosite.jpg",
+   "metal": "textures/decor/SeauFer_1_Metal.jpg",
+   "relief": "textures/decor/SeauFer_1_Relief.jpg"
+  }
+ },
+ "triangles": 1620,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

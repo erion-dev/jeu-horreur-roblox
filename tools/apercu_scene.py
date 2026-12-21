@@ -24,6 +24,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import apercu_cinematique as base  # noqa: E402
+import atelier  # noqa: E402
 
 
 DECALS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "decals")
@@ -91,37 +92,123 @@ def add_decals(p, collection):
 		obj.matrix_world = m
 
 
+# ---------------------------------------------------------------- matériaux scannés
+with open(os.path.join(os.path.dirname(DECALS), "textures", "materiaux", "materiaux.json"), encoding="utf-8") as _f:
+	MATERIALS = json.load(_f)
+DEFAULTS = {m["base"]: name for name, m in MATERIALS.items() if m["defaut"]}
+_scans = {}
+
+
+def scan_material(name, color, transparency):
+	"""Matériau scanné (tools/gen_materiaux.py) multiplié par la couleur de la pièce."""
+	key = (name, tuple(round(x, 3) for x in color), round(transparency, 2))
+	if key not in _scans:
+		mat = atelier.pbr_material(name, MATERIALS[name]["maps"])
+		tint(mat, color)
+		if transparency > 0:
+			bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+			bsdf.inputs["Alpha"].default_value = 1 - transparency
+		_scans[key] = mat
+	return _scans[key]
+
+
+def tint(mat, color):
+	tree = mat.node_tree
+	bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+	mix = tree.nodes.new("ShaderNodeMix")
+	mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+	mix.inputs["Factor"].default_value = 1
+	tree.links.new(bsdf.inputs["Base Color"].links[0].from_socket, mix.inputs[6])
+	mix.inputs[7].default_value = (*base.srgb_to_linear(color), 1)
+	tree.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+
+def add_part(p, collection):
+	"""Pièce simple : pavé avec son matériau scanné (image répétée tous les « studs »), sinon
+	couleur unie."""
+	name = p.get("variant") or DEFAULTS.get(p["mat"])
+	if p["shape"] not in ("Block", "Cylinder") or name not in MATERIALS:
+		return base.add_part(p, collection)
+	if p["shape"] == "Cylinder":
+		obj = base.add_part(p, collection)
+		obj.material_slots[0].material = scan_material(name, p["c"], p["t"])
+		return obj
+	studs = MATERIALS[name]["studs"]
+	hx, hy, hz = (v / 2 for v in p["s"])
+	verts, faces, uvs = [], [], []
+	for axis in range(3):
+		for sign in (-1, 1):
+			half = (hx, hy, hz)
+			# Haut de l'image vers +Y local (vers -Z pour le dessus et le dessous).
+			v_axis = 1 if axis != 1 else 2
+			u_axis = 3 - axis - v_axis
+			corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+			points = []
+			for a, b in corners:
+				q = [0, 0, 0]
+				q[axis], q[u_axis], q[v_axis] = sign * half[axis], a * half[u_axis], b * half[v_axis]
+				points.append(Vector(q))
+				uvs.append((q[u_axis] / studs, q[v_axis] / studs))
+			n = (points[1] - points[0]).cross(points[2] - points[0])
+			first = len(verts)
+			verts += points
+			order = [0, 1, 2, 3] if n[axis] * sign > 0 else [3, 2, 1, 0]
+			faces.append([first + i for i in order])
+	mesh = bpy.data.meshes.new(p["n"])
+	mesh.from_pydata([tuple(v) for v in verts], [], faces)
+	layer = mesh.uv_layers.new()
+	for loop in mesh.loops:
+		layer.data[loop.index].uv = uvs[loop.vertex_index]
+	mesh.materials.append(scan_material(name, p["c"], p["t"]))
+	obj = bpy.data.objects.new(p["n"], mesh)
+	collection.objects.link(obj)
+	obj.matrix_world = base.roblox_matrix(p)
+	return obj
+
+
 _meshes = {}
+
+
+def mesh_data(key, color):
+	"""Maillage d'un modèle du décor (milieu du dessous à l'origine, repère de Blender), avec
+	toutes ses textures (fiche <clé>.json), teinté comme par DecorService."""
+	name = (key, tuple(color or ()))
+	if name in _meshes:
+		return _meshes[name]
+	before = set(bpy.data.objects)
+	bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, key + ".fbx"))
+	objects = [o for o in bpy.data.objects if o not in before]
+	bpy.context.view_layer.update()
+	mesh = next(o for o in objects if o.type == "MESH")
+	data = mesh.data
+	points = [mesh.matrix_world @ v.co for v in data.vertices]
+	lo = Vector([min(p[i] for p in points) for i in range(3)])
+	hi = Vector([max(p[i] for p in points) for i in range(3)])
+	data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))) @ mesh.matrix_world)
+	with open(os.path.join(MODELS, key + ".json"), encoding="utf-8") as f:
+		sheet = json.load(f)
+	maps = next(iter(sheet["surfaces"].values()))
+	mat = atelier.pbr_material(key, maps, sheet.get("alpha"))
+	if color:
+		tint(mat, color)
+	data.materials.clear()
+	data.materials.append(mat)
+	for o in objects:
+		bpy.data.objects.remove(o, do_unlink=True)
+	_meshes[name] = (data, hi - lo)
+	return _meshes[name]
 
 
 def add_mesh(entry, collection):
 	"""Modèle 3D du décor (assets/models/decor/<clé>.fbx) posé comme par DecorService."""
-	key = entry["key"]
-	if key not in _meshes:
-		before = set(bpy.data.objects)
-		bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, key + ".fbx"))
-		objects = [o for o in bpy.data.objects if o not in before]
-		bpy.context.view_layer.update()
-		meshes = [o for o in objects if o.type == "MESH"]
-		points = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
-		lo = Vector([min(p[i] for p in points) for i in range(3)])
-		hi = Vector([max(p[i] for p in points) for i in range(3)])
-		center = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
-		datas = []
-		for o in meshes:
-			o.data.transform(Matrix.Translation(-center) @ o.matrix_world)
-			datas.append(o.data)
-		for o in objects:
-			bpy.data.objects.remove(o, do_unlink=True)
-		_meshes[key] = (datas, hi.z - lo.z)
-	datas, height = _meshes[key]
+	data, size = mesh_data(entry["key"], entry.get("tint"))
+	w, h, d = entry["size"]
 	# Blender (Z en haut) vers le repère local de Roblox (Y en haut), comme l'export FBX.
 	axes = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
-	m = base.roblox_matrix(entry["cf"]) @ axes @ Matrix.Scale(entry["height"] / height, 4)
-	for data in datas:
-		obj = bpy.data.objects.new(key, data)
-		collection.objects.link(obj)
-		obj.matrix_world = m
+	fit = Matrix.Diagonal((w / size.x, d / size.y, h / size.z, 1))
+	obj = bpy.data.objects.new(entry["key"], data)
+	collection.objects.link(obj)
+	obj.matrix_world = base.roblox_matrix(entry["cf"]) @ Matrix.Translation(entry["center"]) @ axes @ fit
 
 
 def main():
@@ -134,6 +221,7 @@ def main():
 	parser.add_argument(
 		"--clair", action="store_true", help="éclairage d'atelier uniforme (juger les formes, pas l'ambiance)"
 	)
+	parser.add_argument("--rayons", type=int, default=24, help="qualité (rayons par pixel, Cycles)")
 	args = parser.parse_args(argv)
 	with open(args.json, encoding="utf-8") as f:
 		data = json.load(f)
@@ -142,11 +230,22 @@ def main():
 
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 	cam = base.setup(res)
+	# Cycles : beaucoup plus rapide qu'EEVEE sans carte graphique avec toutes ces textures.
+	scene = bpy.context.scene
+	scene.render.engine = "CYCLES"
+	scene.cycles.samples = args.rayons
+	scene.cycles.use_denoising = True
+	scene.cycles.max_bounces = 3
+	scene.cycles.transparent_max_bounces = 6
+	scene.render.use_persistent_data = True
+	if os.environ.get("MOUI_FILS"):
+		scene.render.threads_mode = "FIXED"
+		scene.render.threads = int(os.environ["MOUI_FILS"])
 	static = bpy.data.collections.new("Carte")
 	bpy.context.scene.collection.children.link(static)
 	for p in data["parts"]:
 		if p["t"] < 1:
-			base.add_part(p, static)
+			add_part(p, static)
 		if p.get("decals"):
 			add_decals(p, static)
 	for entry in data.get("meshes", []):

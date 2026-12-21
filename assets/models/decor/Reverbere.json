@@ -1,0 +1,22 @@
+{
+ "taille": [
+  2.256,
+  12.4,
+  1.238
+ ],
+ "centre": [
+  -0.0,
+  0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "Reverbere_1": {
+   "couleur": "textures/decor/Reverbere_1_Couleur.jpg",
+   "rugosite": "textures/decor/Reverbere_1_Rugosite.jpg",
+   "metal": "textures/decor/Reverbere_1_Metal.jpg",
+   "relief": "textures/decor/Reverbere_1_Relief.jpg"
+  }
+ },
+ "triangles": 12000,
+ "credit": "Basé sur \"street_lamp_01\" (Poly Haven), CC0"
+}

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.034,
+  1.55,
+  0.964
+ ],
+ "centre": [
+  0.0,
+  -0.0,
+  -0.0
+ ],
+ "surfaces": {
+  "SeauBois_1": {
+   "couleur": "textures/decor/SeauBois_1_Couleur.jpg",
+   "relief": "textures/decor/SeauBois_1_Relief.jpg",
+   "rugosite": "textures/decor/SeauBois_1_Rugosite.jpg",
+   "metal": "textures/decor/SeauBois_1_Metal.jpg"
+  }
+ },
+ "triangles": 4000,
+ "credit": "Basé sur \"wooden_bucket_01\" (Poly Haven), CC0"
+}

@@ -10,8 +10,9 @@
 	    tête penchée sous ses longs cheveux noirs (modèle « Fillette » de
 	    ReplicatedStorage.ModelesClient, tools/gen_fantome.py ; à défaut, une silhouette en
 	    pavés) se tient immobile au bout de la ligne de vue, entre Distance[1] et Distance[2]
-	    studs. Elle disparaît si on la fixe (Regard s, avec un chuchotement), si on s'approche,
-	    ou au bout de Duree s.
+	    studs, de trois quarts dos ; sa tête se tourne lentement vers le joueur (os du modèle,
+	    Shared/Fantome). Quand ils se sont regardés Regard s, sa tête bascule d'un coup et elle
+	    disparaît (chuchotement) ; aussi si on s'approche, ou au bout de Duree s.
 	  - Les lampes (Lampes) : les lampes allumées devant soi s'éteignent une à une, de la plus
 	    loin à la plus proche (une ampoule qui grille), le noir, puis elles se rallument
 	    (AmbianceController.Wave).
@@ -36,6 +37,7 @@ local SoundService = game:GetService("SoundService")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Fantome = require(ReplicatedStorage.Shared.Fantome)
 local Frissons = require(ReplicatedStorage.Shared.Frissons)
 local Son = require(ReplicatedStorage.Shared.Son)
 local AmbianceController = require(script.Parent.AmbianceController)
@@ -45,14 +47,6 @@ local F = Config.Frisson
 local S = F.Silhouette
 local DARK = Color3.fromRGB(6, 6, 7)
 local EYES = Color3.fromRGB(226, 222, 200)
--- Couleur et matériau de chaque morceau du modèle « Fillette » (MeshPart nommés à l'export).
-local LOOK = {
-	Peau = { Color3.fromRGB(150, 158, 166), Enum.Material.SmoothPlastic },
-	Chemise = { Color3.fromRGB(178, 174, 162), Enum.Material.Fabric },
-	Cheveux = { Color3.fromRGB(9, 9, 11), Enum.Material.SmoothPlastic },
-	Yeux = { EYES, Enum.Material.Neon },
-}
-
 local FrissonController = {}
 
 local player = Players.LocalPlayer
@@ -67,6 +61,15 @@ local lastPosition: Vector3? = nil
 local rng = Random.new()
 
 type Run = (done: () -> ()) -> ()
+-- La fillette qui bouge : sa place, son état (Shared/Fantome), ses os et leur repos, ses yeux.
+type Girl = {
+	Frame: CFrame,
+	State: Fantome.State,
+	Bones: { [string]: Bone },
+	Rest: { [string]: CFrame },
+	Head: BasePart,
+	Eyes: { BasePart },
+}
 
 local function rootPart(): BasePart?
 	local character = player.Character
@@ -118,13 +121,27 @@ local function mouiRoot(): (BasePart?, any)
 	return nil, nil
 end
 
--- La fillette (modèle 3D), pieds sur cf, de face. Une pièce invisible « Tete » marque sa tête
--- (regard, chuchotement). nil si le modèle n'est pas chargé.
-local function buildGirl(cf: CFrame): Model?
+-- Pose les os et les yeux de la fillette d'après son état.
+local function poseGirl(girl: Girl)
+	local pose = Fantome.pose(girl.State)
+	for name, bone in girl.Bones do
+		local r, q = pose[name], girl.Rest[name]
+		bone.Transform = q:Inverse() * CFrame.Angles(r[1], r[2], r[3]) * q
+	end
+	local head = girl.Frame * Fantome.solve(pose).Tete
+	girl.Head.CFrame = head * CFrame.new(0, 0.25, 0)
+	for i, eye in girl.Eyes do
+		eye.CFrame = head * CFrame.new(Fantome.Eyes[i] - Fantome.Rest.Tete)
+	end
+end
+
+-- La fillette (modèle 3D), pieds sur cf, devant vers son LookVector. Une pièce invisible « Tete »
+-- marque sa tête (regard, chuchotement). nil si le modèle n'est pas chargé ou n'a pas ses os.
+local function buildGirl(cf: CFrame): (Model?, Girl?)
 	local shared = ReplicatedStorage:FindFirstChild("ModelesClient")
 	local source = shared and shared:FindFirstChild("Fillette")
 	if not (source and source:IsA("Model")) then
-		return nil
+		return nil, nil
 	end
 	local model = source:Clone()
 	model.Name = "Silhouette"
@@ -135,14 +152,6 @@ local function buildGirl(cf: CFrame): Model?
 			part.CanQuery = false
 			part.CanTouch = false
 			part.CastShadow = false
-			local look = LOOK[part.Name]
-			if look then
-				part.Color = look[1]
-				part.Material = look[2]
-			end
-			if part:IsA("MeshPart") then
-				part.TextureID = ""
-			end
 		end
 	end
 	-- Milieu du dessous (axes du monde, comme à l'import) sur cf.
@@ -151,13 +160,29 @@ local function buildGirl(cf: CFrame): Model?
 	local box, size = model:GetBoundingBox()
 	local bottom = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
 	model:PivotTo(cf * bottom:ToObjectSpace(model:GetPivot()))
-	local head = Instance.new("Part")
-	head.Name = "Tete"
-	head.Anchored, head.CanCollide, head.CanQuery, head.CanTouch = true, false, false, false
+
+	local bones, rest = {}, {}
+	for _, name in Fantome.Bones do
+		local bone = model:FindFirstChild(name, true)
+		if not (bone and bone:IsA("Bone")) then
+			model:Destroy()
+			return nil, nil -- ancien modèle sans squelette
+		end
+		bones[name] = bone
+		rest[name] = (cf:Inverse() * bone.WorldCFrame).Rotation
+	end
+
+	local function marker(name: string, diameter: number): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = Enum.PartType.Ball
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size = Vector3.one * diameter
+		p.Parent = model
+		return p
+	end
+	local head = marker("Tete", 0.8)
 	head.Transparency = 1
-	head.Size = Vector3.new(0.8, 0.8, 0.8)
-	head.CFrame = cf * CFrame.new(0, size.Y * 0.88, 0)
-	head.Parent = model
 	-- Une lueur froide à peine visible : on la devine avant que la lampe ne la trouve.
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(170, 190, 215)
@@ -165,8 +190,17 @@ local function buildGirl(cf: CFrame): Model?
 	glow.Range = 7
 	glow.Shadows = false
 	glow.Parent = head
+	local eyes = {}
+	for i in Fantome.Eyes do
+		local eye = marker("Oeil", 0.07)
+		eye.Material = Enum.Material.Neon
+		eye.Color = EYES
+		eyes[i] = eye
+	end
+	local girl: Girl = { Frame = cf, State = Fantome.new(), Bones = bones, Rest = rest, Head = head, Eyes = eyes }
+	poseGirl(girl)
 	model.Parent = workspace
-	return model
+	return model, girl
 end
 
 -- Petite silhouette d'élève en chemise de nuit, tête baissée, bras ballants (en pavés : si le
@@ -255,7 +289,7 @@ local function vanish(model: Model, whisper: boolean)
 	end)
 end
 
-local function watch(model: Model)
+local function watch(model: Model, girl: Girl?)
 	local started = os.clock()
 	local gazed = 0
 	local connection
@@ -279,8 +313,28 @@ local function watch(model: Model)
 			return
 		end
 		local looking = camera.CFrame.LookVector:Dot(offset.Unit) > math.cos(math.rad(6))
-		gazed = if looking then gazed + dt else math.max(0, gazed - dt * 0.5)
-		if gazed >= S.Regard then
+		local ready, needed = true, 0.35
+		if girl then
+			local state = girl.State
+			local yaw, pitch = Fantome.aim(girl.Frame:PointToObjectSpace(camera.CFrame.Position))
+			Fantome.step(state, dt, yaw, pitch, S)
+			poseGirl(girl)
+			if state.Snap >= 0 then
+				if state.Snap > 0.28 then
+					connection:Disconnect()
+					vanish(model, true)
+				end
+				return
+			end
+			-- Tant qu'elle ne nous regarde pas, on peut la voir se retourner.
+			ready, needed = state.Fixe, S.Regard
+		end
+		gazed = if looking and ready then gazed + dt else math.max(0, gazed - dt * 0.5)
+		if gazed >= needed then
+			if girl then
+				Fantome.snap(girl.State) -- sa tête bascule, puis elle n'est plus là
+				return
+			end
 			connection:Disconnect()
 			vanish(model, true)
 		elseif os.clock() - started > S.Duree then
@@ -321,10 +375,14 @@ local function planSilhouette(): Run?
 	local face = Vector3.new(eye.X, base.Y, eye.Z)
 	return function(done)
 		local cf = CFrame.lookAt(base, face) * CFrame.Angles(math.rad(4), 0, 0)
-		local model = buildGirl(CFrame.lookAt(base, face)) or build(cf)
+		-- Le corps de trois quarts dos : seule la tête viendra vers nous.
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local angle = math.rad(rng:NextNumber(S.Tourne[1], S.Tourne[2])) * side
+		local girlModel, girl = buildGirl(CFrame.lookAt(base, face) * CFrame.Angles(0, angle, 0))
+		local model = girlModel or build(cf)
 		figure = model
 		onGone = done
-		watch(model)
+		watch(model, girl)
 	end
 end
 
@@ -428,6 +486,13 @@ local function planWardrobe(): Run?
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") and FRONT[part.Name] then
 				parts[part] = part.CFrame
+			elseif part.Name == "Modele" then
+				-- Modèle 3D (DecorService) : tout le meuble tremble.
+				for _, mesh in part:GetDescendants() do
+					if mesh:IsA("BasePart") then
+						parts[mesh] = mesh.CFrame
+					end
+				end
 			end
 		end
 		local pivot = door.CFrame

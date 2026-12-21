@@ -325,19 +325,51 @@ Config.Courant = {
 	Exposition = -0.35, -- l'image s'assombrit encore pendant la coupure (côté client)
 }
 
--- Rendu « pellicule » (RenduController) : calques posés sur l'image 3D, sous le HUD. Les
--- transparences vont de 0 (opaque) à 1 (invisible) ; les images sont dans Assets.Images.
+-- Image (RenduController, LumiereController) : calques posés sur l'image 3D, sous le HUD, et
+-- lumières ajoutées chez chaque joueur. Les transparences vont de 0 (opaque) à 1 (invisible) ;
+-- les images sont dans Assets.Images.
 Config.Rendu = {
 	Actif = true,
-	Grain = 0.82, -- grain de pellicule animé
-	GrainDanger = 0.62, -- plus fort quand Moui te poursuit ou t'emporte
-	GrainTaille = 192, -- taille d'une tuile de grain (pixels d'écran)
-	GrainFps = 24, -- le grain change autant de fois par seconde
-	Trame = 0.55, -- lignes de balayage et trame fine
-	TrameTaille = 48,
-	Vignette = 0.3, -- coins assombris
+	Grain = 0.93, -- grain de pellicule très fin (l'image reste nette)
+	GrainDanger = 0.8, -- plus fort quand Moui te poursuit ou t'emporte
+	GrainTaille = 256, -- taille d'une tuile de grain (pixels d'écran)
+	GrainFps = 20, -- le grain change autant de fois par seconde
+	Vignette = 0.45, -- coins assombris
+	VignetteDanger = 0.2,
 	-- Pendant une poursuite, l'image se durcit (ajouté à l'étalonnage de Lighting).
 	Danger = { Contrast = 0.12, Saturation = -0.2, TintColor = Color3.fromRGB(255, 226, 220) },
+	-- Étalonnage de chaque lieu (ajouté à celui de Lighting), d'après la hauteur du regard.
+	Ambiances = {
+		Cave = {
+			MinY = -100,
+			Tint = Color3.fromRGB(222, 240, 226),
+			Saturation = -0.08,
+			Contrast = 0.05,
+			Brightness = 0,
+		},
+		Rez = { MinY = -1, Tint = Color3.fromRGB(246, 250, 244), Saturation = 0, Contrast = 0, Brightness = 0 },
+		Etage = { MinY = 12, Tint = Color3.fromRGB(255, 244, 228), Saturation = 0.04, Contrast = 0, Brightness = 0 },
+		Grenier = {
+			MinY = 25,
+			Tint = Color3.fromRGB(236, 240, 252),
+			Saturation = -0.1,
+			Contrast = 0.04,
+			Brightness = 0,
+		},
+		Parloir = { Tint = Color3.fromRGB(255, 243, 224), Saturation = 0.08, Contrast = 0, Brightness = 0.005 },
+	},
+	Glisse = 1.2, -- vitesse du passage d'un étalonnage à l'autre
+	-- Rebond de la lampe torche : ce qu'elle éclaire renvoie un peu de lumière autour.
+	Rebond = { Force = 0.55, Portee = 13, Recul = 1.4 },
+	-- Lampe éteinte dans le noir, l'œil s'habitue : une lueur à peine visible autour de soi.
+	Yeux = { Lente = 7, Vite = 0.6, Force = 0.16, Portee = 13, Couleur = Color3.fromRGB(150, 170, 200) },
+	-- Halos dans la brume : cône de lumière sous chaque lampe, clair de lune des fenêtres.
+	Halos = {
+		Distance = 90, -- au-delà, le halo s'éteint (studs)
+		Lampe = 0.95, -- transparence du cône des lampes (près de la lampe)
+		Fenetre = 0.93,
+		Longueur = 9,
+	},
 }
 
 -- Pages de l'internat à collectionner (NoteService, NoteController, textes dans Shared/Pages).
@@ -405,10 +437,15 @@ Config.Frisson = {
 		Max = 1, -- par partie et par joueur (chacun voit la sienne)
 		Poids = 1,
 		Distance = { 26, 70 }, -- au bout du couloir, à cette distance
-		Duree = 5, -- elle disparaît au plus tard après tant de secondes…
-		Regard = 0.35, -- … ou dès qu'on la fixe tant de secondes
+		Duree = 11, -- elle disparaît au plus tard après tant de secondes…
+		Regard = 1.1, -- … ou quand on se regarde depuis tant de secondes (sans os : dès 0,35 s)
 		Approche = 16, -- … ou quand on s'approche à tant de studs
 		Hauteur = 4.1, -- studs : la fillette (modèle « Fillette », tools/gen_fantome.py), environ 9 ans
+		-- Elle est de trois quarts dos, puis sa tête se tourne lentement (Shared/Fantome).
+		Tourne = { 58, 76 }, -- angle entre son corps et le joueur (degrés)
+		Attente = 0.9, -- secondes immobile avant de bouger
+		Vitesse = 26, -- de la tête, en moyenne (degrés par seconde)
+		Penche = 17, -- la tête s'incline sur le côté quand elle regarde (degrés)
 	},
 	-- Les lampes devant soi s'éteignent une à une, de la plus loin à la plus proche, puis le
 	-- noir, puis elles se rallument toutes ensemble.

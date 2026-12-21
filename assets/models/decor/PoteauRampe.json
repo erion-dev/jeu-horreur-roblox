@@ -1,0 +1,21 @@
+{
+ "taille": [
+  0.56,
+  4.25,
+  0.56
+ ],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "surfaces": {
+  "PoteauRampe_1": {
+   "couleur": "textures/decor/PoteauRampe_1_Couleur.jpg",
+   "rugosite": "textures/decor/PoteauRampe_1_Rugosite.jpg",
+   "relief": "textures/decor/PoteauRampe_1_Relief.jpg"
+  }
+ },
+ "triangles": 734,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}
