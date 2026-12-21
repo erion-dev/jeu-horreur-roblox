@@ -354,6 +354,17 @@ REPÈRES TECHNIQUES
   `gen_decor_models.py`, une source « polyhaven:<nom> » passe par lui. Hôtes autorisés dans
   l'environnement « Jeux Roblox » : api.polyhaven.com, dl.polyhaven.org (et api.poly.pizza,
   download.blender.org, pas encore utilisés).
+- UniRig (https://github.com/VAST-AI-Research/UniRig, licence MIT, demandé par le créateur) :
+  devine les os d'un modèle 3D et les poids de la peau.
+  `python3 tools/squelette_auto.py modele.fbx modele_os.fbx` (4 à 5 min ; première fois :
+  installation de 6 Go de poids et compilation, une dizaine de minutes, à refaire dans chaque
+  nouveau conteneur ; la lancer en arrière-plan). Officiellement une carte NVIDIA de 8 Go est
+  nécessaire (la GTX 1650 du créateur en a 4) : ici tout passe par le processeur, sans sa
+  machine, avec 6 Go de mémoire. Vérifié sur la girafe des auteurs et sur `Fillette.fbx`
+  (squelette juste ; tête et buste se plient bien, mais une robe ample touchée par les bras
+  s'étire si on les lève : poids à reprendre à la main). Os nommés `bone_0`... : toujours
+  regarder le modèle plié en image avant de l'utiliser. Moui garde `tools/rig_moui.py`. Hôtes
+  autorisés dans « Jeux Roblox » : huggingface.co, us.aws.cdn.hf.co, download.pytorch.org.
 - Plugin Claude Code « LihFolk » (https://github.com/lihfolk-cy/v2-vault, demandé par le
   créateur) : base de notes Roblox, skills `lihfolk:*` et contrôle automatique de chaque fichier
   Luau écrit. Installé par le script de l'environnement cloud « Jeux Roblox », figé sur le commit
