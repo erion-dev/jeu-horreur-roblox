@@ -481,8 +481,8 @@ REPÈRES TECHNIQUES
 - Icône et miniatures de la page du jeu : `python3 tools/gen_promo.py [--seulement icone|miniature]
   [--brouillon] [--finition] [--brut dossier]` (Blender Cycles : couloir construit pour l'image,
   vrai Moui posé par `apercu_moui.poser` d'après les poses de `mouipose.test.luau` retouchées
-  dans `pose_for`, images de `assets/decals/` ; puis finition numpy/OpenCV/Pillow et titre en
-  Cinzel, accroche en Special Elite) → `assets/promo/Icone.png`, `Icone_sans_titre.png` (512 px),
+  dans `pose_for`, cordon du sifflet refait par `whistle_cord`, images de `assets/decals/` ; puis
+  finition numpy/OpenCV/Pillow et titre en Cinzel, accroche en Special Elite) → `assets/promo/Icone.png`, `Icone_sans_titre.png` (512 px),
   `Miniature_fr.png`, `_en`, `_es`, `_pt` (1920 × 1080, accroche traduite : `TAGLINES`), à mettre à
   la main sur create.roblox.com
   (rendus bruts gardés dans `~/.cache/moui-promo`, `--finition` refait seulement l'affiche ;

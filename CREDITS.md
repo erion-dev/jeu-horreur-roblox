@@ -16,16 +16,15 @@ aucune adresse.
   (https://www.ianxmason.com/100style/), sous licence **CC-BY-4.0**
   (http://creativecommons.org/licenses/by/4.0/) ; conversion GLB de codepawl (Hugging Face).
   Modifié : cycles moyens transposés sur Moui, amplitude augmentée.
-- **L'icône et les miniatures** de la page du jeu (`assets/promo/`) montrent encore l'ancien Moui,
-  basé sur « Zombie fat »
+- **Ancien Moui** (plus utilisé, ni dans le jeu ni sur sa page) : `assets/source/zombie_fat/`, basé
+  sur « Zombie fat »
   (https://sketchfab.com/3d-models/zombie-fat-4e7f3c1886504a2ab4ee2a8350970d7a)
   par **Wili34986** (https://sketchfab.com/Wili34986),
-  sous licence **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/), modifié.
-  Fichiers d'origine : `assets/source/zombie_fat/`. Ce crédit s'en ira avec ces images.
+  sous licence **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/). Tant que la page du jeu
+  montre une image de l'ancien Moui, sa description garde ce nom.
 
 > Texte à recopier dans la description du jeu sur Roblox :
-> « Mouvements de Moui d'après "The 100STYLE Dataset" d'Ian Mason ; icône et miniatures d'après
-> "Zombie fat" de Wili34986 (Sketchfab). Licences CC-BY-4.0. »
+> « Mouvements de Moui d'après "The 100STYLE Dataset" d'Ian Mason, licence CC-BY-4.0. »
 
 ### Décor (Khronos glTF Sample Assets)
 

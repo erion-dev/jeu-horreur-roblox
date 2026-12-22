@@ -66,16 +66,16 @@ MOUI = (1.5, -3.4)  # Moui (x, y), face au joueur
 # Plans : caméra, visée, focale (mm), ouverture (f), taille, échantillons.
 SHOTS = {
     "miniature": {
-        "camera": (-0.9, -15.5, 4.7),
-        "aim": (0.55, 0.0, 5.6),
-        "lens": 22,
+        "camera": (-0.5, -12.6, 3.6),
+        "aim": (-0.7, -3.4, 5.5),
+        "lens": 24.5,
         "fstop": 5.6,
         "focus": "moui",
         "size": (1920, 1080),
-        "samples": 112,
-        "pose": "charge",
+        "samples": 80,
+        "pose": "cri",
         "fog": 0.02,
-        "glow": 14.0,
+        "glow": 5.0,
     },
     "icone": {
         "camera": None,  # placée d'après la tête de Moui
@@ -180,7 +180,11 @@ class Nodes:
     def mix(self, fac, a, b, blend="MIX"):
         n = self.new("ShaderNodeMix", data_type="RGBA", blend_type=blend)
         for sock, v in (("Factor", fac), ("A", a), ("B", b)):
-            target = n.inputs[sock] if sock == "Factor" else next(s for s in n.inputs if s.name == sock and s.type == "RGBA")
+            target = (
+                n.inputs[sock]
+                if sock == "Factor"
+                else next(s for s in n.inputs if s.name == sock and s.type == "RGBA")
+            )
             if isinstance(v, (int, float)):
                 target.default_value = v
             elif isinstance(v, tuple):
@@ -342,7 +346,11 @@ def plane(bpy, name, center, size, normal, mat, up=(0, 0, 1)):
     nz = Vector(normal).normalized()
     ny = Vector(up).normalized()
     nx = ny.cross(nz)
-    o.matrix_world = Matrix.Translation(center) @ Matrix((nx, ny, nz)).transposed().to_4x4() @ Matrix.Diagonal((size[0], size[1], 1, 1))
+    o.matrix_world = (
+        Matrix.Translation(center)
+        @ Matrix((nx, ny, nz)).transposed().to_4x4()
+        @ Matrix.Diagonal((size[0], size[1], 1, 1))
+    )
     o.data.materials.append(mat)
     return o
 
@@ -402,18 +410,35 @@ def build_corridor(bpy, rng):
         x = s * HALF
         segs = [(Y0, Y1)] if s > 0 else [(Y0, w0), (w1, Y1)]
         for a, b in segs:
-            block(bpy, "Cimaise", (min(x, x - s * 0.12), a, RAIL - 0.12), (max(x, x - s * 0.12), b, RAIL + 0.08), mats["bois"], 0.02)
-        block(bpy, "Plinthe", (min(x, x - s * 0.1), Y0, 0), (max(x, x - s * 0.1), Y1, 0.55), mats["bois"], 0.02)
+            block(
+                bpy,
+                "Cimaise",
+                (min(x, x - s * 0.12), a, RAIL - 0.12),
+                (max(x, x - s * 0.12), b, RAIL + 0.08),
+                mats["bois"],
+                0.02,
+            )
+        block(
+            bpy, "Plinthe", (min(x, x - s * 0.1), Y0, 0), (max(x, x - s * 0.1), Y1, 0.55), mats["bois"], 0.02
+        )
 
     # Fenêtre : encadrement, croisée à six carreaux (deux brisés), planches clouées en travers.
     d = 0.35
-    block(bpy, "Appui", (-HALF - 0.1, w0 - 0.2, wz0 - 0.15), (-HALF + 0.25, w1 + 0.2, wz0), mats["bois"], 0.03)
+    block(
+        bpy, "Appui", (-HALF - 0.1, w0 - 0.2, wz0 - 0.15), (-HALF + 0.25, w1 + 0.2, wz0), mats["bois"], 0.03
+    )
     for y in (w0, w1):
         block(bpy, "Montant", (-HALF - d, y - 0.18, wz0), (-HALF + 0.05, y + 0.18, wz1), mats["bois"], 0.02)
     for z in (wz0, wz1):
         block(bpy, "Traverse", (-HALF - d, w0, z - 0.18), (-HALF + 0.05, w1, z + 0.18), mats["bois"], 0.02)
     xm = -HALF - d * 0.6
-    block(bpy, "Meneau", (xm - 0.06, (w0 + w1) / 2 - 0.07, wz0), (xm + 0.06, (w0 + w1) / 2 + 0.07, wz1), mats["bois"])
+    block(
+        bpy,
+        "Meneau",
+        (xm - 0.06, (w0 + w1) / 2 - 0.07, wz0),
+        (xm + 0.06, (w0 + w1) / 2 + 0.07, wz1),
+        mats["bois"],
+    )
     for k in (1, 2):
         z = wz0 + (wz1 - wz0) * k / 3
         block(bpy, "Petitbois", (xm - 0.06, w0, z - 0.06), (xm + 0.06, w1, z + 0.06), mats["bois"])
@@ -427,12 +452,21 @@ def build_corridor(bpy, rng):
             pane.visible_shadow = False  # l'éclair passe à travers la vitre
     boards = [(5.1, 0.10), (6.7, -0.22), (8.0, 0.05), (9.4, 0.28)]
     for z, ang in boards:
-        b = block(bpy, "Planche", (-HALF + 0.08, w0 - 0.7, z - 0.32), (-HALF + 0.22, w1 + 0.7, z + 0.32), mats["boisclair"], 0.03)
+        b = block(
+            bpy,
+            "Planche",
+            (-HALF + 0.08, w0 - 0.7, z - 0.32),
+            (-HALF + 0.22, w1 + 0.7, z + 0.32),
+            mats["boisclair"],
+            0.03,
+        )
         b.rotation_euler = (ang, 0, 0)
         for y in (w0 - 0.4, w1 + 0.4):
             cylinder(bpy, "Clou", (-HALF + 0.2, y, z), (-HALF + 0.26, y, z), 0.05, mats["tuyau"], 8)
     # Dehors : ciel d'orage et un éclair.
-    sky = plane(bpy, "Ciel", (-70, -2, 14), (160, 70), (1, 0, 0), emissive(bpy, "Ciel", (0.25, 0.32, 0.5), 0.6))
+    sky = plane(
+        bpy, "Ciel", (-70, -2, 14), (160, 70), (1, 0, 0), emissive(bpy, "Ciel", (0.25, 0.32, 0.5), 0.6)
+    )
     sky.visible_shadow = False
     build_bolt(bpy, rng, (-60, -14, 0), (-60, 4, 44))
 
@@ -443,8 +477,13 @@ def build_corridor(bpy, rng):
         hang = y == -12
         z = HEIGHT - 0.25
         box = block(bpy, "Neon", (-0.45, y - 2.2, z - 0.25), (0.45, y + 2.2, z + 0.25), mats["boitier"], 0.04)
-        tube_mat = emissive(bpy, "TubeAllume", (0.78, 0.95, 0.85), 22 if y == 12 else 9) if on else mats["tube_mort"]
-        tubes = [cylinder(bpy, "Tube", (sx, y - 2.0, z - 0.33), (sx, y + 2.0, z - 0.33), 0.07, tube_mat, 10) for sx in (-0.2, 0.2)]
+        tube_mat = (
+            emissive(bpy, "TubeAllume", (0.78, 0.95, 0.85), 22 if y == 12 else 9) if on else mats["tube_mort"]
+        )
+        tubes = [
+            cylinder(bpy, "Tube", (sx, y - 2.0, z - 0.33), (sx, y + 2.0, z - 0.33), 0.07, tube_mat, 10)
+            for sx in (-0.2, 0.2)
+        ]
         if on:
             light = bpy.data.lights.new("Neon", "AREA")
             light.shape = "RECTANGLE"
@@ -460,7 +499,15 @@ def build_corridor(bpy, rng):
             pivot = (0.0, y - 2.2, HEIGHT)
             for o in [box, *tubes]:
                 rotate_about(o, pivot, (math.radians(38), math.radians(6), 0))
-            cylinder(bpy, "Fil", (0.0, y + 2.2, HEIGHT), rotated_point((0, y + 2.2, z), pivot, (math.radians(38), math.radians(6), 0)), 0.015, mats["noir"], 6)
+            cylinder(
+                bpy,
+                "Fil",
+                (0.0, y + 2.2, HEIGHT),
+                rotated_point((0, y + 2.2, z), pivot, (math.radians(38), math.radians(6), 0)),
+                0.015,
+                mats["noir"],
+                6,
+            )
 
     # Tuyaux sous le plafond, côté est, avec colliers.
     for x, z, r in ((4.9, HEIGHT - 0.7, 0.28), (5.45, HEIGHT - 0.55, 0.16)):
@@ -474,14 +521,42 @@ def build_corridor(bpy, rng):
         y0 = 3.2 + i * lw
         x0 = -HALF
         block(bpy, "Casier", (x0, y0 + 0.03, 0.25), (x0 + ld, y0 + lw - 0.03, lh), mats["casier"], 0.03)
-        door = block(bpy, "PorteCasier", (x0 + ld, y0 + 0.08, 0.6), (x0 + ld + 0.05, y0 + lw - 0.08, lh - 0.25), mats["casier"], 0.02)
+        door = block(
+            bpy,
+            "PorteCasier",
+            (x0 + ld, y0 + 0.08, 0.6),
+            (x0 + ld + 0.05, y0 + lw - 0.08, lh - 0.25),
+            mats["casier"],
+            0.02,
+        )
         for k in range(5):
             z = lh - 1.0 - k * 0.22
-            block(bpy, "Fente", (x0 + ld + 0.04, y0 + 0.35, z), (x0 + ld + 0.07, y0 + lw - 0.35, z + 0.07), mats["noir"])
-        cylinder(bpy, "Poignee", (x0 + ld + 0.05, y0 + lw - 0.3, 3.5), (x0 + ld + 0.18, y0 + lw - 0.3, 3.5), 0.06, mats["laiton"], 8)
+            block(
+                bpy,
+                "Fente",
+                (x0 + ld + 0.04, y0 + 0.35, z),
+                (x0 + ld + 0.07, y0 + lw - 0.35, z + 0.07),
+                mats["noir"],
+            )
+        cylinder(
+            bpy,
+            "Poignee",
+            (x0 + ld + 0.05, y0 + lw - 0.3, 3.5),
+            (x0 + ld + 0.18, y0 + lw - 0.3, 3.5),
+            0.06,
+            mats["laiton"],
+            8,
+        )
         if i == 2:
             rotate_about(door, (x0 + ld, y0 + 0.08, 0), (0, 0, math.radians(-24)))
-    block(bpy, "DessusCasiers", (-HALF, 3.2, lh), (-HALF + ld + 0.05, 3.2 + 7 * lw, lh + 0.15), mats["casier"], 0.03)
+    block(
+        bpy,
+        "DessusCasiers",
+        (-HALF, 3.2, lh),
+        (-HALF + ld + 0.05, 3.2 + 7 * lw, lh + 0.15),
+        mats["casier"],
+        0.03,
+    )
 
     # Portes du mur est : encadrement, battant à panneaux, vitre dépolie, poignée, numéro.
     for y, number in ((7.5, "12"), (31.0, "14")):
@@ -492,14 +567,49 @@ def build_corridor(bpy, rng):
     def img(key):
         return os.path.join(DECALS, key + ".png")
 
-    plane(bpy, "Silence", (HALF - 0.04, 3.4, 8.7), (3.0, 1.0), (-1, 0, 0), image_material(bpy, "Silence", img("Silence"), 0.5, dim=0.8))
-    plane(bpy, "Reglement", (HALF - 0.04, 24.6, 6.0), (1.5, 2.1), (-1, 0, 0), image_material(bpy, "Reglement", img("Reglement"), 0.7, dim=0.7))
-    plane(bpy, "Inscription", (-HALF + 0.03, 15.5, 9.4), (6.0, 2.25), (1, 0, 0), image_material(bpy, "Inscription", img("Inscription1"), 0.6))
-    plane(bpy, "Griffures", (HALF - 0.12, 9.6, 5.2), (1.6, 1.6), (-1, 0, 0), image_material(bpy, "Griffures", img("Griffures"), 0.6))
+    plane(
+        bpy,
+        "Silence",
+        (HALF - 0.04, 3.4, 8.7),
+        (3.0, 1.0),
+        (-1, 0, 0),
+        image_material(bpy, "Silence", img("Silence"), 0.5, dim=0.8),
+    )
+    plane(
+        bpy,
+        "Reglement",
+        (HALF - 0.04, 24.6, 6.0),
+        (1.5, 2.1),
+        (-1, 0, 0),
+        image_material(bpy, "Reglement", img("Reglement"), 0.7, dim=0.7),
+    )
+    plane(
+        bpy,
+        "Inscription",
+        (-HALF + 0.03, 15.5, 9.4),
+        (6.0, 2.25),
+        (1, 0, 0),
+        image_material(bpy, "Inscription", img("Inscription1"), 0.6),
+    )
+    plane(
+        bpy,
+        "Griffures",
+        (HALF - 0.12, 9.6, 5.2),
+        (1.6, 1.6),
+        (-1, 0, 0),
+        image_material(bpy, "Griffures", img("Griffures"), 0.6),
+    )
     # Portrait : cadre doré sombre, toile.
     py, pz = 19.0, 7.0
     block(bpy, "Cadre", (HALF - 0.16, py - 1.35, pz - 1.7), (HALF, py + 1.35, pz + 1.7), mats["laiton"], 0.06)
-    plane(bpy, "Portrait", (HALF - 0.17, py, pz), (2.2, 2.85), (-1, 0, 0), image_material(bpy, "Portrait", img("Portrait1"), 0.45, alpha=False))
+    plane(
+        bpy,
+        "Portrait",
+        (HALF - 0.17, py, pz),
+        (2.2, 2.85),
+        (-1, 0, 0),
+        image_material(bpy, "Portrait", img("Portrait1"), 0.45, alpha=False),
+    )
     # Par terre : éclats de verre sous la fenêtre, pages, une chaise renversée.
     shards(bpy, mats["verre"], rng)
     pages(bpy, rng)
@@ -517,20 +627,52 @@ def rotate_about(obj, pivot, euler):
     from mathutils import Euler, Matrix, Vector
 
     r = Euler(euler).to_matrix().to_4x4()
-    obj.matrix_world = Matrix.Translation(Vector(pivot)) @ r @ Matrix.Translation(-Vector(pivot)) @ obj.matrix_world
+    obj.matrix_world = (
+        Matrix.Translation(Vector(pivot)) @ r @ Matrix.Translation(-Vector(pivot)) @ obj.matrix_world
+    )
 
 
 def build_door(bpy, mats, y, rng):
     x = HALF
     w, h = 4.2, 9.4
     for s in (-1, 1):
-        block(bpy, "Chambranle", (x - 0.22, y + s * w / 2 - 0.25, 0), (x, y + s * w / 2 + 0.25, h + 0.3), mats["bois"], 0.04)
-    block(bpy, "Chambranle", (x - 0.22, y - w / 2 - 0.25, h), (x, y + w / 2 + 0.25, h + 0.5), mats["bois"], 0.04)
+        block(
+            bpy,
+            "Chambranle",
+            (x - 0.22, y + s * w / 2 - 0.25, 0),
+            (x, y + s * w / 2 + 0.25, h + 0.3),
+            mats["bois"],
+            0.04,
+        )
+    block(
+        bpy, "Chambranle", (x - 0.22, y - w / 2 - 0.25, h), (x, y + w / 2 + 0.25, h + 0.5), mats["bois"], 0.04
+    )
     block(bpy, "Battant", (x - 0.1, y - w / 2, 0), (x, y + w / 2, h), mats["bois"], 0.03)
     for z0, z1 in ((0.8, 4.0),):
-        block(bpy, "Panneau", (x - 0.16, y - w / 2 + 0.45, z0), (x - 0.08, y + w / 2 - 0.45, z1), mats["bois"], 0.05)
-    block(bpy, "VitreDepolie", (x - 0.13, y - w / 2 + 0.55, 5.0), (x - 0.09, y + w / 2 - 0.55, 8.6), mats["givre"])
-    cylinder(bpy, "Poignee", (x - 0.1, y - w / 2 + 0.45, 4.4), (x - 0.4, y - w / 2 + 0.45, 4.4), 0.08, mats["laiton"], 10)
+        block(
+            bpy,
+            "Panneau",
+            (x - 0.16, y - w / 2 + 0.45, z0),
+            (x - 0.08, y + w / 2 - 0.45, z1),
+            mats["bois"],
+            0.05,
+        )
+    block(
+        bpy,
+        "VitreDepolie",
+        (x - 0.13, y - w / 2 + 0.55, 5.0),
+        (x - 0.09, y + w / 2 - 0.55, 8.6),
+        mats["givre"],
+    )
+    cylinder(
+        bpy,
+        "Poignee",
+        (x - 0.1, y - w / 2 + 0.45, 4.4),
+        (x - 0.4, y - w / 2 + 0.45, 4.4),
+        0.08,
+        mats["laiton"],
+        10,
+    )
     block(bpy, "Plaque", (x - 0.14, y - 0.4, 9.65), (x - 0.1, y + 0.4, 10.05), mats["laiton"], 0.02)
 
 
@@ -572,7 +714,16 @@ def shards(bpy, mat, rng):
         cy = rng.uniform(w0 - 1.5, w1 + 1.0) - abs(rng.normal(0, 1.0))
         r = rng.uniform(0.05, 0.28)
         a0 = rng.uniform(0, 2 * math.pi)
-        verts = [bm.verts.new((cx + r * math.cos(a0 + k * 2.1 + rng.normal(0, 0.3)), cy + r * math.sin(a0 + k * 2.1 + rng.normal(0, 0.3)), 0.012 + rng.uniform(0, 0.02))) for k in range(3)]
+        verts = [
+            bm.verts.new(
+                (
+                    cx + r * math.cos(a0 + k * 2.1 + rng.normal(0, 0.3)),
+                    cy + r * math.sin(a0 + k * 2.1 + rng.normal(0, 0.3)),
+                    0.012 + rng.uniform(0, 0.02),
+                )
+            )
+            for k in range(3)
+        ]
         bm.faces.new(verts)
     bm.to_mesh(mesh)
     bm.free()
@@ -587,7 +738,15 @@ def pages(bpy, rng):
     mat = image_material(bpy, "Page", os.path.join(DECALS, "Papier.png"), 0.8)
     spots = [(-2.8, -7.5, 0.4), (-0.6, -4.2, -0.6), (2.2, -9.2, 1.9), (-3.9, 1.2, 2.6), (0.4, 9.0, 0.9)]
     for i, (x, y, a) in enumerate(spots):
-        o = plane(bpy, "Page", (x, y, 0.02 + i * 0.003), (0.85, 1.06), (0, 0, 1), mat, up=(math.sin(a), math.cos(a), 0))
+        o = plane(
+            bpy,
+            "Page",
+            (x, y, 0.02 + i * 0.003),
+            (0.85, 1.06),
+            (0, 0, 1),
+            mat,
+            up=(math.sin(a), math.cos(a), 0),
+        )
         bend = o.modifiers.new("Courbe", "SIMPLE_DEFORM")
         bend.deform_method = "BEND"
         bend.angle = rng.uniform(0.3, 0.7)
@@ -607,7 +766,11 @@ def chair(bpy, mats, at, rng):
             parts.append(cylinder(bpy, "Pied", (sx, sy, 0), (sx, sy, top), 0.07, mats["tuyau"], 8))
     from mathutils import Matrix
 
-    m = Matrix.Translation((x, y, 0.9)) @ Matrix.Rotation(math.radians(35), 4, "Z") @ Matrix.Rotation(math.radians(88), 4, "Y")
+    m = (
+        Matrix.Translation((x, y, 0.9))
+        @ Matrix.Rotation(math.radians(35), 4, "Z")
+        @ Matrix.Rotation(math.radians(88), 4, "Y")
+    )
     for p in parts:
         p.matrix_world = m @ p.matrix_world
 
@@ -619,7 +782,9 @@ def chair(bpy, mats, at, rng):
 
 def export_poses():
     out = os.path.join(tempfile.mkdtemp(), "poses.json")
-    subprocess.run(["lune", "run", "dev/tests/mouipose.test.luau", out], cwd=ROOT, check=True, capture_output=True)
+    subprocess.run(
+        ["lune", "run", "dev/tests/mouipose.test.luau", out], cwd=ROOT, check=True, capture_output=True
+    )
     with open(out, encoding="utf-8") as f:
         return json.load(f)
 
@@ -627,7 +792,7 @@ def export_poses():
 def pose_for(poses, name):
     """Poses de MouiPose retouchées pour l'affiche (angles du repère de Moui : X sa droite,
     Y haut, Z arrière ; rx > 0 lève la tête)."""
-    pose = json.loads(json.dumps(poses["poses"]["course"]))
+    pose = json.loads(json.dumps(poses["poses"]["cri" if name == "cri" else "course"]))
 
     def add(bone, rx=0.0, ry=0.0, rz=0.0):
         r = pose.setdefault(bone, {"r": [0, 0, 0]})["r"]
@@ -635,19 +800,17 @@ def pose_for(poses, name):
         r[1] += ry
         r[2] += rz
 
-    if name == "charge":
-        # Il fonce sur le joueur pour l'attraper : buste penché en avant, tête relevée qui le
-        # fixe, bras ramenés devant lui et tendus vers le joueur, mains en griffes. (Au repos,
-        # le modèle a les bras écartés : rz les ramène vers le corps, rx les lève devant.)
-        add("Ventre", -0.22)
-        add("Poitrine", -0.06)
-        add("Tete", 0.42, 0.06)
-        add("BrasG", -0.4, 0, 0.12)
-        add("BrasD", -0.25, 0, -0.12)
-        add("AvantBrasG", 0.15)
-        add("AvantBrasD", 0.1)
-        add("MainG", 0.5)
-        add("MainD", 0.5)
+    if name == "cri":
+        # Il hurle, penché sur nous, une main tendue. (Au repos, le modèle a les bras écartés :
+        # rz les ramène vers le corps, rx les lève devant.)
+        add("Ventre", -0.25)
+        add("Poitrine", -0.05, -0.1)
+        add("Tete", -0.1, -0.1, 0.08)
+        add("BrasG", 0.75, 0.1, 0.1)
+        add("AvantBrasG", -0.1)
+        add("MainG", -0.3)
+        add("BrasD", 0.45, 0, -0.1)
+        add("MainD", -0.2)
     elif name == "regard":
         # Gros plan : penché sur le joueur, la tête un peu de travers, bras ouverts.
         add("Ventre", -0.3)
@@ -690,6 +853,10 @@ def load_moui(bpy, glow):
 
     arm, pieces = apercu_moui.charger()
     enrich_moui(pieces, glow)
+    for obj in pieces:  # contours lisses en gros plan
+        if obj.name.split(".")[0] in ("Visage", "Corps"):
+            smooth = obj.modifiers.new("Lisse", "SUBSURF")
+            smooth.levels = smooth.render_levels = 1
     return arm
 
 
@@ -700,8 +867,104 @@ def place_moui(bpy, arm, pose):
     # Le modèle regarde vers -y : il fait face au joueur, tourné un peu vers lui.
     apercu_moui.poser(arm, pose)
     x, y = MOUI
-    arm.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(-8), 4, "Z") @ arm.matrix_world
+    arm.matrix_world = (
+        Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(-8), 4, "Z") @ arm.matrix_world
+    )
     bpy.context.view_layer.update()
+
+
+def whistle_cord(bpy, arm):
+    """Cordon du sifflet, une fois Moui posé : le modèle du jeu a un tube à six pans qui s'écarte
+    de l'épaule quand il se penche ; l'affiche a un cordon rond, couché sur la peau."""
+    import bmesh
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    pieces = {o.name.split(".")[0]: o for o in arm.children if o.type == "MESH"}
+    gear = pieces["Attirail"]
+    deps = bpy.context.evaluated_depsgraph_get()
+    posed = gear.evaluated_get(deps)
+    points = [posed.matrix_world @ v.co for v in posed.data.vertices]
+    skin = BVHTree.FromObject(pieces["Corps"], deps)
+    to_skin = pieces["Corps"].matrix_world
+    from_skin = to_skin.inverted()
+
+    # Les trois tubes du cordon : anneaux de six points, sur la poitrine et le cou.
+    bm = bmesh.new()
+    bm.from_mesh(gear.data)
+    seen, tubes = set(), []
+    for start in bm.verts:
+        if start.index in seen:
+            continue
+        seen.add(start.index)
+        todo, island = [start], []
+        while todo:
+            v = todo.pop()
+            island.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w.index not in seen:
+                    seen.add(w.index)
+                    todo.append(w)
+        rest = [gear.matrix_world @ v.co for v in island]
+        low, high = min(q.z for q in rest), max(q.z for q in rest)
+        if len(island) >= 54 and len(island) % 6 == 0 and low > 6.2 and high > 6.7:
+            tubes.append(sorted(island, key=lambda v: v.index))
+    if len(tubes) != 3:
+        raise SystemExit(f"cordon du sifflet : {len(tubes)} tubes trouvés au lieu de 3")
+    mat = bpy.data.materials.new("Cordon")
+    mat.use_nodes = True
+    n = Nodes(mat)
+    bsdf = next(x for x in n.nt.nodes if x.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.9
+    place = n.new("ShaderNodeTexCoord").outputs["Object"]
+    wear = n.new("ShaderNodeTexNoise")
+    wear.inputs["Scale"].default_value = 5
+    n.link(place, wear.inputs["Vector"])
+    color = n.new("ShaderNodeValToRGB")
+    color.color_ramp.elements[0].position, color.color_ramp.elements[1].position = 0.35, 0.7
+    color.color_ramp.elements[0].color = (0.01, 0.003, 0.003, 1)
+    color.color_ramp.elements[1].color = (0.075, 0.01, 0.008, 1)
+    n.link(wear.outputs[0], color.inputs[0])
+    n.link(color.outputs[0], bsdf.inputs["Base Color"])
+    twist = n.new("ShaderNodeTexWave")  # brins tordus
+    twist.bands_direction = "DIAGONAL"
+    twist.inputs["Scale"].default_value = 9
+    twist.inputs["Distortion"].default_value = 1.5
+    n.link(place, twist.inputs["Vector"])
+    bump = n.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.9
+    bump.inputs["Distance"].default_value = 0.02
+    n.link(twist.outputs[1], bump.inputs["Height"])
+    n.link(bump.outputs[0], bsdf.inputs["Normal"])
+    for tube in tubes:
+        line = []
+        for k in range(0, len(tube), 6):
+            center = sum((points[v.index] for v in tube[k : k + 6]), Vector()) / 6
+            hit = skin.find_nearest(from_skin @ center)
+            on_skin = to_skin @ hit[0] + (to_skin.to_3x3() @ hit[1]).normalized() * 0.03
+            line.append(on_skin if (on_skin - center).length < 0.8 else center)
+        for _ in range(2):
+            line = [
+                q if k in (0, len(line) - 1) else (line[k - 1] + q * 2 + line[k + 1]) / 4
+                for k, q in enumerate(line)
+            ]
+        curve = bpy.data.curves.new("Cordon", "CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = 0.032
+        curve.bevel_resolution = 4
+        curve.resolution_u = 8
+        spline = curve.splines.new("NURBS")
+        spline.points.add(len(line) - 1)
+        for point, q in zip(spline.points, line):
+            point.co = (*q, 1)
+        spline.order_u = 4
+        spline.use_endpoint_u = True
+        curve.materials.append(mat)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("Cordon", curve))
+    bmesh.ops.delete(bm, geom=[v for tube in tubes for v in tube], context="VERTS")
+    bm.to_mesh(gear.data)
+    bm.free()
 
 
 def eye_points(bpy, arm):
@@ -776,9 +1039,22 @@ def add_lights(bpy, flash_target):
 
     # Éclair : lumière lointaine (soleil) qui n'entre dans le couloir fermé que par la fenêtre,
     # entre les planches : rayons dans la brume, bandes sur le sol et sur Moui.
-    sun = light("SUN", "Orage", (0, 0, 0), None, 22.0, (0.62, 0.72, 1.0), angle=math.radians(0.8))
+    sun = light("SUN", "Orage", (0, 0, 0), None, 16.0, (0.62, 0.72, 1.0), angle=math.radians(0.8))
     sun.rotation_euler = Vector((-1.0, 0.25, 0.3)).to_track_quat("Z", "Y").to_euler()
     return lights
+
+
+def rim_light(bpy, loc, target, energy, size=1.5):
+    """Liseré froid derrière Moui : le détache du fond, sans éclairer la brume."""
+    data = bpy.data.lights.new("Lisere", "AREA")
+    data.energy = energy
+    data.size = size
+    data.color = (0.55, 0.68, 1.0)
+    o = bpy.data.objects.new("Lisere", data)
+    bpy.context.scene.collection.objects.link(o)
+    o.visible_volume_scatter = False
+    o.location = loc
+    look_at(o, target)
 
 
 def flashlight(bpy, cam_loc, target, energy=9000, size=34, blend=0.55):
@@ -843,13 +1119,19 @@ def render_shot(name, draft):
     build_corridor(bpy, rng)
     add_fog(bpy, cfg["fog"])
     place_moui(bpy, arm, pose_for(export_poses(), cfg["pose"]))
+    whistle_cord(bpy, arm)
     head = bone_point(arm, "Tete", 0.35)
     chest = bone_point(arm, "Poitrine", 0.5)
     storm = add_lights(bpy, chest)[0]
     if name == "miniature":
         loc = Vector(cfg["camera"])
-        cam = camera(bpy, loc, cfg["aim"], cfg["lens"], cfg["fstop"], chest)
-        flashlight(bpy, loc, chest.lerp(head, 0.95), 6000, 40, 0.8)
+        camera(bpy, loc, cfg["aim"], cfg["lens"], cfg["fstop"], head)
+        # Lampe du joueur tenue bas : le visage est éclairé par en dessous.
+        lamp = flashlight(bpy, loc, head, 3000, 60, 0.8)
+        lamp.location = loc + Vector((-0.6, 0.4, -2.2))
+        look_at(lamp, chest.lerp(head, 0.8))
+        for x, energy in ((-3.6, 130), (5.4, 90)):
+            rim_light(bpy, (x, 0.6, 9.6), Vector((1.4, -4.6, 6.2)), energy, 1.6)
     else:
         # Visage vu de trois quarts, d'un peu plus bas, à quelques studs ; point sur l'œil luisant.
         eyes, amber = eye_points(bpy, arm)
@@ -857,22 +1139,18 @@ def render_shot(name, draft):
         side = toward.cross(Vector((0, 0, 1))).normalized()
         loc = eyes + toward * 3.5 + side * 1.0 + Vector((0, 0, -0.4))
         aim = eyes + Vector((0, 0, -0.32))
-        cam = camera(bpy, loc, aim, cfg["lens"], cfg["fstop"], amber)
+        camera(bpy, loc, aim, cfg["lens"], cfg["fstop"], amber)
         lamp = flashlight(bpy, loc, eyes, 950, 26)
         lamp.location = loc - side * 1.1 + Vector((0, 0, -1.3))
         look_at(lamp, eyes + Vector((0, 0, -0.55)))
         # Pas d'éclair sur le visage : un liseré froid derrière lui, de chaque côté.
         storm.data.energy = 0
         for k, s in ((1, 1), (-1, 0.5)):
-            rim = bpy.data.lights.new("Lisere", "AREA")
-            rim.energy = 140 * s
-            rim.size = 1.5
-            rim.color = (0.55, 0.68, 1.0)
-            o = bpy.data.objects.new("Lisere", rim)
-            bpy.context.scene.collection.objects.link(o)
-            o.location = eyes - toward * 3.0 + side * (2.6 * k) + Vector((0, 0, 1.6))
-            look_at(o, eyes + Vector((0, 0, -0.4)))
-    del cam
+            place = eyes - toward * 3.0 + side * (2.6 * k) + Vector((0, 0, 1.6))
+            rim_light(bpy, place, eyes + Vector((0, 0, -0.4)), 140 * s)
+        # Un reflet froid sur la main tendue du premier plan, sinon toute noire.
+        hand = bone_point(arm, "MainD", 1.0)
+        rim_light(bpy, hand + side * 1.2 + toward * 1.2 + Vector((0, 0, 0.9)), hand, 30, 0.6)
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, f"{name}{'_brouillon' if draft else ''}.png")
     render(bpy, path)
@@ -985,10 +1263,10 @@ def worn_mask(size, rng, scale, amount):
     return 1 - smoothstep(1 - amount - 0.05, 1 - amount + 0.05, v)
 
 
-def draw_title(img, rng, box, title_px, tagline=None, tag_px=0, align="left", spread=1.0):
+def draw_title(img, rng, box, title_px, tagline=None, tag_px=0, align="left", spread=1.0, lines=(TITLE,)):
     """Titre en capitales romaines, gravé et usé (filet clair, ombre portée, halo sombre),
     accroche à la machine à écrire en dessous. `box` = (x, y) du coin haut gauche (ou du
-    centre haut si align = "center")."""
+    centre haut si align = "center") ; `lines` : le titre, une ou plusieurs lignes."""
     import cv2
     from PIL import Image, ImageDraw, ImageFont
 
@@ -998,29 +1276,37 @@ def draw_title(img, rng, box, title_px, tagline=None, tag_px=0, align="left", sp
     d = ImageDraw.Draw(layer)
     # Espacement des lettres : chaque lettre posée à la main.
     gap = title_px * 0.06 * spread
-    widths = [d.textlength(c, font=font) for c in TITLE]
-    total = sum(widths) + gap * (len(TITLE) - 1)
     x0, y0 = box
+    total = 0
+    for row, line in enumerate(lines):
+        widths = [d.textlength(c, font=font) for c in line]
+        length = sum(widths) + gap * (len(line) - 1)
+        total = max(total, length)
+        x = x0 - length / 2 if align == "center" else x0
+        for c, cw in zip(line, widths):
+            d.text((x, y0 + row * title_px * 0.92), c, font=font, fill=255)
+            x += cw + gap
     if align == "center":
         x0 -= total / 2
-    x = x0
-    for c, cw in zip(TITLE, widths):
-        d.text((x, y0), c, font=font, fill=255)
-        x += cw + gap
     alpha = np.asarray(layer, dtype=np.float32) / 255
     bbox = np.argwhere(alpha > 0.5)
     top, bottom = bbox[:, 0].min(), bbox[:, 0].max()
     # Halo sombre derrière (lisibilité), ombre portée, usure.
     halo = cv2.GaussianBlur(alpha, (0, 0), title_px * 0.35)
     img = img * (1 - 0.65 * np.clip(halo * 1.6, 0, 1))[..., None]
-    shadow = np.roll(cv2.GaussianBlur(alpha, (0, 0), title_px * 0.03), (int(title_px * 0.04), int(title_px * 0.03)), (0, 1))
+    shadow = np.roll(
+        cv2.GaussianBlur(alpha, (0, 0), title_px * 0.03), (int(title_px * 0.04), int(title_px * 0.03)), (0, 1)
+    )
     img = img * (1 - 0.8 * shadow)[..., None]
     wear = worn_mask((h, w), rng, max(3, title_px // 10), 0.16)
     a = alpha * wear
     # Os jauni, un peu plus sombre en bas des lettres ; filet clair en haut à gauche.
     yy = np.arange(h, dtype=np.float32)[:, None]
-    tgrad = np.clip((yy - top) / max(1, bottom - top), 0, 1)
-    color = np.stack([0.93 - 0.2 * tgrad, 0.88 - 0.22 * tgrad, 0.78 - 0.24 * tgrad], -1) * np.ones((1, w, 1), np.float32)
+    cap = max(1, bottom - top - (len(lines) - 1) * title_px * 0.92)  # hauteur d'une ligne
+    tgrad = np.clip(((yy - top) % (title_px * 0.92)) / cap, 0, 1)
+    color = np.stack([0.93 - 0.2 * tgrad, 0.88 - 0.22 * tgrad, 0.78 - 0.24 * tgrad], -1) * np.ones(
+        (1, w, 1), np.float32
+    )
     edge = np.clip(alpha - np.roll(alpha, (2, 2), (0, 1)), 0, 1)
     color = color + 0.15 * edge[..., None]
     # Tache de sang qui coule de deux lettres.
@@ -1055,7 +1341,10 @@ def finish(raw, kind, rng, lang=None, titled=True):
     h, w = img.shape[:2]
     if titled:
         if kind == "miniature":
-            img = draw_title(img, rng, (int(w * 0.045), int(h * 0.06)), int(h * 0.15), TAGLINES[lang], int(h * 0.058))
+            box = (int(w * 0.045), int(h * 0.05))
+            img = draw_title(
+                img, rng, box, int(h * 0.175), TAGLINES[lang], int(h * 0.06), lines=TITLE.split()
+            )
         else:
             img = draw_title(img, rng, (w // 2, int(h * 0.80)), int(h * 0.105), align="center", spread=0.6)
     return img
@@ -1089,7 +1378,10 @@ def main():
         raw = os.path.join(CACHE, f"{name}{'_brouillon' if args.brouillon else ''}.png")
         if not (args.finition and os.path.exists(raw)):
             # Un plan = une scène Blender neuve (sous-processus : rien ne traîne d'un plan à l'autre).
-            subprocess.run([sys.executable, __file__, "--rendu", name] + (["--brouillon"] if args.brouillon else []), check=True)
+            subprocess.run(
+                [sys.executable, __file__, "--rendu", name] + (["--brouillon"] if args.brouillon else []),
+                check=True,
+            )
         if args.brut:
             os.makedirs(args.brut, exist_ok=True)
             shutil.copy(raw, os.path.join(args.brut, os.path.basename(raw)))
@@ -1097,11 +1389,19 @@ def main():
         if name == "miniature":
             for lang in TAGLINES:
                 size = (640, 360) if args.brouillon else (1920, 1080)
-                save(finish(raw, name, np.random.default_rng(11), lang), os.path.join(out, f"Miniature_{lang}.png"), size)
+                save(
+                    finish(raw, name, np.random.default_rng(11), lang),
+                    os.path.join(out, f"Miniature_{lang}.png"),
+                    size,
+                )
         else:
             size = (512, 512)
             save(finish(raw, name, rng), os.path.join(out, "Icone.png"), size)
-            save(finish(raw, name, np.random.default_rng(11), titled=False), os.path.join(out, "Icone_sans_titre.png"), size)
+            save(
+                finish(raw, name, np.random.default_rng(11), titled=False),
+                os.path.join(out, "Icone_sans_titre.png"),
+                size,
+            )
 
 
 if __name__ == "__main__":

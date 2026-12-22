@@ -1325,7 +1325,7 @@ do
 				text = label.Text
 			end
 		end
-		for _, needle in { "Wili34986", "Eric Chadwick", "Lee Perry-Smith", "CC BY 4.0", "CC BY 3.0" } do
+		for _, needle in { "Ian Mason", "Eric Chadwick", "Lee Perry-Smith", "CC BY 4.0", "CC BY 3.0" } do
 			check(`parloir : crédits mentionnent {needle}`, string.find(text, needle, 1, true) ~= nil)
 		end
 	end
