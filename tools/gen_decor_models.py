@@ -34,7 +34,11 @@ from gen_meubles import preview  # noqa: E402
 
 CACHE = os.path.join(os.path.expanduser("~"), ".cache", "moui-decor")
 COMMIT = "6927e3f720516e33929f0361d564a2c075f4b3d2"
-URL = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/" + COMMIT + "/Models/{0}/glTF-Binary/{0}.glb"
+URL = (
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/"
+    + COMMIT
+    + "/Models/{0}/glTF-Binary/{0}.glb"
+)
 
 # clé -> source et réglages :
 #   taille  (l, h, p) en studs ; un nombre seul = hauteur, proportions gardées
@@ -47,19 +51,66 @@ URL = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/" + COM
 #   terne   mélange vers un brun poussiéreux (0 à 1) ; rugueux : ajouté à la rugosité
 #   centre  position du milieu du dessous dans le repère du meuble
 MODELS = {
-    "Crane": {"source": "ScatteringSkull", "taille": 0.8, "tris": 5000, "tex": 512, "terne": 0.3, "teinte": {"": (206, 190, 156)}},
-    "Canape": {"source": "SheenWoodLeatherSofa", "taille": 3.1, "tris": 15000, "terne": 0.35, "rugueux": 0.25, "drop": ("Fringe",)},
-    "FauteuilDamas": {"source": "ChairDamaskPurplegold", "taille": 2.9, "tris": 9000, "terne": 0.25, "drop": ("label",), "teinte": {"fabric": (92, 34, 36)}},
-    "ChaiseBois": {"source": "polyhaven:painted_wooden_chair_01", "taille": 3.6, "tris": 2500, "teinte": {"": (104, 70, 44)}},
-    "TableDeChevet": {"source": "polyhaven:painted_wooden_nightstand", "taille": 2.2, "tris": 2500, "terne": 0.15},
-    "ChevetSculpte": {"source": "polyhaven:ClassicNightstand_01", "taille": 2.2, "tris": 3500, "releve": 0.72},
+    "Crane": {
+        "source": "ScatteringSkull",
+        "taille": 0.8,
+        "tris": 5000,
+        "tex": 512,
+        "terne": 0.3,
+        "teinte": {"": (206, 190, 156)},
+    },
+    "Canape": {
+        "source": "SheenWoodLeatherSofa",
+        "taille": 3.1,
+        "tris": 15000,
+        "terne": 0.35,
+        "rugueux": 0.25,
+        "drop": ("Fringe",),
+    },
+    "FauteuilDamas": {
+        "source": "ChairDamaskPurplegold",
+        "taille": 2.9,
+        "tris": 9000,
+        "terne": 0.25,
+        "drop": ("label",),
+        "teinte": {"fabric": (92, 34, 36)},
+    },
+    "ChaiseBois": {
+        "source": "polyhaven:painted_wooden_chair_01",
+        "taille": 3.6,
+        "tris": 2500,
+        "teinte": {"": (104, 70, 44)},
+    },
+    "TableDeChevet": {
+        "source": "polyhaven:painted_wooden_nightstand",
+        "taille": 2.2,
+        "tris": 2500,
+        "terne": 0.15,
+    },
+    "ChevetSculpte": {
+        "source": "polyhaven:ClassicNightstand_01",
+        "taille": 2.2,
+        "tris": 3500,
+        "releve": 0.72,
+    },
     "FauteuilRoulant": {"source": "polyhaven:wheelchair_01", "taille": 3.7, "tris": 12000, "terne": 0.25},
     "GrandLit": {"source": "polyhaven:GothicBed_01", "taille": 5.4, "tris": 12000, "releve": 0.78},
-    "Comtoise": {"source": "polyhaven:vintage_grandfather_clock_01", "taille": 9.0, "tris": 5000, "releve": 0.88},
+    "Comtoise": {
+        "source": "polyhaven:vintage_grandfather_clock_01",
+        "taille": 9.0,
+        "tris": 5000,
+        "releve": 0.88,
+    },
     "Buste": {"source": "polyhaven:marble_bust_01", "taille": 1.9, "tris": 7000, "terne": 0.25},
     # Dortoirs.
     "LitFer": {"source": "polyhaven:old_bed_frame", "taille": (3.7, 3.5, 7.25), "tris": 9000},
-    "Placard": {"source": "polyhaven:GothicCabinet_01", "taille": (5.5, 8.7, 2.9), "tris": 12000, "releve": 0.72, "centre": (0, 0, 0.1)},
+    "Placard": {
+        "source": "polyhaven:GothicCabinet_01",
+        "taille": (5.5, 8.7, 2.9),
+        "tris": 12000,
+        "releve": 0.72,
+        "centre": (0, 0, 0.1),
+    },
     "Malle": {"source": "polyhaven:treasure_chest", "taille": (3.8, 2.3, 2.4), "tris": 9000, "terne": 0.2},
     "Valises": {"source": "polyhaven:vintage_suitcase", "taille": 1.7, "tris": 7000, "terne": 0.2},
     "Caisson": {"source": "polyhaven:wooden_crate_01", "taille": 1.25, "tris": 4000, "tex": 512},
@@ -72,8 +123,20 @@ MODELS = {
     "Baquet": {"source": "polyhaven:wooden_bucket_02", "taille": 1.1, "tris": 4000, "tex": 512},
     "Balai": {"source": "polyhaven:wooden_broom", "taille": 4.8, "tris": 6000, "tex": 512, "terne": 0.2},
     "Panier": {"source": "polyhaven:wicker_basket_01", "taille": 0.8, "tris": 9000, "tex": 512},
-    "Bouteilles": {"source": "polyhaven:wine_bottles_01", "taille": 1.05, "tris": 6000, "tex": 512, "terne": 0.2, "jette": ("wine_red", "wine_clear", "wine_light"),
-                   "teinte": {"glass_orange": (58, 34, 14), "glass_yellow": (62, 60, 26), "glass_clear": (66, 78, 70), "glass_green": (26, 46, 26)}},
+    "Bouteilles": {
+        "source": "polyhaven:wine_bottles_01",
+        "taille": 1.05,
+        "tris": 6000,
+        "tex": 512,
+        "terne": 0.2,
+        "jette": ("wine_red", "wine_clear", "wine_light"),
+        "teinte": {
+            "glass_orange": (58, 34, 14),
+            "glass_yellow": (62, 60, 26),
+            "glass_clear": (66, 78, 70),
+            "glass_green": (26, 46, 26),
+        },
+    },
     "Arrosoir": {"source": "polyhaven:watering_can_metal_01", "taille": 0.9, "tris": 5000, "tex": 512},
     "Hache": {"source": "polyhaven:wooden_axe", "taille": 2.6, "tris": 3000, "tex": 512},
     "Echelle": {"source": "polyhaven:wooden_ladder", "taille": 4.6, "tris": 5000, "tex": 512},
@@ -85,9 +148,20 @@ MODELS = {
     "Rat": {"source": "polyhaven:street_rat", "taille": 0.36, "tris": 5000, "tex": 512},
     "PoeleFonte": {"source": "polyhaven:barrel_stove", "taille": 4.0, "tris": 9000},
     # Bureaux, chapelle, salons.
-    "CadrePortrait": {"source": "polyhaven:fancy_picture_frame_02", "taille": (2.9, 3.6, 0.3), "tris": 6000, "terne": 0.2},
+    "CadrePortrait": {
+        "source": "polyhaven:fancy_picture_frame_02",
+        "taille": (2.9, 3.6, 0.3),
+        "tris": 6000,
+        "terne": 0.2,
+    },
     "Miroir": {"source": "polyhaven:ornate_mirror_01", "taille": 3.6, "tris": 9000, "terne": 0.2},
-    "LampePetrole": {"source": "polyhaven:vintage_oil_lamp", "taille": 2.2, "tris": 5000, "tex": 512, "terne": 0.2},
+    "LampePetrole": {
+        "source": "polyhaven:vintage_oil_lamp",
+        "taille": 2.2,
+        "tris": 5000,
+        "tex": 512,
+        "terne": 0.2,
+    },
     "Radio": {"source": "polyhaven:vintage_radio_transceiver", "taille": 1.4, "tris": 12000},
     "Microscope": {"source": "polyhaven:vintage_microscope", "taille": 1.25, "tris": 8000, "tex": 512},
     "Bequilles": {"source": "polyhaven:vintage_crutches_01", "taille": 4.6, "tris": 6000, "tex": 512},
@@ -97,11 +171,24 @@ MODELS = {
     "Calices": {"source": "polyhaven:brass_goblets", "taille": 0.7, "tris": 8000, "tex": 512},
     "Statue": {"source": "polyhaven:gothic_statue", "taille": 5.2, "tris": 14000, "terne": 0.3},
     "Commode": {"source": "polyhaven:GothicCommode_01", "taille": 3.2, "tris": 9000, "releve": 0.72},
-    "Vaisselier": {"source": "polyhaven:vintage_cabinet_01", "taille": 7.4, "tris": 15000, "releve": 0.55, "teinte": {"": (78, 52, 34)}, "rugueux": 0.15},
+    "Vaisselier": {
+        "source": "polyhaven:vintage_cabinet_01",
+        "taille": 7.4,
+        "tris": 15000,
+        "releve": 0.55,
+        "teinte": {"": (78, 52, 34)},
+        "rugueux": 0.15,
+    },
     "TableBasse": {"source": "polyhaven:gothic_coffee_table", "taille": 1.6, "tris": 7000, "releve": 0.75},
     "ChaiseBascule": {"source": "polyhaven:Rockingchair_01", "taille": 3.6, "tris": 8000, "terne": 0.15},
     "Rouet": {"source": "polyhaven:spinning_wheel_01", "taille": 3.8, "tris": 14000},
-    "Pendulette": {"source": "polyhaven:mantel_clock_01", "taille": 1.4, "tris": 7000, "tex": 512, "releve": 0.85},
+    "Pendulette": {
+        "source": "polyhaven:mantel_clock_01",
+        "taille": 1.4,
+        "tris": 7000,
+        "tex": 512,
+        "releve": 0.85,
+    },
     "Cheval": {"source": "polyhaven:horse_head", "taille": 1.5, "tris": 5000, "tex": 512, "terne": 0.3},
     "Lustre": {"source": "polyhaven:lantern_chandelier_01", "taille": 3.4, "tris": 14000, "terne": 0.15},
     "Lanterne": {"source": "polyhaven:wooden_lantern_01", "taille": 1.7, "tris": 7000, "tex": 512},
@@ -130,7 +217,11 @@ def download(name):
 def freeze(options):
     """Importe la scène : un seul objet, transformations et modificateurs appliqués."""
     source = options["source"]
-    path = polyhaven.model(source.removeprefix("polyhaven:")) if source.startswith("polyhaven:") else download(source)
+    path = (
+        polyhaven.model(source.removeprefix("polyhaven:"))
+        if source.startswith("polyhaven:")
+        else download(source)
+    )
     bpy.ops.import_scene.gltf(filepath=path)
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
@@ -142,7 +233,9 @@ def freeze(options):
             continue
         kept.append(o)
     for o in kept:
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+        me = bpy.data.meshes.new_from_object(
+            o.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph
+        )
         me.transform(o.matrix_world)
         if o.matrix_world.determinant() < 0:
             me.flip_normals()
@@ -252,7 +345,9 @@ def grade(color, options, tint=None):
 
 
 def tint_for(mat, options):
-    return next((c for part, c in options.get("teinte", {}).items() if part.lower() in mat.name.lower()), None)
+    return next(
+        (c for part, c in options.get("teinte", {}).items() if part.lower() in mat.name.lower()), None
+    )
 
 
 def make_image(name, px, data=False):
@@ -385,7 +480,9 @@ def hook(mat, options):
                 tree.links.remove(ln)
             bsdf.inputs[slot].default_value = 1 if slot == "Alpha" else 0
     emission, target = new("ShaderNodeEmission"), new("ShaderNodeTexImage")
-    output = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL"), None) or new("ShaderNodeOutputMaterial")
+    output = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL"), None) or new(
+        "ShaderNodeOutputMaterial"
+    )
     emission.name, target.name, bsdf.name, output.name = "Emission", "Cible", "Bsdf", "Sortie"
 
 
@@ -432,7 +529,7 @@ def prepare(key, options):
     paths = atelier.save_maps(name, images)
     atelier.flat_material(obj, name, images["couleur"])
     lo, hi = atelier.bounds([obj])
-    atelier.export(key, [obj], lo, hi)
+    count = atelier.export(key, [obj], lo, hi)
     source = options["source"]
     credit = KHRONOS.get(source) or f'Basé sur "{source.removeprefix("polyhaven:")}" (Poly Haven), CC0'
     atelier.write_sheet(key, lo, hi, {name: paths}, count, credit)

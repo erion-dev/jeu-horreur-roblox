@@ -17,6 +17,6 @@
    "relief": "textures/decor/CaisseBois_1_Relief.jpg"
   }
  },
- "triangles": 4512,
+ "triangles": 2800,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

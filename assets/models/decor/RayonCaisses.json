@@ -17,6 +17,6 @@
    "relief": "textures/decor/RayonCaisses_1_Relief.jpg"
   }
  },
- "triangles": 6308,
+ "triangles": 4000,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

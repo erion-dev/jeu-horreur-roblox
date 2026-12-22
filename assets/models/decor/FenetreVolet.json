@@ -17,6 +17,6 @@
    "relief": "textures/decor/FenetreVolet_1_Relief.jpg"
   }
  },
- "triangles": 6008,
+ "triangles": 3600,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

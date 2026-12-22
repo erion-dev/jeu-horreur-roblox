@@ -17,6 +17,6 @@
    "relief": "textures/decor/RayonLivres_1_Relief.jpg"
   }
  },
- "triangles": 3972,
+ "triangles": 3000,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

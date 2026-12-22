@@ -671,7 +671,7 @@ class Atelier:
         paths = save_maps(name, images)
         flat_material(obj, name, images["couleur"])
         lo, hi = bounds([obj])
-        export(self.key, [obj], lo, hi)
+        count = export(self.key, [obj], lo, hi)
         write_sheet(self.key, lo, hi, {name: paths}, count, self.credit)
         print(f"{self.key} : {count} triangles, {[round(v, 2) for v in (hi - lo)]}", flush=True)
         return obj
@@ -772,13 +772,52 @@ def pbr_material(name, maps, alpha=None):
     return mat
 
 
+# Triangles au plus de chaque modèle posé (le jeu tourne aussi sur téléphone) : serrés pour ceux
+# qu'on voit en dizaines d'exemplaires, car leurs détails sont dans la texture de relief.
+BUDGET = 9000
+BUDGETS = {
+    "ArbreMort": 4500, "ArbreMortB": 4500, "ArbreMortC": 4500, "Balai": 1500, "Bouilloire": 3500, "Bouteilles": 2400,
+    "CadrePortrait": 1800, "Cage": 6500, "CaisseBois": 2800, "Calices": 4000, "Carton": 1500, "Casier": 1900,
+    "Casserole": 2000, "Chandeliers": 5000, "Chaussures": 2200, "CloisonDouche": 3000, "DrapPendu": 3000,
+    "FauteuilDamas": 5000, "Fenetre": 3600, "FenetreVolet": 3600, "LitFer": 4500, "LiterieGrise": 3500,
+    "LiterieRouge": 3500, "Microscope": 4500, "Peluche": 3600, "Placard": 5000, "PorteBois": 2700, "Radiateur": 4200,
+    "Rambarde": 1100, "Rat": 2500, "RayonBocaux": 4600, "RayonCaisses": 4000, "RayonClasseurs": 3400,
+    "RayonLivres": 3000, "Reverbere": 6000, "Tabouret": 2400, "TabouretBas": 2400, "Tonneau": 2600, "Valises": 3500,
+}  # fmt: skip
+
+
+def lighten(objs, budget):
+    """Réduit les triangles de ces objets jusqu'au budget (les coutures de la texture restent)."""
+    count = triangles(objs)
+    if count <= budget * 1.05:
+        return count
+    for o in objs:
+        mod = o.modifiers.new("Moins", "DECIMATE")
+        mod.ratio = budget / count
+        mod.use_collapse_triangulate = True
+        Atelier._apply(o)
+        o.data.shade_smooth()
+        o.data.set_sharp_from_angle(angle=math.radians(40))
+    return triangles(objs)
+
+
+def triangles(objs):
+    total = 0
+    for o in objs:
+        o.data.calc_loop_triangles()
+        total += len(o.data.loop_triangles)
+    return total
+
+
 def export(key, objs, lo, hi):
-    """FBX centré : milieu du dessous à l'origine, triangles et tangentes pour le relief."""
+    """FBX centré : milieu du dessous à l'origine, triangles et tangentes pour le relief ; allégé
+    d'après BUDGETS. Renvoie le nombre de triangles."""
     center = Vector(((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2))
     move = Matrix.Translation(-(AXES.to_3x3() @ center))
     for o in list(bpy.context.scene.objects):
         if o not in objs:
             bpy.data.objects.remove(o, do_unlink=True)
+    count = lighten(objs, BUDGETS.get(key, BUDGET))
     for o in objs:
         o.data.transform(move)
         bm = bmesh.new()
@@ -801,6 +840,7 @@ def export(key, objs, lo, hi):
         path_mode="COPY",
         embed_textures=True,
     )
+    return count
 
 
 def write_sheet(key, lo, hi, surfaces, tris, credit, alpha=None):

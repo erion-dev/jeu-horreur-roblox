@@ -17,6 +17,6 @@
    "relief": "textures/decor/Chaudiere_1_Relief.jpg"
   }
  },
- "triangles": 11812,
+ "triangles": 9000,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

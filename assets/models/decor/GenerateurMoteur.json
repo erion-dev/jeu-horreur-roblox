@@ -17,6 +17,6 @@
    "relief": "textures/decor/GenerateurMoteur_1_Relief.jpg"
   }
  },
- "triangles": 9916,
+ "triangles": 9000,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

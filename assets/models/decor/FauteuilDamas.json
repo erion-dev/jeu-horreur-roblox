@@ -17,6 +17,6 @@
    "relief": "textures/decor/FauteuilDamas_1_Relief.jpg"
   }
  },
- "triangles": 9000,
+ "triangles": 5000,
  "credit": "Basé sur \"ChairDamaskPurplegold\" d'Eric Chadwick (Khronos glTF Sample Assets), CC-BY-4.0"
 }

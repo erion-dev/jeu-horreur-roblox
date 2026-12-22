@@ -16,6 +16,6 @@
    "relief": "textures/decor/LiterieGrise_1_Relief.jpg"
   }
  },
- "triangles": 9000,
+ "triangles": 3500,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

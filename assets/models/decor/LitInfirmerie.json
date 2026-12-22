@@ -17,6 +17,6 @@
    "relief": "textures/decor/LitInfirmerie_1_Relief.jpg"
   }
  },
- "triangles": 12288,
+ "triangles": 9000,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }

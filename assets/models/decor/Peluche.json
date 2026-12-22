@@ -16,6 +16,6 @@
    "relief": "textures/decor/Peluche_1_Relief.jpg"
   }
  },
- "triangles": 5300,
+ "triangles": 3600,
  "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
 }
