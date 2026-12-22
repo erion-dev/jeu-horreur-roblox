@@ -134,6 +134,7 @@ Config.Sons = {
 	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
 	ExtincteurJet = 1, -- le jet (3D)
 	ExtincteurDistance = 110,
+	Signal = 0.5, -- un coéquipier montre un endroit (2D)
 	BulletinTampon = 0.8, -- le cachet tombe sur le bulletin (2D)
 	Cloche = 0.8, -- la cloche du couvre-feu (2D)
 	Barreaux = 1, -- un prisonnier tape sur ses barreaux (3D)
@@ -395,6 +396,37 @@ Config.Prison = {
 	BruitRate = 28, -- la serrure grince
 	Intervalle = 0.3, -- secondes au moins entre deux essais (vérifié par le serveur)
 	Espoir = 30,
+}
+
+-- Signaux d'équipe (SignalService, Shared/Signaux) : G, croix gauche ou bouton SIGNAL montre à
+-- ses coéquipiers l'endroit que l'on regarde, sans un bruit. Couleur : nom dans Ui/Kit.Colors.
+Config.Signal = {
+	Actif = true,
+	Portee = 90, -- studs, au plus
+	Delai = 0.8, -- secondes entre deux signaux...
+	Rafale = 5, -- ...et pas plus de tant...
+	Fenetre = 15, -- ...en tant de secondes
+	Duree = 7, -- secondes à l'écran
+	DureeMoui = 4, -- (il bouge)
+	PresMoui = 8, -- studs entre le point et Moui
+	PresObjet = 4.5, -- studs entre le point et l'objet
+	Genres = {
+		Moui = { Texte = "MOUI EST LÀ !", Couleur = "SangVif" },
+		Aide = { Texte = "À L’AIDE !", Couleur = "SangVif" },
+		Ici = { Texte = "PAR ICI", Couleur = "OsPale" },
+		Cle = { Texte = "LA CLÉ", Couleur = "Laiton" },
+		Provision = { Texte = "PROVISIONS", Couleur = "Laiton" },
+		Sortie = { Texte = "LA SORTIE", Couleur = "Laiton" },
+		Piles = { Texte = "PILES", Couleur = "Laiton" },
+		Reveil = { Texte = "UN RÉVEIL", Couleur = "Laiton" },
+		Extincteur = { Texte = "UN EXTINCTEUR", Couleur = "Laiton" },
+		Epingle = { Texte = "UNE ÉPINGLE", Couleur = "Laiton" },
+		Page = { Texte = "UNE PAGE", Couleur = "Laiton" },
+		Coffre = { Texte = "LE COFFRE", Couleur = "Laiton" },
+		Cage = { Texte = "UNE CAGE", Couleur = "OsPale" },
+		Cachette = { Texte = "UNE CACHETTE", Couleur = "OsPale" },
+		Generateur = { Texte = "LE GÉNÉRATEUR", Couleur = "OsPale" },
+	} :: { [string]: { Texte: string, Couleur: string } },
 }
 
 -- Extincteurs (ExtincteurService) : accrochés aux murs de l'internat, un seul usage. On en

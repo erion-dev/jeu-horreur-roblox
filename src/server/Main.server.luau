@@ -32,6 +32,7 @@ local ORDER = {
 	"PrisonService",
 	"ConsigneService",
 	"BulletinService",
+	"SignalService",
 }
 
 local loaded = {}

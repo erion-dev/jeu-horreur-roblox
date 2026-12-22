@@ -81,6 +81,30 @@ end
 check("je me suis évadé", moi:GetAttribute("Etat") == nil, `{moi:GetAttribute("Etat")}`)
 check("l'épreuve se ferme", not ecran.Enabled)
 
+-- Signaux d'équipe : G montre l'endroit que je regarde, Bob me montre un endroit.
+do
+	local BulletinService = jeu:service("BulletinService")
+	sim:press(KeyCode.G)
+	sim:release(KeyCode.G)
+	sim:run(0.3)
+	check("G : signal envoyé", BulletinService.Facts(moi).Signal == 1, tostring(BulletinService.Facts(moi).Signal))
+	local function panneaux(): number
+		local n = 0
+		for _, g in gui:GetChildren() do
+			if g.Name == "Signal" and g.Enabled then
+				n += 1
+			end
+		end
+		return n
+	end
+	check("mon signal est à l'écran", panneaux() == 1, tostring(panneaux()))
+	sim:send(bob, "Signal", "Ici", bob.Character.Head.Position + require("@lune/roblox").Vector3.new(0, 0, 3))
+	sim:run(0.3)
+	check("celui de Bob aussi", panneaux() == 2, tostring(panneaux()))
+	sim:run(sim:config().Signal.Duree + 0.5)
+	check("ils disparaissent", panneaux() == 0, tostring(panneaux()))
+end
+
 -- Fin de partie : le bulletin s'ouvre au parloir, puis se ferme.
 local BulletinService = jeu:service("BulletinService")
 BulletinService.Count(moi, "Provision", 3)

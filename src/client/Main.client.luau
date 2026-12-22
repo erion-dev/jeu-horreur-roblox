@@ -37,6 +37,7 @@ local ORDER = {
 	"PrisonController",
 	"ConsigneController",
 	"BulletinController",
+	"SignalController",
 }
 
 local loaded = {}

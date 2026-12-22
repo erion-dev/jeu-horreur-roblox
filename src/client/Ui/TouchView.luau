@@ -11,11 +11,11 @@ local TouchView = {}
 -- Emplacements autour du bouton de saut (degrés, l'écran a son Y vers le bas) :
 -- 1 à gauche (sous le pouce), 2 en haut à gauche, 3 au-dessus ; 4 (LANCER, réveil en main)
 -- sur un anneau extérieur, entre 1 et 2 (Figma « Mobile — réveil en main ») ; 5 (PILES,
--- changer les piles) sur l'anneau extérieur, entre 2 et 3.
+-- changer les piles) sur l'anneau extérieur, entre 2 et 3 ; 6 (SIGNAL) à gauche de 1.
 -- Un bouton facultatif garde toujours sa place (Slots), même si l'autre n'est pas là.
-TouchView.Angles = { 180, 225, 270, 202, 248 }
-TouchView.Rings = { 1, 1, 1, 1.85, 1.85 } -- distance au bouton de saut (1 = premier anneau)
-TouchView.Slots = { Lancer = 4, Vaporiser = 4, Piles = 5 } :: { [string]: number }
+TouchView.Angles = { 180, 225, 270, 202, 248, 179 }
+TouchView.Rings = { 1, 1, 1, 1.85, 1.85, 1.85 } -- distance au bouton de saut (1 = premier anneau)
+TouchView.Slots = { Lancer = 4, Vaporiser = 4, Piles = 5, Signal = 6 } :: { [string]: number }
 
 function TouchView.build(Kit, parent: Instance?)
 	-- Pas d'UIScale ici : la taille suit celle du bouton de saut de Roblox.

@@ -25,6 +25,7 @@ local Scale = require(Ui.Scale)
 local FlashlightController = require(script.Parent.FlashlightController)
 local HideController = require(script.Parent.HideController)
 local MovementController = require(script.Parent.MovementController)
+local SignalController = require(script.Parent.SignalController)
 
 local HudController = {}
 
@@ -39,6 +40,8 @@ local LIT = { [0] = 0, [1] = 1, [2] = 3, [3] = 5 } -- barres allumées par nivea
 local CLOCK_HINT = { Clavier = { "CLIC", "Lancer le réveil" }, Manette = { "R2", "Lancer le réveil" } }
 
 local SPRAY_HINT = { Clavier = { "CLIC", "Vaporiser" }, Manette = { "R2", "Vaporiser" } }
+
+local SIGNAL_HINT = { Clavier = { "G", "Montrer à l’équipe" }, Manette = { "◄", "Montrer à l’équipe" } }
 
 local HINTS = {
 	Clavier = {
@@ -196,6 +199,11 @@ local function update(dt: number)
 		list = table.clone(list)
 		table.insert(list, SPRAY_HINT[kind])
 		key ..= "+extincteur"
+	end
+	if not hidden and SIGNAL_HINT[kind] and SignalController.CanSignal() then
+		list = table.clone(list)
+		table.insert(list, SIGNAL_HINT[kind])
+		key ..= "+signal"
 	end
 	HudView.setHints(Kit, view, key, list)
 	local hintGoal = if not free then 0 elseif hidden then 0.9 elseif os.clock() < hintUntil then 1 else 0

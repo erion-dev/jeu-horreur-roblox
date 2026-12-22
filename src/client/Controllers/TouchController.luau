@@ -4,7 +4,7 @@
 	cours.
 	  - dans l'internat : COURIR (maintenu), ACCROUPI, LAMPE, LANCER avec un réveil en main, JET
 	    avec un extincteur, et
-	    PILES quand on peut changer les piles (anneau extérieur) ;
+	    PILES quand on peut changer les piles, SIGNAL à plusieurs (anneau extérieur) ;
 	  - dans une cachette : SOUFFLE (maintenu), SORTIR.
 	Visibles seulement quand on joue au doigt (dernière entrée tactile). Le clavier et la
 	manette passent toujours par ContextActionService dans chaque contrôleur.
@@ -24,6 +24,7 @@ local HideController = require(script.Parent.HideController)
 local InventoryController = require(script.Parent.InventoryController)
 local MovementController = require(script.Parent.MovementController)
 local ReveilController = require(script.Parent.ReveilController)
+local SignalController = require(script.Parent.SignalController)
 
 local TouchController = {}
 
@@ -98,6 +99,9 @@ local function update()
 			if InventoryController.CanChange() then
 				table.insert(names, "Piles")
 			end
+			if SignalController.CanSignal() then
+				table.insert(names, "Signal")
+			end
 		end
 	end
 	local center, size = jumpButton()
@@ -115,6 +119,7 @@ local function update()
 	TouchView.setActive(Kit, B.Lancer, false)
 	TouchView.setActive(Kit, B.Vaporiser, false)
 	TouchView.setActive(Kit, B.Piles, false)
+	TouchView.setActive(Kit, B.Signal, false)
 end
 
 local function onInputType(kind: Enum.UserInputType)
@@ -143,6 +148,7 @@ function TouchController.Start()
 		Lancer = TouchView.button(Kit, view, "Lancer", "LANCER"),
 		Vaporiser = TouchView.button(Kit, view, "Vaporiser", "JET"),
 		Piles = TouchView.button(Kit, view, "Piles", "PILES"),
+		Signal = TouchView.button(Kit, view, "Signal", "SIGNAL"),
 	}
 	bind(B.Courir, function()
 		sprintHeld = true
@@ -164,6 +170,7 @@ function TouchController.Start()
 	bind(B.Lancer, ReveilController.Throw)
 	bind(B.Vaporiser, ExtincteurController.Spray)
 	bind(B.Piles, InventoryController.Change)
+	bind(B.Signal, SignalController.Signal)
 
 	touching = not UserInputService.KeyboardEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
 	UserInputService.LastInputTypeChanged:Connect(onInputType)

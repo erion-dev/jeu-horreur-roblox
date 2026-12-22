@@ -15,7 +15,7 @@ local load = require("./lib/load")
 
 local check, near = Check.check, Check.near
 local Instance, Vector2 = roblox.Instance, roblox.Vector2
-local Color3 = roblox.Color3
+local Color3, UDim2 = roblox.Color3, roblox.UDim2
 
 local Kit = load("src/client/Ui/Kit.luau")
 local HudView = load("src/client/Ui/HudView.luau")
@@ -27,6 +27,7 @@ local TouchView = load("src/client/Ui/TouchView.luau")
 local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
 local BulletinView = load("src/client/Ui/BulletinView.luau")
+local SignalView = load("src/client/Ui/SignalView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
 local QteView = load("src/client/Ui/QteView.luau")
@@ -254,14 +255,14 @@ check("invite : sans objet", not prompt.Object.Visible)
 MessagesView.note(Kit, messages, "C’est cadenassé.", nil)
 check("note ajoutée", messages.NoteCount == 1)
 
-for _, name in { "Courir", "Accroupi", "Lampe", "Lancer" } do
+for _, name in { "Courir", "Accroupi", "Lampe", "Lancer", "Piles", "Signal" } do
 	TouchView.button(Kit, touch, name, string.upper(name))
 end
 local jump = Vector2.new(844 - 60, 390 - 55)
--- Avec un réveil en main : 4 boutons (LANCER sur l'anneau extérieur).
-TouchView.place(touch, jump, 70, { "Courir", "Accroupi", "Lampe", "Lancer" })
+-- Avec un réveil en main, des piles et des coéquipiers : 6 boutons (3 sur l'anneau extérieur).
+TouchView.place(touch, jump, 70, { "Courir", "Accroupi", "Lampe", "Lancer", "Piles", "Signal" })
 local placed = {}
-for _, name in { "Courir", "Accroupi", "Lampe", "Lancer" } do
+for _, name in { "Courir", "Accroupi", "Lampe", "Lancer", "Piles", "Signal" } do
 	local b = touch.Buttons[name]
 	table.insert(placed, Vector2.new(b.Position.X.Offset, b.Position.Y.Offset))
 	local half = b.Size.X.Offset / 2
@@ -1022,6 +1023,36 @@ if out then
 	end
 	bulletinScene("pc_bulletin", 1280, 720, 1)
 	bulletinScene("mobile_bulletin", 844, 390, 0.68)
+
+	scene("pc_signaux", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		HudView.setGauge(Kit, h, "ENDURANCE", 1, C.Os, "", C.Os, nil, 0)
+		HudView.setNoise(Kit, h, 2, "DISCRET", false, 1)
+		HudView.setHints(Kit, h, "move", MOVE)
+		HudView.setHintsAlpha(Kit, h, 0, 0)
+		HudView.setWarning(Kit, h, "", 0)
+		teamRows(TeamView.build(Kit, holder), { { "Lucas", "LIBRE", C.OsPale }, { "Inès", "EN CAGE", C.SangVif } })
+		local marks = Kit.screen("Signaux", 3, holder, true)
+		for _, m in
+			{
+				{ 0.34, 0.46, "MOUI EST LÀ !", C.SangVif, "Lucas  ·  14 m" },
+				{ 0.62, 0.6, "PROVISIONS", C.Laiton, "Toi  ·  6 m" },
+				{ 0.8, 0.36, "À L’AIDE !", C.SangVif, "Inès  ·  41 m" },
+			}
+		do
+			local spot = Kit.make("Frame", {
+				Position = UDim2.fromScale(m[1], m[2]),
+				Size = UDim2.fromOffset(SignalView.Size.X, SignalView.Size.Y),
+				AnchorPoint = Vector2.new(0.5, 0.75),
+				BackgroundTransparency = 1,
+			}, marks)
+			local v = SignalView.build(Kit, spot)
+			SignalView.set(Kit, v, m[3], m[4])
+			SignalView.setDetail(v, m[5])
+		end
+		return nil
+	end)
 
 	scene("mobile_page", 844, 390, function(holder)
 		local v = NoteView.build(Kit, holder)

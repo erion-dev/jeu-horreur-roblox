@@ -27,6 +27,39 @@ local MouiService = jeu:service("MouiService")
 local HideService = jeu:service("HideService")
 local Config = sim:config()
 
+-- -------------------------------------------------------- signaux d'équipe
+do
+	local function dernier(): any
+		sim:run(1)
+		local m = sim:received(alice, "Signal", "Signal")
+		return m and { De = m[3], Cle = m[4], Point = m[5] }
+	end
+	MouiService.Calm(3600)
+	local pile = jeu:invite("PilesInvite")
+	local de = bob.Character.Head.Position
+	sim:send(bob, "Signal", "Ici", Vector3.new(0 / 0, 0, 0))
+	sim:send(bob, "Signal", "Ici", de + Vector3.new(400, 0, 0))
+	check("signal absurde refusé", dernier() == nil)
+	sim:teleport(bob, Vector3.new(pile.Parent.Position.X + 3, sim:feet(bob).Y, pile.Parent.Position.Z))
+	sim:run(0.2)
+	sim:send(bob, "Signal", "Ici", pile.Parent.Position)
+	local s = dernier()
+	check("Bob montre les piles", s and s.De == bob and s.Cle == "Piles", s and tostring(s.Cle))
+	check("compté au bulletin", jeu:service("BulletinService").Facts(bob).Signal == 1)
+	-- Moui : seulement s'il est en vue.
+	jeu:placer(Vector3.new(0, 0, 24)) -- couloir sud, dégagé
+	sim:teleport(bob, Vector3.new(8, 0, 24))
+	sim:run(0.2)
+	local feet = jeu:pieds()
+	sim:send(bob, "Signal", "Ici", feet + Vector3.new(0, 4, 0))
+	s = dernier()
+	check("Bob montre Moui", s and s.Cle == "Moui", s and tostring(s.Cle))
+	for _ = 1, 10 do
+		sim:send(bob, "Signal", "Ici", bob.Character.Head.Position)
+	end
+	check("rythme limité", jeu:service("BulletinService").Facts(bob).Signal <= 3)
+end
+
 -- ------------------------------------------------------------- extincteurs
 do
 	local invites = jeu:tagged("ExtincteurInvite")
