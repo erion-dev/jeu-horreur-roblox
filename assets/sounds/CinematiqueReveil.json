@@ -20,10 +20,10 @@
  "moments": {
   "ChariotBascule": 8.75,
   "ChariotChoc": 9.45,
-  "Cri": 13.45,
-  "CriFin": 14.3,
+  "Cri": 13.55,
+  "CriFin": 14.35,
   "Debranche": 10.6,
-  "Elan": 14.3,
+  "Elan": 14.35,
   "ElectrodesLachees": 10.8,
   "ElectrodesTenues": 10.5,
   "MasqueArrache": 8.6,
@@ -38,24 +38,39 @@
  },
  "pas": [
   {
-   "chute": 0.16,
+   "chute": 1.44,
    "pied": "PiedG",
-   "t": 12.48
+   "t": 11.9
   },
   {
-   "chute": 0.16,
+   "chute": 1.43,
    "pied": "PiedD",
-   "t": 12.48
+   "t": 12.02
   },
   {
-   "chute": 0.46,
-   "pied": "PiedD",
-   "t": 13.43
-  },
-  {
-   "chute": 0.17,
+   "chute": 0.35,
    "pied": "PiedG",
-   "t": 14.47
+   "t": 12.82
+  },
+  {
+   "chute": 0.4,
+   "pied": "PiedD",
+   "t": 13.1
+  },
+  {
+   "chute": 0.4,
+   "pied": "PiedG",
+   "t": 13.4
+  },
+  {
+   "chute": 0.7,
+   "pied": "PiedD",
+   "t": 14.55
+  },
+  {
+   "chute": 0.7,
+   "pied": "PiedG",
+   "t": 14.82
   }
  ]
 }

@@ -65,6 +65,7 @@ local function night(): Difficulte.Level
 end
 -- Joueur emporté : couché en travers de l'épaule gauche, tête dans le dos.
 local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
+local LIFT = 0.45 -- secondes pour le hisser sur l'épaule
 local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule)
 local REACHED = 1 -- studs : point du chemin atteint, on passe au suivant
 local PLAN_INTERVAL = 0.4 -- secondes minimum entre deux calculs de chemin
@@ -109,6 +110,8 @@ type Carry = {
 	massless: { [BasePart]: boolean },
 	cage: any,
 	started: number,
+	from: CFrame, -- où il était, dans le repère de Moui
+	lifted: boolean, -- arrivé sur l'épaule
 	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
 }
 local carry: Carry? = nil
@@ -575,6 +578,19 @@ local function dazed(): boolean
 	return brain ~= nil and (brain.ignore or 0) > 0
 end
 
+-- Hisse le joueur attrapé jusqu'à l'épaule, en passant devant et au-dessus.
+local function hoist()
+	local c = carry
+	if not c or c.lifted then
+		return
+	end
+	local s = math.clamp((os.clock() - c.started) / LIFT, 0, 1)
+	s = s * s * (3 - 2 * s)
+	c.lifted = s >= 1
+	local arc = math.sin(math.pi * s) * SCALE
+	c.weld.C0 = CFrame.new(0, 1.1 * arc, -0.7 * arc) * c.from:Lerp(CARRY, s)
+end
+
 local function capture(player: Player)
 	local character, hrp, hum = freeCharacter(player)
 	if not (character and hrp and hum) then
@@ -599,12 +615,17 @@ local function capture(player: Player)
 	end
 	hum.PlatformStand = true
 	hrp.Anchored = false -- (sinon Moui serait ancré avec lui)
-	hrp.CFrame = root.CFrame * CARRY
+	-- Attrapé là où il est (à portée de bras), puis hissé en un arc (hoist).
+	local from = root.CFrame:ToObjectSpace(hrp.CFrame)
+	if from.Position.Magnitude > 5 * SCALE then
+		from = from.Rotation + from.Position.Unit * 5 * SCALE
+	end
+	hrp.CFrame = root.CFrame * from
 	local weld = Instance.new("Weld")
 	weld.Name = "PriseDeMoui"
 	weld.Part0 = root
 	weld.Part1 = hrp
-	weld.C0 = CARRY
+	weld.C0 = from
 	weld.Parent = root
 	pcall(root.SetNetworkOwner, root, nil) -- tout l'assemblage reste au serveur
 	carry = {
@@ -616,6 +637,8 @@ local function capture(player: Player)
 		massless = massless,
 		cage = cage,
 		started = os.clock(),
+		from = from,
+		lifted = false,
 		stuck = 0,
 	}
 	brain:startCapture(player, cage.Drop)
@@ -829,6 +852,7 @@ local function think(dt: number)
 end
 
 local function onHeartbeat(dt: number)
+	hoist()
 	if active and route then
 		follow()
 	end
