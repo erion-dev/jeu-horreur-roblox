@@ -863,6 +863,93 @@ do
 	check("extincteurs sur trois étages", floors[1] and floors[2] and floors[4] == true)
 end
 
+-- Coffre du directeur (CoffreService) : chaque chiffre est sur un mur plein, sans rien devant, dans
+-- une pièce différente et à portée du joueur ; le coffre aussi, et sa porte peut s'ouvrir.
+do
+	local spots = tagged("PlaceChiffre")
+	check("places des chiffres", #spots == #Plan.Chiffres and #spots >= 9, tostring(#spots))
+	local rooms = {}
+	for _, spot in spots do
+		local cf, size = (spot :: BasePart).CFrame, (spot :: BasePart).Size
+		local p = cf.Position
+		local level = Plan.levelAt(p.Y - 3)
+		local front = (cf * CFrame.new(0, 0, -1)).Position
+		local room = Plan.roomAt(front.X, front.Z, p.Y)
+		local name = `chiffre ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		check(`{name} : seul dans sa pièce`, room ~= nil and not rooms[room], tostring(room))
+		rooms[room or "?"] = true
+		local wall, hit = 0, nil
+		for _, part in parts do
+			local q = part :: BasePart
+			if q.Transparency >= 1 then
+				continue
+			end
+			local b = boxes[q]
+			for _, x in { -0.95, 0, 0.95 } do
+				for _, y in { -0.55, 0.55 } do
+					local back = (cf * CFrame.new(x, y, 0.25)).Position
+					if
+						back.X > b[1]
+						and back.X < b[4]
+						and back.Y > b[2]
+						and back.Y < b[5]
+						and back.Z > b[3]
+						and back.Z < b[6]
+					then
+						wall += 1
+					end
+				end
+			end
+			local box = Builder.aabb(cf * CFrame.new(0, 0, -0.6), Vector3.new(size.X, size.Y, 1.1))
+			if
+				box[1] < b[4]
+				and box[4] > b[1]
+				and box[2] < b[5]
+				and box[5] > b[2]
+				and box[3] < b[6]
+				and box[6] > b[3]
+			then
+				hit = q
+			end
+		end
+		check(`{name} : mur plein derrière`, wall >= 6, tostring(wall))
+		check(`{name} : rien devant`, hit == nil, if hit then hit:GetFullName() else "")
+		check(`joueur : {name}`, reaches(playerGrids[level], front.X, front.Z, 3))
+	end
+	local safes = tagged("Coffre")
+	check("un seul coffre", #safes == 1)
+	local safe = safes[1] :: Model
+	local leaf = safe:FindFirstChild("PorteCoffre") :: BasePart
+	local front = leaf.CFrame * CFrame.new(0, 0, -1.5)
+	check("joueur : le coffre", reaches(playerGrids[2], front.X, front.Z, 3))
+	check("coffre dans le bureau", Plan.roomAt(front.X, front.Z, front.Y) == "BureauDirecteur")
+	-- Porte ouverte (Config.Coffre.Angle) : rien sur son passage.
+	local hinge = safe:GetAttribute("Charniere") :: CFrame
+	local blocked = nil
+	for _, turn in { 40, 80, 112 } do
+		local cf = hinge * CFrame.Angles(0, -math.rad(turn), 0) * hinge:Inverse() * leaf.CFrame
+		local box = Builder.aabb(cf, leaf.Size)
+		for _, part in parts do
+			local q = part :: BasePart
+			if q.Transparency >= 1 or q:IsDescendantOf(safe) then
+				continue
+			end
+			local b = boxes[q]
+			if
+				box[1] < b[4]
+				and box[4] > b[1]
+				and box[2] < b[5]
+				and box[5] > b[2]
+				and box[3] < b[6]
+				and box[6] > b[3]
+			then
+				blocked = q
+			end
+		end
+	end
+	check("la porte du coffre s'ouvre", blocked == nil, if blocked then blocked:GetFullName() else "")
+end
+
 -- Pages de l'internat (NoteService) : une page par texte de Shared/Pages, chacune à plat sur
 -- un meuble ou par terre, dans une pièce, sans rien qui la traverse, à portée du joueur.
 do
@@ -1436,6 +1523,7 @@ do
 			"PlaceVerre",
 			"PlaceExtincteur",
 			"PlaceEpingle",
+			"PlaceChiffre",
 			"SolBruyant",
 			"Page",
 		}

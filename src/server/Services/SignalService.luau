@@ -34,6 +34,7 @@ local TAGS = {
 	EntreeCachette = "Cachette",
 	GenerateurInvite = "Generateur",
 	CoffreInvite = "Coffre",
+	ChiffreInvite = "Chiffre",
 }
 
 local function positionOf(instance: Instance?): Vector3?

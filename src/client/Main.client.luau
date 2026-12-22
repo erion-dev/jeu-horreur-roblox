@@ -38,6 +38,7 @@ local ORDER = {
 	"ConsigneController",
 	"BulletinController",
 	"SignalController",
+	"CoffreController",
 }
 
 local loaded = {}

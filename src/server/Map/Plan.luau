@@ -589,6 +589,24 @@ Plan.Epingles = {
 	{ 34, 56, 4 }, -- cave
 }
 
+-- Murs où peuvent être tracés les chiffres du coffre (Builder:chalkSpot, CoffreService) : { x, z,
+-- étage, côté où il regarde, épaisseur du revêtement }, sur l'axe du mur ; une place par pièce.
+Plan.Chiffres = {
+	{ -24, -51.7, 1, "W" }, -- dortoir A
+	{ -24, -55, 1, "E", 0.1 }, -- sanitaires (0,1 stud de faïence)
+	{ 68, -37, 1, "W" }, -- dortoir B
+	{ 36, 4, 1, "W" }, -- réfectoire
+	{ 36, -2, 1, "E" }, -- retenue
+	{ -44, 49.5, 1, "E" }, -- bureau du surveillant
+	{ -24, -47, 2, "W" }, -- classe
+	{ -24, -55, 2, "E", 0.1 }, -- douches
+	{ 68, -36, 2, "W" }, -- dortoir C
+	{ -72, -9, 2, "E" }, -- bibliothèque
+	{ 0, -6, 2, "E" }, -- chapelle
+	{ 36, 7, 2, "E" }, -- lingerie
+	{ -84, 58.3, 2, "E" }, -- galerie des portraits
+}
+
 -- Crochets d'extincteur (Builder:extinguisherSpot, ExtincteurService) : { x, z, étage, côté où
 -- il regarde }, sur l'axe d'un mur, dans un passage dégagé.
 Plan.Extincteurs = {
@@ -991,6 +1009,7 @@ local function furnishFirst(b: any)
 	b:shelf(at(-38, 62 - IN - 1.05, "N"), 8, "Livres", true)
 	b:cabinet(at(-44 + IN + 1.15, 38, "E"))
 	b:cabinet(at(-44 + IN + 1.15, 41, "E"))
+	b:safe(at(-44 + IN + 1.15, 50, "E"))
 	b:portrait(at(-26, 62 - IN - 0.1, "N"), 6.8)
 	b:object("LampePetrole", at(-26, 52, "N") * CFrame.new(2.6, 3.15, -0.4), Vector3.new(0.6, 1.6, 0.6), C.Fonte)
 	b:window(at(-15, 62 - IN, "N"))
@@ -1408,6 +1427,11 @@ function Plan.build(Builder: any, root: Instance): number
 		for _, spot in Plan.Epingles do
 			if spot[3] == i then
 				b:pinSpot(spot[1], spot[2])
+			end
+		end
+		for _, spot in Plan.Chiffres do
+			if spot[3] == i then
+				b:chalkSpot(b.at(spot[1], spot[2], spot[4]) * CFrame.new(0, 0, -IN - (spot[5] or 0)))
 			end
 		end
 		for _, spot in Plan.Extincteurs do

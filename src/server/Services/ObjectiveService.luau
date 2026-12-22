@@ -47,6 +47,7 @@ type Item = {
 	Taken: string, -- attribut de workspace mis à true la première fois qu'on le prend
 	Found: boolean, -- déjà pris une fois pendant cette partie
 	Out: boolean, -- sorti de l'internat avec son porteur
+	Spare: boolean?, -- double de la clé : rangé tant que le coffre est fermé
 }
 
 local ObjectiveService = {}
@@ -519,6 +520,17 @@ function ObjectiveService.Targets(): { Instance }
 	return list
 end
 
+-- Le double de la clé apparaît (coffre du directeur ouvert), à plat à cet endroit.
+function ObjectiveService.SpareKey(cf: CFrame)
+	for _, item in items do
+		if item.Spare and not item.Carrier then
+			item.Home = cf
+			item.Model:PivotTo(cf)
+			item.Model.Parent = item.HomeParent
+		end
+	end
+end
+
 function ObjectiveService.Reset()
 	local extra = {}
 	for _, item in items do
@@ -538,11 +550,11 @@ function ObjectiveService.Reset()
 	for _, item in items do
 		item.Carrier = nil
 		item.Found, item.Out = false, false
-		if item.Key == "Cle" and #keyHomes > 0 then
+		if item.Key == "Cle" and not item.Spare and #keyHomes > 0 then
 			item.Home = keyHomes[math.random(1, #keyHomes)]
 		end
 		item.Model:PivotTo(item.Home)
-		item.Model.Parent = item.HomeParent
+		item.Model.Parent = if item.Spare then store else item.HomeParent
 	end
 	for _, player in Players:GetPlayers() do
 		updateCarry(player)
@@ -573,6 +585,14 @@ function ObjectiveService.Start()
 					table.insert(keyHomes, spot.CFrame)
 				end
 			end
+		end
+		local copy = Objets.build("Cle")
+		copy.Name = "DoubleDeLaCle"
+		copy:AddTag("Cle")
+		copy.Parent = key.Parent
+		local spare = makeItem("Cle", "Cle", copy, "Prendre", "Double de la clé", "CleTrouvee")
+		if spare then
+			spare.Spare = true
 		end
 	end
 	local crate = CollectionService:GetTagged("Nourriture")[1]

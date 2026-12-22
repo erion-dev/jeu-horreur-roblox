@@ -105,6 +105,31 @@ do
 	check("ils disparaissent", panneaux() == 0, tostring(panneaux()))
 end
 
+-- Coffre du directeur : le cadran au clavier.
+do
+	local coffre = jeu:invite("CoffreInvite")
+	local cadran = gui:FindFirstChild("Coffre")
+	jeu:faire(moi, coffre)
+	sim:run(0.3)
+	check("le cadran s'ouvre", cadran.Enabled)
+	for _, touche in { KeyCode.Four, KeyCode.Zero, KeyCode.Up } do
+		sim:press(touche)
+		sim:release(touche)
+	end
+	local function roue(i: number): string
+		return cadran:FindFirstChild("Roue" .. i, true).Chiffre.Text
+	end
+	check("chiffres composés", roue(1) == "4" and roue(2) == "0" and roue(3) == "1", roue(1) .. roue(2) .. roue(3))
+	sim:press(KeyCode.E)
+	sim:release(KeyCode.E)
+	sim:run(0.3)
+	local message = cadran:FindFirstChild("Message", true).Text
+	check("mauvais code", string.find(message, "grince") ~= nil, message)
+	sim:press(KeyCode.Backspace)
+	sim:release(KeyCode.Backspace)
+	check("retour le ferme", not cadran.Enabled)
+end
+
 -- Fin de partie : le bulletin s'ouvre au parloir, puis se ferme.
 local BulletinService = jeu:service("BulletinService")
 BulletinService.Count(moi, "Provision", 3)

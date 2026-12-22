@@ -3019,6 +3019,82 @@ function Builder:pinSpot(x: number, z: number)
 	return p
 end
 
+-- Place possible d'un chiffre du coffre (étiquette PlaceChiffre, CoffreService), tracé à la
+-- craie sur un mur ; `cf` = au pied du mur, devant vers -Z.
+function Builder:chalkSpot(cf: CFrame)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlaceChiffre",
+		Vector3.new(2, 1.2, 0.05),
+		cf * CFrame.new(0, 5.3, -0.06),
+		M.SmoothPlastic,
+		Color3.fromRGB(226, 226, 216),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlaceChiffre")
+	return p
+end
+
+-- Coffre-fort du directeur (étiquette Coffre, CoffreService) : caisson d'acier creux, tablette, et
+-- une porte dont les pièces portent l'attribut « Battant » (elles tournent autour de la charnière,
+-- attribut « Charniere » du modèle).
+function Builder:safe(cf: CFrame)
+	local m = self:furniture("CoffreFort", "Coffre")
+	local W, H, D, T = 2.8, 3.5, 2.2, 0.28
+	local steel, dark = Color3.fromRGB(58, 66, 62), Color3.fromRGB(30, 33, 32)
+	self:box(m, "Socle", cf, Vector3.new(W + 0.2, 0.35, D + 0.1), 0, 0.175, 0, M.Wood, C.BoisSombre)
+	local y0 = 0.35
+	self:box(m, "Dos", cf, Vector3.new(W, H, T), 0, y0 + H / 2, D / 2 - T / 2, M.Metal, steel)
+	for _, s in { -1, 1 } do
+		self:box(m, "Flanc", cf, Vector3.new(T, H, D - T), s * (W - T) / 2, y0 + H / 2, -T / 2, M.Metal, steel)
+	end
+	self:box(m, "Fond", cf, Vector3.new(W - 2 * T, T, D - T), 0, y0 + T / 2, -T / 2, M.Metal, steel)
+	self:box(m, "Dessus", cf, Vector3.new(W - 2 * T, T, D - T), 0, y0 + H - T / 2, -T / 2, M.Metal, steel)
+	self:detail(m, "Tablette", cf, Vector3.new(W - 2 * T, 0.1, D - 0.7), 0, y0 + 1.5, 0.05, M.Wood, C.BoisSombre)
+	self:detail(m, "Frise", cf, Vector3.new(W + 0.06, 0.12, D + 0.04), 0, y0 + H - 0.06, 0, M.Metal, C.Laiton)
+	-- La porte, encastrée dans l'ouverture ; charnière à gauche quand on la regarde.
+	local z, y = -D / 2 + 0.02, y0 + H / 2
+	local leaf = { self:box(m, "PorteCoffre", cf, Vector3.new(W - 2 * T, H - 2 * T, 0.3), 0, y, z, M.Metal, dark) }
+	local function onDoor(name: string, size: Vector3, x: number, dy: number, dz: number, material, color)
+		table.insert(leaf, self:detail(m, name, cf, size, x, y + dy, z - 0.15 - dz, material, color))
+	end
+	local w, h = W - 2 * T, H - 2 * T
+	for _, s in { -1, 1 } do
+		onDoor("Filet", Vector3.new(w - 0.3, 0.05, 0.03), 0, s * (h / 2 - 0.17), 0.01, M.Metal, C.Laiton)
+		onDoor("Filet", Vector3.new(0.05, h - 0.3, 0.03), s * (w / 2 - 0.17), 0, 0.01, M.Metal, C.Laiton)
+		onDoor("Paumelle", Vector3.new(0.14, 0.5, 0.12), w / 2 + 0.06, s * h * 0.3, 0.02, M.Metal, C.Fonte)
+	end
+	onDoor("Plaque", Vector3.new(1, 0.26, 0.04), 0, h / 2 - 0.5, 0.02, M.Metal, C.Laiton)
+	onDoor("Cadran", Vector3.new(0.9, 0.9, 0.05), 0, 0.12, 0.02, M.Metal, C.Fonte)
+	-- Molette et volant : disques tournés vers la pièce.
+	local function disc(name: string, dy: number, depth: number, diameter: number, dz: number, color: Color3)
+		local p = self:part(
+			m,
+			name,
+			Vector3.new(depth, diameter, diameter),
+			cf * CFrame.new(0, y + dy, z - 0.15 - dz) * CFrame.Angles(0, math.rad(90), 0),
+			M.Metal,
+			color,
+			{ Shape = Enum.PartType.Cylinder, CanCollide = false, CanQuery = false, CanTouch = false }
+		)
+		table.insert(leaf, p)
+	end
+	disc("Molette", 0.12, 0.16, 0.66, 0.12, C.Laiton)
+	disc("Bouton", 0.12, 0.2, 0.26, 0.26, C.Fonte)
+	disc("Moyeu", -0.72, 0.22, 0.2, 0.12, C.Laiton)
+	for i = 0, 1 do
+		local bar =
+			self:detail(m, "Volant", cf, Vector3.new(0.95, 0.09, 0.09), 0, y - 0.72, z - 0.34, M.Metal, C.Laiton)
+		bar.CFrame *= CFrame.Angles(0, 0, math.rad(45 + 90 * i))
+		table.insert(leaf, bar)
+	end
+	for _, part in leaf do
+		part:SetAttribute("Battant", true)
+	end
+	m:SetAttribute("Charniere", cf * CFrame.new(w / 2, y, z - 0.15))
+	return m
+end
+
 -- Place de bouts de verre (étiquette PlaceVerre, VerreService) : une bande d'éclats de mur à
 -- mur, en travers d'un couloir, centrée en (x, z) ; `length` studs le long de X (axis = « X »)
 -- ou de Z, `depth` studs dans le sens du couloir. Repère invisible au sol, de la taille de la

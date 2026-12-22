@@ -75,6 +75,16 @@ local function refreshList()
 		end
 		steps[i] = { Text = text, Where = step.Where, State = state }
 	end
+	-- Le coffre du directeur : en plus, dès qu'un chiffre est noté.
+	local code = workspace:GetAttribute("CoffreCode")
+	if typeof(code) == "string" and code ~= "" then
+		local open = workspace:GetAttribute("CoffreOuvert") == true
+		table.insert(steps, {
+			Text = `Coffre du directeur ({string.sub(code, 1, 1)} {string.sub(code, 2, 2)} {string.sub(code, 3, 3)})`,
+			Where = "son bureau, au 1er étage",
+			State = if open then "fait" else "afaire",
+		})
+	end
 	-- Les objets portés sont dans l'inventaire (InventoryController), plus sous la liste.
 	ObjectivesView.set(Kit, view, steps, {}, compact())
 	view.Root.Visible = player:GetAttribute("Etat") == nil
@@ -131,7 +141,9 @@ function ObjectiveController.Start()
 			workspace:GetAttributeChangedSignal(step.Count):Connect(refresh)
 		end
 	end
-	workspace:GetAttributeChangedSignal("Provisions"):Connect(refresh)
+	for _, name in { "Provisions", "CoffreCode", "CoffreOuvert" } do
+		workspace:GetAttributeChangedSignal(name):Connect(refresh)
+	end
 	for _, name in { "Etat", "Cache", "Cle", "Nourriture" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end

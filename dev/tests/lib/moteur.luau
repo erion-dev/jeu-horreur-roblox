@@ -195,15 +195,12 @@ function Moteur.new(options: any?): any
 	function task.wait(seconds: number?): number
 		local started = sim.now
 		order += 1
-		table.insert(
-			sleeping,
-			{
-				At = sim.now + math.max(seconds or 0, 1e-4),
-				Order = order,
-				Thread = coroutine.running(),
-				Args = { n = 0 },
-			}
-		)
+		table.insert(sleeping, {
+			At = sim.now + math.max(seconds or 0, 1e-4),
+			Order = order,
+			Thread = coroutine.running(),
+			Args = { n = 0 },
+		})
 		coroutine.yield()
 		return sim.now - started
 	end
@@ -1691,10 +1688,11 @@ function Moteur.new(options: any?): any
 		end
 	end
 	local function sendInput(key: any, state: any)
+		local isKey = string.find(tostring(key), "KeyCode", 1, true) ~= nil
 		local input = {
 			__type = "InputObject",
-			KeyCode = if tostring(key.EnumType) == "KeyCode" then key else Enum.KeyCode.Unknown,
-			UserInputType = if tostring(key.EnumType) == "KeyCode" then Enum.UserInputType.Keyboard else key,
+			KeyCode = if isKey then key else Enum.KeyCode.Unknown,
+			UserInputType = if isKey then Enum.UserInputType.Keyboard else key,
 			UserInputState = state,
 			Position = Vector3.new(640, 360, 0),
 			Delta = Vector3.zero,

@@ -134,6 +134,10 @@ Config.Sons = {
 	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
 	ExtincteurJet = 1, -- le jet (3D)
 	ExtincteurDistance = 110,
+	Craie = 0.6, -- un chiffre du coffre est noté
+	CoffreCran = 0.35, -- un cran de la molette (2D)
+	CoffreRate = 0.8,
+	CoffreOuvre = 0.9,
 	Signal = 0.5, -- un coéquipier montre un endroit (2D)
 	BulletinTampon = 0.8, -- le cachet tombe sur le bulletin (2D)
 	Cloche = 0.8, -- la cloche du couvre-feu (2D)
@@ -423,10 +427,24 @@ Config.Signal = {
 		Epingle = { Texte = "UNE ÉPINGLE", Couleur = "Laiton" },
 		Page = { Texte = "UNE PAGE", Couleur = "Laiton" },
 		Coffre = { Texte = "LE COFFRE", Couleur = "Laiton" },
+		Chiffre = { Texte = "UN CHIFFRE", Couleur = "Laiton" },
 		Cage = { Texte = "UNE CAGE", Couleur = "OsPale" },
 		Cachette = { Texte = "UNE CACHETTE", Couleur = "OsPale" },
 		Generateur = { Texte = "LE GÉNÉRATEUR", Couleur = "OsPale" },
 	} :: { [string]: { Texte: string, Couleur: string } },
+}
+
+-- Coffre du directeur (CoffreService, Shared/Coffre) : dans son bureau, au 1er étage. Son code
+-- change à chaque partie ; les trois chiffres sont tracés à la craie sur des murs de l'internat.
+-- Dedans : le double de la clé du cadenas et une médaille porte-bonheur.
+Config.Coffre = {
+	Actif = true,
+	Distance = 9, -- studs : plus loin, le cadran se referme
+	Delai = 1.4, -- secondes entre deux essais
+	BruitRate = 34, -- la molette grince : rayon où Moui entend
+	BruitOuvre = 26,
+	Angle = 112, -- ouverture de la porte (degrés)...
+	Ouverture = 1.3, -- ...en tant de secondes
 }
 
 -- Extincteurs (ExtincteurService) : accrochés aux murs de l'internat, un seul usage. On en

@@ -60,6 +60,62 @@ do
 	check("rythme limité", jeu:service("BulletinService").Facts(bob).Signal <= 3)
 end
 
+-- --------------------------------------------------- coffre du directeur
+do
+	local Bulletin = jeu:service("BulletinService")
+	local chiffres = jeu:tagged("ChiffreInvite")
+	check("trois chiffres tracés", #chiffres == 3, tostring(#chiffres))
+	local double = nil
+	for _, m in jeu:tagged("Cle") do
+		if m.Name == "DoubleDeLaCle" then
+			double = m
+		end
+	end
+	check("le double de la clé est rangé", double == nil or not double:IsDescendantOf(sim.workspace))
+	local code = {}
+	for _, invite in chiffres do
+		local rang, chiffre = string.match(invite.Parent.Craie.Texte.Text, "^(I+) — (%d)$")
+		code[#rang] = tonumber(chiffre)
+	end
+	check("Bob note un chiffre", jeu:faire(bob, chiffres[1]))
+	sim:run(0.3)
+	check("toute l'équipe le sait", sim:received(alice, "Coffre", "Chiffre") ~= nil)
+	local masque = workspace_attr("CoffreCode")
+	check("un seul chiffre connu", #(string.gsub(masque, "?", "")) == 1, masque)
+	local vrai = code[1] * 100 + code[2] * 10 + code[3]
+	sim:send(alice, "Coffre", "Essai", vrai)
+	check("pas de loin", not workspace_attr("CoffreOuvert"))
+	local coffre = jeu:invite("CoffreInvite")
+	check("Alice va au coffre", jeu:faire(alice, coffre))
+	sim:run(0.3)
+	check("le cadran s'ouvre", sim:received(alice, "Coffre", "Cadran") ~= nil)
+	sim:send(alice, "Coffre", "Essai", "abc")
+	sim:send(alice, "Coffre", "Essai", (vrai + 1) % 1000)
+	sim:run(0.3)
+	check("mauvais code", sim:received(alice, "Coffre", "Rate") ~= nil and not workspace_attr("CoffreOuvert"))
+	sim:send(alice, "Coffre", "Essai", vrai)
+	check("trop tôt", not workspace_attr("CoffreOuvert"))
+	sim:run(Config.Coffre.Delai)
+	sim:send(alice, "Coffre", "Essai", vrai)
+	sim:run(2)
+	check("le bon code l'ouvre", workspace_attr("CoffreOuvert") == true and workspace_attr("CoffreCode") ~= masque)
+	check("compté pour les deux", Bulletin.Facts(alice).Coffre == 1 and Bulletin.Facts(bob).Coffre == 1)
+	for _, m in jeu:tagged("Cle") do
+		if m.Name == "DoubleDeLaCle" then
+			double = m
+		end
+	end
+	check("le double est dedans", double ~= nil and double:IsDescendantOf(sim.workspace))
+	local invite = double:FindFirstChildWhichIsA("ProximityPrompt", true)
+	check("Alice prend le double", jeu:faire(alice, invite) and alice:GetAttribute("Cle") == true)
+	check("la porte a tourné", (coffre.Parent.Position - coffre.Parent.Parent.Socle.Position).Magnitude > 2)
+	jeu:service("CoffreService").Reset()
+	jeu:service("ObjectiveService").Reset()
+	sim:run(0.2)
+	check("tout se referme", not workspace_attr("CoffreOuvert") and workspace_attr("CoffreCode") == "")
+	check("et le double est rangé", not double:IsDescendantOf(sim.workspace) and not alice:GetAttribute("Cle"))
+end
+
 -- ------------------------------------------------------------- extincteurs
 do
 	local invites = jeu:tagged("ExtincteurInvite")

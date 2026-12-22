@@ -41,7 +41,7 @@ local CLOCK_HINT = { Clavier = { "CLIC", "Lancer le réveil" }, Manette = { "R2"
 
 local SPRAY_HINT = { Clavier = { "CLIC", "Vaporiser" }, Manette = { "R2", "Vaporiser" } }
 
-local SIGNAL_HINT = { Clavier = { "G", "Montrer à l’équipe" }, Manette = { "◄", "Montrer à l’équipe" } }
+local SIGNAL_HINT = { Clavier = { "G", "Montrer à l’équipe" }, Manette = { "CROIX ‹", "Montrer à l’équipe" } }
 
 local HINTS = {
 	Clavier = {

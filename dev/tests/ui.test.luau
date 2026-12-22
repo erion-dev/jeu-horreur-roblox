@@ -28,6 +28,7 @@ local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
 local BulletinView = load("src/client/Ui/BulletinView.luau")
 local SignalView = load("src/client/Ui/SignalView.luau")
+local CoffreView = load("src/client/Ui/CoffreView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
 local QteView = load("src/client/Ui/QteView.luau")
@@ -1023,6 +1024,19 @@ if out then
 	end
 	bulletinScene("pc_bulletin", 1280, 720, 1)
 	bulletinScene("mobile_bulletin", 844, 390, 0.68)
+
+	local function safeScene(name: string, width: number, height: number, kind: string)
+		scene(name, width, height, function(holder)
+			local v = CoffreView.build(Kit, holder)
+			v.Gui.Enabled = true
+			CoffreView.setWheels(Kit, v, { 7, 4, 3 }, 2, { [1] = 7, [3] = 3 })
+			CoffreView.setMessage(Kit, v, "Trois chiffres, tracés à la craie quelque part dans l’internat.")
+			CoffreView.setInput(Kit, v, kind)
+			return nil
+		end)
+	end
+	safeScene("pc_coffre", 1280, 720, "Clavier")
+	safeScene("mobile_coffre", 844, 390, "Tactile")
 
 	scene("pc_signaux", 1280, 720, function(holder)
 		local h = HudView.build(Kit, holder)
