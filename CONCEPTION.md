@@ -514,6 +514,68 @@ Décision du créateur : des achats en jeu (libérer, « tout libérer »…) et
 - **Les produits** se créent sur create.roblox.com (Monétisation, Produits de développeur) avec **exactement ces noms**, ou par `python3 tools/create_products.py` si la clé Open Cloud a la permission « developer-product » ; le jeu les reconnaît par leur nom, sans id à coller. Tant qu'aucun n'est créé, l'économat et la seconde chance ne s'affichent pas. **Créés** (avec leurs icônes, par `create_products.py`) : les 9 produits sont en vente.
 - **Icônes** : les objets posés sur le vieux bureau de noyer de l'économe, à la lumière d'une lampe de bureau (rendus 3D dans Blender) : clé de fer forgé à anneau trilobé avec son étiquette de carton, trousseau de quatre clés (laiton, fer, cuivre, nickel), trois piles d'époque bleu nuit et crème, réveil rouge à deux cloches arrêté à 3 h 07, médaille dorée au trèfle sur émail vert avec sa chaînette, chaussons de feutre bordeaux à pompon, flacon de sels ambré à bouchon dépoli et ses cristaux, fusible de porcelaine à lames de laiton avec sa bobine de fil de cuivre, plan de l'internat plié (croix rouge sur la sortie) et son crayon vert.
 
+## Les extincteurs (se défendre une fois)
+
+Réglages dans `Config.Extincteur`. Jusque-là, on ne pouvait que fuir ou se cacher ; un extincteur donne **une** chance de tenir tête à Moui.
+
+- **3 extincteurs** par partie, au hasard parmi les crochets des murs (les autres crochets sont vides). E pour décrocher. Un seul objet en main à la fois : extincteur **ou** réveil.
+- **Jet** (clic, R2 ou bouton JET), une seule fois : devant soi, 15 studs. Moui touché est **aveuglé 5,5 s** : il ne voit ni n'entend plus rien, et **lâche le joueur qu'il emporte**. Ensuite il enrage (12 % plus rapide pendant 12 s) : il faut en profiter pour disparaître.
+- **Le nuage** reste 7 s et cache tout ce qui est dedans ou derrière. Raté, le jet s'entend à 40 studs.
+- Attrapé, on lâche son extincteur sur place.
+
+## Le prisonnier peut agir
+
+Réglages dans `Config.Prison`. Être en cage n'est plus une attente.
+
+- **Taper sur les barreaux** (T) : un vacarme (70 studs) qui attire Moui loin des amis. Toutes les 12 s.
+- **Crocheter sa serrure** (E) avec une **épingle à cheveux** : 4 épingles posées par partie, 2 au plus en poche, gardées en cage. Épreuve d'adresse en 3 coups, de plus en plus serrés ; un raté grince (28 studs), trois ratés cassent l'épingle.
+- **Dernière chance** : si tout le monde est en cage mais que quelqu'un a encore une épingle, la défaite attend **30 s**. On peut donc gagner une partie perdue, même seul.
+
+## Moui apprend
+
+- **Cachettes connues :** une cachette utilisée 2 fois dans la partie (par n'importe qui), ou un genre de meuble (lits, casiers, placards) utilisé 5 fois, et il s'en méfie. Pendant une fouille, il va les **flairer** (1,4 s chacune, 2 au plus). Il faut varier ses cachettes. Retenir son souffle à ce moment-là sauve.
+- **Fausse sortie :** énervé (colère 2 ou 3), il fait parfois semblant de partir après une fouille, puis attend 9 à 14 s sans un bruit que quelqu'un sorte. Il faut écouter : des pas qui s'arrêtent net sont mauvais signe.
+- **Portes :** en portant quelqu'un, il finit toujours par défoncer une porte fermée (avant, il pouvait cogner sans fin).
+
+## Les consignes de la nuit
+
+Réglages dans `Config.Consignes`. Pour que deux parties ne se ressemblent pas, une règle spéciale est tirée au sort (7 nuits sur 10) et annoncée sur la carte d'introduction. Jamais deux fois de suite la même, et **les deux premières parties d'un joueur restent ordinaires**. Ces nuits rapportent 25 % de bons points en plus.
+
+- **Le brouillard** : on voit mal, Moui aussi (vue 60 %).
+- **La panne** : pas de courant dès le début, un paquet de piles en plus pour chacun.
+- **L'oreille fine** : Moui entend 45 % plus loin mais voit moins bien (75 %).
+- **Le couvre-feu** : quand la cloche sonne, 7 s pour se cacher ou s'arrêter ; pendant 5 s de silence, qui bouge est entendu à 95 studs.
+- **Les cadenas** : la moitié des cachettes est fermée à clé, Moui entend un peu moins bien.
+
+## Le bulletin de la nuit (progression)
+
+Réglages dans `Config.Bulletin`. Une raison de revenir demain, sans jamais rendre un joueur plus fort qu'un autre : les récompenses ne changent que l'apparence.
+
+- **Fin de partie :** une feuille de notes signée du directeur. Discrétion, Camaraderie (Débrouillardise en solo), Courage et Butin sur 20, une moyenne, un cachet (« FÉLICITATIONS » … « AVERTISSEMENT »), une appréciation selon ce qu'on a vraiment fait, et **un conseil pour la prochaine nuit** sur quelque chose qu'on n'a pas encore essayé.
+- **Bons points :** présence, moyenne, évasion, victoire, multipliés par la difficulté (0,8 / 1 / 1,4) ; première partie du jour, jours d'affilée (6 au plus) et défis. Une partie de moins d'une minute ne rapporte rien.
+- **3 défis du jour**, les mêmes pour tout le monde (en solo, jamais de défi d'équipe).
+- **10 grades**, de « Nouveau » à « Légende de l'internat », affichés au-dessus des têtes au parloir seulement (dans l'internat, ce serait une lumière de trop).
+- **Ampoules de couleur** pour la lampe torche, débloquées par les grades : même portée, même force.
+- **Tableau d'honneur** au mur du parloir : les 8 meilleurs, et E pour relire son bulletin.
+- Les bons points ne s'achètent pas et ne servent pas dans l'économat.
+
+## Les signaux d'équipe
+
+Réglages dans `Config.Signal`. Beaucoup de joueurs n'ont pas de micro : G (croix gauche, bouton SIGNAL) montre à l'équipe l'endroit qu'on regarde, sans un bruit.
+
+- Le jeu reconnaît ce qu'on montre : « MOUI EST LÀ ! », « LA CLÉ », « UNE CACHETTE », « LE COFFRE »… sinon « PAR ICI ». En cage : « À L'AIDE ! ».
+- Visible à travers les murs avec la distance, 7 s (4 s pour Moui, qui bouge). On ne peut montrer Moui que si on le voit vraiment.
+- 0,8 s entre deux signaux, 5 au plus en 15 s. Seul, la touche n'apparaît pas.
+
+## Le coffre du directeur
+
+Réglages dans `Config.Coffre`. Un objectif **facultatif**, qui récompense l'exploration.
+
+- Un coffre d'acier dans le bureau du directeur (1er étage), code à trois chiffres différents à chaque partie.
+- Les chiffres sont écrits à la craie (« II — 7 ») sur trois murs, parmi 13 places dans tout l'internat. E pour noter : **toute l'équipe** voit le chiffre, et la liste d'objectifs affiche « 7 ? 3 ».
+- Dedans : le **double de la clé du cadenas** (un second chemin vers la sortie) et une **médaille porte-bonheur** (la même que celle de l'économat).
+- Un mauvais code grince (34 studs) et bloque la molette 1,4 s : avec deux chiffres trouvés, on peut tenter le troisième, au risque d'attirer Moui.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*

@@ -612,6 +612,44 @@ REPÈRES TECHNIQUES
   - interface : n'écrire une propriété que si elle change ; textes 5 à 10 fois par seconde ;
   - serveur : un long calcul se fait par tranches (`breathe` de `NavGrid` et `NavMap`, 5 ms par
     image) ; SurfaceGui avec `MaxDistance` (`Builder.GuiDistance`) ; pas d'ombre sous 1,4 stud.
+- Simulateur (`dev/tests/lib/moteur.luau`, fausses parties `dev/tests/lib/partie.luau`) : fait
+  tourner les VRAIS services et contrôleurs dans Lune (`Partie.new({ client = true? })`,
+  `entrer`, `commencer`, `faire`, `attraper`, `enCage` ; `sim:run(s)`, `sim:press`,
+  `sim.errors`). Toute nouvelle mécanique y est jouée : `partie.test.luau` (partie complète),
+  `mecaniques.test.luau` (serveur), `client.test.luau` (client et serveur). Simplifiés :
+  physique, sons, mise en page ; les modèles 3D n'y chargent pas.
+- Extincteurs (`Config.Extincteur`) : `Shared/Extincteur.luau` (pur : modèle, cône du jet,
+  nuage), places `PlaceExtincteur`, `ExtincteurService` (invite `ExtincteurInvite`, attribut du
+  Player `ExtincteurEnMain`, RemoteEvent `Remotes.Extincteur` « Vaporiser » → « Jet »),
+  `MouiService.Blind(s)` et `AddCloud`, `ExtincteurController` (`CanSpray`, `Spray`).
+- Cerveau de Moui : états `Aveugle` (`Brain:blind`) et `Guet` (`leaveSearch`, `GuetChance` par
+  colère, `GuetTime`) ; `brain.suspects(centre)` = cachettes connues à flairer (`SniffTime`,
+  `Config.Cachette.Connue`).
+- Prisonnier (`Config.Prison`) : `PrisonService` (invites `BarreauxInvite`, `SerrureInvite`,
+  attribut `Prisonnier` de l'invite = UserId ; places `PlaceEpingle`, attribut du Player
+  `Epingles` ; RemoteEvent `Remotes.Prison`), épreuve `src/client/Epreuve.luau` (d'après
+  `Shared/Qte`), `CageService.SetHope(fn)` et attribut de workspace `Espoir` (heure de fin).
+- Consignes (`Config.Consignes`) : `Shared/Consignes.luau` (pur : `pick`, `get`),
+  `ConsigneService` (attributs de workspace `Consigne`, `Cloche` ; `HideService.Lock`),
+  `ConsigneController` (brume, bandeau du couvre-feu).
+- Bulletin (`Config.Bulletin`) : `Shared/Bulletin.luau` (pur : notes, points, grades, défis,
+  `tip` = conseil), `BulletinService` (`Count(joueur, fait, n?)`, `Once(joueur, fait, clé)` :
+  chaque service déclare lui-même ses faits ; DataStore `BulletinInternat`, OrderedDataStore
+  `TableauHonneur` ; attributs du Player `Points`, `Grade`, `Parties`, `Serie`, `Defis`,
+  `LampeCouleur`), `Builder:honourBoard` (étiquette `TableauHonneur`, invite
+  `BulletinInvite`), `Ui/BulletinView`, `BulletinController`. Les récompenses ne changent que
+  l'apparence.
+- Signaux (`Config.Signal`) : `Shared/Signaux.luau` (pur : `pick`, `allow`), `SignalService`
+  (RemoteEvent `Remotes.Signal` ; le serveur choisit ce qui est montré), `Ui/SignalView`,
+  `SignalController`. Nouvel objet du jeu à montrer : un genre dans `Config.Signal.Genres`.
+- Coffre (`Config.Coffre`) : `Shared/Coffre.luau` (pur), `Builder:safe` (étiquette `Coffre`,
+  attributs `Charniere`, `Battant`), `Builder:chalkSpot` (`Plan.Chiffres`, étiquette
+  `PlaceChiffre`), `CoffreService` (invites `CoffreInvite`, `ChiffreInvite`,
+  `MedailleInvite` ; attributs de workspace `CoffreCode` « 7?3 », `CoffreOuvert`),
+  `ObjectiveService.SpareKey(cf)`, `Ui/CoffreView`, `CoffreController`. Aperçu : preset
+  `coffre [angle]` de `dev/apercu/scene.luau`.
+- Touches déjà prises : E, F, C, Maj, Espace, R, Q, B, T, G, clic, 1, 2 ; manette : X, Y, B, L3,
+  R2, LB, RB, croix haut, bas et gauche, SELECT. Boutons tactiles : places 1 à 6 de `TouchView`.
 - Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
   - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto
     Condensed via `Font.new`), éléments communs (touche, étiquette, anneau de progression,

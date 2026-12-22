@@ -147,7 +147,7 @@ function Bulletin.tip(f: Facts, alone: boolean, random: (number, number) -> numb
 			table.insert(list, tip[2])
 		end
 	end
-	return if #list > 0 then list[random(1, #list)] else "Moui se souvient des cachettes où il t’a trouvé. Change."
+	return if #list > 0 then list[random(1, #list)] else "Moui se méfie des cachettes trop utilisées. Changes-en souvent."
 end
 
 function Bulletin.points(
