@@ -149,11 +149,6 @@
     "sha256": "6bece7cb5813da8c6fc17b257be83fa9a9f7b41ea552e5b37d8029b725033aab",
     "file": "sounds/Frisson.ogg"
   },
-  "Telephone": {
-    "id": "86517651449263",
-    "sha256": "55587408b8938061bdf48007886851a7252d659fd24061c96e1b9f72d333e770",
-    "file": "sounds/Telephone.ogg"
-  },
   "Decroche": {
     "id": "135694153719834",
     "sha256": "cc3a73f3a1f2685024016483187c3e853d85d2ccf0ff68fad2ea8754f8038d52",
@@ -193,11 +188,6 @@
     "id": "105823577927464",
     "sha256": "dedc9f47be6ca734274ecdb1a3d01cfa2a5566cd9fc51070eaae5ee3875540a3",
     "file": "sounds/GenerateurDemarre.ogg"
-  },
-  "GenerateurMoteur": {
-    "id": "108505217627392",
-    "sha256": "d1e6b339435c99afbc5ecb83bcad70c6d2bcbd5f9daff18e978cf6284de09f60",
-    "file": "sounds/GenerateurMoteur.ogg"
   },
   "Tache1": {
     "id": "100877958509922",
@@ -335,18 +325,18 @@
     "file": "decals/Cadran.png"
   },
   "Crane": {
-    "id": "70557752267433",
-    "sha256": "716e33981408f3e66e335f2a56ae19e4422e916e05f30e358e7cdbce9e62bdc0",
+    "id": "135925742226748",
+    "sha256": "be706c31133ba507061f712747d685323eec45247e57ab39d912619d5f23587c",
     "file": "models/decor/Crane.fbx"
   },
   "Canape": {
-    "id": "136607579614073",
-    "sha256": "c06d47d77ad952e298a5d4aebedc6b5633b6933b8fd18f20766c4f5f9b4c3fa2",
+    "id": "129853908223977",
+    "sha256": "4329b971ba8570edf6ad2d4f6e70984fcb0bee9c1fe9c9d26970d27e82997f1d",
     "file": "models/decor/Canape.fbx"
   },
   "FauteuilDamas": {
-    "id": "133441840172155",
-    "sha256": "3e80f7fb722fe5a249e842ee1f81931562a0f1decfe179a2d2bf736922ef70eb",
+    "id": "118882830433262",
+    "sha256": "839da8a1aa4297dd7ae97eed1d3fd3fce85b27651e68358e07f02fc94f58d250",
     "file": "models/decor/FauteuilDamas.fbx"
   },
   "Portrait3": {
@@ -360,8 +350,8 @@
     "file": "decals/Portrait4.png"
   },
   "Fillette": {
-    "id": "132086512155522",
-    "sha256": "5881fd21312274fc20808cfc5824802215b8849ab95789ccc7ec9c34a234800d",
+    "id": "104718175124058",
+    "sha256": "8acd13c5df4d5d5e1bd045af83ba6372e7f0cced1576867264b1e4c26a5b9450",
     "file": "models/Fillette.fbx"
   },
   "Coups": {
@@ -390,38 +380,3803 @@
     "file": "sounds/SouffleNuque.ogg"
   },
   "ChaiseBois": {
-    "id": "116528042122974",
-    "sha256": "01b9cb7cf3e87859eb3e48970eff4dcab44b6cf7c6a1bafc60df63d0bee8e530",
+    "id": "100734477560999",
+    "sha256": "7c0a64c0621e68e32dbe1c65ce7d8f8c0fd6a2c2f7b6d30795d55e0ec65f1b17",
     "file": "models/decor/ChaiseBois.fbx"
   },
   "TableDeChevet": {
-    "id": "96969268462333",
-    "sha256": "d97fbae9c00ecf0d20a6f61c8c78180f0303cc4eae15b204ff9ab149e6bb1f2d",
+    "id": "99882278024996",
+    "sha256": "44eeaf206502d45da5e06ba241ea4045fa8bf987dbf0e42afc995f70c0869d40",
     "file": "models/decor/TableDeChevet.fbx"
   },
   "ChevetSculpte": {
-    "id": "95522455154996",
-    "sha256": "bd5eceff841cc65c71bda575676080f12a4934673a97a16abb0197dc988458ad",
+    "id": "132902297049618",
+    "sha256": "dfdf02d7d89115bc61d8829adcac712779bb62fe569c9770bcc84fa584c5e31b",
     "file": "models/decor/ChevetSculpte.fbx"
   },
   "FauteuilRoulant": {
-    "id": "131447290381342",
-    "sha256": "9b156c7ff65368637f31e1cbdec3942e5e9cf29db02c154d1acb47b1fe3cd0a1",
+    "id": "115737518081800",
+    "sha256": "b2783a13daadeba659b5cbb0bfcea02a384fe8d769f973e54b71d46d35cede84",
     "file": "models/decor/FauteuilRoulant.fbx"
   },
   "GrandLit": {
-    "id": "134657789398456",
-    "sha256": "e2509183b07197ca850b87c36425717e44020fdf0ac43b2cd2eda2a5497cdb6a",
+    "id": "132588213240717",
+    "sha256": "fc9e34ff4d4a329104d7fbde9c366dcb0b90d1d4f1d43cc0dddb6f13612aef0e",
     "file": "models/decor/GrandLit.fbx"
   },
   "Comtoise": {
-    "id": "138252799200495",
-    "sha256": "a5b12131de9a243a54ecdff7e53de44f6d2b1ce202dc2368f7602a7b2ec5f647",
+    "id": "107732979788008",
+    "sha256": "191d67abc732fe532a89456dce18b88202d1ed71a3d959765a4d25816b0224b6",
     "file": "models/decor/Comtoise.fbx"
   },
   "Buste": {
-    "id": "116583678068994",
-    "sha256": "bae367c9fbbd7f3389e9f91e8e8a30a7ed721bdf5c6e19da2776964eeb89e793",
+    "id": "136300769772771",
+    "sha256": "0f6bc9c3ec8b935230ff7c643ce581e6d85d17da42414285b374b4f9e6ace1dc",
     "file": "models/decor/Buste.fbx"
+  },
+  "Halo": {
+    "id": "90347667471324",
+    "sha256": "b86430fed4e25073239eae418aaa15e2fa029dce2c1df58c51eb902b34db5614",
+    "file": "textures/Halo.png"
+  },
+  "Ampoule/couleur": {
+    "id": "78622388932431",
+    "sha256": "633584ee8c907315a0a38a5c7709a2fa24d1752ea8556efc274259c8fe0ba3ee",
+    "file": "textures/decor/Ampoule_1_Couleur.jpg"
+  },
+  "Ampoule/rugosite": {
+    "id": "72110546995671",
+    "sha256": "4b939cc97cde65520f436a5b38d875a80064f4e5affba330a26e1cd0202eedaf",
+    "file": "textures/decor/Ampoule_1_Rugosite.jpg"
+  },
+  "Ampoule": {
+    "id": "114729953459589",
+    "sha256": "46bb31cc9c510e4c48faf501af9829d00ab3dd260d450f24a7f17654b342a11f",
+    "file": "models/decor/Ampoule.fbx"
+  },
+  "Ampoule/metal": {
+    "id": "125873984895458",
+    "sha256": "fa7fd1ec1d0799c000c5a3e16a5a1058fa85e776d2c662203abec44c30ee9144",
+    "file": "textures/decor/Ampoule_1_Metal.jpg"
+  },
+  "Ampoule/relief": {
+    "id": "140301135109535",
+    "sha256": "078e6b7e20222405b9d4b2a22f2d8c7362b7371053ecb25fefd8f3372cc14de8",
+    "file": "textures/decor/Ampoule_1_Relief.jpg"
+  },
+  "Applique": {
+    "id": "79853013029524",
+    "sha256": "006954861ed323aeaecfee9418fcd99947faf24e9b1a277a31295d3f790ec681",
+    "file": "models/decor/Applique.fbx"
+  },
+  "Applique/couleur": {
+    "id": "75974687358108",
+    "sha256": "121a61c198e34b125daa622f5f262e94fc8f9b2dd2d02b58ecd3ff2bf33df024",
+    "file": "textures/decor/Applique_1_Couleur.jpg"
+  },
+  "Applique/rugosite": {
+    "id": "104538356020989",
+    "sha256": "536f12395ce4f200f0203ee781a11feee477da30fc8fa4ec5ea33f551680d66d",
+    "file": "textures/decor/Applique_1_Rugosite.jpg"
+  },
+  "Applique/relief": {
+    "id": "136506425916661",
+    "sha256": "3c0fd75da9c5789a351a3b76d867b4ccd782deb48b6f9a09998b0dbb0f3adae6",
+    "file": "textures/decor/Applique_1_Relief.jpg"
+  },
+  "ArbreMort": {
+    "id": "139565415975792",
+    "sha256": "25642fec5d56308171b7aa4aac060480e86a8a6a3b8fa664a077ee38db7a14cf",
+    "file": "models/decor/ArbreMort.fbx"
+  },
+  "Applique/metal": {
+    "id": "78047772006015",
+    "sha256": "ec77e53df3d26cadce3eca4bb4a97d27f4fd14e73f4f612968cc572cdbcacc38",
+    "file": "textures/decor/Applique_1_Metal.jpg"
+  },
+  "ArbreMort/rugosite": {
+    "id": "124278469579906",
+    "sha256": "7d322381c4d32b2cb3a403a3d7494e16c13e3853b24d74b346e0ee5d5dbf9922",
+    "file": "textures/decor/ArbreMort_1_Rugosite.jpg"
+  },
+  "ArbreMort/relief": {
+    "id": "117508068247242",
+    "sha256": "66989a6589322f9bc0a1744523f6efc809433c8918313f68c667222e7c67de27",
+    "file": "textures/decor/ArbreMort_1_Relief.jpg"
+  },
+  "ArbreMort/couleur": {
+    "id": "79715672935967",
+    "sha256": "c38ec89f7445a848c9f3f441ee5e5ba68fe70b3a7bd6410db775f5adbf60d851",
+    "file": "textures/decor/ArbreMort_1_Couleur.jpg"
+  },
+  "ArbreMortB": {
+    "id": "107068130354192",
+    "sha256": "faa390c0ea3d267644a19e33e5da53e946f92e765f88ab868ffba182739e139d",
+    "file": "models/decor/ArbreMortB.fbx"
+  },
+  "ArbreMortB/couleur": {
+    "id": "115449535349487",
+    "sha256": "d49c53ce5ca124bd37544fbf0e95317f2bbaaec3d06fb9c363c74db9b368edc1",
+    "file": "textures/decor/ArbreMortB_1_Couleur.jpg"
+  },
+  "ArbreMortB/rugosite": {
+    "id": "137264943059213",
+    "sha256": "e43a8db617ceb357e7c0450ffa4c95476366cb8b4f9dd7a369041dd507ab2583",
+    "file": "textures/decor/ArbreMortB_1_Rugosite.jpg"
+  },
+  "ArbreMortB/relief": {
+    "id": "102732402310902",
+    "sha256": "1e705709fa8c28ffc9c06dae934b19b7a7768165d4489d44da3dc2d1dad1a0a2",
+    "file": "textures/decor/ArbreMortB_1_Relief.jpg"
+  },
+  "ArbreMortC": {
+    "id": "81575487205150",
+    "sha256": "d40c7ab4ee0bcb73afe0a9876d9b789f87f025b313dd8f6ad7b5b0a2620d07a5",
+    "file": "models/decor/ArbreMortC.fbx"
+  },
+  "ArbreMortC/couleur": {
+    "id": "136018535804636",
+    "sha256": "aa7e3cb4dcbe66c9afc88559a5144252dbf38e0efda7c64f8026d14a04ddb9ac",
+    "file": "textures/decor/ArbreMortC_1_Couleur.jpg"
+  },
+  "ArbreMortC/rugosite": {
+    "id": "135708466039789",
+    "sha256": "eedccd278c00d40c77c9ce85966938cee256b2d304b3a10a12cb72f2392aa626",
+    "file": "textures/decor/ArbreMortC_1_Rugosite.jpg"
+  },
+  "ArbreMortC/relief": {
+    "id": "107228166183101",
+    "sha256": "2ff0aa90d7f8c6c1d115b6a229f62597c044f7c5deb75b5fb97317bbe4703c80",
+    "file": "textures/decor/ArbreMortC_1_Relief.jpg"
+  },
+  "Arrosoir/couleur": {
+    "id": "80785889290920",
+    "sha256": "146afc605453b1c77079f73901711a3f4d1da3166dbd5844c7aa35e08c696a2d",
+    "file": "textures/decor/Arrosoir_1_Couleur.jpg"
+  },
+  "Arrosoir": {
+    "id": "100515448755911",
+    "sha256": "454c1cf178394f8f6d34dba34d9f1c53a773a6cb64da6405762d7ead0179fab7",
+    "file": "models/decor/Arrosoir.fbx"
+  },
+  "Arrosoir/rugosite": {
+    "id": "94389233618214",
+    "sha256": "74bc476714efd12813651a29484b91d50d1b1ddd7043c442b17b2990471eedfe",
+    "file": "textures/decor/Arrosoir_1_Rugosite.jpg"
+  },
+  "Arrosoir/relief": {
+    "id": "124557864282911",
+    "sha256": "ea500c9feadfb524baf96efc3110364b46ae9d713313055bcecc2dc7ddc8651e",
+    "file": "textures/decor/Arrosoir_1_Relief.jpg"
+  },
+  "Arrosoir/metal": {
+    "id": "135526586828645",
+    "sha256": "1eef8367edfcbf2006a79d1b46761b0b8897279aa2ab5217390dc92f4454a34d",
+    "file": "textures/decor/Arrosoir_1_Metal.jpg"
+  },
+  "Autel/couleur": {
+    "id": "108230905782460",
+    "sha256": "a606d72a8f5e1cfac3635f06cb50477ba85d8610bc3ad803163cebc6f0702af0",
+    "file": "textures/decor/Autel_1_Couleur.jpg"
+  },
+  "Autel": {
+    "id": "90417037449884",
+    "sha256": "1896c2cadc87a0cfbf36296fe2e90611505dfbf23e308ca9c61eb79812e060ca",
+    "file": "models/decor/Autel.fbx"
+  },
+  "Autel/rugosite": {
+    "id": "135805552057176",
+    "sha256": "1736d21d818f4daa04c590a6953905abadca9784370659adff1e7a3bcbd4deb1",
+    "file": "textures/decor/Autel_1_Rugosite.jpg"
+  },
+  "Autel/metal": {
+    "id": "84683007162968",
+    "sha256": "a6689601518ebf66ac8f9a7fd3bd9ff89cb0016707042cf963274d4101966a8d",
+    "file": "textures/decor/Autel_1_Metal.jpg"
+  },
+  "Balai": {
+    "id": "122616836168590",
+    "sha256": "0ca629a4eb6b56ffec5372e1ab507f90a0b50dfe3dca1325f2117bbd63fd7aac",
+    "file": "models/decor/Balai.fbx"
+  },
+  "Balai/couleur": {
+    "id": "108221544226193",
+    "sha256": "ce42314c0233bddee7e0bb730206d46eb9d06c909d279b96daf985ed77ecb70d",
+    "file": "textures/decor/Balai_1_Couleur.jpg"
+  },
+  "Autel/relief": {
+    "id": "131123159565889",
+    "sha256": "b703e9c70ef842196824e2436d2b914925993fdbd4cfdedf0bbe5596ef055033",
+    "file": "textures/decor/Autel_1_Relief.jpg"
+  },
+  "Balai/metal": {
+    "id": "109453713615759",
+    "sha256": "13e4867d3e882f9d8d4514ecc2dc5fcddc38dbcbe170d1ca1cd10ce06a55b35e",
+    "file": "textures/decor/Balai_1_Metal.jpg"
+  },
+  "Balai/rugosite": {
+    "id": "89742988582737",
+    "sha256": "f4cea0b017b572fd6d99b47e8203c5809f1ece48ffc0d9f31165f135bec0d419",
+    "file": "textures/decor/Balai_1_Rugosite.jpg"
+  },
+  "Balai/relief": {
+    "id": "102269577420160",
+    "sha256": "25d9371cda72bf92ef9ed343e53d1de654f75149f19adf0b59077c4fa5e08ed8",
+    "file": "textures/decor/Balai_1_Relief.jpg"
+  },
+  "Balancoire/rugosite": {
+    "id": "110427585468953",
+    "sha256": "18b5da5ca54595454ac7341b94ed5bd4dae99d64c411a92498e286dc2e01935f",
+    "file": "textures/decor/Balancoire_1_Rugosite.jpg"
+  },
+  "Balancoire": {
+    "id": "120084417087202",
+    "sha256": "b2aa6d9d5eac510b8dfb11023646391ca0393c2655fef981621275db06c50128",
+    "file": "models/decor/Balancoire.fbx"
+  },
+  "Balancoire/couleur": {
+    "id": "99633909361179",
+    "sha256": "7cf1b5d6d09ff3a44cd6d4feafeedb10809fd72c0308b42219d4c4a70e9488ee",
+    "file": "textures/decor/Balancoire_1_Couleur.jpg"
+  },
+  "Balancoire/metal": {
+    "id": "94364002217501",
+    "sha256": "af20a9d4341391da596d9431a7c8bca5ca941afe7f1dcdb8849b9cee7559eb9a",
+    "file": "textures/decor/Balancoire_1_Metal.jpg"
+  },
+  "Balancoire/relief": {
+    "id": "84106844498461",
+    "sha256": "ea20ea8cec1aeb18ea978be4cfeabf024b04c4154b3bea571c179c9ea6ee14a9",
+    "file": "textures/decor/Balancoire_1_Relief.jpg"
+  },
+  "BancEglise": {
+    "id": "125090257622236",
+    "sha256": "7a09de03a6189916bc45a2feb28e16c7f849dedffcd1ee6de136d16dcce4a46c",
+    "file": "models/decor/BancEglise.fbx"
+  },
+  "BancEglise/couleur": {
+    "id": "132138004929772",
+    "sha256": "6f8107e4309d45bbafc4dcb041fa637a73272a72cb0119debdd64bce0f739f09",
+    "file": "textures/decor/BancEglise_1_Couleur.jpg"
+  },
+  "BancEglise/rugosite": {
+    "id": "85963588146852",
+    "sha256": "8656f25f16ef747526b2662a96e5f62988378c221104e139b242c7f324804666",
+    "file": "textures/decor/BancEglise_1_Rugosite.jpg"
+  },
+  "BancEglise/relief": {
+    "id": "113040889385594",
+    "sha256": "dc56018e3378b52f58d6ab78120aeb313bcde2372286b973a0b1232d9bd7b982",
+    "file": "textures/decor/BancEglise_1_Relief.jpg"
+  },
+  "Baquet": {
+    "id": "125223557187712",
+    "sha256": "d29b13abc13195d94f763f5ab72b91cad7e4db8a496b1f5678913f2abc08463a",
+    "file": "models/decor/Baquet.fbx"
+  },
+  "Baquet/couleur": {
+    "id": "109221023791567",
+    "sha256": "46345234967bc14769d96f817f768af8c0681d79f8e85cc338badba256e7504d",
+    "file": "textures/decor/Baquet_1_Couleur.jpg"
+  },
+  "Baquet/relief": {
+    "id": "123580442113384",
+    "sha256": "3ae217a4e974b182dc9a0f5f22baae002fab1c21429705173918b8f9d9195723",
+    "file": "textures/decor/Baquet_1_Relief.jpg"
+  },
+  "Baquet/metal": {
+    "id": "102068782253177",
+    "sha256": "d4cd9de93bcac793c349c48d4b8b3547c8ff66448df4e7f96711b1768759da24",
+    "file": "textures/decor/Baquet_1_Metal.jpg"
+  },
+  "Baquet/rugosite": {
+    "id": "129535377179831",
+    "sha256": "680cfb40c7227f29f4122ae2bda9a4a6b62c24bc10da2802f048a9943b38bdad",
+    "file": "textures/decor/Baquet_1_Rugosite.jpg"
+  },
+  "BattantSortie/couleur": {
+    "id": "94758956898072",
+    "sha256": "a2ebeca8f79d01429924ef5fb7aaca103c17360a46febec0f623f3fc10c5e47f",
+    "file": "textures/decor/BattantSortie_1_Couleur.jpg"
+  },
+  "BattantSortie/rugosite": {
+    "id": "138879012511596",
+    "sha256": "63ad4941514c454f86c20cc58732fbb3bb8d7882b82bc836c80e3f2aaecc86f7",
+    "file": "textures/decor/BattantSortie_1_Rugosite.jpg"
+  },
+  "BattantSortie/metal": {
+    "id": "87817562862270",
+    "sha256": "82f8b38bd88432896dc2b2449eccaa0314bfd9007f4c923323bdd7c9f78e8653",
+    "file": "textures/decor/BattantSortie_1_Metal.jpg"
+  },
+  "BattantSortie": {
+    "id": "91645080982083",
+    "sha256": "2ec07fe359bcbdbe32e5d7dcc9fa1eaa3a8a5ac9ebeba9e1667667713d1ad924",
+    "file": "models/decor/BattantSortie.fbx"
+  },
+  "BattantSortie/relief": {
+    "id": "121485638955961",
+    "sha256": "2abf0ce5ae095bcaf36e09ed0ef4b3f1717e65444127dce853bd3d7d6d8c81b9",
+    "file": "textures/decor/BattantSortie_1_Relief.jpg"
+  },
+  "Bequilles/couleur": {
+    "id": "110982486001386",
+    "sha256": "b382548bf1e8d02de6ddfdec0285a23d614c9a2c2eeb17f12e846f5f534e5b05",
+    "file": "textures/decor/Bequilles_1_Couleur.jpg"
+  },
+  "Bequilles/relief": {
+    "id": "136837360922687",
+    "sha256": "82b0dd0efecdafb13c9ab575af9b50eb22a9ca5f1768a89b5abf3e1d15516cdd",
+    "file": "textures/decor/Bequilles_1_Relief.jpg"
+  },
+  "Bequilles/rugosite": {
+    "id": "71011047150068",
+    "sha256": "394bdc2fc36b504d9d1266e21442f647edf8f43e86a61fa9f273d11124779cce",
+    "file": "textures/decor/Bequilles_1_Rugosite.jpg"
+  },
+  "Bequilles": {
+    "id": "82340900520410",
+    "sha256": "4d46f696102ddd71ff7170c85792a9abbdc9eb58cba466b731f24fede60680e1",
+    "file": "models/decor/Bequilles.fbx"
+  },
+  "Bequilles/metal": {
+    "id": "135910862864138",
+    "sha256": "223cb3197f2d346a169a1ab63b850948246641e6fc663be26e3fcd4264bbf53a",
+    "file": "textures/decor/Bequilles_1_Metal.jpg"
+  },
+  "Bougeoir/couleur": {
+    "id": "93725277863580",
+    "sha256": "b11f9f45dfbee3c70560b199791e4e6a9bbf1de7a807a4dbfffc41cc0070a1bc",
+    "file": "textures/decor/Bougeoir_1_Couleur.jpg"
+  },
+  "Bougeoir/relief": {
+    "id": "114679817101347",
+    "sha256": "45f274f89aa248c2c29f55171caf5392c0c53ec9626b421aee4a3c19e8b4d03a",
+    "file": "textures/decor/Bougeoir_1_Relief.jpg"
+  },
+  "Bougeoir/rugosite": {
+    "id": "129092668477923",
+    "sha256": "c66fd5af76525f481601b3ab5f670f259049327fc601128b2b33ff0ca294a889",
+    "file": "textures/decor/Bougeoir_1_Rugosite.jpg"
+  },
+  "Bougeoir": {
+    "id": "80240472634624",
+    "sha256": "c49de89f16777c74ef6c6a115be3a2c3e970ea0e713a46bd3a6be1b2631a9d50",
+    "file": "models/decor/Bougeoir.fbx"
+  },
+  "Bougeoir/metal": {
+    "id": "126365922601034",
+    "sha256": "8221e2c8419e58cfa8352b4ce67a5727668c7bb0bbeeff2016d3ab5bc52005c5",
+    "file": "textures/decor/Bougeoir_1_Metal.jpg"
+  },
+  "Bougies/couleur": {
+    "id": "123102282898254",
+    "sha256": "15f492a63409689e2d13667f5599e2ca616c78dce6314e8dc80c55228393fa6d",
+    "file": "textures/decor/Bougies_1_Couleur.jpg"
+  },
+  "Bougies/rugosite": {
+    "id": "104194945304312",
+    "sha256": "3c4ee5821d6927cfff3ed4dab7970792245333f60bb160f43bae0ad2245fdc7f",
+    "file": "textures/decor/Bougies_1_Rugosite.jpg"
+  },
+  "Bougies/metal": {
+    "id": "71754300452302",
+    "sha256": "9b549a496a14791921f442b6e3de97a22c766f7b18f7a59a39579d5f5dfae950",
+    "file": "textures/decor/Bougies_1_Metal.jpg"
+  },
+  "Bougies": {
+    "id": "131952970892667",
+    "sha256": "ee8cea727c83b5f390e5485eb482e6e49ca25ace33a31048b5d40452d1c4b2d3",
+    "file": "models/decor/Bougies.fbx"
+  },
+  "Bouilloire": {
+    "id": "121185307686297",
+    "sha256": "70c687853c3dbe65258d694aa6ba3f46b65a75c7e4ec6f46eedcf6c29765c403",
+    "file": "models/decor/Bouilloire.fbx"
+  },
+  "Bougies/relief": {
+    "id": "88748681307676",
+    "sha256": "31ad1bff158aa3b867166c1d2aa8b8bf45f1af73ffbee202379e1a2e3a8b735a",
+    "file": "textures/decor/Bougies_1_Relief.jpg"
+  },
+  "Bouilloire/couleur": {
+    "id": "101740131703061",
+    "sha256": "52983adf27f898c9a5bd17a0fc415e3d9680769fb097671b627e291881014584",
+    "file": "textures/decor/Bouilloire_1_Couleur.jpg"
+  },
+  "Bouilloire/relief": {
+    "id": "81025819631719",
+    "sha256": "e89762657366335750623af7e806a2af5472a4cea3c7ba5e84bc0d8d90f496b9",
+    "file": "textures/decor/Bouilloire_1_Relief.jpg"
+  },
+  "Bouilloire/metal": {
+    "id": "130327222883678",
+    "sha256": "46d34dae6baab61a1cb7861b12d4efad8444e382859c74ef6a43e65e88e88699",
+    "file": "textures/decor/Bouilloire_1_Metal.jpg"
+  },
+  "Bouilloire/rugosite": {
+    "id": "79123116464483",
+    "sha256": "6e1358fbdf24465c40d2b6e69378887dd251e5469e6c5e03964649a5b333c271",
+    "file": "textures/decor/Bouilloire_1_Rugosite.jpg"
+  },
+  "BouteilleOxygene/couleur": {
+    "id": "112542113283533",
+    "sha256": "d37db1bd625e5f331c22fa6adc1f185c38ca50fbd7edcc7c074485c2c551f6c3",
+    "file": "textures/decor/BouteilleOxygene_1_Couleur.jpg"
+  },
+  "BouteilleOxygene/rugosite": {
+    "id": "76122391751988",
+    "sha256": "fd93f34661d2cb7b602c5dfe7cac34408c39d99e2f7af94309d1a5a6eecdb2f8",
+    "file": "textures/decor/BouteilleOxygene_1_Rugosite.jpg"
+  },
+  "BouteilleOxygene/metal": {
+    "id": "102374147983172",
+    "sha256": "3ba9b60385528e171e81b610e44ae69756ac6eafa586ea9a832e7c8afbc4d9f1",
+    "file": "textures/decor/BouteilleOxygene_1_Metal.jpg"
+  },
+  "BouteilleOxygene": {
+    "id": "80519179065287",
+    "sha256": "9a87a8b8b3ebda07bd1b8363420438cb6ee7671c6f18c8c470c28d6a921a21d1",
+    "file": "models/decor/BouteilleOxygene.fbx"
+  },
+  "BouteilleOxygene/relief": {
+    "id": "82244753535601",
+    "sha256": "72c33cf9a0469b8c0afbe9aad130c71c690427c0de23dfd0e730622fcc3415c8",
+    "file": "textures/decor/BouteilleOxygene_1_Relief.jpg"
+  },
+  "Bouteilles": {
+    "id": "99339927399614",
+    "sha256": "980057b7a61bc8904f41aaa9a721fae74dae8b74b9b4e06c6433fa33c23f98ee",
+    "file": "models/decor/Bouteilles.fbx"
+  },
+  "Bouteilles/rugosite": {
+    "id": "115031672202948",
+    "sha256": "44ac85cd1de50e1957f739aa320bb46c31a9923d86bf8f919fabbfb51d0751fe",
+    "file": "textures/decor/Bouteilles_1_Rugosite.jpg"
+  },
+  "Bouteilles/couleur": {
+    "id": "101011465766806",
+    "sha256": "c537597cd9c58786177ab6b1db5b8142c9168ba1c67582c6cd92b75093d71e4b",
+    "file": "textures/decor/Bouteilles_1_Couleur.jpg"
+  },
+  "Bouteilles/metal": {
+    "id": "85357528204604",
+    "sha256": "73e15ae3819358265d82fcfb238d6b98c8be9a48fe425ff1bb186e23a5914ce2",
+    "file": "textures/decor/Bouteilles_1_Metal.jpg"
+  },
+  "Bouteilles/relief": {
+    "id": "93840891709896",
+    "sha256": "d71934c0421eeca3f07cdd578d2dff7b77796f2014e20bcaaa980528ba0a7d58",
+    "file": "textures/decor/Bouteilles_1_Relief.jpg"
+  },
+  "Broc": {
+    "id": "91155362144694",
+    "sha256": "a41ffba2192f762b29a2cdd17fb9d5b958b57af198a3903bd5a56ab12bb7c3a3",
+    "file": "models/decor/Broc.fbx"
+  },
+  "Broc/couleur": {
+    "id": "90366956650978",
+    "sha256": "f867d0be323c1caee08671324ee886c96fe9afce3091d42466f065aebfceab0b",
+    "file": "textures/decor/Broc_1_Couleur.jpg"
+  },
+  "Broc/rugosite": {
+    "id": "139701042959002",
+    "sha256": "9cbc3fc94bad6bff3de21714dab90e90a66b38c0e61d219b5144c0b81eba65ee",
+    "file": "textures/decor/Broc_1_Rugosite.jpg"
+  },
+  "Broc/relief": {
+    "id": "133457694367657",
+    "sha256": "715fe8b7119fe751e4604d5ccad7d1eb2b7769b9ec929e5c951e567b33e7e076",
+    "file": "textures/decor/Broc_1_Relief.jpg"
+  },
+  "Bureau": {
+    "id": "133859127504504",
+    "sha256": "f9f3ced8100b9f00beaf9a4b7cb6c60b0b56ac321244b8fbb6cf458ebc395e75",
+    "file": "models/decor/Bureau.fbx"
+  },
+  "Bureau/rugosite": {
+    "id": "84116381493776",
+    "sha256": "89b252dbad528327b62879cfc2f1a014aa216327fcffbbc06f0ebf9b1b64e8c1",
+    "file": "textures/decor/Bureau_1_Rugosite.jpg"
+  },
+  "Bureau/metal": {
+    "id": "125567349749814",
+    "sha256": "a609171499408a1c7b562a9b167f2f22649813f0eb1ee233f56381286a131d70",
+    "file": "textures/decor/Bureau_1_Metal.jpg"
+  },
+  "Bureau/couleur": {
+    "id": "97685770470649",
+    "sha256": "b69141d7f5af3b5469bb1cde06f4aec987f56cc45d176f1a767f9566b68e317c",
+    "file": "textures/decor/Bureau_1_Couleur.jpg"
+  },
+  "Bureau/relief": {
+    "id": "78451815880280",
+    "sha256": "3e7b81343540a37e6257350077cadcfe4105c2b88e4815283a4b685008a3afef",
+    "file": "textures/decor/Bureau_1_Relief.jpg"
+  },
+  "Buste/couleur": {
+    "id": "83986802607521",
+    "sha256": "58d7a4e723616d89c2f60b3cc14701519886b2a50a32ddfd7094693a827a472c",
+    "file": "textures/decor/Buste_1_Couleur.jpg"
+  },
+  "Buste/rugosite": {
+    "id": "92358291847514",
+    "sha256": "d805a23e62d08a39cce19ccc8e3667c6eac31bc14070d1e8918b2b219ab58951",
+    "file": "textures/decor/Buste_1_Rugosite.jpg"
+  },
+  "Buste/relief": {
+    "id": "100963462185211",
+    "sha256": "fc93914dcb3df3ef0064b6c77ff0f61785a67adb70d4b5fd6a62b71a7bfcee4b",
+    "file": "textures/decor/Buste_1_Relief.jpg"
+  },
+  "Buste/metal": {
+    "id": "97453485106094",
+    "sha256": "d805a23e62d08a39cce19ccc8e3667c6eac31bc14070d1e8918b2b219ab58951",
+    "file": "textures/decor/Buste_1_Metal.jpg"
+  },
+  "CadrePortrait/rugosite": {
+    "id": "93107404316678",
+    "sha256": "7155046d35eacd3dca099826234f8dee631341f9e2a1fb7b8ce792d5189c3ae8",
+    "file": "textures/decor/CadrePortrait_1_Rugosite.jpg"
+  },
+  "CadrePortrait/couleur": {
+    "id": "103553291270986",
+    "sha256": "38bc333af06d3d81fc52a1b13cdc069f827e03a5ce3c01f244f0cf342358d190",
+    "file": "textures/decor/CadrePortrait_1_Couleur.jpg"
+  },
+  "CadrePortrait": {
+    "id": "102969843529047",
+    "sha256": "1fc8558ef771a39b2b1a783a5a9129439c9deccf41bda7538b4785d9cf7f0f5d",
+    "file": "models/decor/CadrePortrait.fbx"
+  },
+  "CadrePortrait/metal": {
+    "id": "116424701926396",
+    "sha256": "4f06b9b8f5e116a37fba9f2e4f845a99b2d5ce1bf2effd454d233dad7e605483",
+    "file": "textures/decor/CadrePortrait_1_Metal.jpg"
+  },
+  "CadreSimple/couleur": {
+    "id": "122921025116716",
+    "sha256": "16a2cd334769a95f96ca31dd7c763d74dbcb41eb007998e99a2a84bd646e6230",
+    "file": "textures/decor/CadreSimple_1_Couleur.jpg"
+  },
+  "CadrePortrait/relief": {
+    "id": "83139533244764",
+    "sha256": "bdc99810cf42993da4ed216c68075837ab13663649759803428c53aa49c15750",
+    "file": "textures/decor/CadrePortrait_1_Relief.jpg"
+  },
+  "CadreSimple": {
+    "id": "127129223600675",
+    "sha256": "996bf3637fd55fe433d33c62334ffb93e187edb1608d0c70764d25ddbdf3116c",
+    "file": "models/decor/CadreSimple.fbx"
+  },
+  "CadreSimple/rugosite": {
+    "id": "131251448194617",
+    "sha256": "2508d1361c451265a157d53217b4b8f922a4de53b66b99912f8f9dd346fb4e56",
+    "file": "textures/decor/CadreSimple_1_Rugosite.jpg"
+  },
+  "CadreSimple/relief": {
+    "id": "85741513364464",
+    "sha256": "5e8d1555a9d322201a2b9c5bc166d3d18e5935debeb803caff5df48033d8009a",
+    "file": "textures/decor/CadreSimple_1_Relief.jpg"
+  },
+  "CadreTableau/couleur": {
+    "id": "128070754891023",
+    "sha256": "97243b8007e192814f4c15c8267381a8e93b1d72eed8c772bfa046f5bd39a103",
+    "file": "textures/decor/CadreTableau_1_Couleur.jpg"
+  },
+  "CadreTableau/rugosite": {
+    "id": "127839466868901",
+    "sha256": "42410cf7a59c4a4637f2bb9d34b36830df3057dc7d157494506c850e639eafac",
+    "file": "textures/decor/CadreTableau_1_Rugosite.jpg"
+  },
+  "CadreTableau": {
+    "id": "136830848481197",
+    "sha256": "6e4285a6e853f7496bbcc9f11985013715074b6cfab78400be632f8ca7df5883",
+    "file": "models/decor/CadreTableau.fbx"
+  },
+  "Cage": {
+    "id": "70917880431413",
+    "sha256": "e81855f3aae922e4672ecba7a0f550d4d3a5ae83d0e3d59cb5f1ab825b6421d6",
+    "file": "models/decor/Cage.fbx"
+  },
+  "CadreTableau/relief": {
+    "id": "78349120962085",
+    "sha256": "adc1504829740e6e2829c5326d9905acb7427d8805bf1f08c796b83ea9844d30",
+    "file": "textures/decor/CadreTableau_1_Relief.jpg"
+  },
+  "Cage/rugosite": {
+    "id": "112689104181256",
+    "sha256": "a9ea8ea865bed325ad6c3e36e069079fdb7d74dd54595a044e9f43c6ce0ed51d",
+    "file": "textures/decor/Cage_1_Rugosite.jpg"
+  },
+  "Cage/couleur": {
+    "id": "103097947678326",
+    "sha256": "496f554a064fb8c4b0dc3487ead8677ae379eeac492134f05f0bd7a9f72670fb",
+    "file": "textures/decor/Cage_1_Couleur.jpg"
+  },
+  "Cage/metal": {
+    "id": "95604280489616",
+    "sha256": "990d974f12ecaa88bdc281c12b19c5d4949e0cf68fc303bcb8aa3fa0d362dd82",
+    "file": "textures/decor/Cage_1_Metal.jpg"
+  },
+  "Cage/relief": {
+    "id": "98864583116940",
+    "sha256": "0e2b6a07b8a7af47cbbf3133abf0b2b47f6deaa6791dd998fafc5f82ff26225c",
+    "file": "textures/decor/Cage_1_Relief.jpg"
+  },
+  "CagePorte/couleur": {
+    "id": "140485251608214",
+    "sha256": "763c32a042d50a6c3291f8bbd4e45a7af42512b33248159af3d88e656f55a648",
+    "file": "textures/decor/CagePorte_1_Couleur.jpg"
+  },
+  "CagePorte": {
+    "id": "113201962103790",
+    "sha256": "68e4d3c942833c422d8f4372d50c4f76b191f00e8b2eca853f2f1cfe540ddb8c",
+    "file": "models/decor/CagePorte.fbx"
+  },
+  "CagePorte/rugosite": {
+    "id": "125689785007273",
+    "sha256": "3adbc509b763e025bea527b7f223ab15f1ca81c4b8b346fba2a895545a49d981",
+    "file": "textures/decor/CagePorte_1_Rugosite.jpg"
+  },
+  "CagePorte/metal": {
+    "id": "78099927317637",
+    "sha256": "3ca3c0ef2c0e3b7f91724b9dfdbe0bc649e266b426bfd81c0a8caba6833bee13",
+    "file": "textures/decor/CagePorte_1_Metal.jpg"
+  },
+  "CagePorte/relief": {
+    "id": "91758853349779",
+    "sha256": "759650cbcf1333bf37d2b444e08a6fe6b6a5e0bdb9716642075b22a61a3a3cc5",
+    "file": "textures/decor/CagePorte_1_Relief.jpg"
+  },
+  "CaisseBois/couleur": {
+    "id": "134390232482894",
+    "sha256": "5df3eca9e84aec2bcb01e2cbf8d9376671ce3cdcb79d8b67abd392447affb01e",
+    "file": "textures/decor/CaisseBois_1_Couleur.jpg"
+  },
+  "CaisseBois/rugosite": {
+    "id": "133113983618301",
+    "sha256": "b33ad8d6f09050b9aab666bc2729c6a8ead6c48e129092975ee14502658e93ce",
+    "file": "textures/decor/CaisseBois_1_Rugosite.jpg"
+  },
+  "CaisseBois/metal": {
+    "id": "128875438064264",
+    "sha256": "f9c0fdbbd617ae7595c95ec7385d3e871c483965af1f9db9bd279e74ee54c2d1",
+    "file": "textures/decor/CaisseBois_1_Metal.jpg"
+  },
+  "CaisseBois": {
+    "id": "117773077407328",
+    "sha256": "2eb5b5cad2cd604f640795242243cb91cdb2cf00c92bff34eeb01176e23d42a7",
+    "file": "models/decor/CaisseBois.fbx"
+  },
+  "CaisseProvisions/couleur": {
+    "id": "71581521504128",
+    "sha256": "8b24de849ec5fcb7c153520e8ee300d551c152cb8229a903e4e5f5654a3607c6",
+    "file": "textures/decor/CaisseProvisions_1_Couleur.jpg"
+  },
+  "CaisseProvisions/rugosite": {
+    "id": "78469895787008",
+    "sha256": "76f3b17c5d1239e4574dd006db4d9973c003b101e61cfb797d1580b08c9e1ad3",
+    "file": "textures/decor/CaisseProvisions_1_Rugosite.jpg"
+  },
+  "CaisseBois/relief": {
+    "id": "105258591849083",
+    "sha256": "015f5f86d34f1468fa5eebaa826ed8e195d47a42eab1208fff7caa312458787a",
+    "file": "textures/decor/CaisseBois_1_Relief.jpg"
+  },
+  "CaisseProvisions": {
+    "id": "87141419243483",
+    "sha256": "a612928083e11d69f7812125f8b5b8483a2ade83fecc87db1b96ce91b2a41f8c",
+    "file": "models/decor/CaisseProvisions.fbx"
+  },
+  "CaisseProvisions/metal": {
+    "id": "100528374915168",
+    "sha256": "1f8fde40551fc8ef0829cc94fbb5613b3f9296ba495c6ae048a00d83bfa2ecbb",
+    "file": "textures/decor/CaisseProvisions_1_Metal.jpg"
+  },
+  "Caisson": {
+    "id": "82083516715172",
+    "sha256": "d1d9f1a92270b38a6232700f1375c2a78b4e2ce540b7d9c168ad96fd8d61df1a",
+    "file": "models/decor/Caisson.fbx"
+  },
+  "Caisson/couleur": {
+    "id": "129124725864008",
+    "sha256": "454d98f4dfa6f28bee1c2b5120710338968a8c6a292aecd13bc4e433b529c54d",
+    "file": "textures/decor/Caisson_1_Couleur.jpg"
+  },
+  "Caisson/rugosite": {
+    "id": "123680933814487",
+    "sha256": "a01daee46f407d160bfc9f27cfbfc92752f0bfd4ef755bd79c1dae03ee9ad8bd",
+    "file": "textures/decor/Caisson_1_Rugosite.jpg"
+  },
+  "Caisson/relief": {
+    "id": "103673943552162",
+    "sha256": "1ba7d92bded347e8ff68d194b9173ad0099e1468f25f9c8f12d5bbb3a69a45f1",
+    "file": "textures/decor/Caisson_1_Relief.jpg"
+  },
+  "Caisson/metal": {
+    "id": "112924778429495",
+    "sha256": "adc69e4c0e240b4b0a9cb1f40f272033b90b0790f463303a48b9092190c98194",
+    "file": "textures/decor/Caisson_1_Metal.jpg"
+  },
+  "Calices": {
+    "id": "70630501705242",
+    "sha256": "736ed8b87629ced6b27cb1582ff63d07d5e94d30bb34a1d788873c1d19dfe157",
+    "file": "models/decor/Calices.fbx"
+  },
+  "Calices/couleur": {
+    "id": "73521580641366",
+    "sha256": "e5deb18f13957f0ae64b07e8d3a1b9bed8f4eb64d5e81e5b5b3c01e5386b2a08",
+    "file": "textures/decor/Calices_1_Couleur.jpg"
+  },
+  "Calices/rugosite": {
+    "id": "136972550722762",
+    "sha256": "1afe34ac5b340f46822dff2f2c88e5de122c43a8037ed5b944620887fde39a67",
+    "file": "textures/decor/Calices_1_Rugosite.jpg"
+  },
+  "Calices/relief": {
+    "id": "108020998855600",
+    "sha256": "f9e7e553adf2a02ca01a77dc46d597cadec3d354881f76ee8c2c2d2bacae056e",
+    "file": "textures/decor/Calices_1_Relief.jpg"
+  },
+  "Calices/metal": {
+    "id": "97363410442560",
+    "sha256": "79d6afe25a4dc0d388092c2215bfd73afccaed2d4da6e25b673c53d630f4a579",
+    "file": "textures/decor/Calices_1_Metal.jpg"
+  },
+  "CaisseProvisions/relief": {
+    "id": "71374082621376",
+    "sha256": "ffe60d82cdde554490dddaf4790aa4d2b8b4fef041bff10425a4682b83d17c25",
+    "file": "textures/decor/CaisseProvisions_1_Relief.jpg"
+  },
+  "Calvaire": {
+    "id": "86968027248686",
+    "sha256": "6d946f05a71e752deb795cef24039779a487699d7611a05201dabecb013688b0",
+    "file": "models/decor/Calvaire.fbx"
+  },
+  "Calvaire/rugosite": {
+    "id": "114704334116512",
+    "sha256": "7394a60811dda36ba06a640c5d484b25b289acc1e92949eec879eb481ba26850",
+    "file": "textures/decor/Calvaire_1_Rugosite.jpg"
+  },
+  "Calvaire/relief": {
+    "id": "82757689192721",
+    "sha256": "c8f956c6d6d77a7be05e4017e1261029d5a5e6de26c6a44664219c8ebcd0e9b2",
+    "file": "textures/decor/Calvaire_1_Relief.jpg"
+  },
+  "Calvaire/couleur": {
+    "id": "119377853470702",
+    "sha256": "448caea0a53e4458b998493166041a194b1bc68741ed5b97045eaa788a4c74e0",
+    "file": "textures/decor/Calvaire_1_Couleur.jpg"
+  },
+  "Canape/couleur": {
+    "id": "73829832768431",
+    "sha256": "b136158756ca25af160c49ee8f590bc9dad8a344722ef24e679f1ea14a6df705",
+    "file": "textures/decor/Canape_1_Couleur.jpg"
+  },
+  "Canape/metal": {
+    "id": "71817934695295",
+    "sha256": "f6a0c7ea8b58d2a2f5bb5cfffd05f0d052a0af72f62c63b102b087b44bc55b23",
+    "file": "textures/decor/Canape_1_Metal.jpg"
+  },
+  "Canape/rugosite": {
+    "id": "102294444556152",
+    "sha256": "f692c7a91fa93067d0247bb1548cf683477cf36cba2f5d7c20b54a73fcee8955",
+    "file": "textures/decor/Canape_1_Rugosite.jpg"
+  },
+  "Canape/relief": {
+    "id": "136047412052660",
+    "sha256": "6d910b1db028a2bc2a4a585f88a76f3d4c990278f8aa31342d901244f66e9828",
+    "file": "textures/decor/Canape_1_Relief.jpg"
+  },
+  "Carcasse": {
+    "id": "136734151820544",
+    "sha256": "b2dcdcd2c9cbc496075e9b0a8cdfb5879bbf67553c2ab2e4088f34d4934f458e",
+    "file": "models/decor/Carcasse.fbx"
+  },
+  "Carcasse/couleur": {
+    "id": "79108745066243",
+    "sha256": "1a810cc32f452584ac924b834ace87ad6dcbf6f56ace737814cb1cdd4cdac20b",
+    "file": "textures/decor/Carcasse_1_Couleur.jpg"
+  },
+  "Carcasse/rugosite": {
+    "id": "99199622623399",
+    "sha256": "1721b47adf8e54b105c4f51cb858913339f8f07bfb3ad52b4e6b00a7951d0e8c",
+    "file": "textures/decor/Carcasse_1_Rugosite.jpg"
+  },
+  "Carcasse/metal": {
+    "id": "100000307620976",
+    "sha256": "28e8f5fd5bdd76607208a04dfa6e7421ee2f67d28933d16d580fab73f8ea78cd",
+    "file": "textures/decor/Carcasse_1_Metal.jpg"
+  },
+  "Carcasse/relief": {
+    "id": "101501443374572",
+    "sha256": "da66d1dcf1cacc9206c5c110d525896a03d89cafc9a3cfc21df29af034c66e55",
+    "file": "textures/decor/Carcasse_1_Relief.jpg"
+  },
+  "Carton": {
+    "id": "121475539510925",
+    "sha256": "4ff072e6b04fbd5fcee27964ebdae055211a1adb7e6bccf7fd278f597a822130",
+    "file": "models/decor/Carton.fbx"
+  },
+  "Carton/relief": {
+    "id": "87268859886475",
+    "sha256": "13a638e3bd2e1deb7bdf6b8e2c45a0ea06d37072d985b802769398fec935f7d3",
+    "file": "textures/decor/Carton_1_Relief.jpg"
+  },
+  "Carton/couleur": {
+    "id": "106582565898431",
+    "sha256": "7da389f426456101b0202f26a639f9038e944c6f9d205ac96d169dc2a3fe81d6",
+    "file": "textures/decor/Carton_1_Couleur.jpg"
+  },
+  "Carton/rugosite": {
+    "id": "113449911307150",
+    "sha256": "0dc3b64b0185fe84d5bd3b87040b5b1ff4fe2510fbd29d4d7943ab035787a141",
+    "file": "textures/decor/Carton_1_Rugosite.jpg"
+  },
+  "Casier": {
+    "id": "131995096663002",
+    "sha256": "fe0594a798668a4cd9a02348942ab08cb76ec72b27c970b72625491642c87617",
+    "file": "models/decor/Casier.fbx"
+  },
+  "Casier/metal": {
+    "id": "86930669940104",
+    "sha256": "4d786fe888d257400e72ac9e56d10954f1211ef513c6a877d1dc59b117abe8cd",
+    "file": "textures/decor/Casier_1_Metal.jpg"
+  },
+  "Casier/couleur": {
+    "id": "138768133589674",
+    "sha256": "48249a893d6d9466d319ab125592e0be0f68ac00c936902488adf35aad6a4c3a",
+    "file": "textures/decor/Casier_1_Couleur.jpg"
+  },
+  "Casier/rugosite": {
+    "id": "132194402120536",
+    "sha256": "fd800601a309907c563d030d2df4fbabd01e0a7673bc9142f34442a2efe6d61d",
+    "file": "textures/decor/Casier_1_Rugosite.jpg"
+  },
+  "Casier/relief": {
+    "id": "135611657986438",
+    "sha256": "feb12f3849b4d3fb6cb292565e5ef1f07ade5408aa1457767966aad2e473ebb5",
+    "file": "textures/decor/Casier_1_Relief.jpg"
+  },
+  "Casserole/couleur": {
+    "id": "127692917768559",
+    "sha256": "c84a986cf4edba122993f345b17f48341e7519998e131c2c4dbd6020dd8b41e6",
+    "file": "textures/decor/Casserole_1_Couleur.jpg"
+  },
+  "Casserole": {
+    "id": "123472978857300",
+    "sha256": "030365e8ada5d6d4bd9befa78d2000290be0e7760b7a1a09657158bb48373d50",
+    "file": "models/decor/Casserole.fbx"
+  },
+  "Casserole/relief": {
+    "id": "121189201905915",
+    "sha256": "5524984cd6ffa707a7e092149ac9ce4c909926b12c7c95bfc1321800f808b461",
+    "file": "textures/decor/Casserole_1_Relief.jpg"
+  },
+  "Casserole/metal": {
+    "id": "72092000202804",
+    "sha256": "7011ba03006fb85b0a2c2ad9cc3099fd53509b787665d61ad2c5ad7c8e03e00f",
+    "file": "textures/decor/Casserole_1_Metal.jpg"
+  },
+  "Casserole/rugosite": {
+    "id": "82415678810456",
+    "sha256": "59484b54217f30e226c6b7bbbd4ea3980d5d427d0e1bcbfae240d50a8d45bb01",
+    "file": "textures/decor/Casserole_1_Rugosite.jpg"
+  },
+  "ChaineCadenas": {
+    "id": "128356923591293",
+    "sha256": "16131e4add61d3d02ab9279416eb080b1610c765624588d071d1fe5524b8d22c",
+    "file": "models/decor/ChaineCadenas.fbx"
+  },
+  "ChaineCadenas/couleur": {
+    "id": "135619131908794",
+    "sha256": "01eb43d4c53d49391232c29025f86abb3be58bbf642846d8ab093f0a28e28e0c",
+    "file": "textures/decor/ChaineCadenas_1_Couleur.jpg"
+  },
+  "ChaineCadenas/metal": {
+    "id": "102371409383137",
+    "sha256": "2193a074e4b4f362de0d7555b856bb04143c30022361c919e3a233522f48ded1",
+    "file": "textures/decor/ChaineCadenas_1_Metal.jpg"
+  },
+  "ChaineCadenas/rugosite": {
+    "id": "124878627605686",
+    "sha256": "2cbb6d8fa42c019f348002271b80b14e8055d957aa5f4c88f23252cf27241cf7",
+    "file": "textures/decor/ChaineCadenas_1_Rugosite.jpg"
+  },
+  "ChaineCadenas/relief": {
+    "id": "122924576741370",
+    "sha256": "7f433c24bd72cc7720700b2e403b5ffa50699e6f6ebae0333397fe20bbc64ef0",
+    "file": "textures/decor/ChaineCadenas_1_Relief.jpg"
+  },
+  "ChaiseBascule/relief": {
+    "id": "87082837940118",
+    "sha256": "450cf1431446d3c8971ff67df7495dd35ecbf307d4ef2b6087c562cb6b4ac3c0",
+    "file": "textures/decor/ChaiseBascule_1_Relief.jpg"
+  },
+  "ChaiseBascule/rugosite": {
+    "id": "120843021115103",
+    "sha256": "4840e0278dc8ee7c1909d4f7dd780f0f554abbceb9b57c605fab5dda22dc9844",
+    "file": "textures/decor/ChaiseBascule_1_Rugosite.jpg"
+  },
+  "ChaiseBascule": {
+    "id": "104704694181416",
+    "sha256": "70fb856d7900fefad9741e35be59fe82fe9d6c77e35bfdce14eecbf7c26f52f1",
+    "file": "models/decor/ChaiseBascule.fbx"
+  },
+  "ChaiseBascule/couleur": {
+    "id": "107416170605494",
+    "sha256": "f0b3ee6d916959a61dee35c973e752ab7d8626c60f507bb5f0b392aef43770ef",
+    "file": "textures/decor/ChaiseBascule_1_Couleur.jpg"
+  },
+  "ChaiseBascule/metal": {
+    "id": "114589731115133",
+    "sha256": "2984705c1064b55caf78597982e98499c40a891f12321651c68a063bbdbc9763",
+    "file": "textures/decor/ChaiseBascule_1_Metal.jpg"
+  },
+  "ChaiseBois/couleur": {
+    "id": "130908442615466",
+    "sha256": "d096177e421509bcea3fdfe527eeedc57c1b0819a93bdcd2d8cff66046f1d3b0",
+    "file": "textures/decor/ChaiseBois_1_Couleur.jpg"
+  },
+  "ChaiseBois/rugosite": {
+    "id": "127798115293812",
+    "sha256": "7e0c945bb3d75670aeda75222b6eb929ab516a37c2edcbf7de5c534fad630217",
+    "file": "textures/decor/ChaiseBois_1_Rugosite.jpg"
+  },
+  "ChaiseBois/relief": {
+    "id": "91381329377776",
+    "sha256": "b8a62945f6023029ff24106604d534c6e0793ba567e3796d5b7136e24f4469e4",
+    "file": "textures/decor/ChaiseBois_1_Relief.jpg"
+  },
+  "ChaiseBois/metal": {
+    "id": "119471397019603",
+    "sha256": "5ce748f3edc9a8681aefeb7d7108a40daf245920566e2db815f45634382af697",
+    "file": "textures/decor/ChaiseBois_1_Metal.jpg"
+  },
+  "Chandeliers/couleur": {
+    "id": "78289423574048",
+    "sha256": "95f140e38e0222c8a5e94749a1a6060a821edc2d8a762a3b2d2eaaaf7ed9f1f3",
+    "file": "textures/decor/Chandeliers_1_Couleur.jpg"
+  },
+  "Chandeliers/rugosite": {
+    "id": "107299286700858",
+    "sha256": "ce358ad8a4e0ab74500ac3798f98ebdcb0b64d83452f40ad295a91ffaff6b946",
+    "file": "textures/decor/Chandeliers_1_Rugosite.jpg"
+  },
+  "Chandeliers/metal": {
+    "id": "105113330153453",
+    "sha256": "87195c66c17d4cf0a796b1e476feda60eaa11b7d646c9c6739622d6ce8bed7d7",
+    "file": "textures/decor/Chandeliers_1_Metal.jpg"
+  },
+  "Chandeliers": {
+    "id": "124953515474540",
+    "sha256": "8d28a7917f6178dc5dd1ab6816d5915392becf2122ff19e9c534aad23a25d67c",
+    "file": "models/decor/Chandeliers.fbx"
+  },
+  "Chandeliers/relief": {
+    "id": "130529434740697",
+    "sha256": "e06115a680b733ca186cc6f95f03c42a79a6dddd636d1b1d1d5932c8505838fa",
+    "file": "textures/decor/Chandeliers_1_Relief.jpg"
+  },
+  "Chaudiere/rugosite": {
+    "id": "82276181786178",
+    "sha256": "78802c67949ef0cb0e5d2880a5fd15a7c72f6b2dea8de7d9ad29496789008779",
+    "file": "textures/decor/Chaudiere_1_Rugosite.jpg"
+  },
+  "Chaudiere/metal": {
+    "id": "133382791502546",
+    "sha256": "9d39962019748cb2876683ab0015ae1dfc35d696bfac5b9ab56b88a1bbb109cf",
+    "file": "textures/decor/Chaudiere_1_Metal.jpg"
+  },
+  "Chaudiere/couleur": {
+    "id": "118870996188354",
+    "sha256": "4c07dd4baa79d9acb44c54018992e2099a3bc0d1c6a6952228d907b74b7af493",
+    "file": "textures/decor/Chaudiere_1_Couleur.jpg"
+  },
+  "Chaudiere": {
+    "id": "79657562443907",
+    "sha256": "d97986921076bfec3e26530bb0158ebb155b298ca7b388ef78f3b38bd0dc93c7",
+    "file": "models/decor/Chaudiere.fbx"
+  },
+  "Chaudiere/relief": {
+    "id": "125173687017777",
+    "sha256": "2321ed0e5f11d4bbca03e8aa8a4d6acb2fdc999c77a8f7f13678db7249bcdb6f",
+    "file": "textures/decor/Chaudiere_1_Relief.jpg"
+  },
+  "Chaussures": {
+    "id": "132181708637761",
+    "sha256": "ef02cb68df64386ac913fc5a2bfe305a6c0015d7c38c660e7abeefc209573cf0",
+    "file": "models/decor/Chaussures.fbx"
+  },
+  "Chaussures/rugosite": {
+    "id": "104506556112496",
+    "sha256": "873b1901ccd7bc0ce86271ab28d9877ebe296813ed87c40001d20e85f9e7f3b9",
+    "file": "textures/decor/Chaussures_1_Rugosite.jpg"
+  },
+  "Chaussures/couleur": {
+    "id": "129634273912640",
+    "sha256": "28e5e7b9b08302afb661683cea2e46ce3a1e15dc1226532fa627a01cc720a1b8",
+    "file": "textures/decor/Chaussures_1_Couleur.jpg"
+  },
+  "Chaussures/metal": {
+    "id": "113500703242397",
+    "sha256": "c408e3b6cfbf96feb2c38f48020a8a188796b3ca94eb908451502acf104808d3",
+    "file": "textures/decor/Chaussures_1_Metal.jpg"
+  },
+  "Cheval": {
+    "id": "92321471397174",
+    "sha256": "2c1d5a888244fc0d3f4b9563652bf91d1ef0366a361355e7198261a34bdf66a4",
+    "file": "models/decor/Cheval.fbx"
+  },
+  "Cheval/couleur": {
+    "id": "78266353746707",
+    "sha256": "f2c2b720eb6660e9c69f5638527f61564891833e56246563eb1cb5b56f06654d",
+    "file": "textures/decor/Cheval_1_Couleur.jpg"
+  },
+  "Chaussures/relief": {
+    "id": "74589704409096",
+    "sha256": "34d7e764c5ef401f71aa2f62c6410c713e07c5af1a9abfec507731638d342fcd",
+    "file": "textures/decor/Chaussures_1_Relief.jpg"
+  },
+  "Cheval/relief": {
+    "id": "123179513658465",
+    "sha256": "5711fa182eaa6fbf546e3c075b678f66ffceeafbba58e100cd84bb0041fee016",
+    "file": "textures/decor/Cheval_1_Relief.jpg"
+  },
+  "Cheval/rugosite": {
+    "id": "96479194794266",
+    "sha256": "16d2fcf23f959a4bf869f8e356390f7edb4d6f02da50e45d224d5b06fe61ac13",
+    "file": "textures/decor/Cheval_1_Rugosite.jpg"
+  },
+  "Cheval/metal": {
+    "id": "136606057185022",
+    "sha256": "03166baaf238c3c83c08650ed3fe6114e73e30fdd5a259b94458b310f5bb9b72",
+    "file": "textures/decor/Cheval_1_Metal.jpg"
+  },
+  "ChevetSculpte/relief": {
+    "id": "77428524693081",
+    "sha256": "69dff5f8e9137998dc349ab3000dc2b3482d0a0950f3cd7d32f2c08130fc77ec",
+    "file": "textures/decor/ChevetSculpte_1_Relief.jpg"
+  },
+  "ChevetSculpte/metal": {
+    "id": "124063368139863",
+    "sha256": "289c10ef27ac6be2ee2e65dd709d533edb39055b05d65cc222443edce69045c7",
+    "file": "textures/decor/ChevetSculpte_1_Metal.jpg"
+  },
+  "ChevetSculpte/rugosite": {
+    "id": "127803885035653",
+    "sha256": "980d5a47b5a1c811dd3a9059bc4dfa91ffc2f5b0842f7c734680fe39ad907111",
+    "file": "textures/decor/ChevetSculpte_1_Rugosite.jpg"
+  },
+  "ChevetSculpte/couleur": {
+    "id": "103095640403576",
+    "sha256": "6a818834715366ffca60e9eee18a1a447fb788afd8721894983a1cac0381aec6",
+    "file": "textures/decor/ChevetSculpte_1_Couleur.jpg"
+  },
+  "ClasseurMetal": {
+    "id": "104736221674123",
+    "sha256": "d1522428284d6e6869f3f7710484ea52e9c5785d27f38ffeadbe614bbe8001ab",
+    "file": "models/decor/ClasseurMetal.fbx"
+  },
+  "ClasseurMetal/rugosite": {
+    "id": "107838730631996",
+    "sha256": "74d7ca02ac6c6f18af442f9eeb43db93e5bbff5eb4a3b614bdc1725776c41e7a",
+    "file": "textures/decor/ClasseurMetal_1_Rugosite.jpg"
+  },
+  "ClasseurMetal/couleur": {
+    "id": "114501095693181",
+    "sha256": "b28ce20a1a3a3abcce046dfd960b3a14aed499904101557f91a1863dc886e492",
+    "file": "textures/decor/ClasseurMetal_1_Couleur.jpg"
+  },
+  "ClasseurMetal/metal": {
+    "id": "137652926546190",
+    "sha256": "4535f900b5befb60ff9529864695df10a8475ce3596af2e28fa11c795eb41334",
+    "file": "textures/decor/ClasseurMetal_1_Metal.jpg"
+  },
+  "CloisonDouche": {
+    "id": "88238770665124",
+    "sha256": "4609b98dd179d8e14b6c8a0f39ecd451092e2ad5cb47b7782827902d0c4e3373",
+    "file": "models/decor/CloisonDouche.fbx"
+  },
+  "ClasseurMetal/relief": {
+    "id": "86234757100954",
+    "sha256": "9305a854dad97a05faeb649a4275785fc43c6b7b0adb5c0ca9f0bee92c654823",
+    "file": "textures/decor/ClasseurMetal_1_Relief.jpg"
+  },
+  "CloisonDouche/rugosite": {
+    "id": "119382489599009",
+    "sha256": "a41b4fbe5895fc838b36ca251d04cb0b58339cf3fb7d918ececce67d29dd2f1c",
+    "file": "textures/decor/CloisonDouche_1_Rugosite.jpg"
+  },
+  "CloisonDouche/relief": {
+    "id": "109226541873606",
+    "sha256": "ab7ac08fde939f9e49fd1dacb9df3078f88350e139364b47981441c566292aa1",
+    "file": "textures/decor/CloisonDouche_1_Relief.jpg"
+  },
+  "CloisonWC": {
+    "id": "78606421448960",
+    "sha256": "1cbf770d89c660ea4191302f84fd4861558e5873becc7e29c21a79c576a1550a",
+    "file": "models/decor/CloisonWC.fbx"
+  },
+  "CloisonDouche/couleur": {
+    "id": "101134383372568",
+    "sha256": "c8a18c9f311ca45fb9b8bd7dad5f392b87b7093c33e4fac0ce6cd948bfddb750",
+    "file": "textures/decor/CloisonDouche_1_Couleur.jpg"
+  },
+  "CloisonWC/rugosite": {
+    "id": "95042529770507",
+    "sha256": "743d3546dd9a04d00d931307e77d97a79af33cbd3df3b55d177c9bc563f36f9a",
+    "file": "textures/decor/CloisonWC_1_Rugosite.jpg"
+  },
+  "CloisonWC/couleur": {
+    "id": "120283386223366",
+    "sha256": "806fa62187a0b03b53dbccfa0370f2672030084f4b94d934fceade7a8698e0fe",
+    "file": "textures/decor/CloisonWC_1_Couleur.jpg"
+  },
+  "CloisonWC/metal": {
+    "id": "86264220575968",
+    "sha256": "73f179d07cc545c6c2b9bd5f4540d31ab56ee5908249acdb1dc861a44c02187e",
+    "file": "textures/decor/CloisonWC_1_Metal.jpg"
+  },
+  "CloisonWC/relief": {
+    "id": "77885325478024",
+    "sha256": "df81399c329f8e8308475c7587638b29b1f34ffcd6b41129ec1d472947dde469",
+    "file": "textures/decor/CloisonWC_1_Relief.jpg"
+  },
+  "Commode": {
+    "id": "122975274399840",
+    "sha256": "3fb229884fdc282bf4163d3c4277da2aec3dfb0fe5e251dda61fb76c262ecfa0",
+    "file": "models/decor/Commode.fbx"
+  },
+  "Commode/relief": {
+    "id": "70906246837712",
+    "sha256": "e16e994ac0e2aaaae340fd6933a9f87fa9bc486d19338288518cb3cce36b7e0c",
+    "file": "textures/decor/Commode_1_Relief.jpg"
+  },
+  "Commode/couleur": {
+    "id": "124812113460561",
+    "sha256": "35a3eec5b8c8f33d0bc07290ba9d9784e845d5b922087bd11d5e6efd7a6cd361",
+    "file": "textures/decor/Commode_1_Couleur.jpg"
+  },
+  "Commode/rugosite": {
+    "id": "92004210938726",
+    "sha256": "c6e9866ef9aa6e432a874d756352f19b8e7eb002e20e678898195bb9a9e577a4",
+    "file": "textures/decor/Commode_1_Rugosite.jpg"
+  },
+  "Commode/metal": {
+    "id": "115138860946700",
+    "sha256": "f9b59a91736442b9889e8fc6a2d78173e2c2faa261d799471ae8c357990f3a7e",
+    "file": "textures/decor/Commode_1_Metal.jpg"
+  },
+  "ComptoirBois/rugosite": {
+    "id": "135197103332805",
+    "sha256": "de7d062627c572f25de545f5f0a7a6fe83f7a8d0df9fc42397ec49ab9604b21b",
+    "file": "textures/decor/ComptoirBois_1_Rugosite.jpg"
+  },
+  "ComptoirBois/couleur": {
+    "id": "78085444862906",
+    "sha256": "166b481a276b06b98d84d884d8c40fb0f3ecabb0066f2425f222b5743e2273f5",
+    "file": "textures/decor/ComptoirBois_1_Couleur.jpg"
+  },
+  "ComptoirBois": {
+    "id": "131437696959430",
+    "sha256": "af1424e06df833922591f9cd7b9799792da5dfcdaa2060d7fd39824d25e13c6d",
+    "file": "models/decor/ComptoirBois.fbx"
+  },
+  "ComptoirBois/metal": {
+    "id": "107846308740388",
+    "sha256": "0b549f521f6e21f70f379e0ab55dec1a5a645552d71160de4a20323c50532c90",
+    "file": "textures/decor/ComptoirBois_1_Metal.jpg"
+  },
+  "ComptoirBois/relief": {
+    "id": "108333260903671",
+    "sha256": "09ef6a45202f371ab7c4f9c08e1f648d185ba3118b35bfb3aa923fb7305130df",
+    "file": "textures/decor/ComptoirBois_1_Relief.jpg"
+  },
+  "ComptoirInox": {
+    "id": "127395413230712",
+    "sha256": "f5e33824bbc52b5ac3f4d691e4ce5e2290d0affd8b1892effaa752bbb82b835b",
+    "file": "models/decor/ComptoirInox.fbx"
+  },
+  "ComptoirInox/couleur": {
+    "id": "111155990304890",
+    "sha256": "73c4785d669be6e5b481a0d5cb23bca51f1a2006d333b44cfd10d64de320b7ac",
+    "file": "textures/decor/ComptoirInox_1_Couleur.jpg"
+  },
+  "ComptoirInox/rugosite": {
+    "id": "129924233136817",
+    "sha256": "1282cba4e153beef2a7e2d78eda71b9644b514e4a8a9c83cb5220d548c41982b",
+    "file": "textures/decor/ComptoirInox_1_Rugosite.jpg"
+  },
+  "ComptoirInox/metal": {
+    "id": "100636108347127",
+    "sha256": "c809dd6bb366a2ad16440650a2519540f56b2ef48a64de1366eb7f2d11cd843a",
+    "file": "textures/decor/ComptoirInox_1_Metal.jpg"
+  },
+  "Comtoise/couleur": {
+    "id": "81794895133161",
+    "sha256": "74c317e7616faeb4d8912208bd4f336e87e6aa1d9476fbab97a0204018803941",
+    "file": "textures/decor/Comtoise_1_Couleur.jpg"
+  },
+  "ComptoirInox/relief": {
+    "id": "117066568532594",
+    "sha256": "d7e22f6ccec7ee0bd465fe9c7a1c69baf22dc39d6e487daab8bf47bedb4f4f95",
+    "file": "textures/decor/ComptoirInox_1_Relief.jpg"
+  },
+  "Comtoise/relief": {
+    "id": "124342650922395",
+    "sha256": "bbba54be9667e8fdf1e6665e730ae7e01cdd5c0448b6a9dfa78cd89c44284aa1",
+    "file": "textures/decor/Comtoise_1_Relief.jpg"
+  },
+  "Comtoise/rugosite": {
+    "id": "136656336473789",
+    "sha256": "f6202a51a41db25c9b16f76771add886ff6bc0a8ee98ee453bf2c02d97daedec",
+    "file": "textures/decor/Comtoise_1_Rugosite.jpg"
+  },
+  "ComtoiseGalerie": {
+    "id": "114327233943148",
+    "sha256": "0812f0795f0434033e9d9b6f7a80a17ebc6414f0b6f8138e76ed9b91405095aa",
+    "file": "models/decor/ComtoiseGalerie.fbx"
+  },
+  "Comtoise/metal": {
+    "id": "87158180142030",
+    "sha256": "1d77f1bcb57f57aec1867e4551bca4532aba63e1e74bf262ac55aea8aa5de09e",
+    "file": "textures/decor/Comtoise_1_Metal.jpg"
+  },
+  "ComtoiseGalerie/couleur": {
+    "id": "91592859085209",
+    "sha256": "5522d85feba57b78d73dd11a747c39b9e2aea1d9cb4f7a771c2ba2596b4ac0c2",
+    "file": "textures/decor/ComtoiseGalerie_1_Couleur.jpg"
+  },
+  "ComtoiseGalerie/rugosite": {
+    "id": "95194725293327",
+    "sha256": "6a861ebdabd2ed9593d95a41a1cda21cb4f474639b03d7e3bb73db6850f783c1",
+    "file": "textures/decor/ComtoiseGalerie_1_Rugosite.jpg"
+  },
+  "ComtoiseGalerie/metal": {
+    "id": "110353891022719",
+    "sha256": "f27d8f067e5925e73ead57bc46549c638e71f66f0699073ddcdf569e4c0d9ff2",
+    "file": "textures/decor/ComtoiseGalerie_1_Metal.jpg"
+  },
+  "ComtoiseGalerie/relief": {
+    "id": "96469246609586",
+    "sha256": "f035a99707104304a582180844290e9b0f61890711631e70d3a3ac0abe5a3fd9",
+    "file": "textures/decor/ComtoiseGalerie_1_Relief.jpg"
+  },
+  "Conserves": {
+    "id": "116315079806009",
+    "sha256": "1435daf195a60df60d94455b84d2353d631a29cc72d578adf72c2592bd99e784",
+    "file": "models/decor/Conserves.fbx"
+  },
+  "Conserves/relief": {
+    "id": "103418090458430",
+    "sha256": "bb774fdf7a590dcb21b978fc81287274d4640ba2972ed3aa036fd03dffb88c66",
+    "file": "textures/decor/Conserves_1_Relief.jpg"
+  },
+  "Conserves/couleur": {
+    "id": "97470216805311",
+    "sha256": "3c2eee53abc4a47822f9d5189df8bd2ec8e33bf7086fd15547df3009a7fb2dd7",
+    "file": "textures/decor/Conserves_1_Couleur.jpg"
+  },
+  "Conserves/rugosite": {
+    "id": "114579566406473",
+    "sha256": "d70ecac0dcec49acd95c847dcacac588b8079eaecc8ec227c8951fed608c73df",
+    "file": "textures/decor/Conserves_1_Rugosite.jpg"
+  },
+  "Conserves/metal": {
+    "id": "71900513045407",
+    "sha256": "878fe92b16c7ec2f7a2da5ad69777aae4763ac13d0aca8ccb465140aaae1f91a",
+    "file": "textures/decor/Conserves_1_Metal.jpg"
+  },
+  "Couverts": {
+    "id": "113849475493216",
+    "sha256": "d7f740f4b5af46a37f63a05d67d1f768fca0e1624328e3f1987e8352cfb791aa",
+    "file": "models/decor/Couverts.fbx"
+  },
+  "Couverts/rugosite": {
+    "id": "114030736943708",
+    "sha256": "dd3dd3e6a10684cb3902672cdcaf6cf71ed110082c04a95b4e6b2e34168e9107",
+    "file": "textures/decor/Couverts_1_Rugosite.jpg"
+  },
+  "Couverts/couleur": {
+    "id": "95142120197075",
+    "sha256": "c58fe23c28418b69c202db2132ef8aedaa282866851287cf398ae68e4d34d425",
+    "file": "textures/decor/Couverts_1_Couleur.jpg"
+  },
+  "Couverts/metal": {
+    "id": "86547534111605",
+    "sha256": "dba5c19c7c32b48b6ce4b79203c214763efc34819f143ecc23e1600282c3e3da",
+    "file": "textures/decor/Couverts_1_Metal.jpg"
+  },
+  "Couverts/relief": {
+    "id": "102640272682017",
+    "sha256": "7459fbb98d31d9e6c69cb4085f9407a921b7e88e18cb0f0126854ed861f8bf1b",
+    "file": "textures/decor/Couverts_1_Relief.jpg"
+  },
+  "Crane/couleur": {
+    "id": "78852867089523",
+    "sha256": "c0025a2b6a00972afb61353541c4cf5b69970c7ef44cdce30c96d0c611dce89f",
+    "file": "textures/decor/Crane_1_Couleur.jpg"
+  },
+  "Crane/rugosite": {
+    "id": "97733594472761",
+    "sha256": "b23fe3a6a6cc9f5a22e2f2fb5a3333590eb6442f98b827d58b90df20ba900e5e",
+    "file": "textures/decor/Crane_1_Rugosite.jpg"
+  },
+  "Crane/relief": {
+    "id": "129349467357908",
+    "sha256": "40c4d6806fc67aa005560e1e1696964230abfd9b148f4bba6dc8ebc87a376181",
+    "file": "textures/decor/Crane_1_Relief.jpg"
+  },
+  "Crucifix": {
+    "id": "78390839210461",
+    "sha256": "681091788d4070cc420cb24bcd5f7981c912986680bef57389dcec280a9bda29",
+    "file": "models/decor/Crucifix.fbx"
+  },
+  "Crucifix/couleur": {
+    "id": "76286702233958",
+    "sha256": "eb76c34c415e0cd58214609bae14224b6b17df5029ee4e42528b074315b57300",
+    "file": "textures/decor/Crucifix_1_Couleur.jpg"
+  },
+  "Crucifix/rugosite": {
+    "id": "89365778963985",
+    "sha256": "6a905d562ff4bbb288ddd3538207a4784a5a5ecadb320ccce5399b4e02046d56",
+    "file": "textures/decor/Crucifix_1_Rugosite.jpg"
+  },
+  "Crucifix/metal": {
+    "id": "90226748110648",
+    "sha256": "aa9f1f614939f2d59b8bbf06f19dac3a67813167cab0670401ad8e249d0a6441",
+    "file": "textures/decor/Crucifix_1_Metal.jpg"
+  },
+  "Crucifix/relief": {
+    "id": "99172167161605",
+    "sha256": "e99cdd89d1090a31c582375e80a95cdd9679982060aa6cc6ff3082e4d6114386",
+    "file": "textures/decor/Crucifix_1_Relief.jpg"
+  },
+  "Cuisiniere/couleur": {
+    "id": "78938464877774",
+    "sha256": "942dc92ca424c09aac8b8b1febf177b7683fb1d683777ab6369cf6e4f771f9d0",
+    "file": "textures/decor/Cuisiniere_1_Couleur.jpg"
+  },
+  "Cuisiniere": {
+    "id": "128745097558132",
+    "sha256": "9b73ed99cfddf20a51926ed00ccd8237f1154f63a03ba062dc025159cfcf6edc",
+    "file": "models/decor/Cuisiniere.fbx"
+  },
+  "Cuisiniere/rugosite": {
+    "id": "100248615935276",
+    "sha256": "21c945dc20ab50463dbe2d7c33a1d1ac12f25471fda08ef0730fbdb8dc66a190",
+    "file": "textures/decor/Cuisiniere_1_Rugosite.jpg"
+  },
+  "Cuisiniere/metal": {
+    "id": "134237624444513",
+    "sha256": "594ae394db4ceac49a20b4d9734f397dd9a70fdadcbc68139d7cd37f3f1448bd",
+    "file": "textures/decor/Cuisiniere_1_Metal.jpg"
+  },
+  "CuvetteWC": {
+    "id": "82176628710489",
+    "sha256": "4dc15e5f2a7587575b96fbd7df039f6f0536b919d32d6aad96b04e2746115390",
+    "file": "models/decor/CuvetteWC.fbx"
+  },
+  "Cuisiniere/relief": {
+    "id": "121660319893044",
+    "sha256": "00e490aff551e84cbe58195eb608456f772eddfdde983bb7641e184771ad6bce",
+    "file": "textures/decor/Cuisiniere_1_Relief.jpg"
+  },
+  "CuvetteWC/couleur": {
+    "id": "80697475297022",
+    "sha256": "ca59afd74410944421fb5378dea8a426b7c6dd208e2c163c4aae706f66f99072",
+    "file": "textures/decor/CuvetteWC_1_Couleur.jpg"
+  },
+  "CuvetteWC/rugosite": {
+    "id": "104027977987191",
+    "sha256": "789049c73225f62a528980dfb951261a8168e482d88566066947398dad65c032",
+    "file": "textures/decor/CuvetteWC_1_Rugosite.jpg"
+  },
+  "CuvetteWC/metal": {
+    "id": "138709923125659",
+    "sha256": "4439ad367477d0cf0adc001d395e7cce7a50aa67943ef3826ac961809f1efda0",
+    "file": "textures/decor/CuvetteWC_1_Metal.jpg"
+  },
+  "CuvetteWC/relief": {
+    "id": "119779333619671",
+    "sha256": "ee797842f3778a8ff49852b19b346f94056b535373cbf2ffca6ca1abc6f9babd",
+    "file": "textures/decor/CuvetteWC_1_Relief.jpg"
+  },
+  "Douche/couleur": {
+    "id": "108298071973856",
+    "sha256": "524f89cec43d4112403ca8d56291a4013936692fc8205c245a7f9433c2e12e81",
+    "file": "textures/decor/Douche_1_Couleur.jpg"
+  },
+  "Douche": {
+    "id": "76730331959744",
+    "sha256": "93f5f40815b2c0488515f942b4eee64e4772b4ceed94e2d6d84e2f37d5bdd554",
+    "file": "models/decor/Douche.fbx"
+  },
+  "Douche/rugosite": {
+    "id": "91189870202147",
+    "sha256": "5d10d47df36e29478189d8eeee5e8ab1ea32fa4f3de5b19f714bf02a00f06d57",
+    "file": "textures/decor/Douche_1_Rugosite.jpg"
+  },
+  "Douche/metal": {
+    "id": "138748837733029",
+    "sha256": "516ccb291c573ce9ac429a77cc9260dc5947e29535e3c300d6c73ee6625d42c5",
+    "file": "textures/decor/Douche_1_Metal.jpg"
+  },
+  "DrapFauteuil": {
+    "id": "86544490519923",
+    "sha256": "c2b9620bf9f72c4c477c64e963ba6498ed6eda404f1412973f1ff97c6401e8af",
+    "file": "models/decor/DrapFauteuil.fbx"
+  },
+  "Douche/relief": {
+    "id": "96966529294873",
+    "sha256": "bceeee464a71bbc188de1be5bf206dea5a97c3cdaa902c95bbaaec8239d39a43",
+    "file": "textures/decor/Douche_1_Relief.jpg"
+  },
+  "DrapFauteuil/rugosite": {
+    "id": "70723407137634",
+    "sha256": "e2d9f60036ad68587bf80c2a68ef6d1f56b78cc4edb06b7dc7aae585dd3893fd",
+    "file": "textures/decor/DrapFauteuil_1_Rugosite.jpg"
+  },
+  "DrapFauteuil/couleur": {
+    "id": "96230963584886",
+    "sha256": "65187a18fbe0b31f95e6d06066eb2a0bc08a69c96b433d670aa9c732d40225a3",
+    "file": "textures/decor/DrapFauteuil_1_Couleur.jpg"
+  },
+  "DrapHaut/couleur": {
+    "id": "136110929280199",
+    "sha256": "4e5e5c85f7022a4b3408066b1bc4fe919b12656545cbf4abdf692350e6af0484",
+    "file": "textures/decor/DrapHaut_1_Couleur.jpg"
+  },
+  "DrapFauteuil/relief": {
+    "id": "78868007036534",
+    "sha256": "d593d17a53cf35e5de62357cde92d9de4eb00b43c25f89402d8966c996d98c9e",
+    "file": "textures/decor/DrapFauteuil_1_Relief.jpg"
+  },
+  "DrapHaut": {
+    "id": "76690026966717",
+    "sha256": "81c9968d895e8e961c3b0cbb837797d5941c336935bceca8728532a7d9938069",
+    "file": "models/decor/DrapHaut.fbx"
+  },
+  "DrapHaut/rugosite": {
+    "id": "107460632328746",
+    "sha256": "1d1fafdb1fa1b754f38c85c5d997db65e5a0f71e09328cff9c772e4ff91ad232",
+    "file": "textures/decor/DrapHaut_1_Rugosite.jpg"
+  },
+  "DrapHaut/relief": {
+    "id": "139487361043017",
+    "sha256": "d0eee8236892c91a15ca86844e79538964f4d253c0305f30b40301dbac171259",
+    "file": "textures/decor/DrapHaut_1_Relief.jpg"
+  },
+  "DrapPendu": {
+    "id": "139043447268298",
+    "sha256": "d9042a4add54104ae413541699ef87bf125c52b6b6822fb6ad335c864302a87b",
+    "file": "models/decor/DrapPendu.fbx"
+  },
+  "DrapPendu/rugosite": {
+    "id": "115639561365767",
+    "sha256": "8c42b708de65633881600bbc2f45ff0028109b0c5124da8f42c2261d630a533d",
+    "file": "textures/decor/DrapPendu_1_Rugosite.jpg"
+  },
+  "DrapPendu/couleur": {
+    "id": "89932655731808",
+    "sha256": "d23d6b63f7fc5577a02b64c2f32df3147aeb7e6dede5f5a3be49a0b70c059ca0",
+    "file": "textures/decor/DrapPendu_1_Couleur.jpg"
+  },
+  "DrapPendu/relief": {
+    "id": "116879513018016",
+    "sha256": "460863cdf7ec021c1ea45147b4c54f3de63b9aceb16502035a52bdc1db154c62",
+    "file": "textures/decor/DrapPendu_1_Relief.jpg"
+  },
+  "DrapTable/couleur": {
+    "id": "103099205726124",
+    "sha256": "f4fdd976d9dfa97ff300ddaee7a571068525968b324e2bacb8626eaa82f0a2e5",
+    "file": "textures/decor/DrapTable_1_Couleur.jpg"
+  },
+  "DrapTable/rugosite": {
+    "id": "95396560062710",
+    "sha256": "4f08c1e40423bc79f0b6caf440249582eb15841e58b1b9db811c2affdcad3778",
+    "file": "textures/decor/DrapTable_1_Rugosite.jpg"
+  },
+  "DrapTable/relief": {
+    "id": "135569224211558",
+    "sha256": "7d6e2bc57f41dfac3300d9994b537b3e5d5eb5b0b60be3445863aaac8fa5ba70",
+    "file": "textures/decor/DrapTable_1_Relief.jpg"
+  },
+  "DrapTable": {
+    "id": "94440116114640",
+    "sha256": "533a13f9fee3dbf621a229f2e795bab38252e32a0bbe00cfeef8d6277f4fba63",
+    "file": "models/decor/DrapTable.fbx"
+  },
+  "Echelle/couleur": {
+    "id": "110368475614114",
+    "sha256": "b92581a961bd2c8f7206d0cff71d5e56732b776fc63874c347bf2396d50b2065",
+    "file": "textures/decor/Echelle_1_Couleur.jpg"
+  },
+  "Echelle/rugosite": {
+    "id": "131515564880272",
+    "sha256": "c2169c3fafb020d1fc94476ab79abc0742fe08e4fc4c7ccb30cfebaec32522b0",
+    "file": "textures/decor/Echelle_1_Rugosite.jpg"
+  },
+  "Echelle/relief": {
+    "id": "124857939274499",
+    "sha256": "ba8568963069f5a71e632ba1cef4dc1902d32569b532eac46f52ec404a926b97",
+    "file": "textures/decor/Echelle_1_Relief.jpg"
+  },
+  "Echelle/metal": {
+    "id": "127997601195319",
+    "sha256": "bcfead83b8139d71125b0b537af631779275ac236f78408345e27ae636a0fc74",
+    "file": "textures/decor/Echelle_1_Metal.jpg"
+  },
+  "Echelle": {
+    "id": "126450046276636",
+    "sha256": "9a0619ca51fc82622d9a0362b5a06440a45898911f54843f5da3d789f40df644",
+    "file": "models/decor/Echelle.fbx"
+  },
+  "EtagereMurale/couleur": {
+    "id": "125217985208659",
+    "sha256": "0d43291a0de84eeccb9ee0c7152948ebd5ff5f7d9b1eaeaef0c584b405a89eef",
+    "file": "textures/decor/EtagereMurale_1_Couleur.jpg"
+  },
+  "EtagereMurale/rugosite": {
+    "id": "127199333241370",
+    "sha256": "f017c6032fcf691f7dece4747662282d63a65260d46a6e21f1dbdbe3bb48ddb7",
+    "file": "textures/decor/EtagereMurale_1_Rugosite.jpg"
+  },
+  "EtagereMurale/metal": {
+    "id": "129517252110216",
+    "sha256": "35b6b7760dc64030f5969423225bc57c418a0ffb7e7cbe225a12765e32767af5",
+    "file": "textures/decor/EtagereMurale_1_Metal.jpg"
+  },
+  "EtagereMurale/relief": {
+    "id": "140238969609318",
+    "sha256": "d3ebeb203ad585afe0981963ccef6ecf9f74b7af3c69eb237074f9c9821241d7",
+    "file": "textures/decor/EtagereMurale_1_Relief.jpg"
+  },
+  "FauteuilDamas/couleur": {
+    "id": "90354045519411",
+    "sha256": "2657dccd6807bfe5d65514d243846f37b37f80ed994b0358e33471d4952a6c50",
+    "file": "textures/decor/FauteuilDamas_1_Couleur.jpg"
+  },
+  "EtagereMurale": {
+    "id": "120707000672995",
+    "sha256": "f8d818edd55c12d9ea54f5d19f4898219d19a84d44e03c82db5c9ba7aebb5f37",
+    "file": "models/decor/EtagereMurale.fbx"
+  },
+  "FauteuilDamas/rugosite": {
+    "id": "118311510462240",
+    "sha256": "ba91f27087afd912bc216634e2caf6f29f404e97d1ffbc3f3590ae071c78545c",
+    "file": "textures/decor/FauteuilDamas_1_Rugosite.jpg"
+  },
+  "FauteuilDamas/metal": {
+    "id": "126725927105288",
+    "sha256": "648f17ae1d923acc49f65868923e832d943507ace376c393a639f2607e73b2a7",
+    "file": "textures/decor/FauteuilDamas_1_Metal.jpg"
+  },
+  "FauteuilDamas/relief": {
+    "id": "139192594836958",
+    "sha256": "4d51720f69ef5b643dda10bcf8e98b09230a6afbbfbb5c7c273fe76ba7587afb",
+    "file": "textures/decor/FauteuilDamas_1_Relief.jpg"
+  },
+  "FauteuilRoulant/relief": {
+    "id": "122499344928264",
+    "sha256": "a4f5ccb7dbddc1bcf7fb37269c3c029c717ac8936ce91afd960f59abd1650a58",
+    "file": "textures/decor/FauteuilRoulant_1_Relief.jpg"
+  },
+  "FauteuilRoulant/rugosite": {
+    "id": "135909270944864",
+    "sha256": "1f268777fd1d7d8602ee6503188cb998c81deb878b3b2d6168e80fcc6428e269",
+    "file": "textures/decor/FauteuilRoulant_1_Rugosite.jpg"
+  },
+  "FauteuilRoulant/couleur": {
+    "id": "128069900113230",
+    "sha256": "7ca4a0df032944310df830dd6785b74ef16e02cd1f40dfb0655bdb1995e5c601",
+    "file": "textures/decor/FauteuilRoulant_1_Couleur.jpg"
+  },
+  "FauteuilRoulant/metal": {
+    "id": "120042158708644",
+    "sha256": "7cb3910064d26d35c13c9ac926d53687a00543ea5180d2a6b50bd31391a02fce",
+    "file": "textures/decor/FauteuilRoulant_1_Metal.jpg"
+  },
+  "Fenetre/couleur": {
+    "id": "100788142005505",
+    "sha256": "5afc42cfcf6f98feb5f0c264799a94209fc975b3f0906099a5a7647eed2ec64f",
+    "file": "textures/decor/Fenetre_1_Couleur.jpg"
+  },
+  "Fenetre/rugosite": {
+    "id": "114224000532563",
+    "sha256": "acf106213c4cde1aa522e7da1f00d6e546f5549f63f28669a50095a1a4fb7dd1",
+    "file": "textures/decor/Fenetre_1_Rugosite.jpg"
+  },
+  "Fenetre/metal": {
+    "id": "113220066507733",
+    "sha256": "bd91fbd2ff406d6e72c1ad14e9a5b25254af92500d1a2605d127dc34314df909",
+    "file": "textures/decor/Fenetre_1_Metal.jpg"
+  },
+  "Fenetre/relief": {
+    "id": "71925098110097",
+    "sha256": "25b7f1e2439f77b2cfc6ec14bb6dfbcc3e6560fb9f98456bbe4932bdf3ed9a4c",
+    "file": "textures/decor/Fenetre_1_Relief.jpg"
+  },
+  "Fenetre": {
+    "id": "122020599283166",
+    "sha256": "9c0e21fd39741b51e9ebfcbe6ca4844bd62d9cd733e9d5d34a69b26865edca60",
+    "file": "models/decor/Fenetre.fbx"
+  },
+  "FenetreVolet/couleur": {
+    "id": "115255294416674",
+    "sha256": "f6e9f4ea85a6ca8b7eebdab3f47cf73fc0eaf4385101a58b44d9cec32b77822a",
+    "file": "textures/decor/FenetreVolet_1_Couleur.jpg"
+  },
+  "FenetreVolet/rugosite": {
+    "id": "135387234592843",
+    "sha256": "b49275667b48b37b83c548ae479d36adc2cbc957a6c9dca81363277c07e795f8",
+    "file": "textures/decor/FenetreVolet_1_Rugosite.jpg"
+  },
+  "FenetreVolet/metal": {
+    "id": "110179870163593",
+    "sha256": "5dfe8fe033d0aa0662bec73614b52175a3e7c4f30eea359ff99a4ad4ba14b81f",
+    "file": "textures/decor/FenetreVolet_1_Metal.jpg"
+  },
+  "FenetreVolet/relief": {
+    "id": "93317420742999",
+    "sha256": "d8a4868391b7eab04d120bbfd8e95550f32e8b710211fef787c814b7ccda3969",
+    "file": "textures/decor/FenetreVolet_1_Relief.jpg"
+  },
+  "GenerateurChassis/rugosite": {
+    "id": "74634180034903",
+    "sha256": "9306052362d0fc0254b1cfc42204b62aab4134d404c17ceb4bf97096d38670a8",
+    "file": "textures/decor/GenerateurChassis_1_Rugosite.jpg"
+  },
+  "FenetreVolet": {
+    "id": "93753584149444",
+    "sha256": "47e983bed555cda77977e33bcb892b8b7907acd06778c968c8ced6bbf9452be5",
+    "file": "models/decor/FenetreVolet.fbx"
+  },
+  "GenerateurChassis/couleur": {
+    "id": "75560458880218",
+    "sha256": "eef44b543d4b9355d0372dedbfe3eeaa4bbbe18328f796ddd8595bf977f9e179",
+    "file": "textures/decor/GenerateurChassis_1_Couleur.jpg"
+  },
+  "GenerateurChassis/relief": {
+    "id": "137053160412203",
+    "sha256": "83b157ca08f9dafb53236907ca642acc2c83f85acab9593bd165042709f369bb",
+    "file": "textures/decor/GenerateurChassis_1_Relief.jpg"
+  },
+  "GenerateurChassis": {
+    "id": "109049235093894",
+    "sha256": "618063f1259dac23d2518e0f7eb6996c582425fb90180a9d1de7832134a64de0",
+    "file": "models/decor/GenerateurChassis.fbx"
+  },
+  "GenerateurChassis/metal": {
+    "id": "118794071221554",
+    "sha256": "e7771a84a29ce566975f138e04036e94f6ee3c9add8fac95811d05b0eb7e4dee",
+    "file": "textures/decor/GenerateurChassis_1_Metal.jpg"
+  },
+  "GrandLit/relief": {
+    "id": "134075198665013",
+    "sha256": "7e929af5f5ed53ae17791f9ff18a73610a23654e4d134dff854ff82863823312",
+    "file": "textures/decor/GrandLit_1_Relief.jpg"
+  },
+  "GrandLit/couleur": {
+    "id": "97522491240386",
+    "sha256": "b5ac5a816a41b138580e98e14415b9b94db10ca0588086b2cc13adfabe2c649b",
+    "file": "textures/decor/GrandLit_1_Couleur.jpg"
+  },
+  "GrandLit/rugosite": {
+    "id": "136681616364996",
+    "sha256": "bdf81c1e2267f87cbf2a622d0cfaba61bea1b6ac07beeaef5e010f9e39371008",
+    "file": "textures/decor/GrandLit_1_Rugosite.jpg"
+  },
+  "GrandLit/metal": {
+    "id": "84346006801028",
+    "sha256": "1077910e999f2e4addfd25b1b97918e70783b8a7ed751814dae60dd715b1880d",
+    "file": "textures/decor/GrandLit_1_Metal.jpg"
+  },
+  "GrandePorte/rugosite": {
+    "id": "131177354016798",
+    "sha256": "f0380b1d8b1007d62b5e4208a4563de985edf9d1eae523a7874b2a9ba87115e1",
+    "file": "textures/decor/GrandePorte_1_Rugosite.jpg"
+  },
+  "GrandePorte": {
+    "id": "115728482953907",
+    "sha256": "637e793050735c9ccf89c4c078b7f8b179551e6e41cf6483a16e426e0f7cbef6",
+    "file": "models/decor/GrandePorte.fbx"
+  },
+  "GrandePorte/metal": {
+    "id": "93732095864120",
+    "sha256": "ad6972ecd71de091c24f0d5b365f2f14fd34426f63c3f2e3b8559f74f22aedb5",
+    "file": "textures/decor/GrandePorte_1_Metal.jpg"
+  },
+  "GrandePorte/couleur": {
+    "id": "140569093131978",
+    "sha256": "4cebacf8bd9534d64305622ca82936382fa4c9c13e4d12d117e2a3d72c46344f",
+    "file": "textures/decor/GrandePorte_1_Couleur.jpg"
+  },
+  "GrandePorte/relief": {
+    "id": "117455322638179",
+    "sha256": "2ab5a8023a7a79e85fd0fbd0f23dd708ec951abf7c7817159d20db9772e2699c",
+    "file": "textures/decor/GrandePorte_1_Relief.jpg"
+  },
+  "Hache/couleur": {
+    "id": "112315325007450",
+    "sha256": "ac77347e0a599ea8715d5562ae71c0e8783aaf0555328bac5b8c6fae51559a6b",
+    "file": "textures/decor/Hache_1_Couleur.jpg"
+  },
+  "Hache": {
+    "id": "115923270635982",
+    "sha256": "f1747a21c9a7109c7836316c5fbd8931785617021f2128124ba9a21f0596a726",
+    "file": "models/decor/Hache.fbx"
+  },
+  "Hache/relief": {
+    "id": "134359206927032",
+    "sha256": "74cfe0b349b17f8d6f3358c608fcb06604a48741b7798719a2adc4fbc139610a",
+    "file": "textures/decor/Hache_1_Relief.jpg"
+  },
+  "Hache/rugosite": {
+    "id": "75142307367941",
+    "sha256": "375c0513ce87f464a1d70cb0037396aad6ea00fed08b6a4ed6a0db7cff051876",
+    "file": "textures/decor/Hache_1_Rugosite.jpg"
+  },
+  "Hache/metal": {
+    "id": "138026009856047",
+    "sha256": "b02fa2f6c41b9dbbd89d79458ae8618cea92114940f2b20b9d363df73c089561",
+    "file": "textures/decor/Hache_1_Metal.jpg"
+  },
+  "HorlogeMurale": {
+    "id": "91425424604587",
+    "sha256": "5ccfd8c906daac6723be3221dc150be09284e2e8f14225d1afa29305d3b27283",
+    "file": "models/decor/HorlogeMurale.fbx"
+  },
+  "HorlogeMurale/couleur": {
+    "id": "84443007116663",
+    "sha256": "a4d72a93797facf8071cb5487f21ba231664bae98d55409f3eaee1cd5341a1be",
+    "file": "textures/decor/HorlogeMurale_1_Couleur.jpg"
+  },
+  "HorlogeMurale/rugosite": {
+    "id": "78236617968675",
+    "sha256": "722d03c4a8bd09bcecbe476e8fdb3d8f8b97d7b1070834c6d6e73325448361a6",
+    "file": "textures/decor/HorlogeMurale_1_Rugosite.jpg"
+  },
+  "HorlogeMurale/metal": {
+    "id": "98193080461897",
+    "sha256": "8f3d0294ae71270a368094fdaef855d86f29bcbc206be1940f090a4774c66360",
+    "file": "textures/decor/HorlogeMurale_1_Metal.jpg"
+  },
+  "HorlogeMurale/relief": {
+    "id": "130408185368764",
+    "sha256": "ff8398df5989ee06bbf059536153120e59237c962b0c88d539293c81eb952daa",
+    "file": "textures/decor/HorlogeMurale_1_Relief.jpg"
+  },
+  "Hotte/couleur": {
+    "id": "78796691619886",
+    "sha256": "d38245d541eddb4ca60906d3960eb09e911ae79aaf815e9ea6f10235e4743ce2",
+    "file": "textures/decor/Hotte_1_Couleur.jpg"
+  },
+  "Hotte": {
+    "id": "75284734416920",
+    "sha256": "49b371664218a6176ce6def1f3d19e3e593f77da39baf4fa96349f2a5cc8bc59",
+    "file": "models/decor/Hotte.fbx"
+  },
+  "Hotte/rugosite": {
+    "id": "133028244819486",
+    "sha256": "e640becee9d7439a7827eaaff2e7e204effdcfffc36e5a85e0f49813105af562",
+    "file": "textures/decor/Hotte_1_Rugosite.jpg"
+  },
+  "Hotte/metal": {
+    "id": "127769603412525",
+    "sha256": "c5aa8c73e0bb7cb4cbb9de66ff04dee6d2d31f3b3a335a52c1cdc3958edf733b",
+    "file": "textures/decor/Hotte_1_Metal.jpg"
+  },
+  "Hotte/relief": {
+    "id": "102802588110259",
+    "sha256": "c3439ce21c22ba12913c09e338a87bbdd03e6e1a658d4d8c847cd73c7b0ecc45",
+    "file": "textures/decor/Hotte_1_Relief.jpg"
+  },
+  "Jerrican": {
+    "id": "123067181351580",
+    "sha256": "0b2de2dc90e3ffc926bd3a06bdf1d8d99e18777b3c5000c9b72bf4355faef2ce",
+    "file": "models/decor/Jerrican.fbx"
+  },
+  "Jerrican/couleur": {
+    "id": "94414922921153",
+    "sha256": "f1277d5141f5ff1012217833fac4ab0424beb2aad228def1c70098bc0c87f926",
+    "file": "textures/decor/Jerrican_1_Couleur.jpg"
+  },
+  "Jerrican/rugosite": {
+    "id": "87645352451941",
+    "sha256": "9f99c35ff240b116af54c4778823eec875c293fb8a5c8305583b2e449ec3a956",
+    "file": "textures/decor/Jerrican_1_Rugosite.jpg"
+  },
+  "Jerrican/metal": {
+    "id": "80173020858082",
+    "sha256": "5ab43e9d61683bbb1d5188285a2b6f57378b0b25def4a0e38680b3c7f46a02f3",
+    "file": "textures/decor/Jerrican_1_Metal.jpg"
+  },
+  "LampePetrole/couleur": {
+    "id": "89796470132600",
+    "sha256": "2d7e580e8548871c248fae94172eb3166960b30094886bbae72b2b0af49682ea",
+    "file": "textures/decor/LampePetrole_1_Couleur.jpg"
+  },
+  "Jerrican/relief": {
+    "id": "124184855907403",
+    "sha256": "984e60bf0a884dacb31689493d802c859b0f3fc2a44d280ea720006edcbd522a",
+    "file": "textures/decor/Jerrican_1_Relief.jpg"
+  },
+  "LampePetrole": {
+    "id": "117260139008616",
+    "sha256": "666713028724b65cb0236fcb8a4f7df9ddef128faaf5030ba8ada1f1e77b540c",
+    "file": "models/decor/LampePetrole.fbx"
+  },
+  "LampePetrole/rugosite": {
+    "id": "99089821361398",
+    "sha256": "99d4920fbbb972d89d14617252b791f96711894ad4fd9d755ce5f9e7441f6baa",
+    "file": "textures/decor/LampePetrole_1_Rugosite.jpg"
+  },
+  "LampePetrole/metal": {
+    "id": "122574103674541",
+    "sha256": "95ee418d15a31c5bf1cf5b37f3fc4deced4423ce7d793b08be44574e5537fb7b",
+    "file": "textures/decor/LampePetrole_1_Metal.jpg"
+  },
+  "LampePetrole/relief": {
+    "id": "78048798697602",
+    "sha256": "2bfde909140fd7b7648481a036725bc7e8bd4dde029384f3046893cd94c9241c",
+    "file": "textures/decor/LampePetrole_1_Relief.jpg"
+  },
+  "Lanterne": {
+    "id": "130500678300677",
+    "sha256": "6c70b688f979813db3414079152e761db84ab40e63910b3c87e8dc292e35676e",
+    "file": "models/decor/Lanterne.fbx"
+  },
+  "Lanterne/couleur": {
+    "id": "83109837232959",
+    "sha256": "9a97bfa652a9c5d1cf3cd3e11d2cf243694074e3ff63fba518c8510352ef82f1",
+    "file": "textures/decor/Lanterne_1_Couleur.jpg"
+  },
+  "Lanterne/rugosite": {
+    "id": "71949214116927",
+    "sha256": "072a656c986e3b4af7c9fdba22e38619eb567b966745fa631b9227f5dd9ef2aa",
+    "file": "textures/decor/Lanterne_1_Rugosite.jpg"
+  },
+  "Lanterne/relief": {
+    "id": "130385318851435",
+    "sha256": "ce9471a3b0e80d69e052a40b6eaf5c0daedeb16d8c74989b50ee6427089c0773",
+    "file": "textures/decor/Lanterne_1_Relief.jpg"
+  },
+  "Lanterne/metal": {
+    "id": "75101122982858",
+    "sha256": "5e4126f52792609ac806783bc9a48561bd8ae8c81b78712c7d022ced6bf50794",
+    "file": "textures/decor/Lanterne_1_Metal.jpg"
+  },
+  "Lavabo": {
+    "id": "129426565683425",
+    "sha256": "750ace446f073ea582a44f2de93a65f4dfcead08a8f7f2c2ca33c3da69626d51",
+    "file": "models/decor/Lavabo.fbx"
+  },
+  "Lavabo/rugosite": {
+    "id": "83962938158082",
+    "sha256": "8670d66de59850ef929c15ed225558638fdb296f0726cf9024e05871d6e63d45",
+    "file": "textures/decor/Lavabo_1_Rugosite.jpg"
+  },
+  "Lavabo/metal": {
+    "id": "115890838514680",
+    "sha256": "841900deee9825d900d1ef95dce17a49b7c19ff3d0c032983fe4951c6fd500cf",
+    "file": "textures/decor/Lavabo_1_Metal.jpg"
+  },
+  "Lavabo/couleur": {
+    "id": "137747654439530",
+    "sha256": "e5f6bea6dfc8446fdbbdd82b26794a43904bab3a449015fa60b58b9b32765de6",
+    "file": "textures/decor/Lavabo_1_Couleur.jpg"
+  },
+  "Lavabo/relief": {
+    "id": "133000670766770",
+    "sha256": "540b3f2c040d4646e5f97d122ad4094e5a80c22d02dbf0b9daf9f35055c8a7f2",
+    "file": "textures/decor/Lavabo_1_Relief.jpg"
+  },
+  "Lavoir/rugosite": {
+    "id": "122715787610072",
+    "sha256": "6438caf580610f4f25341f4f75011b25c19b3b64bf8a8521432545dcdb5e43b2",
+    "file": "textures/decor/Lavoir_1_Rugosite.jpg"
+  },
+  "Lavoir/couleur": {
+    "id": "121883677975859",
+    "sha256": "8b87be746f23a1c92100fb75879962b8bc4f391ee971d270d44c1a893acadea4",
+    "file": "textures/decor/Lavoir_1_Couleur.jpg"
+  },
+  "Lavoir/metal": {
+    "id": "101157684741635",
+    "sha256": "cc893ca9a827387c6308aa7a0460b1c4b82f3b194580ec8aed7c3388666592cb",
+    "file": "textures/decor/Lavoir_1_Metal.jpg"
+  },
+  "Lavoir": {
+    "id": "90528849125015",
+    "sha256": "1c4c44fde0c083a3b4099fb65d19a5950a00995afd927dd588c7fd9256c8aee5",
+    "file": "models/decor/Lavoir.fbx"
+  },
+  "Lavoir/relief": {
+    "id": "90523735605840",
+    "sha256": "95b9a835f7e4a18b9e40d2e3984806a861e09173383ffb5af547c45db99f5ab7",
+    "file": "textures/decor/Lavoir_1_Relief.jpg"
+  },
+  "LitDeCamp/couleur": {
+    "id": "99305484044599",
+    "sha256": "5ecdd20dd52edd73a6de658d85ff19cd3f2cd6120bafcd28cad9495283e54dcf",
+    "file": "textures/decor/LitDeCamp_1_Couleur.jpg"
+  },
+  "LitDeCamp/rugosite": {
+    "id": "118645260804946",
+    "sha256": "899ae36506bec062d5adc98d13a458879c72d3f7e105033ae60b35bc0f20d717",
+    "file": "textures/decor/LitDeCamp_1_Rugosite.jpg"
+  },
+  "LitDeCamp/metal": {
+    "id": "134008678041252",
+    "sha256": "c9b1bd7dac2fe7011f70dec47a0c6c8cc88c51cc59f91382dc11b5984ed8c1cf",
+    "file": "textures/decor/LitDeCamp_1_Metal.jpg"
+  },
+  "LitDeCamp": {
+    "id": "75301958837310",
+    "sha256": "0db5fa0eeffb309852ebd4b1fd455b8a07aab09c55703f1755f9c37f4e9f4e8c",
+    "file": "models/decor/LitDeCamp.fbx"
+  },
+  "LitDeCamp/relief": {
+    "id": "117782965255004",
+    "sha256": "a3a8e9047392ca0b22d5f5f86c2b33789a734eef5aaf6db34c87426d5c508429",
+    "file": "textures/decor/LitDeCamp_1_Relief.jpg"
+  },
+  "LitFer/couleur": {
+    "id": "128572467483750",
+    "sha256": "26a0a58757c89e3ab38a6cab9e04c16a9a391e0528a65ac1de8098eb1257f632",
+    "file": "textures/decor/LitFer_1_Couleur.jpg"
+  },
+  "LitFer/relief": {
+    "id": "99086300498481",
+    "sha256": "334d36347f9f6b27e4821aebe86096c3f29fb651afd77b222a801ad2294a26ed",
+    "file": "textures/decor/LitFer_1_Relief.jpg"
+  },
+  "LitFer/rugosite": {
+    "id": "93747265245647",
+    "sha256": "8e45ba0cad1cb6935a59d6d2dedaa63e86a0996dc246312a8189f437b03c4898",
+    "file": "textures/decor/LitFer_1_Rugosite.jpg"
+  },
+  "LitFer": {
+    "id": "91483970223728",
+    "sha256": "ca1f0216c4fbe69f3de6e448becc3139f50599ed9c5752d714196753b2a38834",
+    "file": "models/decor/LitFer.fbx"
+  },
+  "LitFer/metal": {
+    "id": "77529430858120",
+    "sha256": "5c6388e41925338c52f3825895c047fb7294ba29375633abdcd053bf7e5a4bec",
+    "file": "textures/decor/LitFer_1_Metal.jpg"
+  },
+  "LitInfirmerie/couleur": {
+    "id": "138436783425182",
+    "sha256": "fbd66a01042898d8584ab4fd3c4d5fc6f05036ca58afa2a62b67b500f60ed085",
+    "file": "textures/decor/LitInfirmerie_1_Couleur.jpg"
+  },
+  "LitInfirmerie/metal": {
+    "id": "134308346986892",
+    "sha256": "6b0e30c51325a2ab2598b0bd950555f471af1d955b479c3e879f9f08334824b0",
+    "file": "textures/decor/LitInfirmerie_1_Metal.jpg"
+  },
+  "LitInfirmerie/rugosite": {
+    "id": "79041775135712",
+    "sha256": "cdde28b4989ac2b68f14fc0e7d4876cfc84bace4d3f6c5fc04e09b3ac65ccadc",
+    "file": "textures/decor/LitInfirmerie_1_Rugosite.jpg"
+  },
+  "LitInfirmerie": {
+    "id": "102263633135817",
+    "sha256": "481aa6cb1d38e519609fee639f278039aa08427cf5c3d08ff3aacf9f9832b403",
+    "file": "models/decor/LitInfirmerie.fbx"
+  },
+  "LitInfirmerie/relief": {
+    "id": "96240531354194",
+    "sha256": "e299cc6fae3a91edd9121943269b381f701edd66ef0a4e0357873f14c6fd6358",
+    "file": "textures/decor/LitInfirmerie_1_Relief.jpg"
+  },
+  "LiterieGrise": {
+    "id": "134976920998787",
+    "sha256": "9bfb853e1d417a5f731835284a4d23fdbac7805818ae589c9c79972900b62de4",
+    "file": "models/decor/LiterieGrise.fbx"
+  },
+  "LiterieGrise/couleur": {
+    "id": "136333405089098",
+    "sha256": "6ca4913d6f741f4fa227b91b45724cafa44e9d5d9a33d82f44bf9de23ebe5248",
+    "file": "textures/decor/LiterieGrise_1_Couleur.jpg"
+  },
+  "LiterieGrise/rugosite": {
+    "id": "125944865704395",
+    "sha256": "c9eb8ec28052b9cd088d00966d968beb9c87e3deed93ec8e9d5b6937c876f390",
+    "file": "textures/decor/LiterieGrise_1_Rugosite.jpg"
+  },
+  "LiterieGrise/relief": {
+    "id": "125867488036860",
+    "sha256": "0042a28eefd18c8b7ddb5f2f2edd8211616aaa12a097b0ab0ba91a3ba970e441",
+    "file": "textures/decor/LiterieGrise_1_Relief.jpg"
+  },
+  "LiterieRouge": {
+    "id": "91831155374983",
+    "sha256": "c326c07340b91a2f3ffe340919631d93f23cd845bb8416538c4d22e343c9f625",
+    "file": "models/decor/LiterieRouge.fbx"
+  },
+  "LiterieRouge/rugosite": {
+    "id": "116457753023092",
+    "sha256": "6bcbf5d5e4f13fef75822f96d01fcddf2f1c54541f1b7518ef9f3c1a9b62a5cc",
+    "file": "textures/decor/LiterieRouge_1_Rugosite.jpg"
+  },
+  "LiterieRouge/relief": {
+    "id": "126768516677317",
+    "sha256": "349536cc7714ffc4ee02789994e8c4fca0f08a4ce1e769ab3510925f53c18e48",
+    "file": "textures/decor/LiterieRouge_1_Relief.jpg"
+  },
+  "LiterieRouge/couleur": {
+    "id": "73029441024706",
+    "sha256": "0fb7fdfc8e72745da749af6c81b5f96621331c569e03b2c816bc4e095b5c99d9",
+    "file": "textures/decor/LiterieRouge_1_Couleur.jpg"
+  },
+  "Lustre/couleur": {
+    "id": "133042230974438",
+    "sha256": "4b0c64013d2956775ce95c6b628557e2f1232274ba94aaf800f531a5de6cfd46",
+    "file": "textures/decor/Lustre_1_Couleur.jpg"
+  },
+  "Lustre/rugosite": {
+    "id": "121415015443837",
+    "sha256": "0bdfa1aa6f1a5e950da6811563244c08a5b1ca0a1c3ad38eda2db4b544830183",
+    "file": "textures/decor/Lustre_1_Rugosite.jpg"
+  },
+  "Lustre/metal": {
+    "id": "73347630913877",
+    "sha256": "d244109031979576c77736254f4e423482973337c75d16db4384c3a4bc533bd4",
+    "file": "textures/decor/Lustre_1_Metal.jpg"
+  },
+  "Lustre": {
+    "id": "132218347295509",
+    "sha256": "34c093df786e74468b05e99c1883fc72814b477af416b677c4e93173e0084478",
+    "file": "models/decor/Lustre.fbx"
+  },
+  "Lustre/relief": {
+    "id": "111953006405513",
+    "sha256": "ebe00451843b01715742279e60b571c454dcd90490dbfece02118ad005d4289c",
+    "file": "textures/decor/Lustre_1_Relief.jpg"
+  },
+  "Malle/couleur": {
+    "id": "120050361278562",
+    "sha256": "62fbd899c8cc195f0ee652ce5014f219abc6635a68da77d336862efe2005f051",
+    "file": "textures/decor/Malle_1_Couleur.jpg"
+  },
+  "Malle": {
+    "id": "89432691964674",
+    "sha256": "409941774254aaf3eafc2bff486df37209857e2ea519d5231b8a2d2bcee5a8c7",
+    "file": "models/decor/Malle.fbx"
+  },
+  "Malle/relief": {
+    "id": "92431908837461",
+    "sha256": "b0ca86759a7c4d27cc78b3bec8a3466268128fdec12ca8b3650d8b9aef76b47e",
+    "file": "textures/decor/Malle_1_Relief.jpg"
+  },
+  "Malle/rugosite": {
+    "id": "91835527700926",
+    "sha256": "652f90d44e7202caf03dd63d35199538eb9e83bfbc2e7cd8ea11906a9bfb4fdc",
+    "file": "textures/decor/Malle_1_Rugosite.jpg"
+  },
+  "Malle/metal": {
+    "id": "70391749597333",
+    "sha256": "ec6f66df783aa8c2f6ca2b49636788bb055caf3be3bbaabb6732ffde77383363",
+    "file": "textures/decor/Malle_1_Metal.jpg"
+  },
+  "Manteau/couleur": {
+    "id": "76096761913093",
+    "sha256": "cf80a4654b7b5e89773c21e5700484a051acfbde368e2b59b5d8f705cf177d39",
+    "file": "textures/decor/Manteau_1_Couleur.jpg"
+  },
+  "Manteau/rugosite": {
+    "id": "98606943554280",
+    "sha256": "b210253b13727e7377d1c8b5547197261156a10430e9f102013c91d0529823f8",
+    "file": "textures/decor/Manteau_1_Rugosite.jpg"
+  },
+  "Manteau": {
+    "id": "110431818718898",
+    "sha256": "8476c5d0a6bd5dc5ae051bfa738553dd5c9613c99bd9f58128f51329d4b4d445",
+    "file": "models/decor/Manteau.fbx"
+  },
+  "Manteau/relief": {
+    "id": "96275348036840",
+    "sha256": "b6c090754f6e3438a741685aba9f0d8a359d34d44ab13579485c9d46d8f8599f",
+    "file": "textures/decor/Manteau_1_Relief.jpg"
+  },
+  "Microscope/couleur": {
+    "id": "72255387917582",
+    "sha256": "bbf175a2206663b59497b363d54af608d588ecec3f2a711ae67137dd65394d47",
+    "file": "textures/decor/Microscope_1_Couleur.jpg"
+  },
+  "Microscope": {
+    "id": "137985910558290",
+    "sha256": "174586b78cd2a9c476f2e9814bd9eb7e78c00232b54e849b86b4f2981c6de1c5",
+    "file": "models/decor/Microscope.fbx"
+  },
+  "Microscope/relief": {
+    "id": "114099741935695",
+    "sha256": "39ae34786e66aba7708d5b7950c5f45faa2a20424515a69b1f3c4c0edb1f2c9d",
+    "file": "textures/decor/Microscope_1_Relief.jpg"
+  },
+  "Microscope/rugosite": {
+    "id": "129456317688486",
+    "sha256": "2a07f59e5142c3b3b16dc5498e7837bdcf920b1606f75a3872bddfba8505874e",
+    "file": "textures/decor/Microscope_1_Rugosite.jpg"
+  },
+  "Microscope/metal": {
+    "id": "118606786428175",
+    "sha256": "f116d142d7b6e6278e0f8a0bef0197ad89869d4206fafb2524f368b743c2c568",
+    "file": "textures/decor/Microscope_1_Metal.jpg"
+  },
+  "Miroir": {
+    "id": "77603514157742",
+    "sha256": "e64b1c8170b3b87ad8ce9251eddec2ac84751c63543b84036951152ad0f32737",
+    "file": "models/decor/Miroir.fbx"
+  },
+  "Miroir/couleur": {
+    "id": "124601183310964",
+    "sha256": "b2458ab19eccfb8829e32eb8d60f075f1eadbd723acba700b20c0272a301e0e6",
+    "file": "textures/decor/Miroir_1_Couleur.jpg"
+  },
+  "Miroir/relief": {
+    "id": "127380914969005",
+    "sha256": "5a4982887003704492e5092c3c9fc089f8f336c3b0746fab6441c9fdd0d975c7",
+    "file": "textures/decor/Miroir_1_Relief.jpg"
+  },
+  "Miroir/rugosite": {
+    "id": "122111648371847",
+    "sha256": "578ec1c6ed9727a05968908358562a4750aa9e88d851fa88bf318ff56b9d942c",
+    "file": "textures/decor/Miroir_1_Rugosite.jpg"
+  },
+  "Miroir/metal": {
+    "id": "75881093882572",
+    "sha256": "cdb9c2d054c35eef08e7d5cf62e65ed95a2e1ddef0dc6cf89009f4295f44dfbe",
+    "file": "textures/decor/Miroir_1_Metal.jpg"
+  },
+  "Neon": {
+    "id": "118611913382826",
+    "sha256": "03aa96685c97850b7c3c56abed66cdc7ba8469600f3f1deae47c49f59d1ff894",
+    "file": "models/decor/Neon.fbx"
+  },
+  "Neon/couleur": {
+    "id": "84082505849026",
+    "sha256": "ae1d96a7164591ad0e5e3a13e3d33b2b056556965343478cc81f4dafea509ccb",
+    "file": "textures/decor/Neon_1_Couleur.jpg"
+  },
+  "Neon/metal": {
+    "id": "110387000862723",
+    "sha256": "e233832aa063381bd6bc5707c76c5ec1593877de971c43b5b9cf5a9a466dc4f6",
+    "file": "textures/decor/Neon_1_Metal.jpg"
+  },
+  "Neon/rugosite": {
+    "id": "86090749486187",
+    "sha256": "14eebdbffbdd231e7ee83c35016a36f617ccae5171f8dfd292f637db817d5ceb",
+    "file": "textures/decor/Neon_1_Rugosite.jpg"
+  },
+  "Neon/relief": {
+    "id": "118520226482734",
+    "sha256": "073676e07ddb4ff9dcebbbdafa26c8796392beecc3699cbc9a8120cf5ca13c5a",
+    "file": "textures/decor/Neon_1_Relief.jpg"
+  },
+  "Panier": {
+    "id": "94067566909390",
+    "sha256": "053aa86e80b139afcc396cac70ad9f08e0c2e59529e3296400b1f5445a4be385",
+    "file": "models/decor/Panier.fbx"
+  },
+  "Panier/relief": {
+    "id": "85910781791438",
+    "sha256": "75b8e3c1dd9592a5d9f1a6cf8961dc780b6d5bca2d55c97b09b8429c0cf2b95e",
+    "file": "textures/decor/Panier_1_Relief.jpg"
+  },
+  "Panier/couleur": {
+    "id": "85364615988629",
+    "sha256": "a1879b76e361fc9006ef7ababde4fe307d1de92e8d663b4a447b3b566ad8788f",
+    "file": "textures/decor/Panier_1_Couleur.jpg"
+  },
+  "Panier/rugosite": {
+    "id": "80438826299779",
+    "sha256": "e06399375bed951aba75f37fa19f329720d09a3c4ef0a5b12a19abfe23dcaafe",
+    "file": "textures/decor/Panier_1_Rugosite.jpg"
+  },
+  "Patere/couleur": {
+    "id": "118890225935603",
+    "sha256": "6c2672d231134055677b9499e7ab91f84e2b0d083948511d041dbddc9a23d115",
+    "file": "textures/decor/Patere_1_Couleur.jpg"
+  },
+  "Patere/rugosite": {
+    "id": "91057040947588",
+    "sha256": "f0bfb1a38b634c6c1d63d74f937637be9f9dee081b0a1e4530bc8bdfdf09ae9c",
+    "file": "textures/decor/Patere_1_Rugosite.jpg"
+  },
+  "Patere": {
+    "id": "89486765396011",
+    "sha256": "2d0a9a0cbf8d76dbfd1a5fbb88ac7189feecfcbb26a99e341c78711934e7287f",
+    "file": "models/decor/Patere.fbx"
+  },
+  "Patere/metal": {
+    "id": "104267785720977",
+    "sha256": "19bf1abd1ae7ab078091849c5a93050c28677b7939d14c5d11d8a1daa77ec029",
+    "file": "textures/decor/Patere_1_Metal.jpg"
+  },
+  "Patere/relief": {
+    "id": "89336603216553",
+    "sha256": "1a56bc625382e3593942abafbd7de162ee2c148c0dd2e90b3b0d16a853b3c6ec",
+    "file": "textures/decor/Patere_1_Relief.jpg"
+  },
+  "Peluche": {
+    "id": "93424618037880",
+    "sha256": "28ff503c57233ea81cfff76f6286ad796f725bb5771d78729e6bfaf0a003c7b0",
+    "file": "models/decor/Peluche.fbx"
+  },
+  "Peluche/couleur": {
+    "id": "76334242802580",
+    "sha256": "3860f1d0c27bae5eac51f3ec8a542d4af99f82632235adbeb9acb11fcee18538",
+    "file": "textures/decor/Peluche_1_Couleur.jpg"
+  },
+  "Peluche/rugosite": {
+    "id": "91286895025815",
+    "sha256": "9d65943a214daf1b971b852753a0b55f03f6302eac1251c6bd3688b6d548e146",
+    "file": "textures/decor/Peluche_1_Rugosite.jpg"
+  },
+  "Pendulette": {
+    "id": "73470542427689",
+    "sha256": "24e9481f13b0281ba3d2973a819464530d9bc4043bfbd739799069831ea339f6",
+    "file": "models/decor/Pendulette.fbx"
+  },
+  "Peluche/relief": {
+    "id": "72512809352621",
+    "sha256": "6847e5b5da1e1db3b1203312f4155fd4dd51224c0f0adbf06030a5a73c1e52d2",
+    "file": "textures/decor/Peluche_1_Relief.jpg"
+  },
+  "Pendulette/couleur": {
+    "id": "123382240457728",
+    "sha256": "d5d64c77c4401787833b81556f3dbf2de4678127b9f3da0e5a35bc457ffee940",
+    "file": "textures/decor/Pendulette_1_Couleur.jpg"
+  },
+  "Pendulette/relief": {
+    "id": "115836786476237",
+    "sha256": "27801ca24644032faaeb0d3e432702f2b3cb94afdfe9751f1d8acdf65de766f5",
+    "file": "textures/decor/Pendulette_1_Relief.jpg"
+  },
+  "Pendulette/rugosite": {
+    "id": "89835935102283",
+    "sha256": "de419e07ad9ed420113ac702efe9874d87bb3c089635cf94b94ebe9fa1371f42",
+    "file": "textures/decor/Pendulette_1_Rugosite.jpg"
+  },
+  "Pendulette/metal": {
+    "id": "108540318847077",
+    "sha256": "f4deb315a32a35af284ee9778b1a7c81980a19437eb60eab3265cdb7528b3233",
+    "file": "textures/decor/Pendulette_1_Metal.jpg"
+  },
+  "Pharmacie": {
+    "id": "135862930460075",
+    "sha256": "152106fad6d45962c87435351a0424af8a0e2b375b4dc01f7a8e4a0fc1ac4571",
+    "file": "models/decor/Pharmacie.fbx"
+  },
+  "Pharmacie/couleur": {
+    "id": "74925368275336",
+    "sha256": "095f5b7769a18064e5082c60d75521d9989e8358a219d27060abfb29b975d826",
+    "file": "textures/decor/Pharmacie_1_Couleur.jpg"
+  },
+  "Pharmacie/rugosite": {
+    "id": "122568882245961",
+    "sha256": "961ca0d24a2e1e8d3967f9802a77482d3f715c956afc87e3fc46765f99b84afd",
+    "file": "textures/decor/Pharmacie_1_Rugosite.jpg"
+  },
+  "Pharmacie/metal": {
+    "id": "118889832305487",
+    "sha256": "97471c07a8c6c9daf27b8525feca03ecf907232ebfb3ebd747ec92254c1787e1",
+    "file": "textures/decor/Pharmacie_1_Metal.jpg"
+  },
+  "Pharmacie/relief": {
+    "id": "76528168141220",
+    "sha256": "1010e26151718c297f170517ca53bbc8e21359080a87182176517ce9348ca382",
+    "file": "textures/decor/Pharmacie_1_Relief.jpg"
+  },
+  "PileLivres": {
+    "id": "126885174355924",
+    "sha256": "c6dbd0fead0ddecd70a1e13a7b01dde0382e8ed0f511d6544e81860c6c30272b",
+    "file": "models/decor/PileLivres.fbx"
+  },
+  "PileLivres/couleur": {
+    "id": "134980692860429",
+    "sha256": "43d7f2605f67a0c17c036f6aef2d2526b0ff09dabb4de9b4b522f2a291140b84",
+    "file": "textures/decor/PileLivres_1_Couleur.jpg"
+  },
+  "PileLivres/relief": {
+    "id": "79591431029111",
+    "sha256": "934b5aca1f54eceb070aea21b45c6716b30c39b10e005230147e9fb89051c9c1",
+    "file": "textures/decor/PileLivres_1_Relief.jpg"
+  },
+  "PileLivres/rugosite": {
+    "id": "74253502866151",
+    "sha256": "9bb3913df5514d693c9ecb2eb6f6a6039e87c23a1515686a52b939930ca782b0",
+    "file": "textures/decor/PileLivres_1_Rugosite.jpg"
+  },
+  "Pilier": {
+    "id": "85289488038286",
+    "sha256": "6cd7ddfb81babb0e970716b54391ba589b0910037f0e74a97fcc617c2b6ef804",
+    "file": "models/decor/Pilier.fbx"
+  },
+  "Pilier/couleur": {
+    "id": "111080094922418",
+    "sha256": "f44877e053dc95ec76b8a6f44f70ef0e1b0aaf12bbbee55d9906bf666de14c39",
+    "file": "textures/decor/Pilier_1_Couleur.jpg"
+  },
+  "Pilier/metal": {
+    "id": "105094250784918",
+    "sha256": "6c7823eaf6e5c7aba14fe5b5c0c703ea067960290e13f1900c3282233e4303f9",
+    "file": "textures/decor/Pilier_1_Metal.jpg"
+  },
+  "Pilier/rugosite": {
+    "id": "139203208450856",
+    "sha256": "4a5892e832f2004cd27bd39d145a10d39680e05df605ee9f4e8f9db06973c316",
+    "file": "textures/decor/Pilier_1_Rugosite.jpg"
+  },
+  "Pilier/relief": {
+    "id": "75864579036033",
+    "sha256": "ec5c6ac5e2e4856c51dd79757a8c4f4a8794f0679876130c3261f7e6804a6f71",
+    "file": "textures/decor/Pilier_1_Relief.jpg"
+  },
+  "Placard/couleur": {
+    "id": "73808252931095",
+    "sha256": "7714a585847580b679e7bd97ceee49ba45682b7740955e238959b0a562f1f21c",
+    "file": "textures/decor/Placard_1_Couleur.jpg"
+  },
+  "Placard/relief": {
+    "id": "95019277555106",
+    "sha256": "1ce2220f48fe9c73d4ff32c69ec3c0bfa0e4550772b63430cb0cb2cf6d78933f",
+    "file": "textures/decor/Placard_1_Relief.jpg"
+  },
+  "Placard": {
+    "id": "84785302620861",
+    "sha256": "6d284a42e4a6fbe8420370fc4a4ac6c0ed368c1162230bacd1ddf676f047d41d",
+    "file": "models/decor/Placard.fbx"
+  },
+  "Placard/rugosite": {
+    "id": "76409314469767",
+    "sha256": "4335ad9bbf1662a45b1da3e9968a2047a17c0ff51963ba311e75a184088afa8e",
+    "file": "textures/decor/Placard_1_Rugosite.jpg"
+  },
+  "Placard/metal": {
+    "id": "100982796484386",
+    "sha256": "ad3f5d4c8687e398ea4c7f4cb5089511e96242075b1502d67eb4423682975517",
+    "file": "textures/decor/Placard_1_Metal.jpg"
+  },
+  "Planche": {
+    "id": "112054496086817",
+    "sha256": "88e10b38d96c4310f1bdedbbc8583bfb7d4bc086b5a1e97560466c56079b9bf1",
+    "file": "models/decor/Planche.fbx"
+  },
+  "Planche/couleur": {
+    "id": "83205397567218",
+    "sha256": "bc7931e9dc8ffdd7a994074d42ca8ecdf90686583853e456751c5745beb2738c",
+    "file": "textures/decor/Planche_1_Couleur.jpg"
+  },
+  "Planche/rugosite": {
+    "id": "108750434609185",
+    "sha256": "aafa75e2cb0f6d187014a5dab2f08b894a617ff2cfda245254b91e83ee0e031d",
+    "file": "textures/decor/Planche_1_Rugosite.jpg"
+  },
+  "Planche/metal": {
+    "id": "120679453239613",
+    "sha256": "9f0bd63c23cbfb995eab2952fc35d52133aa6f692dc5f5acfcc747bff4ea591f",
+    "file": "textures/decor/Planche_1_Metal.jpg"
+  },
+  "Planche/relief": {
+    "id": "98475075678943",
+    "sha256": "56738f079e5bb78cf854e16d5a6735089dce7a3fb10a2f521cfb704e45d2fd2a",
+    "file": "textures/decor/Planche_1_Relief.jpg"
+  },
+  "PlanteMorte/couleur": {
+    "id": "95464593988203",
+    "sha256": "5cacfd2192eca9a0405b9ceb22099a8416af5ddaa8f80ce988f53ddeae8d4389",
+    "file": "textures/decor/PlanteMorte_1_Couleur.jpg"
+  },
+  "PlanteMorte/rugosite": {
+    "id": "119142360831010",
+    "sha256": "abd7adda0e16b2749e720b998ab5cbc38e1dcaeb58d312fc737d156d0c60e5cf",
+    "file": "textures/decor/PlanteMorte_1_Rugosite.jpg"
+  },
+  "PlanteMorte": {
+    "id": "136127033245358",
+    "sha256": "8b1d6d5ce6a26282126615709aa49871215eb320e4328802470809b24275d3c6",
+    "file": "models/decor/PlanteMorte.fbx"
+  },
+  "PlanteMorte/relief": {
+    "id": "75488367016418",
+    "sha256": "62ad40b0aceca9804c43a997d736bd0b3f57475c391e834eb37da308fe5829e0",
+    "file": "textures/decor/PlanteMorte_1_Relief.jpg"
+  },
+  "Poele": {
+    "id": "119430785641736",
+    "sha256": "8965f8621a0019ee5ffe02c12ab3201f5cbe422f19bc990197d9b597464a088e",
+    "file": "models/decor/Poele.fbx"
+  },
+  "Poele/couleur": {
+    "id": "122948524881800",
+    "sha256": "db9c1edf28aebf057270d9d0a63cd46be991c163807f4234d4296e92505b21b1",
+    "file": "textures/decor/Poele_1_Couleur.jpg"
+  },
+  "Poele/rugosite": {
+    "id": "94058751121874",
+    "sha256": "6ccb207b0cae83971085654d53dfb29570124fda45dd6786c2e1e28f6de85899",
+    "file": "textures/decor/Poele_1_Rugosite.jpg"
+  },
+  "Poele/relief": {
+    "id": "127837164809387",
+    "sha256": "9f78c6cca820e740c0eab4b06e12487ba52d20ae83d7f782ceaa3bd3d287d5ce",
+    "file": "textures/decor/Poele_1_Relief.jpg"
+  },
+  "Poele/metal": {
+    "id": "83638063580720",
+    "sha256": "e2f915e95ec943092246e765cf44e95d4cb73aed543b6b007853171c53e380e1",
+    "file": "textures/decor/Poele_1_Metal.jpg"
+  },
+  "PoeleFonte/relief": {
+    "id": "92643166401585",
+    "sha256": "733a91f60f1ba1d01313eadd4fe9c1be1ba37d5f8027caeadec3ccdb037cca46",
+    "file": "textures/decor/PoeleFonte_1_Relief.jpg"
+  },
+  "PoeleFonte/couleur": {
+    "id": "107673294305577",
+    "sha256": "62598acfb18bb6cb34d75344e77e913278e337111dd9a85a69acddb669da43c0",
+    "file": "textures/decor/PoeleFonte_1_Couleur.jpg"
+  },
+  "PoeleFonte": {
+    "id": "125802217858885",
+    "sha256": "1ff0ee4af40e50ab5e90042c1b408fb59f4b64768f177db77069fc67a96f312e",
+    "file": "models/decor/PoeleFonte.fbx"
+  },
+  "PoeleFonte/rugosite": {
+    "id": "105519192314391",
+    "sha256": "3472da47fb36974c09fba92ddd936647df39278863584e2a28c95ebb0e0c9911",
+    "file": "textures/decor/PoeleFonte_1_Rugosite.jpg"
+  },
+  "PoeleFonte/metal": {
+    "id": "140157512059028",
+    "sha256": "e81eb1cd9520abf6201ede55b1c5364a02d7743de15c95e0da6600e4396548b1",
+    "file": "textures/decor/PoeleFonte_1_Metal.jpg"
+  },
+  "Portail/couleur": {
+    "id": "92412737943414",
+    "sha256": "1bceb5f6917580b418222ad4e40b4e3a6a83405d3e659337212379dfe3dcc698",
+    "file": "textures/decor/Portail_1_Couleur.jpg"
+  },
+  "Portail": {
+    "id": "79378069018414",
+    "sha256": "0ca76792f25563b626f779ca2ce0062d04575c90c336a90a09d3771dac659249",
+    "file": "models/decor/Portail.fbx"
+  },
+  "Portail/relief": {
+    "id": "125187289058178",
+    "sha256": "55623acdb36c988bdb3cfcb6e6a8c5df84ecef036d07d8c69ecc13bfa29683ec",
+    "file": "textures/decor/Portail_1_Relief.jpg"
+  },
+  "Portail/rugosite": {
+    "id": "112096329059423",
+    "sha256": "f0bcba373a829788ad1cb69db249a97556eceab8f56d4a758b7e3b779ff57231",
+    "file": "textures/decor/Portail_1_Rugosite.jpg"
+  },
+  "Portail/metal": {
+    "id": "106784907559758",
+    "sha256": "da70a8bb151705badf6c3b3051b8e8e568ee4d9ac6ba9b34d9d02f29000d12b4",
+    "file": "textures/decor/Portail_1_Metal.jpg"
+  },
+  "PorteBois/couleur": {
+    "id": "82483462182297",
+    "sha256": "b1630abf35ad64123b64a51aa118838acf28b9163896b42e963fe5bbc68e8b23",
+    "file": "textures/decor/PorteBois_1_Couleur.jpg"
+  },
+  "PorteBois": {
+    "id": "133770594466454",
+    "sha256": "673d30a42fb98429b25a0d9a254cc405bb407852f882a41198a4deb4a5793385",
+    "file": "models/decor/PorteBois.fbx"
+  },
+  "PorteBois/rugosite": {
+    "id": "71517071337222",
+    "sha256": "7823d01559a27a2b6029b8816b1acf6a5cd47f61290a86c2be55c754782edd77",
+    "file": "textures/decor/PorteBois_1_Rugosite.jpg"
+  },
+  "PorteWC": {
+    "id": "73013054544634",
+    "sha256": "4daa5259aa5924dd827eec432a8c4633a3d911fc3b3bf8aad053aecb3d5c2f2d",
+    "file": "models/decor/PorteWC.fbx"
+  },
+  "PorteBois/metal": {
+    "id": "125203944812154",
+    "sha256": "fcbe9354528511664c77aeefcac42ab7d1548239ffe65459e6425fc5da89e914",
+    "file": "textures/decor/PorteBois_1_Metal.jpg"
+  },
+  "PorteBois/relief": {
+    "id": "93610675899740",
+    "sha256": "782d072a737ed27afb7a4158468ae000a2581ff7eb94d375d7d46e22204d092a",
+    "file": "textures/decor/PorteBois_1_Relief.jpg"
+  },
+  "PorteWC/couleur": {
+    "id": "110127414348085",
+    "sha256": "4b2f895785b75bc1f28ca06b8dab56c36e714824816de78879c8e9c60e79c06d",
+    "file": "textures/decor/PorteWC_1_Couleur.jpg"
+  },
+  "PorteWC/rugosite": {
+    "id": "110696372175743",
+    "sha256": "1f65042b2e3638cf39920d65eb63ccc283970ea6a5e95968a23c3255a7dc37d9",
+    "file": "textures/decor/PorteWC_1_Rugosite.jpg"
+  },
+  "PorteWC/metal": {
+    "id": "129555167936520",
+    "sha256": "90ec2d1a488120a5d5e5a0d2f4d2eab257d3d5267a89ac471014665380264636",
+    "file": "textures/decor/PorteWC_1_Metal.jpg"
+  },
+  "PorteWC/relief": {
+    "id": "109007312675112",
+    "sha256": "655de6c8a4df2e5a549f595a7ad2f8ed367ff5e86d7ac5e40dbf436e1cf4e2ce",
+    "file": "textures/decor/PorteWC_1_Relief.jpg"
+  },
+  "Portemanteau": {
+    "id": "131277285695553",
+    "sha256": "3c4b40624de4db338eb6ed59dca2ef4318fcf631a1decc8729c2df5828454ffa",
+    "file": "models/decor/Portemanteau.fbx"
+  },
+  "Portemanteau/relief": {
+    "id": "79113690392379",
+    "sha256": "adc8fe2737cbb4b1ee24f2fbb8b0726417ae998ab7194b335202fea839ba32e3",
+    "file": "textures/decor/Portemanteau_1_Relief.jpg"
+  },
+  "Portemanteau/rugosite": {
+    "id": "123260863037732",
+    "sha256": "ead1635436d25e57f158f0533d1a2a21f59454966156967ad2de652a31e78f21",
+    "file": "textures/decor/Portemanteau_1_Rugosite.jpg"
+  },
+  "Portemanteau/couleur": {
+    "id": "135936035533897",
+    "sha256": "e37af48f48ae8feafcfb50a0481cf0ac036776b17c9cb0a84592afa7da07ef83",
+    "file": "textures/decor/Portemanteau_1_Couleur.jpg"
+  },
+  "PoteauLinge": {
+    "id": "119722770142128",
+    "sha256": "ceaab86a52f9683ee7e80b6dd76d0f81bb0cc04153a137093701b494ba180fdc",
+    "file": "models/decor/PoteauLinge.fbx"
+  },
+  "PoteauLinge/rugosite": {
+    "id": "104206408812724",
+    "sha256": "4b4eb44501cd94f3514abf76f9dfdcf088a72cf18bb6122334cce475335f1339",
+    "file": "textures/decor/PoteauLinge_1_Rugosite.jpg"
+  },
+  "PoteauLinge/couleur": {
+    "id": "97807667541725",
+    "sha256": "c8989e9fcf46e7553e26060ac0bdfb66850a66bee7aab896b6b3f7f05beaf095",
+    "file": "textures/decor/PoteauLinge_1_Couleur.jpg"
+  },
+  "PoteauLinge/relief": {
+    "id": "115061728109257",
+    "sha256": "dc1e6177b37d90b3b42629ce6e461ff088a1fe1ebc70b70e64f0bbdf89e01168",
+    "file": "textures/decor/PoteauLinge_1_Relief.jpg"
+  },
+  "PoteauRampe/couleur": {
+    "id": "77557634934025",
+    "sha256": "c2bcc9a450ab5b91070580a6d97f1093bff91f0f5b3ef537f284c147ffa1d0f3",
+    "file": "textures/decor/PoteauRampe_1_Couleur.jpg"
+  },
+  "PoteauRampe/relief": {
+    "id": "138247460485460",
+    "sha256": "d1df90e3682e0643258094d531dde0082f766ceebd4f8ff199efa67577804ca8",
+    "file": "textures/decor/PoteauRampe_1_Relief.jpg"
+  },
+  "PoteauRampe/rugosite": {
+    "id": "105648388333151",
+    "sha256": "2060d2c0535337b3f80cfcc8259cf0de9d753f874baa338a6adb3ffcdf5b87e6",
+    "file": "textures/decor/PoteauRampe_1_Rugosite.jpg"
+  },
+  "PoteauRampe": {
+    "id": "78201355329121",
+    "sha256": "fcbe0f8010c0e0339ef0b5656e7a0ef79af23d85bf86702e1324ddc3cde93c78",
+    "file": "models/decor/PoteauRampe.fbx"
+  },
+  "Pupitre": {
+    "id": "136056102886807",
+    "sha256": "f9f3eee3191a21dfb17bf17e99e48cfb5696d553ca88af4ba2d750742adcb87c",
+    "file": "models/decor/Pupitre.fbx"
+  },
+  "Pupitre/rugosite": {
+    "id": "100094574233511",
+    "sha256": "6935380bfdd48a3d5e65598d36c7e9c2d9e2e897dc07c485da8e9a35e1e0954c",
+    "file": "textures/decor/Pupitre_1_Rugosite.jpg"
+  },
+  "Pupitre/couleur": {
+    "id": "77338947620610",
+    "sha256": "bbc2d727fb6ced42d175774db41d037f8fafc00ea521d59ffc8636f7f8ef1ab5",
+    "file": "textures/decor/Pupitre_1_Couleur.jpg"
+  },
+  "Pupitre/metal": {
+    "id": "91604448965069",
+    "sha256": "6e3515f929076de246a3983b815502ab696eefbd7103710d2e29c6b7e2fdde36",
+    "file": "textures/decor/Pupitre_1_Metal.jpg"
+  },
+  "Pupitre/relief": {
+    "id": "72916234818311",
+    "sha256": "745942b0bb0c1672c0190df99d7734f662b45b1c0f5895bb21f650f6595855d5",
+    "file": "textures/decor/Pupitre_1_Relief.jpg"
+  },
+  "Radiateur": {
+    "id": "117019654401460",
+    "sha256": "a579b971a87cfd4a7bd81c23e4b0ac7befd0657a36fbba1f17204fd1b28cf572",
+    "file": "models/decor/Radiateur.fbx"
+  },
+  "Radiateur/rugosite": {
+    "id": "79500164399384",
+    "sha256": "3125dd4ea8b47aa933f354692659ad30067f15f4ca74e787376f280f76d77d4c",
+    "file": "textures/decor/Radiateur_1_Rugosite.jpg"
+  },
+  "Radiateur/couleur": {
+    "id": "109903459892054",
+    "sha256": "c386ed83119a482c8b21c43b5bf4355d319ae0fcb808d808b8d8dca9b9204fea",
+    "file": "textures/decor/Radiateur_1_Couleur.jpg"
+  },
+  "Radiateur/metal": {
+    "id": "79514825778999",
+    "sha256": "8430cb39ac635096146bccaf7d000adf2b9e7347ba9c2b91c7a80767c6d5f065",
+    "file": "textures/decor/Radiateur_1_Metal.jpg"
+  },
+  "Radiateur/relief": {
+    "id": "109901390650729",
+    "sha256": "7987b8fee30fa44f2f0e3e9d26939f66d3bfd81bebbed5b11297a1823dd6cb00",
+    "file": "textures/decor/Radiateur_1_Relief.jpg"
+  },
+  "Radio/couleur": {
+    "id": "137040968255808",
+    "sha256": "33545663c537b68b64dae1914b5d6cb3819767d8093e06508198e1cc6a8a2057",
+    "file": "textures/decor/Radio_1_Couleur.jpg"
+  },
+  "Radio/rugosite": {
+    "id": "102655045609145",
+    "sha256": "d4926ce057f18014e1a937f4c1db7dff25e810db5a1eee0f37a756efebb9b479",
+    "file": "textures/decor/Radio_1_Rugosite.jpg"
+  },
+  "Radio": {
+    "id": "136430140158775",
+    "sha256": "7f1fc849abd4e74e1cc2ec8bd89a6a04c83eb7461a1eeee95dfac514bf321500",
+    "file": "models/decor/Radio.fbx"
+  },
+  "Radio/metal": {
+    "id": "110746557296961",
+    "sha256": "8da0ea65e015f20f9e35af3c78203d4d135e4275f635790825315358e2bfc9cd",
+    "file": "textures/decor/Radio_1_Metal.jpg"
+  },
+  "Radio/relief": {
+    "id": "107419166552918",
+    "sha256": "421ea864ad4f0b36df5e07309c5962e7cf7b4c92075e6efb86dd712dcc9b4509",
+    "file": "textures/decor/Radio_1_Relief.jpg"
+  },
+  "Rambarde/couleur": {
+    "id": "72153942696028",
+    "sha256": "725376239042c5d251b8dd7b989443d0027497d810b915ea0a211672cba7a261",
+    "file": "textures/decor/Rambarde_1_Couleur.jpg"
+  },
+  "Rambarde": {
+    "id": "100072141652158",
+    "sha256": "b83fae56b365592cd75647993042364169d68689e19346eefc9a638548ebb295",
+    "file": "models/decor/Rambarde.fbx"
+  },
+  "Rambarde/relief": {
+    "id": "118978625245540",
+    "sha256": "516d7f21f96dabe627e0e359c12e6abeaeedfeeba758279a28ba7a8adad6b4d3",
+    "file": "textures/decor/Rambarde_1_Relief.jpg"
+  },
+  "Rambarde/rugosite": {
+    "id": "126337040231081",
+    "sha256": "3f1945e2d3eeb96374616b4048d72d09d18006779cd6e420f15c5b08f936f991",
+    "file": "textures/decor/Rambarde_1_Rugosite.jpg"
+  },
+  "Rat/relief": {
+    "id": "137868708967367",
+    "sha256": "23f514e22ffe18af2d2b8285735ae2265828bf72003d15f930ef2ffd47dc5f1a",
+    "file": "textures/decor/Rat_1_Relief.jpg"
+  },
+  "Rat": {
+    "id": "101513868775664",
+    "sha256": "069a43802094b6a404f8e0201bc3425bc2ca7bf3d3a0fae0bda4e367f194249c",
+    "file": "models/decor/Rat.fbx"
+  },
+  "Rat/couleur": {
+    "id": "91172081344522",
+    "sha256": "159bc2ead12e36c2e46c08d5d824e1ad8273e43f59ce0a54433fa2ca852459d5",
+    "file": "textures/decor/Rat_1_Couleur.jpg"
+  },
+  "Rat/rugosite": {
+    "id": "109980699603046",
+    "sha256": "a9c5066becbe4051f70240956b816588f4b461396a67454cbd77b49b6985bde8",
+    "file": "textures/decor/Rat_1_Rugosite.jpg"
+  },
+  "Rat/metal": {
+    "id": "76561305003748",
+    "sha256": "0209f1c0943c5564cf117172d2bcae2b180de982575021346a80d23866d9f2cb",
+    "file": "textures/decor/Rat_1_Metal.jpg"
+  },
+  "RayonBocaux": {
+    "id": "139449742301436",
+    "sha256": "2179bfe25ac3b4dbea840c3a3273dc8efab574e2083d191eaa881f941dffb815",
+    "file": "models/decor/RayonBocaux.fbx"
+  },
+  "RayonBocaux/rugosite": {
+    "id": "96841961659106",
+    "sha256": "149b5a2a2a01bf4bd074dbc8b3a23330bfdeb1d6afbb0e3b812803c19136fb78",
+    "file": "textures/decor/RayonBocaux_1_Rugosite.jpg"
+  },
+  "RayonBocaux/metal": {
+    "id": "129094368461131",
+    "sha256": "fd8b8bbb3e74048fc5eace4f5a3672b424d98dd7e1934191cd5cd1c35aa26ce7",
+    "file": "textures/decor/RayonBocaux_1_Metal.jpg"
+  },
+  "RayonBocaux/relief": {
+    "id": "118781219208868",
+    "sha256": "88fa2d06bc8befb051e46dcabb8241ae62aa9c995d1f0c7ff866af345d90a4c8",
+    "file": "textures/decor/RayonBocaux_1_Relief.jpg"
+  },
+  "RayonCaisses/couleur": {
+    "id": "133192535020143",
+    "sha256": "0ec0733f1f8709f4b2ec85bdb6d6f348a2c7f6f9fe8479ae824858e9dcdc8746",
+    "file": "textures/decor/RayonCaisses_1_Couleur.jpg"
+  },
+  "RayonCaisses": {
+    "id": "97315779403144",
+    "sha256": "35ed5b6c2264f037706c53e4695c3a9115824901540045c4f0add0d5e22f2daa",
+    "file": "models/decor/RayonCaisses.fbx"
+  },
+  "RayonCaisses/rugosite": {
+    "id": "116667556560784",
+    "sha256": "62a9bfbe53dbfad5ee87fd4e43e631b86cc6a0c870700016fa43052c87b4b4df",
+    "file": "textures/decor/RayonCaisses_1_Rugosite.jpg"
+  },
+  "RayonBocaux/couleur": {
+    "id": "79786260126297",
+    "sha256": "d70ddd1dd1d29ef0a27a2a062d957dcdfa1b0d7aa3fe7ade937d9136656aa3ed",
+    "file": "textures/decor/RayonBocaux_1_Couleur.jpg"
+  },
+  "RayonCaisses/relief": {
+    "id": "129146343604837",
+    "sha256": "f4b5f0f349d1d227225a8a9991ec817a3165439bb923c5510ecc4aea08beb248",
+    "file": "textures/decor/RayonCaisses_1_Relief.jpg"
+  },
+  "RayonClasseurs": {
+    "id": "122500475894807",
+    "sha256": "08b598e750fb6272f099d245aa9c9af1a849c5a74ac35a891968cafdc4994372",
+    "file": "models/decor/RayonClasseurs.fbx"
+  },
+  "RayonCaisses/metal": {
+    "id": "127324944662768",
+    "sha256": "e6e0b83f3bd42c6d366b2800a2546182fb0f2b15f4fec0c4bea0ebf17ed82a14",
+    "file": "textures/decor/RayonCaisses_1_Metal.jpg"
+  },
+  "RayonClasseurs/rugosite": {
+    "id": "118177162917553",
+    "sha256": "423ce46cdb4b8a25fd0ef0486cadcbccfcd9d2658821edcef3d7048002cc9ba9",
+    "file": "textures/decor/RayonClasseurs_1_Rugosite.jpg"
+  },
+  "RayonClasseurs/relief": {
+    "id": "136099806308486",
+    "sha256": "9113dfefd0b6e05998138fb9c7d3e1ad7ee7c92dfd78ff25a9e5ba9c9164c2bf",
+    "file": "textures/decor/RayonClasseurs_1_Relief.jpg"
+  },
+  "RayonClasseurs/metal": {
+    "id": "126419227438703",
+    "sha256": "5774e0b4e81202ab02a010b3813981d45c85fe74927f3d18fed1f96eebea5b13",
+    "file": "textures/decor/RayonClasseurs_1_Metal.jpg"
+  },
+  "RayonClasseurs/couleur": {
+    "id": "93707631191755",
+    "sha256": "9de8efdccd3adebd415c994f1531d6eda63226de7bd02a47e3fadb0fd9ab8479",
+    "file": "textures/decor/RayonClasseurs_1_Couleur.jpg"
+  },
+  "RayonLivres": {
+    "id": "138524371304709",
+    "sha256": "fdb85471c7c5c21f4ae44377228feb32b67ea6e4c81971c4641db0b9f05b7890",
+    "file": "models/decor/RayonLivres.fbx"
+  },
+  "RayonLivres/rugosite": {
+    "id": "140722621736960",
+    "sha256": "4785181b9d609afa8737f5ac230e8184c8a133d33d8c691df3aef2674919c823",
+    "file": "textures/decor/RayonLivres_1_Rugosite.jpg"
+  },
+  "RayonLivres/couleur": {
+    "id": "76596275368194",
+    "sha256": "8f8cb33882445f4bd5a78565fa5bbfa00a72569a8327c3bb54de856a675eea65",
+    "file": "textures/decor/RayonLivres_1_Couleur.jpg"
+  },
+  "RayonLivres/metal": {
+    "id": "73055933564108",
+    "sha256": "5aebef0d00408a8fb74ce1ebb32a91fa1d4abc18731479eb787462a87c3a51dc",
+    "file": "textures/decor/RayonLivres_1_Metal.jpg"
+  },
+  "Refectoire10/couleur": {
+    "id": "120445993375387",
+    "sha256": "3a008a467d38e034f84da5f130de486eb0e1f996fcc741bdacb2820b2795d9de",
+    "file": "textures/decor/Refectoire10_1_Couleur.jpg"
+  },
+  "Refectoire10/rugosite": {
+    "id": "123596800471274",
+    "sha256": "60c6bed468beb984e1c49cc84cb98c549ec3b3d8bc326761cbe6de6ba2d92150",
+    "file": "textures/decor/Refectoire10_1_Rugosite.jpg"
+  },
+  "RayonLivres/relief": {
+    "id": "132874321736500",
+    "sha256": "ced36530a45d1af1031d7e4ae5ea76d1d85046fe1e822525bc8fa901585ce0bb",
+    "file": "textures/decor/RayonLivres_1_Relief.jpg"
+  },
+  "Refectoire10": {
+    "id": "121404616514405",
+    "sha256": "1078c09b7f4eb9dd46f95c773c6be89f61d4498bb518fead18fbc7176464a7cd",
+    "file": "models/decor/Refectoire10.fbx"
+  },
+  "Refectoire10/relief": {
+    "id": "117494105288123",
+    "sha256": "8a74ddf9d1e443e6048ae7d27673e07355ca7c598b5b59174663f89015a8a796",
+    "file": "textures/decor/Refectoire10_1_Relief.jpg"
+  },
+  "Refectoire16/couleur": {
+    "id": "85035734804455",
+    "sha256": "ae50965ede1330cef2ab5e2428ce990d09ad752963de54b6514dfe07373a3978",
+    "file": "textures/decor/Refectoire16_1_Couleur.jpg"
+  },
+  "Refectoire16/rugosite": {
+    "id": "137026327704782",
+    "sha256": "f28cd80c37075e52b042a052d5b10e210f28e2d74a106ded52eaf39739901caf",
+    "file": "textures/decor/Refectoire16_1_Rugosite.jpg"
+  },
+  "Refectoire16": {
+    "id": "94132516399547",
+    "sha256": "cefb2dd2d81eb6df7a1c387fa726f638a02b43087c9323fee6ea924cf8d50ed3",
+    "file": "models/decor/Refectoire16.fbx"
+  },
+  "Registre": {
+    "id": "100172008728986",
+    "sha256": "4e058f03b2d9921263afc5a8a495acde43c068241a0021470b62280686682a9c",
+    "file": "models/decor/Registre.fbx"
+  },
+  "Refectoire16/relief": {
+    "id": "71152306922700",
+    "sha256": "27fb0eda76b6a9f1f253e325ece706e8aefee6e52d99a1cff330322cf2152b77",
+    "file": "textures/decor/Refectoire16_1_Relief.jpg"
+  },
+  "Registre/rugosite": {
+    "id": "126854862289642",
+    "sha256": "6dfd49856ad472a367d0e90a6f1b9e8cb65545e57c43a9d08c689dc4a0ce2a34",
+    "file": "textures/decor/Registre_1_Rugosite.jpg"
+  },
+  "Registre/metal": {
+    "id": "138927944980446",
+    "sha256": "851c1abd665be38232f475b05eb319cde1d428e1429a4eb2f58758a0aee517bb",
+    "file": "textures/decor/Registre_1_Metal.jpg"
+  },
+  "Registre/relief": {
+    "id": "126216164608144",
+    "sha256": "69dc579feaf3b70d9ec699ef89593e0edb6ceeef1f14d787336a5f3f89fa99c4",
+    "file": "textures/decor/Registre_1_Relief.jpg"
+  },
+  "Registre/couleur": {
+    "id": "108391071136647",
+    "sha256": "e1e4e686b2c8b00bc6929b9dd91fd59e522107401f4448f7a2716bac272e206d",
+    "file": "textures/decor/Registre_1_Couleur.jpg"
+  },
+  "Reveil": {
+    "id": "120246920104395",
+    "sha256": "01c39c4f74e07d554acb79dada6c8653ae5d2940df4da35241ad14a80c68b4e4",
+    "file": "models/decor/Reveil.fbx"
+  },
+  "Reveil/relief": {
+    "id": "100694329528358",
+    "sha256": "268b5928b212b53af8a03006fae3af559514a2993040c4f119d0eb5284a779c9",
+    "file": "textures/decor/Reveil_1_Relief.jpg"
+  },
+  "Reveil/couleur": {
+    "id": "88861138535626",
+    "sha256": "9d3808fa792ecda2ecd81f88fa0a912f335dc876ca0f63df0fe3650bb144f8f5",
+    "file": "textures/decor/Reveil_1_Couleur.jpg"
+  },
+  "Reveil/rugosite": {
+    "id": "113859526059461",
+    "sha256": "46f4a2522438d14c8dd9204a817f41f273b00aec1657a282e3c31a82a01ae3e6",
+    "file": "textures/decor/Reveil_1_Rugosite.jpg"
+  },
+  "Reveil/metal": {
+    "id": "104705829034950",
+    "sha256": "5a4cccc666c5cc8057d49c40c5a35c9547c7511052848577a322b59c7c35245e",
+    "file": "textures/decor/Reveil_1_Metal.jpg"
+  },
+  "Reverbere": {
+    "id": "132103729481754",
+    "sha256": "dfd4bfd10f3fbe263c7667f351c70b944758a26764179af44240889ad3dcf937",
+    "file": "models/decor/Reverbere.fbx"
+  },
+  "Reverbere/rugosite": {
+    "id": "140274667201148",
+    "sha256": "981cd771d3e3fa768311fb880a514761c11af696cc34bc81e9a89ebe0e2205a8",
+    "file": "textures/decor/Reverbere_1_Rugosite.jpg"
+  },
+  "Reverbere/couleur": {
+    "id": "132339436372774",
+    "sha256": "582acd6ccaacb139d49dfc3ec317cc46ac84c8dd62666c40882587b90caa1572",
+    "file": "textures/decor/Reverbere_1_Couleur.jpg"
+  },
+  "Reverbere/metal": {
+    "id": "112244823781511",
+    "sha256": "2db8d578ab0bc95274c567547241bc155b7fc5f4e5ef761a315f739b9fe7386b",
+    "file": "textures/decor/Reverbere_1_Metal.jpg"
+  },
+  "RideauHopital": {
+    "id": "127343770788654",
+    "sha256": "da55720a90c8da1c121f96e2dfcdf04e5e30646ec5f7c29b81a44a954f419638",
+    "file": "models/decor/RideauHopital.fbx"
+  },
+  "Reverbere/relief": {
+    "id": "118480858303247",
+    "sha256": "29c37ba5e2f24163543e57687f5161ef8635a3106228556a564839c3f604735c",
+    "file": "textures/decor/Reverbere_1_Relief.jpg"
+  },
+  "RideauHopital/couleur": {
+    "id": "99264749306162",
+    "sha256": "8337cac08041a8980cf0ab7733b1e438040af7ad4974ca77bc213e291be277fa",
+    "file": "textures/decor/RideauHopital_1_Couleur.jpg"
+  },
+  "RideauHopital/rugosite": {
+    "id": "76817931494758",
+    "sha256": "2cdc369b93096133cbbd57d9b6bfdb8f2034802b9021f40cde1e49d5727b724e",
+    "file": "textures/decor/RideauHopital_1_Rugosite.jpg"
+  },
+  "RideauHopital/metal": {
+    "id": "134851720037409",
+    "sha256": "24e4e04b6e04c53a05ff1e1e5927c74d822a13d3910a6f87fd724fe24f6d5cbd",
+    "file": "textures/decor/RideauHopital_1_Metal.jpg"
+  },
+  "Rouet/couleur": {
+    "id": "79725598660883",
+    "sha256": "91cb12035441f26260399dfb147b2fd982a4a49c73d5df4760083ae9ae1c114e",
+    "file": "textures/decor/Rouet_1_Couleur.jpg"
+  },
+  "Rouet": {
+    "id": "137102617554158",
+    "sha256": "1e526f66975ea570858accf155304e00b36c8ba656147cbdaf2633a3e4f02e9e",
+    "file": "models/decor/Rouet.fbx"
+  },
+  "RideauHopital/relief": {
+    "id": "81323485337491",
+    "sha256": "6b537706eccf1b9cfc256c27d07fbfa85c7306f86971a100b0227a8f9465f26b",
+    "file": "textures/decor/RideauHopital_1_Relief.jpg"
+  },
+  "Rouet/relief": {
+    "id": "126422965786489",
+    "sha256": "1fad1045091606402d42f1ed592b72791a5e9bc1dd186c9ddf101833ee1c04d7",
+    "file": "textures/decor/Rouet_1_Relief.jpg"
+  },
+  "Rouet/rugosite": {
+    "id": "74446841589400",
+    "sha256": "4074102f0c6295bd0e0e3b0669faf82f57729ef3b1c71063f8376f5077f58b59",
+    "file": "textures/decor/Rouet_1_Rugosite.jpg"
+  },
+  "SeauBois": {
+    "id": "121348515566300",
+    "sha256": "f21770d3e983a2cd79af1e4dfbfa7b620816d427060b39f44ddb63100b911b43",
+    "file": "models/decor/SeauBois.fbx"
+  },
+  "Rouet/metal": {
+    "id": "78309969263815",
+    "sha256": "49d78af85e7e83e42f58c16a5351cd87b40c8f519d405cc2179005e74d112785",
+    "file": "textures/decor/Rouet_1_Metal.jpg"
+  },
+  "SeauBois/couleur": {
+    "id": "112043956027425",
+    "sha256": "456af5c00a55380ed6bf46ca8354283db0d5e324a201e3525e9ae7fd10d5d5c6",
+    "file": "textures/decor/SeauBois_1_Couleur.jpg"
+  },
+  "SeauBois/relief": {
+    "id": "104906692376691",
+    "sha256": "28e334348bd16008e553170428e58dade1fa58783896f7c858da5824e6afe1e6",
+    "file": "textures/decor/SeauBois_1_Relief.jpg"
+  },
+  "SeauBois/metal": {
+    "id": "135116324240853",
+    "sha256": "624723ba06b00d887e2dd418e54fe287b45fc0ff2d38bfd62637bdae571ac62d",
+    "file": "textures/decor/SeauBois_1_Metal.jpg"
+  },
+  "SeauBois/rugosite": {
+    "id": "117308550430146",
+    "sha256": "ea2aa1d49e62694e19d53ea0958a191829d809554f266822766e6e4eaab99d2f",
+    "file": "textures/decor/SeauBois_1_Rugosite.jpg"
+  },
+  "SeauFer": {
+    "id": "121191054331584",
+    "sha256": "8a4acdb9171349a53e5964ca41012857b5d27e540001c2df205fd3422effe7d0",
+    "file": "models/decor/SeauFer.fbx"
+  },
+  "SeauFer/rugosite": {
+    "id": "98635264500256",
+    "sha256": "eceef1b06abf19303bfb8ec6ae1a9ac4140ba55c489c0983060328df14f4ee29",
+    "file": "textures/decor/SeauFer_1_Rugosite.jpg"
+  },
+  "SeauFer/couleur": {
+    "id": "70542765317136",
+    "sha256": "0396971094fda51289364429ca8ec68b01168ea42e48037cec9fddb3a48f8ea2",
+    "file": "textures/decor/SeauFer_1_Couleur.jpg"
+  },
+  "SeauFer/relief": {
+    "id": "138017307214679",
+    "sha256": "6b5619d24a273a2df432b45bd5b8977f0898a749bc1baa1c79a1239f76d75932",
+    "file": "textures/decor/SeauFer_1_Relief.jpg"
+  },
+  "SeauFer/metal": {
+    "id": "99414322303174",
+    "sha256": "8013f535bb6dd4467df55920d1353c7466c83d5d5c315bad4d0409406041b880",
+    "file": "textures/decor/SeauFer_1_Metal.jpg"
+  },
+  "Serviette": {
+    "id": "96509682746899",
+    "sha256": "2b41c3a4e0e415adf086d03939eca1c8da489bd061ffb9cc06dee5c478afa02f",
+    "file": "models/decor/Serviette.fbx"
+  },
+  "Serviette/couleur": {
+    "id": "138987063656553",
+    "sha256": "2dab2c1daf1535ebb079a466788752d5735bbf976fdef3c13b94c6d753c86669",
+    "file": "textures/decor/Serviette_1_Couleur.jpg"
+  },
+  "Serviette/rugosite": {
+    "id": "123969847579642",
+    "sha256": "5595eee07b0827ccb148ae6a7a3e7acf69e9e21932c5e8145ab153fe5ac3906f",
+    "file": "textures/decor/Serviette_1_Rugosite.jpg"
+  },
+  "Serviette/relief": {
+    "id": "121190150304250",
+    "sha256": "ea4cc8d27607552239bffcc34b2313f397a7793bb2b7178dc2f1bb89210b613f",
+    "file": "textures/decor/Serviette_1_Relief.jpg"
+  },
+  "Sonnerie/couleur": {
+    "id": "133041085901390",
+    "sha256": "6f99a06d4676b24f94598437d196b241965c7d653ecadf7349f5236c33f13a72",
+    "file": "textures/decor/Sonnerie_1_Couleur.jpg"
+  },
+  "Sonnerie/rugosite": {
+    "id": "70375476305747",
+    "sha256": "1a26a06a15a5b7686aa029653f2542386e04edfad0c28f3e47381f896db60c2b",
+    "file": "textures/decor/Sonnerie_1_Rugosite.jpg"
+  },
+  "Sonnerie/metal": {
+    "id": "86025667278066",
+    "sha256": "4e7d2a0a23fbcbef6c4bae290cd5c5a98f4da583afa0b3bd81376cf798e39c7a",
+    "file": "textures/decor/Sonnerie_1_Metal.jpg"
+  },
+  "Sonnerie": {
+    "id": "117438295864991",
+    "sha256": "2720baa48ad87436d5779be30cb23c6ecc1540e7323b2ce829f4bf3aa9f32f0a",
+    "file": "models/decor/Sonnerie.fbx"
+  },
+  "Statue": {
+    "id": "131949810877298",
+    "sha256": "1a1635ed8d5db8fe34141f267306c3cc26c8db8b1863636595ac5131b74ac9e9",
+    "file": "models/decor/Statue.fbx"
+  },
+  "Sonnerie/relief": {
+    "id": "109219947451080",
+    "sha256": "2d9bf0ee0d07d11e9a83a4630cbdd8656fdf02d7bb3f6179a55144e032b95261",
+    "file": "textures/decor/Sonnerie_1_Relief.jpg"
+  },
+  "Statue/relief": {
+    "id": "110517496423638",
+    "sha256": "feaf76b06d982a4e21347a14435cccbb2d348326dfa87d53b166e2f894a077a7",
+    "file": "textures/decor/Statue_1_Relief.jpg"
+  },
+  "Statue/couleur": {
+    "id": "124410623366445",
+    "sha256": "2beac9ae4a2ff36ab4ae684ddf8bf7d755881992a4dad8aadf1361f346499513",
+    "file": "textures/decor/Statue_1_Couleur.jpg"
+  },
+  "Statue/rugosite": {
+    "id": "101767684307753",
+    "sha256": "eb7e2ea89eb2a4c3adc34e06266d443c53a78f2951c2fd6337fd12bea91a70fa",
+    "file": "textures/decor/Statue_1_Rugosite.jpg"
+  },
+  "TableBasse": {
+    "id": "135896247066609",
+    "sha256": "b0977310242e9b7567efaa0b90aa62fc9a3c1d13875b07fc8fc09cf85882b5a7",
+    "file": "models/decor/TableBasse.fbx"
+  },
+  "Statue/metal": {
+    "id": "102725052413229",
+    "sha256": "a28698ed7bdb83d3bfc0a0336d59842b829e1be40431066b592409a0ed20bbdf",
+    "file": "textures/decor/Statue_1_Metal.jpg"
+  },
+  "TableBasse/couleur": {
+    "id": "72651242329284",
+    "sha256": "59b39b0cc460c874e887ffe19640efd9924d871bc73ef984aaeffd9e8d3a15de",
+    "file": "textures/decor/TableBasse_1_Couleur.jpg"
+  },
+  "TableBasse/rugosite": {
+    "id": "70648940934895",
+    "sha256": "b727471de7f9546c7949a60b9bebed1524f7dffb23f7ae108da74d4bb71fd67a",
+    "file": "textures/decor/TableBasse_1_Rugosite.jpg"
+  },
+  "TableBasse/relief": {
+    "id": "132168615468665",
+    "sha256": "8f15a35fab6d3ca8b2d87783f7bf2aa97520a1372163cbdcbafaf83e8f1aee26",
+    "file": "textures/decor/TableBasse_1_Relief.jpg"
+  },
+  "TableBasse/metal": {
+    "id": "72087490370963",
+    "sha256": "56784b6310fb685a3c8d2e138fb33b7c32738d6e94f985c3c6e620f941b3512a",
+    "file": "textures/decor/TableBasse_1_Metal.jpg"
+  },
+  "TableDeChevet/relief": {
+    "id": "86730515720107",
+    "sha256": "28afd11515d28cbf388793eaaa44984363d97bc4de941b2759f9324396114c08",
+    "file": "textures/decor/TableDeChevet_1_Relief.jpg"
+  },
+  "TableDeChevet/rugosite": {
+    "id": "71965914709045",
+    "sha256": "a3d6c5b01ef165ee6fc558779a36e1dd5ad3eb7c98b8bf236841a18f06957666",
+    "file": "textures/decor/TableDeChevet_1_Rugosite.jpg"
+  },
+  "TableDeChevet/couleur": {
+    "id": "101250702157437",
+    "sha256": "cde08586aae542671788db6eaa8e05099c01df1feb153c95e6c93d135c689981",
+    "file": "textures/decor/TableDeChevet_1_Couleur.jpg"
+  },
+  "TableDeChevet/metal": {
+    "id": "91577968635849",
+    "sha256": "c291663925e476967f4b47d81cf0d36c13298332446902d97705bcbc8827ce69",
+    "file": "textures/decor/TableDeChevet_1_Metal.jpg"
+  },
+  "Tabouret/couleur": {
+    "id": "119516790874327",
+    "sha256": "172768f9c7ef90f96718a8812f135cbede76120c4ed48b5149bc48144423c95f",
+    "file": "textures/decor/Tabouret_1_Couleur.jpg"
+  },
+  "Tabouret": {
+    "id": "78237940782865",
+    "sha256": "98a47a4e0858f17c3d01ec74f48ec65f8117ff43e0797216522e3ff73cceb7f4",
+    "file": "models/decor/Tabouret.fbx"
+  },
+  "Tabouret/rugosite": {
+    "id": "118241271172528",
+    "sha256": "85df4992f6bb6bf660307b8e7f0871fb25116f2940f9f3dd244cc36dafa213cd",
+    "file": "textures/decor/Tabouret_1_Rugosite.jpg"
+  },
+  "Tabouret/relief": {
+    "id": "70665810729277",
+    "sha256": "4a95d76ca8b492bc3c91db6fe0a7004ac3a4c43545ecb63b743fa89ce6606d92",
+    "file": "textures/decor/Tabouret_1_Relief.jpg"
+  },
+  "TabouretBas/couleur": {
+    "id": "91341544891820",
+    "sha256": "352a45b0b8303187bf8475cf4fe2ad1a23d00dcde49c84ba33ee7fe91295de55",
+    "file": "textures/decor/TabouretBas_1_Couleur.jpg"
+  },
+  "Tabouret/metal": {
+    "id": "132018989952886",
+    "sha256": "85df4992f6bb6bf660307b8e7f0871fb25116f2940f9f3dd244cc36dafa213cd",
+    "file": "textures/decor/Tabouret_1_Metal.jpg"
+  },
+  "TabouretBas": {
+    "id": "125509694983118",
+    "sha256": "47403492b0ec2a0e0e7d3e98cb3e246ae0a49b79df1e0a74749cd5c4f8de5652",
+    "file": "models/decor/TabouretBas.fbx"
+  },
+  "TabouretBas/relief": {
+    "id": "70844993062401",
+    "sha256": "16d215d7fd2afa87a72c657a44ac76fe8cdb20b5ac509068ef52b8eb6fb3f1c7",
+    "file": "textures/decor/TabouretBas_1_Relief.jpg"
+  },
+  "TabouretBas/rugosite": {
+    "id": "103856642122297",
+    "sha256": "70528b6b1617905c6a32134498190246832ecc1cfdd00d4927212bff7e03ef53",
+    "file": "textures/decor/TabouretBas_1_Rugosite.jpg"
+  },
+  "TabouretBas/metal": {
+    "id": "133360592340285",
+    "sha256": "b8a3dc420bb87c9ac3c2c8c86f429b62aadc553a977de0c116ec31b000b9c6a9",
+    "file": "textures/decor/TabouretBas_1_Metal.jpg"
+  },
+  "TombeCroix": {
+    "id": "137348860822286",
+    "sha256": "96e4909edc822b40f0008a297dfd53125467625e388273051c9b891a7c1e0c09",
+    "file": "models/decor/TombeCroix.fbx"
+  },
+  "TombeCroix/rugosite": {
+    "id": "110950932198230",
+    "sha256": "b32b79a36cb2bf31455a4b973ae7d0585899bf39f1df92e9f460188ffcc74c8c",
+    "file": "textures/decor/TombeCroix_1_Rugosite.jpg"
+  },
+  "TombeCroix/relief": {
+    "id": "110296282653794",
+    "sha256": "152529fd344f8d890b6ef1ac574175578c0a163ac7e7cdbfa7d461c1d7b38409",
+    "file": "textures/decor/TombeCroix_1_Relief.jpg"
+  },
+  "TombeDalle": {
+    "id": "134353403726871",
+    "sha256": "064b72b4d5b737f2fa4a373f305e2cb67cfcf1e69c768d6bfefea283c1317d0d",
+    "file": "models/decor/TombeDalle.fbx"
+  },
+  "TombeCroix/couleur": {
+    "id": "109380740574513",
+    "sha256": "1af1ec6d9513c85f5d4ca3602d18a5c9d1e7fa1ac9ce060e537260ce59d0c242",
+    "file": "textures/decor/TombeCroix_1_Couleur.jpg"
+  },
+  "TombeDalle/rugosite": {
+    "id": "86991820396799",
+    "sha256": "89ca91f39ba7497491db0632f9b890229d3965b462420e22b36295d4b418a3f8",
+    "file": "textures/decor/TombeDalle_1_Rugosite.jpg"
+  },
+  "TombeDalle/metal": {
+    "id": "76937110897086",
+    "sha256": "4ad3229e06d0f2d5815f61bc080de49d3d6487cfb3ee1691985a091df9f89232",
+    "file": "textures/decor/TombeDalle_1_Metal.jpg"
+  },
+  "TombeDalle/relief": {
+    "id": "133227485006940",
+    "sha256": "45f95ee071984e124d876da52319a57427e9aaf4b7b7d42bfd05bf369e697238",
+    "file": "textures/decor/TombeDalle_1_Relief.jpg"
+  },
+  "TombeStele": {
+    "id": "87034862521296",
+    "sha256": "d31dc51d65373e84971b1e48660e81251e02d81771a59fa638374804398281ff",
+    "file": "models/decor/TombeStele.fbx"
+  },
+  "TombeDalle/couleur": {
+    "id": "93821431505927",
+    "sha256": "65fdbc8a748d04ff47b1bdd531fac4bb46ba3522e56b96ec78aeccb680875693",
+    "file": "textures/decor/TombeDalle_1_Couleur.jpg"
+  },
+  "TombeStele/couleur": {
+    "id": "72509181094056",
+    "sha256": "487092e0df8855c1c29fb598d7f1b145ea8e7140c00a5ff7c0b874018e146b3c",
+    "file": "textures/decor/TombeStele_1_Couleur.jpg"
+  },
+  "TombeStele/relief": {
+    "id": "81290255324151",
+    "sha256": "83c1e191e3e2af0aa0ea2805542e3381f8155796d1f01220d42d42aadc1bed62",
+    "file": "textures/decor/TombeStele_1_Relief.jpg"
+  },
+  "Tonneau": {
+    "id": "137764650512361",
+    "sha256": "d9a822fb2108740524d80e0a60453fb0416c5fd3791c5ade7bd777272da5ccba",
+    "file": "models/decor/Tonneau.fbx"
+  },
+  "TombeStele/rugosite": {
+    "id": "139549379950960",
+    "sha256": "9b705596b8e76768f2d917b909e6f207521429555bc8dcdf4e1f75e24743f5f8",
+    "file": "textures/decor/TombeStele_1_Rugosite.jpg"
+  },
+  "Tonneau/couleur": {
+    "id": "131411236602215",
+    "sha256": "df956f009d3af238c60994a57500a413db98e724a53319f5d31812559686124b",
+    "file": "textures/decor/Tonneau_1_Couleur.jpg"
+  },
+  "Tonneau/relief": {
+    "id": "119428463731469",
+    "sha256": "f98c770195d6925e1a9a7b701f3d05ce08f11c2d1c1f11cccad29c356fdfd0a6",
+    "file": "textures/decor/Tonneau_1_Relief.jpg"
+  },
+  "Tonneau/rugosite": {
+    "id": "88065003196959",
+    "sha256": "1906a7dddf476d6864b383ee0ce27fcebbd5dfe9ae51921cea0d92f3400c4ddf",
+    "file": "textures/decor/Tonneau_1_Rugosite.jpg"
+  },
+  "Tonneau/metal": {
+    "id": "110514410639431",
+    "sha256": "3b64e570b3400621c0786f88c0fa8cd8cb7c7d1743db31ffdef172da76c74f10",
+    "file": "textures/decor/Tonneau_1_Metal.jpg"
+  },
+  "Vaisselier": {
+    "id": "95622032958968",
+    "sha256": "9feb46a17e7e3c401f385610e7aa2ff129ecaca914049b8c9453760ea41f9bf9",
+    "file": "models/decor/Vaisselier.fbx"
+  },
+  "Vaisselier/couleur": {
+    "id": "127342590081152",
+    "sha256": "592c911f9060d08b68381d43150a01725ea2d7ee89d97486f525088b0a7e5659",
+    "file": "textures/decor/Vaisselier_1_Couleur.jpg"
+  },
+  "Vaisselier/metal": {
+    "id": "100374118434896",
+    "sha256": "8546c62568e15b09c7bf6726cedc4ad6d804bb98bfb56c445df4ff00d8f3f459",
+    "file": "textures/decor/Vaisselier_1_Metal.jpg"
+  },
+  "Vaisselier/rugosite": {
+    "id": "88869275711595",
+    "sha256": "4d763f9e088b91d5354d84d2952c41722a0289432d7485e7c1dcb9bf5e0d1e66",
+    "file": "textures/decor/Vaisselier_1_Rugosite.jpg"
+  },
+  "Vaisselier/relief": {
+    "id": "85949896628772",
+    "sha256": "2ec00ea6f1889bb80c85ce3f27d50211cb47d95993d4f6a5b7c3c54738942ea2",
+    "file": "textures/decor/Vaisselier_1_Relief.jpg"
+  },
+  "Valise": {
+    "id": "114185230339409",
+    "sha256": "4745c1f6720b184fba69aade0efd5408f72f84810fa61e81f73a573b88c63458",
+    "file": "models/decor/Valise.fbx"
+  },
+  "Valise/couleur": {
+    "id": "79610489299047",
+    "sha256": "fd5f8d733f438e3b3fb7c3cc3c81f3a3f4121f5c0e528cdc1b44a9fc76a4e36b",
+    "file": "textures/decor/Valise_1_Couleur.jpg"
+  },
+  "Valise/rugosite": {
+    "id": "98103025948443",
+    "sha256": "8737eb6e0e4b1245d1e6535cf803c26042b16a14bc77067720a2ef656f6cb632",
+    "file": "textures/decor/Valise_1_Rugosite.jpg"
+  },
+  "Valise/metal": {
+    "id": "100638890699497",
+    "sha256": "0082c2b62f22e50d4bd66fa77bfab35fdd642de11014dd73d5b8bb1125292b79",
+    "file": "textures/decor/Valise_1_Metal.jpg"
+  },
+  "Valise/relief": {
+    "id": "121398480573092",
+    "sha256": "8ace2023731e03933567085ee1ad0db75b6481306fca2ec1ad58760bc4cac7f9",
+    "file": "textures/decor/Valise_1_Relief.jpg"
+  },
+  "Valises/rugosite": {
+    "id": "140326416080194",
+    "sha256": "21c8f52702467d4216c345b20ef544f69091d4be1a7b1759d5a74a8e301e3e91",
+    "file": "textures/decor/Valises_1_Rugosite.jpg"
+  },
+  "Valises/couleur": {
+    "id": "85575876563694",
+    "sha256": "b507026803c2c5c781d47638ce49f4b3f6d64e95c4197b5f39dc892f39250236",
+    "file": "textures/decor/Valises_1_Couleur.jpg"
+  },
+  "Valises": {
+    "id": "99732334099997",
+    "sha256": "9031e32f6e83309a8b52452bb4fcc30872a103b51fbefe2097df286e68916415",
+    "file": "models/decor/Valises.fbx"
+  },
+  "Valises/metal": {
+    "id": "116363396968662",
+    "sha256": "72576d3d2d1fd7c57ac39fb4d78c5dcc566ac8b3db85e234e648cd35f6a21eab",
+    "file": "textures/decor/Valises_1_Metal.jpg"
+  },
+  "Valises/relief": {
+    "id": "89723272101900",
+    "sha256": "74b666968e4225ae0a30c6cdda8184ce57eb03a25546963db368abf4ad5c7c37",
+    "file": "textures/decor/Valises_1_Relief.jpg"
+  },
+  "Fillette/relief": {
+    "id": "121960440640582",
+    "sha256": "cb2924b730862f918b50bfd38fbfd12c6ddcde276df0b37c360e56fd726ff246",
+    "file": "textures/decor/Fillette_Relief.jpg"
+  },
+  "Fillette/rugosite": {
+    "id": "98536368578831",
+    "sha256": "06771389bd76bf989d5c82cad96ae842a935ce701dfce5e1fce09f2d39d3733e",
+    "file": "textures/decor/Fillette_Rugosite.jpg"
+  },
+  "PlatreUse/couleur": {
+    "id": "71429580734948",
+    "sha256": "976ee107c14bd2f5120e03122a0d6d68e5076e0f760994b736d73ccba509447a",
+    "file": "textures/materiaux/PlatreUse_Couleur.jpg"
+  },
+  "Fillette/couleur": {
+    "id": "133218271434725",
+    "sha256": "1ca0af7ec0ba167042a3bddb9953c63f56477ded1f92577658cd2a80c287d454",
+    "file": "textures/decor/Fillette_Couleur.jpg"
+  },
+  "PlatreUse/relief": {
+    "id": "137677692711549",
+    "sha256": "31b54cc6c68c36a45eef54693dbbd4fdd06bede57641ecab22097531ba3e36f2",
+    "file": "textures/materiaux/PlatreUse_Relief.jpg"
+  },
+  "PlatreUse/rugosite": {
+    "id": "128004779332726",
+    "sha256": "9f4586352ea065d6410696c6bb86396a0430c3cec7aecde880be0b1b7b6e3153",
+    "file": "textures/materiaux/PlatreUse_Rugosite.jpg"
+  },
+  "PlatreEcaille/relief": {
+    "id": "119132030210302",
+    "sha256": "1ad8dfb8f3247e009d51f85110f0b7d6f304e880296fba521599ae30641babb3",
+    "file": "textures/materiaux/PlatreEcaille_Relief.jpg"
+  },
+  "PlatreEcaille/couleur": {
+    "id": "108283190592206",
+    "sha256": "88e95730e1cfac419d31c015ef1bd34dcc6390813820613ad2771bd53d138d0d",
+    "file": "textures/materiaux/PlatreEcaille_Couleur.jpg"
+  },
+  "PlatreEcaille/rugosite": {
+    "id": "80205498189467",
+    "sha256": "7bc6d38b70817e3a56163aeb2acbe5b24d546ffd204f19db1b4c751c1782ed01",
+    "file": "textures/materiaux/PlatreEcaille_Rugosite.jpg"
+  },
+  "PlatreAbime/couleur": {
+    "id": "109905630514872",
+    "sha256": "f95c8faf7826fa945afb0fb32485445b00ab10f36df2a9fac1c5811aa1cb4deb",
+    "file": "textures/materiaux/PlatreAbime_Couleur.jpg"
+  },
+  "PlatreAbime/relief": {
+    "id": "127946455875717",
+    "sha256": "81201623910f7b03daaebe82c0565e2f2674cf0da424a0eb1cb338dd779da0e1",
+    "file": "textures/materiaux/PlatreAbime_Relief.jpg"
+  },
+  "PlatreAbime/rugosite": {
+    "id": "99563032389617",
+    "sha256": "1c593218fb9d1a8d69316dcde917dc94df6b3e6f7dc593d3edd8858bd0a29e04",
+    "file": "textures/materiaux/PlatreAbime_Rugosite.jpg"
+  },
+  "PapierPeint/couleur": {
+    "id": "82913811302181",
+    "sha256": "5991d85d7c84261efa11a08558eb54f950f57d2f7e87db8d88bcb29abda8fdd1",
+    "file": "textures/materiaux/PapierPeint_Couleur.jpg"
+  },
+  "PapierPeint/relief": {
+    "id": "74366350487033",
+    "sha256": "41530ac4bfa75f0d5c37867fbd2cfd56a022d64f6632401b27478f6a6b3feb22",
+    "file": "textures/materiaux/PapierPeint_Relief.jpg"
+  },
+  "PapierPeint/rugosite": {
+    "id": "139086625425483",
+    "sha256": "7aa767cccb4b34df1f742b30296a3702e4dd06e7b852f423e403c291283ded23",
+    "file": "textures/materiaux/PapierPeint_Rugosite.jpg"
+  },
+  "MurCave/couleur": {
+    "id": "140243783587703",
+    "sha256": "0a803f30309f0e368ca8142cf456281033bd318d1948d20f1024216b1402deb7",
+    "file": "textures/materiaux/MurCave_Couleur.jpg"
+  },
+  "MurCave/rugosite": {
+    "id": "75368451934067",
+    "sha256": "372f796551a2c870a8835666dbce57c0dd7b99620a85c9436eba88b39344aa0f",
+    "file": "textures/materiaux/MurCave_Rugosite.jpg"
+  },
+  "MurCave/relief": {
+    "id": "85280119569052",
+    "sha256": "b51c8e0e0e6b75ed4698cb42ad53c06df6763f1891236fdde12e9291594da5c4",
+    "file": "textures/materiaux/MurCave_Relief.jpg"
+  },
+  "BriqueUsee/couleur": {
+    "id": "105843917962595",
+    "sha256": "c013815c2710a7e7c2672003595702a6d1e08b046b651caf79a0a571161c02a6",
+    "file": "textures/materiaux/BriqueUsee_Couleur.jpg"
+  },
+  "BriqueUsee/relief": {
+    "id": "92276423329959",
+    "sha256": "563f76d7e6f1058495c032d6b3b0ee574d539fb3544053dc54ffe3bd64234fd7",
+    "file": "textures/materiaux/BriqueUsee_Relief.jpg"
+  },
+  "Ardoises/couleur": {
+    "id": "98243196788477",
+    "sha256": "fe53ce48504e287d6cfaf85a3053ac162ca82af21be7a4f6bce821342a793b63",
+    "file": "textures/materiaux/Ardoises_Couleur.jpg"
+  },
+  "BriqueUsee/rugosite": {
+    "id": "110207787971229",
+    "sha256": "727409d0b6977d0a7d8c6a124ca6c60225b50795df8abf5fc220b288a4a05692",
+    "file": "textures/materiaux/BriqueUsee_Rugosite.jpg"
+  },
+  "Ardoises/relief": {
+    "id": "103720887370890",
+    "sha256": "3783364f41237e416a69ad1dde89f6ae620a8d2e31228f0d4b14b796748271d6",
+    "file": "textures/materiaux/Ardoises_Relief.jpg"
+  },
+  "Ardoises/rugosite": {
+    "id": "136495207236210",
+    "sha256": "7802017f3ef206a9829a5964360f08e3401d509608e6dc8f17c351d34487a86c",
+    "file": "textures/materiaux/Ardoises_Rugosite.jpg"
+  },
+  "FaienceMurale/couleur": {
+    "id": "120363601412548",
+    "sha256": "91b946ebf9b2a7e887d09445fdb4e644f6f7a93c3dd41f00ef4e914d3eaa6188",
+    "file": "textures/materiaux/FaienceMurale_Couleur.jpg"
+  },
+  "FaienceMurale/rugosite": {
+    "id": "122851431217179",
+    "sha256": "11a9b5f049d0aed8fad5eaadd60db60dfbcb8e0e8fca2189df7d2e00aa6904ae",
+    "file": "textures/materiaux/FaienceMurale_Rugosite.jpg"
+  },
+  "FaienceMurale/relief": {
+    "id": "96379268863503",
+    "sha256": "1dadfa994015b8b086ab270c629631b795b24959c669cb5f5adfdb76f06e703c",
+    "file": "textures/materiaux/FaienceMurale_Relief.jpg"
+  },
+  "Damier/couleur": {
+    "id": "80556627261180",
+    "sha256": "1b3e21e555665dd65797eda0178a43a3b8ca99cf928f6a81f573239011ac18d1",
+    "file": "textures/materiaux/Damier_Couleur.jpg"
+  },
+  "Damier/relief": {
+    "id": "95717034694105",
+    "sha256": "b9c045c65096edd6dac4466b7f12de17da7822c0f1f002065c9a086df4a36861",
+    "file": "textures/materiaux/Damier_Relief.jpg"
+  },
+  "CarreauxUses/couleur": {
+    "id": "135727491602544",
+    "sha256": "159a1e85d9bfc0a0157cd5e8283cac08cdead40cac6f07d5f537964d307d3bfe",
+    "file": "textures/materiaux/CarreauxUses_Couleur.jpg"
+  },
+  "Damier/rugosite": {
+    "id": "116003769935525",
+    "sha256": "51df6cf87d92c2e407b7b82f4c1870538b701e5fc31f2de5eacc9bde35d3957e",
+    "file": "textures/materiaux/Damier_Rugosite.jpg"
+  },
+  "CarreauxUses/rugosite": {
+    "id": "81525262123465",
+    "sha256": "cda4668cf93f269817e75895fe24a6049e2b5f1a22c41bff8211d463bb745d30",
+    "file": "textures/materiaux/CarreauxUses_Rugosite.jpg"
+  },
+  "CarreauxUses/relief": {
+    "id": "99861623656846",
+    "sha256": "d51e1866503bd90975f25a4fb020c83c43a5e70d672a0be67c4c33e13a81365a",
+    "file": "textures/materiaux/CarreauxUses_Relief.jpg"
+  },
+  "Tomettes/couleur": {
+    "id": "103396869110875",
+    "sha256": "8f2dba5af0fb084a8579863aa8e9b596b03ff88458f04a59931b59e71f59f583",
+    "file": "textures/materiaux/Tomettes_Couleur.jpg"
+  },
+  "Tomettes/rugosite": {
+    "id": "138033699945566",
+    "sha256": "65b31ddd79a7d4a3588b94ec423292fdd0b7bccc13dd25ec2726c19cc9a51d8d",
+    "file": "textures/materiaux/Tomettes_Rugosite.jpg"
+  },
+  "PointDeHongrie/couleur": {
+    "id": "113089371489788",
+    "sha256": "aff76eda92d6315bc82848c248342f15206b17a95ac5ab954732d0048179d1ec",
+    "file": "textures/materiaux/PointDeHongrie_Couleur.jpg"
+  },
+  "Tomettes/relief": {
+    "id": "113403171345354",
+    "sha256": "d6d46b35f5f22a9f8f852b5b72d80dea9cb2ce03f73f8fa6b2596f606ea9b8f6",
+    "file": "textures/materiaux/Tomettes_Relief.jpg"
+  },
+  "PlanchesUsees/couleur": {
+    "id": "127641937209355",
+    "sha256": "447b5f23e5df69fcacbbf09421ffdc0ae7166d49acdf849064221d6d6b45229d",
+    "file": "textures/materiaux/PlanchesUsees_Couleur.jpg"
+  },
+  "PointDeHongrie/relief": {
+    "id": "114170842834826",
+    "sha256": "309dfdbe3d0a33c4f9085c74411c07b78f0cce9cec028a8dc0d12ce7574443fc",
+    "file": "textures/materiaux/PointDeHongrie_Relief.jpg"
+  },
+  "PointDeHongrie/rugosite": {
+    "id": "118046964680052",
+    "sha256": "9ebfaa0f77b046342da4f70421acf326b7b34e74e7ec4faabbc1b005529c29be",
+    "file": "textures/materiaux/PointDeHongrie_Rugosite.jpg"
+  },
+  "BoisUse/couleur": {
+    "id": "82345830010526",
+    "sha256": "438090906d17c53e184872f5850a9a3f901d848ff424f5a8aea855afa9872feb",
+    "file": "textures/materiaux/BoisUse_Couleur.jpg"
+  },
+  "PlanchesUsees/rugosite": {
+    "id": "76327506362534",
+    "sha256": "6b9493e980249683ece6f277b99bc5173e3720bce766b352c255d5b284d99f8e",
+    "file": "textures/materiaux/PlanchesUsees_Rugosite.jpg"
+  },
+  "PlanchesUsees/relief": {
+    "id": "83463395250078",
+    "sha256": "a0de90b052714fa8e3177eef7175a99ccdf333dd6705e642dfb65a394f6e2e3d",
+    "file": "textures/materiaux/PlanchesUsees_Relief.jpg"
+  },
+  "BoisUse/relief": {
+    "id": "94389869790711",
+    "sha256": "17bab1083f723c47b7d636e042e0a246a78353aabd648933267757d275ff9b44",
+    "file": "textures/materiaux/BoisUse_Relief.jpg"
+  },
+  "BoisUse/rugosite": {
+    "id": "138137411706888",
+    "sha256": "7de4162602b5be3cf446ee8a2cd6e0bd8224ade6c7df0c7081424dd49ad3f2e3",
+    "file": "textures/materiaux/BoisUse_Rugosite.jpg"
+  },
+  "Lambris/relief": {
+    "id": "135845725085575",
+    "sha256": "566f13d45e0f37415668957d8ead97f27c22c4a39b75689a2ffbd87b67273068",
+    "file": "textures/materiaux/Lambris_Relief.jpg"
+  },
+  "Lambris/couleur": {
+    "id": "97837464851357",
+    "sha256": "a7bbc8c33fa24e27e93d6177ea60a3bd4ec2bc2fcd35db9405abfe256ff1a217",
+    "file": "textures/materiaux/Lambris_Couleur.jpg"
+  },
+  "Lambris/rugosite": {
+    "id": "94998361272070",
+    "sha256": "29a18b4a048464df368987dfb7eae56065cf068bbcc18b9ba68e0fbeaccfc580",
+    "file": "textures/materiaux/Lambris_Rugosite.jpg"
+  },
+  "BetonSale/relief": {
+    "id": "92398380521821",
+    "sha256": "1175de14607c95f0216ce039d540b2d62aa387002692052d829f43b347952f26",
+    "file": "textures/materiaux/BetonSale_Relief.jpg"
+  },
+  "BetonSale/rugosite": {
+    "id": "103598616370932",
+    "sha256": "e4980479e942157b733bb6e177e40baa3a1ea722e9b42bc964248d59a7fdf859",
+    "file": "textures/materiaux/BetonSale_Rugosite.jpg"
+  },
+  "BetonFissure/couleur": {
+    "id": "90621203814032",
+    "sha256": "eefa35353a2124087ac0dc11b8c647b589a7d2a6a937b1e67fecf51607875048",
+    "file": "textures/materiaux/BetonFissure_Couleur.jpg"
+  },
+  "BetonSale/couleur": {
+    "id": "75585110826756",
+    "sha256": "24d6923aa03ca108a54ccef55fc70f47b74b26c2afb4e10314910147136040fa",
+    "file": "textures/materiaux/BetonSale_Couleur.jpg"
+  },
+  "Dalles/couleur": {
+    "id": "98000586440906",
+    "sha256": "9fc106bc6f3ad7841d68809127e48b648a967075ba8a68a69b5c2d06dd18bb74",
+    "file": "textures/materiaux/Dalles_Couleur.jpg"
+  },
+  "BetonFissure/rugosite": {
+    "id": "93600127743871",
+    "sha256": "1ac4349e14d388b9490aea9cd30ca484de140879ae376b8adc143343d3cf0f7c",
+    "file": "textures/materiaux/BetonFissure_Rugosite.jpg"
+  },
+  "Dalles/relief": {
+    "id": "79726676956603",
+    "sha256": "e516db333c43618a359b172b8809d24c82e81f6917475c4c78c43dd93533f481",
+    "file": "textures/materiaux/Dalles_Relief.jpg"
+  },
+  "BetonFissure/relief": {
+    "id": "130877029574317",
+    "sha256": "2fb7b073caf4be0ffb98dcbaa6d7075558c413fcbfcf819530ae496ec248f0e4",
+    "file": "textures/materiaux/BetonFissure_Relief.jpg"
+  },
+  "TapisSale/couleur": {
+    "id": "110020422561880",
+    "sha256": "1746f92f13afa7ed6bd11cba737fc33233213e8000ed5666f5bbaad97e076bad",
+    "file": "textures/materiaux/TapisSale_Couleur.jpg"
+  },
+  "TapisSale/relief": {
+    "id": "122480240703357",
+    "sha256": "c5b92050f320b2638a3ccad482ce1e451a5034f56a8e2968781dc41bcfad3331",
+    "file": "textures/materiaux/TapisSale_Relief.jpg"
+  },
+  "TapisSale/rugosite": {
+    "id": "87655992716731",
+    "sha256": "a64c203f7f5b7e6674fbf47cabc1702018e2c182bd73fdbc4bbfacdf6fabc214",
+    "file": "textures/materiaux/TapisSale_Rugosite.jpg"
+  },
+  "Dalles/rugosite": {
+    "id": "93057701708374",
+    "sha256": "343f7bf89e1e5028e63b85d6a0ac07fc9d29787fa17236439947aefb4b93790c",
+    "file": "textures/materiaux/Dalles_Rugosite.jpg"
+  },
+  "Paves/couleur": {
+    "id": "76066558742603",
+    "sha256": "9fe5786d33dc522a4b5fe87d0a07fc429e04b5b52cfc30ffb94b1a4386f7388b",
+    "file": "textures/materiaux/Paves_Couleur.jpg"
+  },
+  "Paves/relief": {
+    "id": "96066855365020",
+    "sha256": "e22e69f1930c1c4f0e9403bafe304faab905b240af587f6b1ff5a756a617e4d8",
+    "file": "textures/materiaux/Paves_Relief.jpg"
+  },
+  "Paves/rugosite": {
+    "id": "124209161643638",
+    "sha256": "72a491a5ef2e518209275543f143bc5a092c3dd3ccff3ffe2eed4df0812073d1",
+    "file": "textures/materiaux/Paves_Rugosite.jpg"
+  },
+  "TerreEtFeuilles/couleur": {
+    "id": "103695097556553",
+    "sha256": "80a47d250d0ecf6507e86dc1870f1268325e8c275efc71b068d320d310ce6b3b",
+    "file": "textures/materiaux/TerreEtFeuilles_Couleur.jpg"
+  },
+  "TerreEtFeuilles/relief": {
+    "id": "130712559316101",
+    "sha256": "2aabde5d69fece18bfd595c8ef7dbd26e4129970e4864ee958bcbd7f48852b51",
+    "file": "textures/materiaux/TerreEtFeuilles_Relief.jpg"
+  },
+  "TerreEtFeuilles/rugosite": {
+    "id": "131611238926097",
+    "sha256": "d8b2846a54764264f670ac24e08bd934ca1e3193ebcb8a9f8fadd737cf685a8a",
+    "file": "textures/materiaux/TerreEtFeuilles_Rugosite.jpg"
+  },
+  "MarbreUse/couleur": {
+    "id": "132479301594668",
+    "sha256": "7437c8b61b642bffa23f8e271e87d635d4b292bf55bdbb199adb46928764c64e",
+    "file": "textures/materiaux/MarbreUse_Couleur.jpg"
+  },
+  "MarbreUse/rugosite": {
+    "id": "119191500224523",
+    "sha256": "09dcf0e971a8035c8e5ff19846daccb31be9c96c586eb11fe4c15041a4cfc6d3",
+    "file": "textures/materiaux/MarbreUse_Rugosite.jpg"
+  },
+  "TolePeinte/couleur": {
+    "id": "87594774494809",
+    "sha256": "ad87ebdba46eca6d87f848f98ae8039c487da022208941d148471345aef6673b",
+    "file": "textures/materiaux/TolePeinte_Couleur.jpg"
+  },
+  "MarbreUse/relief": {
+    "id": "134031794057571",
+    "sha256": "1f43ab8ec06fad3b4142d24b86406ca3fa82d306d8a97485239f82009fa79d2d",
+    "file": "textures/materiaux/MarbreUse_Relief.jpg"
+  },
+  "TolePeinte/rugosite": {
+    "id": "111333324496601",
+    "sha256": "6db8b04b532b6331148834f2d9496ee96a0cb411082bcc5e182e26488cbbdc81",
+    "file": "textures/materiaux/TolePeinte_Rugosite.jpg"
+  },
+  "TolePeinte/metal": {
+    "id": "75321162917297",
+    "sha256": "80eb1ddfd345cb8c44de8394f5f228b6729be81c496029cefcaebeb259fb760c",
+    "file": "textures/materiaux/TolePeinte_Metal.jpg"
+  },
+  "TissuRude/couleur": {
+    "id": "110708398482559",
+    "sha256": "0aa4fde86b984b2b7f7eaa2a200c01c7ad80364caa1c2c2ed882b7f81a01083b",
+    "file": "textures/materiaux/TissuRude_Couleur.jpg"
+  },
+  "TolePeinte/relief": {
+    "id": "99660765153388",
+    "sha256": "5de27f8c2062b28e64f365acd7f0714f44ba04ea6a2843eacfab7c8608d06604",
+    "file": "textures/materiaux/TolePeinte_Relief.jpg"
+  },
+  "TissuRude/relief": {
+    "id": "91466783301284",
+    "sha256": "693da8b52bfe0e4fe5ad7ddce3c7586a159c2ca591243fefd10c275f911c5580",
+    "file": "textures/materiaux/TissuRude_Relief.jpg"
+  },
+  "TissuRude/rugosite": {
+    "id": "117470249326925",
+    "sha256": "931ccf8c08c2d99097effdd4c515e42ff8ec99b7cb614dadeb573c7f9226a476",
+    "file": "textures/materiaux/TissuRude_Rugosite.jpg"
+  },
+  "GroupeMoteur": {
+    "id": "80896340744354",
+    "sha256": "f836373ab45ee9e54de2a6d042664af913c7747668adec59a8babdfe84170782",
+    "file": "models/decor/GroupeMoteur.fbx"
+  },
+  "GroupeMoteur/couleur": {
+    "id": "90743339894186",
+    "sha256": "f9fc243b8313b46bb505024dda90430c18bcc521b28f93d4bc22568c53c4bb44",
+    "file": "textures/decor/GroupeMoteur_1_Couleur.jpg"
+  },
+  "GroupeMoteur/relief": {
+    "id": "75932860018498",
+    "sha256": "46cbdfd74b4cd2a2a6ffd63489e5d1b51530e4f8b55a27e6d2a0e25f0fce0f93",
+    "file": "textures/decor/GroupeMoteur_1_Relief.jpg"
+  },
+  "GroupeMoteur/rugosite": {
+    "id": "109147833713034",
+    "sha256": "133d9968d98a67f6828ff9e7a67eafb8c7a8189f615329d128559e82e0033d76",
+    "file": "textures/decor/GroupeMoteur_1_Rugosite.jpg"
+  },
+  "GroupeMoteur/metal": {
+    "id": "124547533340481",
+    "sha256": "7f815951ab30bcfb6e2e7816c25e8e176e76bfd15a660e8cb6db44505803f6e6",
+    "file": "textures/decor/GroupeMoteur_1_Metal.jpg"
+  },
+  "GenerateurMoteur": {
+    "id": "108505217627392",
+    "sha256": "d1e6b339435c99afbc5ecb83bcad70c6d2bcbd5f9daff18e978cf6284de09f60",
+    "file": "sounds/GenerateurMoteur.ogg"
+  },
+  "TelephoneNoir": {
+    "id": "106978980600981",
+    "sha256": "c6870364b7211197efa659baf451196c22e043f976371786fad19b7ab04ec477",
+    "file": "models/decor/TelephoneNoir.fbx"
+  },
+  "TelephoneNoir/couleur": {
+    "id": "93177092950355",
+    "sha256": "f2aad99f6df02b1771d4a8627b6f4415f5c8fb81c8a134df3ca18e6cdaa60f92",
+    "file": "textures/decor/TelephoneNoir_1_Couleur.jpg"
+  },
+  "TelephoneNoir/rugosite": {
+    "id": "118536183277250",
+    "sha256": "84fbdad8125eeb1ec0b1129c455fe281a25f3ece3e9b030b584121e25d0fce0d",
+    "file": "textures/decor/TelephoneNoir_1_Rugosite.jpg"
+  },
+  "TelephoneNoir/metal": {
+    "id": "106335012630319",
+    "sha256": "40dd7207676082a263130aa2d4dcbaa0dc7169ab08510c7efbb99fc14672160f",
+    "file": "textures/decor/TelephoneNoir_1_Metal.jpg"
+  },
+  "TelephoneNoir/relief": {
+    "id": "92599470966231",
+    "sha256": "0afa0462d3d888f98efde8a17bc8cc9b1a91a662ee72e4713dd9d7a416c734e7",
+    "file": "textures/decor/TelephoneNoir_1_Relief.jpg"
+  },
+  "Telephone": {
+    "id": "86517651449263",
+    "sha256": "55587408b8938061bdf48007886851a7252d659fd24061c96e1b9f72d333e770",
+    "file": "sounds/Telephone.ogg"
   }
 }

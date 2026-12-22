@@ -1,4 +1,1413 @@
 {
  "ClassName": "Folder",
- "Children": []
+ "Children": [
+  {
+   "Name": "Fillette",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://133218271434725",
+    "RoughnessMap": "rbxassetid://98536368578831",
+    "NormalMap": "rbxassetid://121960440640582"
+   }
+  },
+  {
+   "Name": "Ampoule",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78622388932431",
+    "RoughnessMap": "rbxassetid://72110546995671",
+    "MetalnessMap": "rbxassetid://125873984895458",
+    "NormalMap": "rbxassetid://140301135109535"
+   }
+  },
+  {
+   "Name": "Applique",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://75974687358108",
+    "RoughnessMap": "rbxassetid://104538356020989",
+    "MetalnessMap": "rbxassetid://78047772006015",
+    "NormalMap": "rbxassetid://136506425916661"
+   }
+  },
+  {
+   "Name": "ArbreMort",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://79715672935967",
+    "RoughnessMap": "rbxassetid://124278469579906",
+    "NormalMap": "rbxassetid://117508068247242"
+   }
+  },
+  {
+   "Name": "ArbreMortB",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://115449535349487",
+    "RoughnessMap": "rbxassetid://137264943059213",
+    "NormalMap": "rbxassetid://102732402310902"
+   }
+  },
+  {
+   "Name": "ArbreMortC",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://136018535804636",
+    "RoughnessMap": "rbxassetid://135708466039789",
+    "NormalMap": "rbxassetid://107228166183101"
+   }
+  },
+  {
+   "Name": "Arrosoir",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://80785889290920",
+    "NormalMap": "rbxassetid://124557864282911",
+    "RoughnessMap": "rbxassetid://94389233618214",
+    "MetalnessMap": "rbxassetid://135526586828645"
+   }
+  },
+  {
+   "Name": "Autel",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://108230905782460",
+    "RoughnessMap": "rbxassetid://135805552057176",
+    "MetalnessMap": "rbxassetid://84683007162968",
+    "NormalMap": "rbxassetid://131123159565889"
+   }
+  },
+  {
+   "Name": "Balai",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://108221544226193",
+    "RoughnessMap": "rbxassetid://89742988582737",
+    "MetalnessMap": "rbxassetid://109453713615759",
+    "NormalMap": "rbxassetid://102269577420160"
+   }
+  },
+  {
+   "Name": "Balancoire",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://99633909361179",
+    "RoughnessMap": "rbxassetid://110427585468953",
+    "MetalnessMap": "rbxassetid://94364002217501",
+    "NormalMap": "rbxassetid://84106844498461"
+   }
+  },
+  {
+   "Name": "BancEglise",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://132138004929772",
+    "RoughnessMap": "rbxassetid://85963588146852",
+    "NormalMap": "rbxassetid://113040889385594"
+   }
+  },
+  {
+   "Name": "Baquet",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://109221023791567",
+    "NormalMap": "rbxassetid://123580442113384",
+    "RoughnessMap": "rbxassetid://129535377179831",
+    "MetalnessMap": "rbxassetid://102068782253177"
+   }
+  },
+  {
+   "Name": "BattantSortie",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://94758956898072",
+    "RoughnessMap": "rbxassetid://138879012511596",
+    "MetalnessMap": "rbxassetid://87817562862270",
+    "NormalMap": "rbxassetid://121485638955961"
+   }
+  },
+  {
+   "Name": "Bequilles",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://110982486001386",
+    "NormalMap": "rbxassetid://136837360922687",
+    "RoughnessMap": "rbxassetid://71011047150068",
+    "MetalnessMap": "rbxassetid://135910862864138"
+   }
+  },
+  {
+   "Name": "Bougeoir",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://93725277863580",
+    "NormalMap": "rbxassetid://114679817101347",
+    "RoughnessMap": "rbxassetid://129092668477923",
+    "MetalnessMap": "rbxassetid://126365922601034"
+   }
+  },
+  {
+   "Name": "Bougies",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://123102282898254",
+    "RoughnessMap": "rbxassetid://104194945304312",
+    "MetalnessMap": "rbxassetid://71754300452302",
+    "NormalMap": "rbxassetid://88748681307676"
+   }
+  },
+  {
+   "Name": "Bouilloire",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://101740131703061",
+    "NormalMap": "rbxassetid://81025819631719",
+    "RoughnessMap": "rbxassetid://79123116464483",
+    "MetalnessMap": "rbxassetid://130327222883678"
+   }
+  },
+  {
+   "Name": "BouteilleOxygene",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://112542113283533",
+    "RoughnessMap": "rbxassetid://76122391751988",
+    "MetalnessMap": "rbxassetid://102374147983172",
+    "NormalMap": "rbxassetid://82244753535601"
+   }
+  },
+  {
+   "Name": "Bouteilles",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://101011465766806",
+    "RoughnessMap": "rbxassetid://115031672202948",
+    "MetalnessMap": "rbxassetid://85357528204604",
+    "NormalMap": "rbxassetid://93840891709896"
+   }
+  },
+  {
+   "Name": "Broc",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://90366956650978",
+    "NormalMap": "rbxassetid://133457694367657",
+    "RoughnessMap": "rbxassetid://139701042959002"
+   }
+  },
+  {
+   "Name": "Bureau",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://97685770470649",
+    "RoughnessMap": "rbxassetid://84116381493776",
+    "MetalnessMap": "rbxassetid://125567349749814",
+    "NormalMap": "rbxassetid://78451815880280"
+   }
+  },
+  {
+   "Name": "Buste",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://83986802607521",
+    "NormalMap": "rbxassetid://100963462185211",
+    "RoughnessMap": "rbxassetid://92358291847514",
+    "MetalnessMap": "rbxassetid://97453485106094"
+   }
+  },
+  {
+   "Name": "CadrePortrait",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://103553291270986",
+    "RoughnessMap": "rbxassetid://93107404316678",
+    "MetalnessMap": "rbxassetid://116424701926396",
+    "NormalMap": "rbxassetid://83139533244764"
+   }
+  },
+  {
+   "Name": "CadreSimple",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://122921025116716",
+    "RoughnessMap": "rbxassetid://131251448194617",
+    "NormalMap": "rbxassetid://85741513364464"
+   }
+  },
+  {
+   "Name": "CadreTableau",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://128070754891023",
+    "RoughnessMap": "rbxassetid://127839466868901",
+    "NormalMap": "rbxassetid://78349120962085"
+   }
+  },
+  {
+   "Name": "Cage",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://103097947678326",
+    "RoughnessMap": "rbxassetid://112689104181256",
+    "MetalnessMap": "rbxassetid://95604280489616",
+    "NormalMap": "rbxassetid://98864583116940"
+   }
+  },
+  {
+   "Name": "CagePorte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://140485251608214",
+    "RoughnessMap": "rbxassetid://125689785007273",
+    "MetalnessMap": "rbxassetid://78099927317637",
+    "NormalMap": "rbxassetid://91758853349779"
+   }
+  },
+  {
+   "Name": "CaisseBois",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://134390232482894",
+    "RoughnessMap": "rbxassetid://133113983618301",
+    "MetalnessMap": "rbxassetid://128875438064264",
+    "NormalMap": "rbxassetid://105258591849083"
+   }
+  },
+  {
+   "Name": "CaisseProvisions",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://71581521504128",
+    "RoughnessMap": "rbxassetid://78469895787008",
+    "MetalnessMap": "rbxassetid://100528374915168",
+    "NormalMap": "rbxassetid://71374082621376"
+   }
+  },
+  {
+   "Name": "Caisson",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://129124725864008",
+    "NormalMap": "rbxassetid://103673943552162",
+    "RoughnessMap": "rbxassetid://123680933814487",
+    "MetalnessMap": "rbxassetid://112924778429495"
+   }
+  },
+  {
+   "Name": "Calices",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://73521580641366",
+    "RoughnessMap": "rbxassetid://136972550722762",
+    "MetalnessMap": "rbxassetid://97363410442560",
+    "NormalMap": "rbxassetid://108020998855600"
+   }
+  },
+  {
+   "Name": "Calvaire",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://119377853470702",
+    "RoughnessMap": "rbxassetid://114704334116512",
+    "NormalMap": "rbxassetid://82757689192721"
+   }
+  },
+  {
+   "Name": "Canape",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://73829832768431",
+    "RoughnessMap": "rbxassetid://102294444556152",
+    "MetalnessMap": "rbxassetid://71817934695295",
+    "NormalMap": "rbxassetid://136047412052660"
+   }
+  },
+  {
+   "Name": "Carcasse",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://79108745066243",
+    "RoughnessMap": "rbxassetid://99199622623399",
+    "MetalnessMap": "rbxassetid://100000307620976",
+    "NormalMap": "rbxassetid://101501443374572"
+   }
+  },
+  {
+   "Name": "Carton",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://106582565898431",
+    "NormalMap": "rbxassetid://87268859886475",
+    "RoughnessMap": "rbxassetid://113449911307150"
+   }
+  },
+  {
+   "Name": "Casier",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://138768133589674",
+    "RoughnessMap": "rbxassetid://132194402120536",
+    "MetalnessMap": "rbxassetid://86930669940104",
+    "NormalMap": "rbxassetid://135611657986438"
+   }
+  },
+  {
+   "Name": "Casserole",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://127692917768559",
+    "NormalMap": "rbxassetid://121189201905915",
+    "RoughnessMap": "rbxassetid://82415678810456",
+    "MetalnessMap": "rbxassetid://72092000202804"
+   }
+  },
+  {
+   "Name": "ChaineCadenas",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://135619131908794",
+    "RoughnessMap": "rbxassetid://124878627605686",
+    "MetalnessMap": "rbxassetid://102371409383137",
+    "NormalMap": "rbxassetid://122924576741370"
+   }
+  },
+  {
+   "Name": "ChaiseBascule",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://107416170605494",
+    "NormalMap": "rbxassetid://87082837940118",
+    "RoughnessMap": "rbxassetid://120843021115103",
+    "MetalnessMap": "rbxassetid://114589731115133"
+   }
+  },
+  {
+   "Name": "ChaiseBois",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://130908442615466",
+    "NormalMap": "rbxassetid://91381329377776",
+    "RoughnessMap": "rbxassetid://127798115293812",
+    "MetalnessMap": "rbxassetid://119471397019603"
+   }
+  },
+  {
+   "Name": "Chandeliers",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78289423574048",
+    "RoughnessMap": "rbxassetid://107299286700858",
+    "MetalnessMap": "rbxassetid://105113330153453",
+    "NormalMap": "rbxassetid://130529434740697"
+   }
+  },
+  {
+   "Name": "Chaudiere",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://118870996188354",
+    "RoughnessMap": "rbxassetid://82276181786178",
+    "MetalnessMap": "rbxassetid://133382791502546",
+    "NormalMap": "rbxassetid://125173687017777"
+   }
+  },
+  {
+   "Name": "Chaussures",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://129634273912640",
+    "RoughnessMap": "rbxassetid://104506556112496",
+    "MetalnessMap": "rbxassetid://113500703242397",
+    "NormalMap": "rbxassetid://74589704409096"
+   }
+  },
+  {
+   "Name": "Cheval",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78266353746707",
+    "NormalMap": "rbxassetid://123179513658465",
+    "RoughnessMap": "rbxassetid://96479194794266",
+    "MetalnessMap": "rbxassetid://136606057185022"
+   }
+  },
+  {
+   "Name": "ChevetSculpte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://103095640403576",
+    "NormalMap": "rbxassetid://77428524693081",
+    "RoughnessMap": "rbxassetid://127803885035653",
+    "MetalnessMap": "rbxassetid://124063368139863"
+   }
+  },
+  {
+   "Name": "ClasseurMetal",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://114501095693181",
+    "RoughnessMap": "rbxassetid://107838730631996",
+    "MetalnessMap": "rbxassetid://137652926546190",
+    "NormalMap": "rbxassetid://86234757100954"
+   }
+  },
+  {
+   "Name": "CloisonDouche",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://101134383372568",
+    "RoughnessMap": "rbxassetid://119382489599009",
+    "NormalMap": "rbxassetid://109226541873606"
+   }
+  },
+  {
+   "Name": "CloisonWC",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://120283386223366",
+    "RoughnessMap": "rbxassetid://95042529770507",
+    "MetalnessMap": "rbxassetid://86264220575968",
+    "NormalMap": "rbxassetid://77885325478024"
+   }
+  },
+  {
+   "Name": "Commode",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://124812113460561",
+    "NormalMap": "rbxassetid://70906246837712",
+    "RoughnessMap": "rbxassetid://92004210938726",
+    "MetalnessMap": "rbxassetid://115138860946700"
+   }
+  },
+  {
+   "Name": "ComptoirBois",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78085444862906",
+    "RoughnessMap": "rbxassetid://135197103332805",
+    "MetalnessMap": "rbxassetid://107846308740388",
+    "NormalMap": "rbxassetid://108333260903671"
+   }
+  },
+  {
+   "Name": "ComptoirInox",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://111155990304890",
+    "RoughnessMap": "rbxassetid://129924233136817",
+    "MetalnessMap": "rbxassetid://100636108347127",
+    "NormalMap": "rbxassetid://117066568532594"
+   }
+  },
+  {
+   "Name": "Comtoise",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://81794895133161",
+    "NormalMap": "rbxassetid://124342650922395",
+    "RoughnessMap": "rbxassetid://136656336473789",
+    "MetalnessMap": "rbxassetid://87158180142030"
+   }
+  },
+  {
+   "Name": "ComtoiseGalerie",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://91592859085209",
+    "RoughnessMap": "rbxassetid://95194725293327",
+    "MetalnessMap": "rbxassetid://110353891022719",
+    "NormalMap": "rbxassetid://96469246609586"
+   }
+  },
+  {
+   "Name": "Conserves",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://97470216805311",
+    "NormalMap": "rbxassetid://103418090458430",
+    "RoughnessMap": "rbxassetid://114579566406473",
+    "MetalnessMap": "rbxassetid://71900513045407"
+   }
+  },
+  {
+   "Name": "Couverts",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://95142120197075",
+    "RoughnessMap": "rbxassetid://114030736943708",
+    "MetalnessMap": "rbxassetid://86547534111605",
+    "NormalMap": "rbxassetid://102640272682017"
+   }
+  },
+  {
+   "Name": "Crane",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78852867089523",
+    "RoughnessMap": "rbxassetid://97733594472761",
+    "NormalMap": "rbxassetid://129349467357908"
+   }
+  },
+  {
+   "Name": "Crucifix",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://76286702233958",
+    "RoughnessMap": "rbxassetid://89365778963985",
+    "MetalnessMap": "rbxassetid://90226748110648",
+    "NormalMap": "rbxassetid://99172167161605"
+   }
+  },
+  {
+   "Name": "Cuisiniere",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78938464877774",
+    "RoughnessMap": "rbxassetid://100248615935276",
+    "MetalnessMap": "rbxassetid://134237624444513",
+    "NormalMap": "rbxassetid://121660319893044"
+   }
+  },
+  {
+   "Name": "CuvetteWC",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://80697475297022",
+    "RoughnessMap": "rbxassetid://104027977987191",
+    "MetalnessMap": "rbxassetid://138709923125659",
+    "NormalMap": "rbxassetid://119779333619671"
+   }
+  },
+  {
+   "Name": "Douche",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://108298071973856",
+    "RoughnessMap": "rbxassetid://91189870202147",
+    "MetalnessMap": "rbxassetid://138748837733029",
+    "NormalMap": "rbxassetid://96966529294873"
+   }
+  },
+  {
+   "Name": "DrapFauteuil",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://96230963584886",
+    "RoughnessMap": "rbxassetid://70723407137634",
+    "NormalMap": "rbxassetid://78868007036534"
+   }
+  },
+  {
+   "Name": "DrapHaut",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://136110929280199",
+    "RoughnessMap": "rbxassetid://107460632328746",
+    "NormalMap": "rbxassetid://139487361043017"
+   }
+  },
+  {
+   "Name": "DrapPendu",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://89932655731808",
+    "RoughnessMap": "rbxassetid://115639561365767",
+    "NormalMap": "rbxassetid://116879513018016"
+   }
+  },
+  {
+   "Name": "DrapTable",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://103099205726124",
+    "RoughnessMap": "rbxassetid://95396560062710",
+    "NormalMap": "rbxassetid://135569224211558"
+   }
+  },
+  {
+   "Name": "Echelle",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://110368475614114",
+    "NormalMap": "rbxassetid://124857939274499",
+    "RoughnessMap": "rbxassetid://131515564880272",
+    "MetalnessMap": "rbxassetid://127997601195319"
+   }
+  },
+  {
+   "Name": "EtagereMurale",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://125217985208659",
+    "RoughnessMap": "rbxassetid://127199333241370",
+    "MetalnessMap": "rbxassetid://129517252110216",
+    "NormalMap": "rbxassetid://140238969609318"
+   }
+  },
+  {
+   "Name": "FauteuilDamas",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://90354045519411",
+    "RoughnessMap": "rbxassetid://118311510462240",
+    "MetalnessMap": "rbxassetid://126725927105288",
+    "NormalMap": "rbxassetid://139192594836958"
+   }
+  },
+  {
+   "Name": "FauteuilRoulant",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://128069900113230",
+    "NormalMap": "rbxassetid://122499344928264",
+    "RoughnessMap": "rbxassetid://135909270944864",
+    "MetalnessMap": "rbxassetid://120042158708644"
+   }
+  },
+  {
+   "Name": "Fenetre",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://100788142005505",
+    "RoughnessMap": "rbxassetid://114224000532563",
+    "MetalnessMap": "rbxassetid://113220066507733",
+    "NormalMap": "rbxassetid://71925098110097"
+   }
+  },
+  {
+   "Name": "FenetreVolet",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://115255294416674",
+    "RoughnessMap": "rbxassetid://135387234592843",
+    "MetalnessMap": "rbxassetid://110179870163593",
+    "NormalMap": "rbxassetid://93317420742999"
+   }
+  },
+  {
+   "Name": "GenerateurChassis",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://75560458880218",
+    "RoughnessMap": "rbxassetid://74634180034903",
+    "MetalnessMap": "rbxassetid://118794071221554",
+    "NormalMap": "rbxassetid://137053160412203"
+   }
+  },
+  {
+   "Name": "GrandLit",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://97522491240386",
+    "NormalMap": "rbxassetid://134075198665013",
+    "RoughnessMap": "rbxassetid://136681616364996",
+    "MetalnessMap": "rbxassetid://84346006801028"
+   }
+  },
+  {
+   "Name": "GrandePorte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://140569093131978",
+    "RoughnessMap": "rbxassetid://131177354016798",
+    "MetalnessMap": "rbxassetid://93732095864120",
+    "NormalMap": "rbxassetid://117455322638179"
+   }
+  },
+  {
+   "Name": "GroupeMoteur",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://90743339894186",
+    "RoughnessMap": "rbxassetid://109147833713034",
+    "MetalnessMap": "rbxassetid://124547533340481",
+    "NormalMap": "rbxassetid://75932860018498"
+   }
+  },
+  {
+   "Name": "Hache",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://112315325007450",
+    "NormalMap": "rbxassetid://134359206927032",
+    "RoughnessMap": "rbxassetid://75142307367941",
+    "MetalnessMap": "rbxassetid://138026009856047"
+   }
+  },
+  {
+   "Name": "HorlogeMurale",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://84443007116663",
+    "RoughnessMap": "rbxassetid://78236617968675",
+    "MetalnessMap": "rbxassetid://98193080461897",
+    "NormalMap": "rbxassetid://130408185368764"
+   }
+  },
+  {
+   "Name": "Hotte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://78796691619886",
+    "RoughnessMap": "rbxassetid://133028244819486",
+    "MetalnessMap": "rbxassetid://127769603412525",
+    "NormalMap": "rbxassetid://102802588110259"
+   }
+  },
+  {
+   "Name": "Jerrican",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://94414922921153",
+    "RoughnessMap": "rbxassetid://87645352451941",
+    "MetalnessMap": "rbxassetid://80173020858082",
+    "NormalMap": "rbxassetid://124184855907403"
+   }
+  },
+  {
+   "Name": "LampePetrole",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://89796470132600",
+    "RoughnessMap": "rbxassetid://99089821361398",
+    "MetalnessMap": "rbxassetid://122574103674541",
+    "NormalMap": "rbxassetid://78048798697602"
+   }
+  },
+  {
+   "Name": "Lanterne",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://83109837232959",
+    "NormalMap": "rbxassetid://130385318851435",
+    "RoughnessMap": "rbxassetid://71949214116927",
+    "MetalnessMap": "rbxassetid://75101122982858"
+   }
+  },
+  {
+   "Name": "Lavabo",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://137747654439530",
+    "RoughnessMap": "rbxassetid://83962938158082",
+    "MetalnessMap": "rbxassetid://115890838514680",
+    "NormalMap": "rbxassetid://133000670766770"
+   }
+  },
+  {
+   "Name": "Lavoir",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://121883677975859",
+    "RoughnessMap": "rbxassetid://122715787610072",
+    "MetalnessMap": "rbxassetid://101157684741635",
+    "NormalMap": "rbxassetid://90523735605840"
+   }
+  },
+  {
+   "Name": "LitDeCamp",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://99305484044599",
+    "RoughnessMap": "rbxassetid://118645260804946",
+    "MetalnessMap": "rbxassetid://134008678041252",
+    "NormalMap": "rbxassetid://117782965255004"
+   }
+  },
+  {
+   "Name": "LitFer",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://128572467483750",
+    "NormalMap": "rbxassetid://99086300498481",
+    "RoughnessMap": "rbxassetid://93747265245647",
+    "MetalnessMap": "rbxassetid://77529430858120"
+   }
+  },
+  {
+   "Name": "LitInfirmerie",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://138436783425182",
+    "RoughnessMap": "rbxassetid://79041775135712",
+    "MetalnessMap": "rbxassetid://134308346986892",
+    "NormalMap": "rbxassetid://96240531354194"
+   }
+  },
+  {
+   "Name": "LiterieGrise",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://136333405089098",
+    "RoughnessMap": "rbxassetid://125944865704395",
+    "NormalMap": "rbxassetid://125867488036860"
+   }
+  },
+  {
+   "Name": "LiterieRouge",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://73029441024706",
+    "RoughnessMap": "rbxassetid://116457753023092",
+    "NormalMap": "rbxassetid://126768516677317"
+   }
+  },
+  {
+   "Name": "Lustre",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://133042230974438",
+    "RoughnessMap": "rbxassetid://121415015443837",
+    "MetalnessMap": "rbxassetid://73347630913877",
+    "NormalMap": "rbxassetid://111953006405513"
+   }
+  },
+  {
+   "Name": "Malle",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://120050361278562",
+    "NormalMap": "rbxassetid://92431908837461",
+    "RoughnessMap": "rbxassetid://91835527700926",
+    "MetalnessMap": "rbxassetid://70391749597333"
+   }
+  },
+  {
+   "Name": "Manteau",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://76096761913093",
+    "RoughnessMap": "rbxassetid://98606943554280",
+    "NormalMap": "rbxassetid://96275348036840"
+   }
+  },
+  {
+   "Name": "Microscope",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://72255387917582",
+    "NormalMap": "rbxassetid://114099741935695",
+    "RoughnessMap": "rbxassetid://129456317688486",
+    "MetalnessMap": "rbxassetid://118606786428175"
+   }
+  },
+  {
+   "Name": "Miroir",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://124601183310964",
+    "NormalMap": "rbxassetid://127380914969005",
+    "RoughnessMap": "rbxassetid://122111648371847",
+    "MetalnessMap": "rbxassetid://75881093882572"
+   }
+  },
+  {
+   "Name": "Neon",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://84082505849026",
+    "RoughnessMap": "rbxassetid://86090749486187",
+    "MetalnessMap": "rbxassetid://110387000862723",
+    "NormalMap": "rbxassetid://118520226482734"
+   }
+  },
+  {
+   "Name": "Panier",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://85364615988629",
+    "NormalMap": "rbxassetid://85910781791438",
+    "RoughnessMap": "rbxassetid://80438826299779"
+   }
+  },
+  {
+   "Name": "Patere",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://118890225935603",
+    "RoughnessMap": "rbxassetid://91057040947588",
+    "MetalnessMap": "rbxassetid://104267785720977",
+    "NormalMap": "rbxassetid://89336603216553"
+   }
+  },
+  {
+   "Name": "Peluche",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://76334242802580",
+    "RoughnessMap": "rbxassetid://91286895025815",
+    "NormalMap": "rbxassetid://72512809352621"
+   }
+  },
+  {
+   "Name": "Pendulette",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://123382240457728",
+    "NormalMap": "rbxassetid://115836786476237",
+    "RoughnessMap": "rbxassetid://89835935102283",
+    "MetalnessMap": "rbxassetid://108540318847077"
+   }
+  },
+  {
+   "Name": "Pharmacie",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://74925368275336",
+    "RoughnessMap": "rbxassetid://122568882245961",
+    "MetalnessMap": "rbxassetid://118889832305487",
+    "NormalMap": "rbxassetid://76528168141220"
+   }
+  },
+  {
+   "Name": "PileLivres",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://134980692860429",
+    "RoughnessMap": "rbxassetid://74253502866151",
+    "NormalMap": "rbxassetid://79591431029111"
+   }
+  },
+  {
+   "Name": "Pilier",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://111080094922418",
+    "RoughnessMap": "rbxassetid://139203208450856",
+    "MetalnessMap": "rbxassetid://105094250784918",
+    "NormalMap": "rbxassetid://75864579036033"
+   }
+  },
+  {
+   "Name": "Placard",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://73808252931095",
+    "NormalMap": "rbxassetid://95019277555106",
+    "RoughnessMap": "rbxassetid://76409314469767",
+    "MetalnessMap": "rbxassetid://100982796484386"
+   }
+  },
+  {
+   "Name": "Planche",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://83205397567218",
+    "RoughnessMap": "rbxassetid://108750434609185",
+    "MetalnessMap": "rbxassetid://120679453239613",
+    "NormalMap": "rbxassetid://98475075678943"
+   }
+  },
+  {
+   "Name": "PlanteMorte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://95464593988203",
+    "RoughnessMap": "rbxassetid://119142360831010",
+    "NormalMap": "rbxassetid://75488367016418"
+   }
+  },
+  {
+   "Name": "Poele",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://122948524881800",
+    "NormalMap": "rbxassetid://127837164809387",
+    "RoughnessMap": "rbxassetid://94058751121874",
+    "MetalnessMap": "rbxassetid://83638063580720"
+   }
+  },
+  {
+   "Name": "PoeleFonte",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://107673294305577",
+    "NormalMap": "rbxassetid://92643166401585",
+    "RoughnessMap": "rbxassetid://105519192314391",
+    "MetalnessMap": "rbxassetid://140157512059028"
+   }
+  },
+  {
+   "Name": "Portail",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://92412737943414",
+    "NormalMap": "rbxassetid://125187289058178",
+    "RoughnessMap": "rbxassetid://112096329059423",
+    "MetalnessMap": "rbxassetid://106784907559758"
+   }
+  },
+  {
+   "Name": "PorteBois",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://82483462182297",
+    "RoughnessMap": "rbxassetid://71517071337222",
+    "MetalnessMap": "rbxassetid://125203944812154",
+    "NormalMap": "rbxassetid://93610675899740"
+   }
+  },
+  {
+   "Name": "PorteWC",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://110127414348085",
+    "RoughnessMap": "rbxassetid://110696372175743",
+    "MetalnessMap": "rbxassetid://129555167936520",
+    "NormalMap": "rbxassetid://109007312675112"
+   }
+  },
+  {
+   "Name": "Portemanteau",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://135936035533897",
+    "RoughnessMap": "rbxassetid://123260863037732",
+    "NormalMap": "rbxassetid://79113690392379"
+   }
+  },
+  {
+   "Name": "PoteauLinge",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://97807667541725",
+    "RoughnessMap": "rbxassetid://104206408812724",
+    "NormalMap": "rbxassetid://115061728109257"
+   }
+  },
+  {
+   "Name": "PoteauRampe",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://77557634934025",
+    "RoughnessMap": "rbxassetid://105648388333151",
+    "NormalMap": "rbxassetid://138247460485460"
+   }
+  },
+  {
+   "Name": "Pupitre",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://77338947620610",
+    "RoughnessMap": "rbxassetid://100094574233511",
+    "MetalnessMap": "rbxassetid://91604448965069",
+    "NormalMap": "rbxassetid://72916234818311"
+   }
+  },
+  {
+   "Name": "Radiateur",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://109903459892054",
+    "RoughnessMap": "rbxassetid://79500164399384",
+    "MetalnessMap": "rbxassetid://79514825778999",
+    "NormalMap": "rbxassetid://109901390650729"
+   }
+  },
+  {
+   "Name": "Radio",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://137040968255808",
+    "RoughnessMap": "rbxassetid://102655045609145",
+    "MetalnessMap": "rbxassetid://110746557296961",
+    "NormalMap": "rbxassetid://107419166552918"
+   }
+  },
+  {
+   "Name": "Rambarde",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://72153942696028",
+    "RoughnessMap": "rbxassetid://126337040231081",
+    "NormalMap": "rbxassetid://118978625245540"
+   }
+  },
+  {
+   "Name": "Rat",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://91172081344522",
+    "NormalMap": "rbxassetid://137868708967367",
+    "RoughnessMap": "rbxassetid://109980699603046",
+    "MetalnessMap": "rbxassetid://76561305003748"
+   }
+  },
+  {
+   "Name": "RayonBocaux",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://79786260126297",
+    "RoughnessMap": "rbxassetid://96841961659106",
+    "MetalnessMap": "rbxassetid://129094368461131",
+    "NormalMap": "rbxassetid://118781219208868"
+   }
+  },
+  {
+   "Name": "RayonCaisses",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://133192535020143",
+    "RoughnessMap": "rbxassetid://116667556560784",
+    "MetalnessMap": "rbxassetid://127324944662768",
+    "NormalMap": "rbxassetid://129146343604837"
+   }
+  },
+  {
+   "Name": "RayonClasseurs",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://93707631191755",
+    "RoughnessMap": "rbxassetid://118177162917553",
+    "MetalnessMap": "rbxassetid://126419227438703",
+    "NormalMap": "rbxassetid://136099806308486"
+   }
+  },
+  {
+   "Name": "RayonLivres",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://76596275368194",
+    "RoughnessMap": "rbxassetid://140722621736960",
+    "MetalnessMap": "rbxassetid://73055933564108",
+    "NormalMap": "rbxassetid://132874321736500"
+   }
+  },
+  {
+   "Name": "Refectoire10",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://120445993375387",
+    "RoughnessMap": "rbxassetid://123596800471274",
+    "NormalMap": "rbxassetid://117494105288123"
+   }
+  },
+  {
+   "Name": "Refectoire16",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://85035734804455",
+    "RoughnessMap": "rbxassetid://137026327704782",
+    "NormalMap": "rbxassetid://71152306922700"
+   }
+  },
+  {
+   "Name": "Registre",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://108391071136647",
+    "RoughnessMap": "rbxassetid://126854862289642",
+    "MetalnessMap": "rbxassetid://138927944980446",
+    "NormalMap": "rbxassetid://126216164608144"
+   }
+  },
+  {
+   "Name": "Reveil",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://88861138535626",
+    "NormalMap": "rbxassetid://100694329528358",
+    "RoughnessMap": "rbxassetid://113859526059461",
+    "MetalnessMap": "rbxassetid://104705829034950"
+   }
+  },
+  {
+   "Name": "Reverbere",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://132339436372774",
+    "RoughnessMap": "rbxassetid://140274667201148",
+    "MetalnessMap": "rbxassetid://112244823781511",
+    "NormalMap": "rbxassetid://118480858303247"
+   }
+  },
+  {
+   "Name": "RideauHopital",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://99264749306162",
+    "RoughnessMap": "rbxassetid://76817931494758",
+    "MetalnessMap": "rbxassetid://134851720037409",
+    "NormalMap": "rbxassetid://81323485337491"
+   }
+  },
+  {
+   "Name": "Rouet",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://79725598660883",
+    "NormalMap": "rbxassetid://126422965786489",
+    "RoughnessMap": "rbxassetid://74446841589400",
+    "MetalnessMap": "rbxassetid://78309969263815"
+   }
+  },
+  {
+   "Name": "SeauBois",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://112043956027425",
+    "NormalMap": "rbxassetid://104906692376691",
+    "RoughnessMap": "rbxassetid://117308550430146",
+    "MetalnessMap": "rbxassetid://135116324240853"
+   }
+  },
+  {
+   "Name": "SeauFer",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://70542765317136",
+    "RoughnessMap": "rbxassetid://98635264500256",
+    "MetalnessMap": "rbxassetid://99414322303174",
+    "NormalMap": "rbxassetid://138017307214679"
+   }
+  },
+  {
+   "Name": "Serviette",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://138987063656553",
+    "RoughnessMap": "rbxassetid://123969847579642",
+    "NormalMap": "rbxassetid://121190150304250"
+   }
+  },
+  {
+   "Name": "Sonnerie",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://133041085901390",
+    "RoughnessMap": "rbxassetid://70375476305747",
+    "MetalnessMap": "rbxassetid://86025667278066",
+    "NormalMap": "rbxassetid://109219947451080"
+   }
+  },
+  {
+   "Name": "Statue",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://124410623366445",
+    "NormalMap": "rbxassetid://110517496423638",
+    "RoughnessMap": "rbxassetid://101767684307753",
+    "MetalnessMap": "rbxassetid://102725052413229"
+   }
+  },
+  {
+   "Name": "TableBasse",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://72651242329284",
+    "NormalMap": "rbxassetid://132168615468665",
+    "RoughnessMap": "rbxassetid://70648940934895",
+    "MetalnessMap": "rbxassetid://72087490370963"
+   }
+  },
+  {
+   "Name": "TableDeChevet",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://101250702157437",
+    "NormalMap": "rbxassetid://86730515720107",
+    "RoughnessMap": "rbxassetid://71965914709045",
+    "MetalnessMap": "rbxassetid://91577968635849"
+   }
+  },
+  {
+   "Name": "Tabouret",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://119516790874327",
+    "NormalMap": "rbxassetid://70665810729277",
+    "RoughnessMap": "rbxassetid://118241271172528",
+    "MetalnessMap": "rbxassetid://132018989952886"
+   }
+  },
+  {
+   "Name": "TabouretBas",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://91341544891820",
+    "NormalMap": "rbxassetid://70844993062401",
+    "RoughnessMap": "rbxassetid://103856642122297",
+    "MetalnessMap": "rbxassetid://133360592340285"
+   }
+  },
+  {
+   "Name": "TelephoneNoir",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://93177092950355",
+    "RoughnessMap": "rbxassetid://118536183277250",
+    "MetalnessMap": "rbxassetid://106335012630319",
+    "NormalMap": "rbxassetid://92599470966231"
+   }
+  },
+  {
+   "Name": "TombeCroix",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://109380740574513",
+    "RoughnessMap": "rbxassetid://110950932198230",
+    "NormalMap": "rbxassetid://110296282653794"
+   }
+  },
+  {
+   "Name": "TombeDalle",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://93821431505927",
+    "RoughnessMap": "rbxassetid://86991820396799",
+    "MetalnessMap": "rbxassetid://76937110897086",
+    "NormalMap": "rbxassetid://133227485006940"
+   }
+  },
+  {
+   "Name": "TombeStele",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://72509181094056",
+    "RoughnessMap": "rbxassetid://139549379950960",
+    "NormalMap": "rbxassetid://81290255324151"
+   }
+  },
+  {
+   "Name": "Tonneau",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://131411236602215",
+    "NormalMap": "rbxassetid://119428463731469",
+    "RoughnessMap": "rbxassetid://88065003196959",
+    "MetalnessMap": "rbxassetid://110514410639431"
+   }
+  },
+  {
+   "Name": "Vaisselier",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://127342590081152",
+    "RoughnessMap": "rbxassetid://88869275711595",
+    "MetalnessMap": "rbxassetid://100374118434896",
+    "NormalMap": "rbxassetid://85949896628772"
+   }
+  },
+  {
+   "Name": "Valise",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://79610489299047",
+    "RoughnessMap": "rbxassetid://98103025948443",
+    "MetalnessMap": "rbxassetid://100638890699497",
+    "NormalMap": "rbxassetid://121398480573092"
+   }
+  },
+  {
+   "Name": "Valises",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://85575876563694",
+    "RoughnessMap": "rbxassetid://140326416080194",
+    "MetalnessMap": "rbxassetid://116363396968662",
+    "NormalMap": "rbxassetid://89723272101900"
+   }
+  }
+ ]
 }

@@ -114,29 +114,17 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
 
 ## Rendu (« shaders »)
 
-Objectif : un rendu crade et granuleux de jeu d'horreur rétro (dans l'esprit de Buckshot Roulette, sans le copier), et du relief partout sans modèles 3D lourds. Roblox n'a pas de vrais shaders : pas de pixelisation de l'image ni d'aberration chromatique. On combine donc trois choses.
+Demande du créateur : « améliore le filtre qui rend la qualité plus belle, rends les textures plus détaillées, rends vraiment tout plus beau ». L'ancien rendu rétro (lignes de balayage, gros grain) est remplacé par une image **propre et réaliste, dans l'esprit d'un film d'époque** : Roblox n'a pas de vrais shaders, on combine donc lumière, matières et calques légers.
 
-- **Étalonnage plus dur :**
-  - contraste fort, couleurs ternes et teinte vert-de-gris de néon d'hôpital ;
-  - halo (bloom) plus marqué autour des néons et de la lampe ;
-  - léger flou au loin (au-delà de ~55 studs), qui se fond dans la brume.
-- **Matériaux en relief :**
-  - le plâtre, le carrelage, le parquet, le bois, le métal, le béton et le tissu ont leurs propres textures :
-    - couleur claire (la couleur de chaque pièce reste visible, multipliée par la texture) ;
-    - relief (normal map) ;
-    - brillance (rugosité, et métal pour le métal).
-  - Ce qu'on voit :
-    - fissures, coulures et taches d'eau sur le plâtre ;
-    - joints et carreaux ébréchés ;
-    - lattes et veines du bois ;
-    - métal brossé avec des plaques de rouille ;
-    - pores du béton, trame du tissu.
-  - Les textures sont générées par un script (aucun modèle de plus) : le relief ne coûte rien en performances.
-- **Calques « pellicule » sur l'écran (sous le HUD) :**
-  - des lignes de balayage et une trame fine ;
-  - un grain qui bouge 24 fois par seconde ;
-  - des coins assombris.
-- **En poursuite :** le grain s'épaissit, l'image se durcit et rougit un peu, en plus de la vignette rouge.
+- **Éclairage « réaliste » de Roblox** (LightingStyle Realistic, qualité de lumière prioritaire) : ombres douces, matières qui réagissent à la lampe torche, reflets sur le parquet ciré et le carrelage.
+- **Étalonnage :** couleurs ternes un peu vertes, contraste doux, halo fin autour des lampes, léger flou au loin qui se fond dans la brume. **Chaque étage a sa teinte** (`Config.Rendu.Ambiances`) : cave plus chaude et rouillée, étage plus froid, grenier bleu nuit, parloir plus doré ; on glisse de l'une à l'autre en changeant d'étage.
+- **La lumière vit** (`LumiereController`, calculs dans `Shared/Lumiere`) :
+  - la lampe torche **rebondit** : le mur ou le sol éclairé renvoie un peu de sa couleur sur la pièce ;
+  - **les yeux s'habituent au noir** : quand la lampe est éteinte, on distingue peu à peu les formes tout près de soi ;
+  - un **halo de poussière** sous les lampes allumées, et des **rayons de lune** à travers les fenêtres.
+- **Matières scannées** (Poly Haven, CC0) : 24 matériaux pris sur de vrais murs et de vrais sols. Plâtre usé, écaillé ou abîmé et papier peint selon les pièces, parquet en point de Hongrie, planches, carrelage usé, damier, tomettes, dalles de pierre, béton sale, vieux mur de pierre à la cave et autour du parc, brique, ardoises, pavés, terre et feuilles mortes dehors, tôle, marbre, lambris, tapis, lin. La couleur de chaque pièce les teinte, donc l'ambiance d'avant reste.
+- **Calques sur l'écran (sous le HUD) :** un grain de pellicule très fin (20 images par seconde) et des coins assombris, sans lignes de balayage.
+- **En poursuite :** le grain s'épaissit, les coins se resserrent, l'image se durcit et rougit un peu, en plus de la vignette rouge.
 - Tous les réglages sont dans `Config.Rendu`.
 
 ## Les cachettes
@@ -384,7 +372,7 @@ Décision du créateur : un téléphone qui sonne dans le bureau, une porte qui 
 
 - **Le téléphone du bureau du surveillant** (vieux téléphone à cadran en bakélite, sur son bureau) sonne **une fois par partie** : quand un joueur passe à moins de 28 studs, ou tout seul entre 2 min 30 et 4 min 20. Le combiné tremble sur sa fourche. **Moui entend la sonnerie** (34 studs) et vient voir. On peut **décrocher** (E) : la sonnerie s'arrête, et on entend au bout du fil une respiration lourde, puis tout bas « Moui. » Sinon il se tait au bout de 18 s.
 - **La porte qui claque toute seule :** deux fois par partie au plus (70 s d'écart), une porte ouverte **devant un joueur** (7 à 24 studs, qu'il voit) claque d'un coup après un courant d'air glacé. Moui n'y fait pas attention (ce n'est la faute de personne) ; on la rouvre normalement.
-- **La silhouette au bout du couloir :** une fois par partie et par joueur, quand on avance seul dans le calme (Moui en ronde à plus de 45 studs), **le fantôme d'une petite fille** se tient immobile au bout de la ligne de vue (26 à 70 studs). Décision du créateur : un vrai modèle 3D, plus des formes simples. Une fillette maigre et pâle (corps d'après MakeHuman, CC0), pieds nus, en longue chemise de nuit ivoire usée aux manches évasées et à l'ourlet déchiré, de longs cheveux noirs mouillés qui lui cachent le visage, la tête un peu penchée, les bras le long du corps ; ses yeux luisent faiblement à travers les mèches, une lueur froide l'entoure. **Elle n'existe que chez soi** (les coéquipiers ne la voient pas). Elle disparaît quand on la fixe un instant (chuchotement d'enfant), quand on s'approche, ou au bout de 5 s.
+- **La silhouette au bout du couloir :** une fois par partie et par joueur, quand on avance seul dans le calme (Moui en ronde à plus de 45 studs), **le fantôme d'une petite fille** se tient immobile au bout de la ligne de vue (26 à 70 studs). Décision du créateur : un vrai modèle 3D, plus des formes simples. Une fillette maigre et pâle (corps d'après MakeHuman, CC0), pieds nus, en longue chemise de nuit ivoire usée, à col froncé et à l'ourlet déchiré, de longs cheveux noirs mouillés de chaque côté du visage ; ses yeux luisent faiblement, une lueur froide l'entoure. **Elle est animée** (demande du créateur) : elle nous tourne presque le dos, le corps immobile ; après un instant, **sa tête pivote très lentement vers nous**, bien plus loin que la normale, les yeux relevés, en se penchant un peu sur le côté, avec de petits à-coups. Dès qu'elle nous fixe et qu'on la regarde, un dernier coup de tête sec, et elle n'est plus là. **Elle n'existe que chez soi** (les coéquipiers ne la voient pas). Elle disparaît quand on la fixe un instant (chuchotement d'enfant), quand on s'approche, ou au bout de 11 s.
 
 Décision du créateur : « rajoute d'autres frissons dans l'internat ». Cinq nouveaux, pour que deux parties ne se ressemblent pas.
 
@@ -457,7 +445,6 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
 - Objets laissés là : chaussures, valises (le parloir garde celles des nouveaux), cubes à lettres, ours en peluche (un lit sur cinq environ, il lui manque un œil), poupées de porcelaine fêlées, bouteilles, seaux, horloges arrêtées, ampoules mortes au bout de leur fil. Quelques **bougies allumées** (chapelle, grenier, cave, bibliothèque...) : quelqu'un vit encore ici. Elles restent allumées pendant les coupures de courant.
 - **Couloirs** : de vieilles conduites courent sous le plafond (rouillées à la cave et à la chaufferie), un long tapis rouge usé à liseré doré court au milieu (coupé là où le sol grince ou qu'il y a du verre, pour ne pas cacher les indices), des panneaux de liège avec des feuilles punaisées, une sonnerie d'école rouge. Au-dessus de chaque porte, une **plaque émaillée bleue** porte le nom de la pièce (« RÉFECTOIRE », « DORTOIR A »…) : on se repère mieux.
 - Tapis à liseré doré, médaillon et franges ; pupitre du registre mouluré, lampe à huile ronde.
-- Meubles plus fins : pommeaux et drap rabattu des lits, armoires à panneaux et fronton, casiers numérotés, chaises à barreaux, fauteuils capitonnés, horloge comtoise avec cadran peint, balancier et poids.
 - Le calendrier est arrêté au **23 novembre 1963** (la nuit où tout a basculé, à recouper avec les pages).
 - Les images (taches, dessins, affiches) sont dessinées par `tools/gen_decals.py` : rien n'est copié d'un autre jeu ni d'une œuvre existante.
 - **Les tableaux sont de vraies peintures à l'huile** (décision du créateur : des têtes qui ressemblent vraiment à des personnes, plus des bonshommes) : `tools/gen_tableaux.py` part d'un **vrai visage scanné** (CC-BY, voir `CREDITS.md`), le coiffe, le rase ou lui pousse une barbe, l'habille, l'éclaire comme un portrait de peintre (lumière de côté, fond sombre), puis peint l'image (aplats, coups de pinceau, vernis jauni, toile, craquelures, crasse). Quatre portraits, des personnages inventés :
@@ -466,9 +453,12 @@ Décision du créateur : des badges comme « première évasion », « sortir sa
   - **le directeur** : cheveux plaqués, moustache, lunettes rondes où brille un reflet qui cache ses yeux (son bureau, hall, bibliothèque) ;
   - **le fondateur gratté** : le même tableau, yeux crevés au couteau et toile entaillée (bureau du surveillant, galerie).
   - Paysages : **l'internat la nuit** (la grande façade de brique vue du portail entrouvert : fenêtres presque toutes noires, quelques-unes allumées, et dans l'une d'elles une silhouette qui regarde ; arbres morts, brume au sol, ciel d'orage et éclair) et **la mer en tempête** (houle, écume, trois-mâts couché par une lame, phare sur son rocher, lune voilée).
-- **Vrais modèles 3D** (modèles libres retravaillés, voir `CREDITS.md`) : les **fauteuils** deviennent de vieux fauteuils de damas rouge sombre, le **parloir** a un canapé de cuir usé à la place d'un banc, et des **crânes jaunis** traînent dans la chapelle, les archives, le grenier et la cave. Ils sont seulement décoratifs : les collisions restent celles des formes simples d'avant (invisibles), et si un modèle ne charge pas, la forme simple reste visible.
-- **Meubles d'époque** (Poly Haven, domaine public CC0) : toutes les **chaises** de bois, y compris celles renversées dans les couloirs ; dans les dortoirs, des **tables de chevet** à la peinture bleue écaillée ; dans la chambre du surveillant, un **lit gothique** sculpté surélevé sur des cales (on voit qu'on peut s'y glisser) et ses deux chevets ; un vrai **fauteuil roulant** à l'infirmerie ; une **horloge comtoise** au parloir ; deux **bustes de marbre** sur socle de chaque côté de l'horloge de la galerie. Les meubles modernes (chaise en plastique, pupitre à tubes d'acier) ont été écartés : l'internat est ancien. L'horloge de la galerie garde ses formes simples, parce que son balancier bouge quand elle sonne treize coups.
-- Sketchfab : prévu pour d'autres objets (cheval à bascule, piano…), seulement CC0 ou CC-BY ; le téléchargement attend que la clé Sketchfab soit réenregistrée dans l'environnement. En attendant, les modèles viennent de la collection libre de Khronos (CC0 / CC-BY).
+- **De vrais modèles 3D partout** (demande du créateur : « remplace aussi les autres meubles et à peu près tout par de vrais modèles 3D ») : 143 modèles, plus de 1 100 posés sur la carte.
+  - **53 viennent de Poly Haven** (libres, CC0), 3 de Khronos (dont canapé et fauteuils CC-BY), choisis pour ressembler à 1963 : armoires gothiques, lits de fer, vaisselier, commodes, comtoise, chaise à bascule, rouet, statue voilée de la chapelle, poste de radio, microscope, lampes à pétrole, tonneaux, valises, grille du parc... Les meubles modernes (chaise en plastique, tubes d'acier) sont écartés.
+  - **Les 87 autres sont fabriqués pour le jeu** par nos scripts (atelier Blender : bois tourné, tubes, tissus vraiment simulés, usure sur les arêtes et crasse dans les creux) : casiers, bureaux, tables du réfectoire dressées, rayonnages remplis, lavabos, cabinets, douches, cages, fourneaux, chaudière, groupe électrogène, téléphone, portes, fenêtres (certaines condamnées par des planches), autel, meubles sous des draps, tombes, arbres morts, balançoire...
+  - **Coins mis en scène :** au grenier, une chaise à bascule face à un cheval de bois, un rouet et une hache plantée dans une caisse ; à la chaufferie, un fût percé où couvent encore des **braises** ; dans la cuisine, un tonneau avec sa lampe et un rat le long du mur ; dans la loge, un poste de radio.
+  - **Rien ne change pour jouer :** les collisions et les cachettes restent celles des formes simples d'avant (invisibles) ; si un modèle ne charge pas, la forme simple reste visible. Le balancier de l'horloge de la galerie, les flammes et les vitres sont gardés.
+  - **Fluidité :** chaque modèle a un budget de triangles (`tools/atelier.py`), serré pour ceux qu'on voit en dizaines d'exemplaires ; le relief est dans les textures.
 
 ## La page du jeu sur Roblox (icône et miniatures)
 

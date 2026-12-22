@@ -503,7 +503,7 @@ function Builder:wallSpan(frame: (number, number) -> CFrame, s: number, e: numbe
 	self:part(g, "Mur", upper, frame(mid, band + (h - band) / 2), top[1], top[2], { MaterialVariant = top[3] })
 	self:part(g, "Soubassement", lower, frame(mid, band / 2), low[1], low[2], { MaterialVariant = low[3] })
 	self:part(g, "Cimaise", Vector3.new(len, 0.3, t + 0.3), frame(mid, band), M.Wood, C.BoisSombre)
-	self:part(g, "Plinthe", Vector3.new(len, 0.6, t + 0.2), frame(mid, 0.3), M.Wood, C.Plinthe)
+	self:part(g, "Plinthe", Vector3.new(len - 0.02, 0.6, t + 0.2), frame(mid, 0.3), M.Wood, C.Plinthe)
 end
 
 --[[
@@ -522,7 +522,9 @@ function Builder:wall(w: { From: { number }, To: { number }, Doors: { any }? })
 	table.sort(doors, function(a, b)
 		return a.At < b.At
 	end)
-	local cursor = a0 - self.thickness / 2
+	-- Un cheveu de moins que la demi-épaisseur : deux faces au même endroit scintillent.
+	local reach = self.thickness / 2 - 0.02
+	local cursor = a0 - reach
 	local skin = self:wallSkin()
 	for _, d in doors do
 		local s, e = d.At - d.Width / 2, d.At + d.Width / 2
@@ -541,7 +543,7 @@ function Builder:wall(w: { From: { number }, To: { number }, Doors: { any }? })
 		self:doorway(frame, d)
 		cursor = e
 	end
-	self:wallSpan(frame, cursor, a1 + self.thickness / 2)
+	self:wallSpan(frame, cursor, a1 + reach)
 end
 
 function Builder:doorway(frame: (number, number) -> CFrame, d: any)
@@ -2816,7 +2818,7 @@ function Builder:brazier(cf: CFrame)
 		0.2,
 		2.2,
 		0,
-		2.4,
+		3.6,
 		0,
 		M.Neon,
 		Color3.fromRGB(190, 62, 18),
@@ -2827,7 +2829,7 @@ function Builder:brazier(cf: CFrame)
 	light.Color = Color3.fromRGB(255, 110, 45)
 	light.Range = 12
 	light.Brightness = 0.9
-	light.Shadows = true
+	light.Shadows = false -- le bord du fût la cacherait
 	light.Parent = embers
 	return m
 end
@@ -3236,7 +3238,7 @@ function Builder:generator(cf: CFrame)
 	box(m, "CableBatterie", Vector3.new(0.08, 1.2, 0.08), 2.4, 1.5, -0.62, M.Rubber, C.Fonte)
 	box(m, "Compteur", Vector3.new(0.34, 0.2, 0.05), 0.8, 1.86, -1.08, M.SmoothPlastic, C.Fonte)
 	Builder.keep(handle)
-	self:meshSpot(engine, "GenerateurMoteur", cf, true)
+	self:meshSpot(engine, "GroupeMoteur", cf, true)
 	for _, p in m:GetChildren() do
 		if
 			table.find(
@@ -3530,7 +3532,7 @@ function Builder:telephone(cf: CFrame): Model
 	end
 	self:box(m, "Fil", cf, Vector3.new(0.05, 0.05, 0.5), 0.62, 0.2, 0.35, M.SmoothPlastic, black, show)
 	m.PrimaryPart = base
-	self:meshSpot(m, "Telephone", cf, true)
+	self:meshSpot(m, "TelephoneNoir", cf, true)
 	return m
 end
 

@@ -23,6 +23,7 @@ local Pose3D = require(ReplicatedStorage.Shared.Pose3D)
 local DecorService = {}
 
 local TAG = "ModeleDecor"
+local SMALL = 1.4 -- diagonale (studs) en dessous de laquelle un modèle ne fait pas d'ombre
 
 -- Pièces de l'ébauche `holder`, sans celles des ébauches rangées dedans.
 local function own(holder: Instance, visit: (Instance) -> ())
@@ -64,7 +65,8 @@ local function dress(pose: BasePart, mesh: Model)
 					part.Color = tint
 				end
 			end
-			if pose:GetAttribute("SansOmbre") then
+			-- Les bibelots n'ont pas d'ombre : elle ne se verrait pas et coûte cher.
+			if pose:GetAttribute("SansOmbre") or part.Size.Magnitude < SMALL then
 				part.CastShadow = false
 			end
 		end

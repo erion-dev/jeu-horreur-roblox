@@ -109,7 +109,9 @@ local function halo(part: BasePart, light: Light, from: CFrame, to: CFrame, w0: 
 	halos[part] = { Part = part, Light = light, Beam = beam, Full = math.max(light.Brightness, 0.01), Base = base }
 end
 
-local function collect()
+-- Lampes et fenêtres de la carte pas encore équipées ; renvoie combien il y en avait.
+local function collect(): number
+	local found = 0
 	local folders = {}
 	for _, name in { "Internat", "Parloir" } do
 		local map = workspace:FindFirstChild(name)
@@ -127,6 +129,7 @@ local function collect()
 				local at = CFrame.new(part.Position)
 				local w0, w1 = if bulb then 0.9 else 3.4, if bulb then 7 else 9.5
 				halo(part, light, at, at * CFrame.new(0, -H.Longueur, 0), w0, w1, H.Lampe)
+				found += 1
 			end
 		end
 		for _, part in map:GetDescendants() do
@@ -135,10 +138,12 @@ local function collect()
 				if moon and part.Name == "Vitre" then
 					local face = part.CFrame
 					halo(part, moon, face, face * CFrame.new(0, -4.5, -H.Longueur * 0.9), 4.2, 6.5, H.Fenetre)
+					found += 1
 				end
 			end
 		end
 	end
+	return found
 end
 
 -- Les halos assez proches pour être vus (les autres sont éteints).
@@ -180,9 +185,11 @@ function LumiereController.Start()
 	if id and id ~= 0 then
 		texture = `rbxassetid://{id}`
 		task.spawn(function()
-			while true do
-				collect()
-				task.wait(20) -- (carte reconstruite ou arrivée après coup)
+			-- La carte arrive peu à peu : on repasse jusqu'à ne plus rien trouver de nouveau.
+			local calm = 0
+			while calm < 4 do
+				calm = if collect() > 0 then 0 else calm + 1
+				task.wait(4 + calm * 4)
 			end
 		end)
 	end

@@ -42,16 +42,8 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "Ambient": [
-          0.05,
-          0.051,
-          0.056
-        ],
-        "OutdoorAmbient": [
-          0.05,
-          0.054,
-          0.072
-        ],
+        "Ambient": [0.05, 0.051, 0.056],
+        "OutdoorAmbient": [0.05, 0.054, 0.072],
         "Brightness": 0,
         "ClockTime": 0,
         "GlobalShadows": true,
@@ -73,16 +65,8 @@
         "$properties": {
           "Density": 0.34,
           "Offset": 0.1,
-          "Color": [
-            0.08,
-            0.08,
-            0.09
-          ],
-          "Decay": [
-            0.03,
-            0.03,
-            0.04
-          ],
+          "Color": [0.08, 0.08, 0.09],
+          "Decay": [0.03, 0.03, 0.04],
           "Glare": 0,
           "Haze": 0
         }
@@ -93,11 +77,7 @@
           "Saturation": -0.16,
           "Contrast": 0.13,
           "Brightness": -0.006,
-          "TintColor": [
-            0.98,
-            0.985,
-            0.95
-          ]
+          "TintColor": [0.98, 0.985, 0.95]
         }
       },
       "Halo": {
@@ -120,7 +100,333 @@
     },
     "MaterialService": {
       "$properties": {
-        "Use2022Materials": true
+        "Use2022Materials": true,
+        "PlasterName": "PlatreUse",
+        "BrickName": "BriqueUsee",
+        "CeramicTilesName": "FaienceMurale",
+        "WoodPlanksName": "PlanchesUsees",
+        "WoodName": "BoisUse",
+        "ConcreteName": "BetonSale",
+        "SlateName": "Dalles",
+        "CarpetName": "TapisSale",
+        "CobblestoneName": "Paves",
+        "GroundName": "TerreEtFeuilles",
+        "MarbleName": "MarbreUse",
+        "MetalName": "TolePeinte",
+        "FabricName": "TissuRude"
+      },
+      "PlatreUse": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 11,
+          "ColorMap": "rbxassetid://71429580734948",
+          "NormalMap": "rbxassetid://137677692711549",
+          "RoughnessMap": "rbxassetid://128004779332726"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "PlatreEcaille": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 9,
+          "ColorMap": "rbxassetid://108283190592206",
+          "NormalMap": "rbxassetid://119132030210302",
+          "RoughnessMap": "rbxassetid://80205498189467"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "PlatreAbime": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 12,
+          "ColorMap": "rbxassetid://109905630514872",
+          "NormalMap": "rbxassetid://127946455875717",
+          "RoughnessMap": "rbxassetid://99563032389617"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "PapierPeint": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 9,
+          "ColorMap": "rbxassetid://82913811302181",
+          "NormalMap": "rbxassetid://74366350487033",
+          "RoughnessMap": "rbxassetid://139086625425483"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "MurCave": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 9,
+          "ColorMap": "rbxassetid://140243783587703",
+          "NormalMap": "rbxassetid://85280119569052",
+          "RoughnessMap": "rbxassetid://75368451934067"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "BriqueUsee": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 7,
+          "ColorMap": "rbxassetid://105843917962595",
+          "NormalMap": "rbxassetid://92276423329959",
+          "RoughnessMap": "rbxassetid://110207787971229"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "Ardoises": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://98243196788477",
+          "NormalMap": "rbxassetid://103720887370890",
+          "RoughnessMap": "rbxassetid://136495207236210"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "FaienceMurale": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CeramicTiles",
+          "StudsPerTile": 5.5,
+          "ColorMap": "rbxassetid://120363601412548",
+          "NormalMap": "rbxassetid://96379268863503",
+          "RoughnessMap": "rbxassetid://122851431217179"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "Damier": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CeramicTiles",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://80556627261180",
+          "NormalMap": "rbxassetid://95717034694105",
+          "RoughnessMap": "rbxassetid://116003769935525"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "CarreauxUses": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CeramicTiles",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://135727491602544",
+          "NormalMap": "rbxassetid://99861623656846",
+          "RoughnessMap": "rbxassetid://81525262123465"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "Tomettes": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CeramicTiles",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://103396869110875",
+          "NormalMap": "rbxassetid://113403171345354",
+          "RoughnessMap": "rbxassetid://138033699945566"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "PointDeHongrie": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 9,
+          "ColorMap": "rbxassetid://113089371489788",
+          "NormalMap": "rbxassetid://114170842834826",
+          "RoughnessMap": "rbxassetid://118046964680052"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "PlanchesUsees": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://127641937209355",
+          "NormalMap": "rbxassetid://83463395250078",
+          "RoughnessMap": "rbxassetid://76327506362534"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "BoisUse": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 5,
+          "ColorMap": "rbxassetid://82345830010526",
+          "NormalMap": "rbxassetid://94389869790711",
+          "RoughnessMap": "rbxassetid://138137411706888"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "Lambris": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 7,
+          "ColorMap": "rbxassetid://97837464851357",
+          "NormalMap": "rbxassetid://135845725085575",
+          "RoughnessMap": "rbxassetid://94998361272070"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "BetonSale": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://75585110826756",
+          "NormalMap": "rbxassetid://92398380521821",
+          "RoughnessMap": "rbxassetid://103598616370932"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "BetonFissure": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 11,
+          "ColorMap": "rbxassetid://90621203814032",
+          "NormalMap": "rbxassetid://130877029574317",
+          "RoughnessMap": "rbxassetid://93600127743871"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "Dalles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://98000586440906",
+          "NormalMap": "rbxassetid://79726676956603",
+          "RoughnessMap": "rbxassetid://93057701708374"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "TapisSale": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Carpet",
+          "StudsPerTile": 4,
+          "ColorMap": "rbxassetid://110020422561880",
+          "NormalMap": "rbxassetid://122480240703357",
+          "RoughnessMap": "rbxassetid://87655992716731"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "Paves": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Cobblestone",
+          "StudsPerTile": 9,
+          "ColorMap": "rbxassetid://76066558742603",
+          "NormalMap": "rbxassetid://96066855365020",
+          "RoughnessMap": "rbxassetid://124209161643638"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "TerreEtFeuilles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Ground",
+          "StudsPerTile": 10,
+          "ColorMap": "rbxassetid://103695097556553",
+          "NormalMap": "rbxassetid://130712559316101",
+          "RoughnessMap": "rbxassetid://131611238926097"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "MarbreUse": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Marble",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://132479301594668",
+          "NormalMap": "rbxassetid://134031794057571",
+          "RoughnessMap": "rbxassetid://119191500224523"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
+      },
+      "TolePeinte": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 6,
+          "ColorMap": "rbxassetid://87594774494809",
+          "NormalMap": "rbxassetid://99660765153388",
+          "RoughnessMap": "rbxassetid://111333324496601",
+          "MetalnessMap": "rbxassetid://75321162917297"
+        },
+        "$attributes": {
+          "Motif": "Organic"
+        }
+      },
+      "TissuRude": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Fabric",
+          "StudsPerTile": 2.5,
+          "ColorMap": "rbxassetid://110708398482559",
+          "NormalMap": "rbxassetid://91466783301284",
+          "RoughnessMap": "rbxassetid://117470249326925"
+        },
+        "$attributes": {
+          "Motif": "Regular"
+        }
       }
     },
     "ServerStorage": {

@@ -283,7 +283,7 @@ def generateur_chassis(a):
             a.ball((0.07, 0.07, 0.04), (x, y, -1.075), steel, seg=6)
 
 
-@meuble("GenerateurMoteur", tris=16000)
+@meuble("GroupeMoteur", tris=16000)
 def generateur_moteur(a):
     """Moteur diesel à deux cylindres : bloc, ailettes, volant, lanceur, alternateur,
     réservoir, échappement (la poignée du lanceur reste à part : elle est tirée au jeu)."""
@@ -357,7 +357,7 @@ def jerrican(a):
     a.box((0.24, 0.05, 0.28), (0, 1.55, -0.38), steel, rot=(-18, 0, 0), bevel=0.02)
 
 
-@meuble("Telephone", tris=6000, tex=512)
+@meuble("TelephoneNoir", tris=6000, tex=512)
 def telephone(a):
     """Téléphone de bakélite à cadran : combiné sur sa fourche, cordon tressé."""
     black, ivory = a.mat("faience", (20, 18, 17)), a.mat("faience", (206, 196, 168))

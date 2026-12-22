@@ -150,6 +150,8 @@ for _path in sorted(glob.glob(os.path.join(ASSETS, "models", "decor", "*.json"))
     _key = os.path.splitext(os.path.basename(_path))[0]
     with open(_path, encoding="utf-8") as _file:
         SHEETS[_key] = json.load(_file)
+    if _key in FILES:
+        sys.exit(f"{_key} : ce nom est déjà pris par {FILES[_key][0]}, renommer le modèle.")
     FILES[_key] = (f"models/decor/{_key}.fbx", "model", f"Moui Barley : {_key} (décor). {SHEETS[_key]['credit']}.")
     _maps = next(iter(SHEETS[_key]["surfaces"].values()))
     for _kind, _rel in _maps.items():

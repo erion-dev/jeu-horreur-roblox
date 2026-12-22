@@ -325,25 +325,36 @@ REPÈRES TECHNIQUES
   hauteur ; `Builder.decal(part, clé, face, props?)` pose un Decal d'après `Builder.Images`
   (= `Assets.Images`, réglé par `MapService`) et l'attribut `Image`. Face d'un Decal : sur
   Back, l'image a sa droite vers +X local et son haut vers +Y.
-- Modèles 3D du décor : `python3 tools/gen_decor_models.py [--apercu dossier]` (Blender)
-  télécharge des modèles libres (Khronos glTF Sample Assets, commit figé, et Poly Haven, CC0 ;
-  licences dans `assets/source/khronos/README.md`, `assets/source/polyhaven/README.md` et
-  `CREDITS.md`), les allège, les ternit, met chaque
-  texture directement en couleur de base (seule chose que garde le FBX) et écrit
-  `assets/models/decor/<Clé>.fbx` (devant vers -Z, dessous au milieu) ; `upload_assets.py`
-  les envoie (type Model), `ModelService` (`HEIGHTS` : hauteur en studs) les charge. Sur la
-  carte, `Builder:meshSpot(modèle, clé, cf, cacher)` marque une ébauche en pavés (étiquette
-  `ModeleDecor`, attributs `Modele`, `Cacher`, pièce invisible « Pose ») ; `DecorService`
-  y pose le modèle (sans collision) et rend l'ébauche invisible (ses collisions restent).
-  Utilisés : fauteuils (`Builder:armchair`), canapé du parloir (`Builder:sofa`), crânes
-  (thème `Cranes` de l'habillage), et, de Poly Haven : chaises (`Builder:chair`), tables de
-  chevet (`Builder:nightstand(cf, clé?)`), fauteuil roulant, grand lit (`Builder:bigBed`),
-  horloge du parloir (`Builder:clock(cf, true)`), bustes (`Builder:bust`). Une pièce de
-  l'ébauche avec l'attribut `Garder` reste visible (bougie, socle, cales du lit).
-  Nouveau modèle : `MODELS` de `gen_decor_models.py`, `HEIGHTS` de `ModelService`, `FILES` de
-  `upload_assets.py`, `Builder:meshSpot`, crédits ; `map.test.luau` vérifie le tout.
-  Aperçu en place : `lune run dev/apercu/scene.luau sortie.json meuble <Nom> [distance] [n]`
-  puis `tools/apercu_scene.py` (les vrais modèles sont dessinés dans tous les aperçus).
+- Modèles 3D du décor (143 ; textures couleur, relief, rugosité, métal). Trois fabriques, même
+  sortie : `assets/models/decor/<Clé>.fbx` + fiche `<Clé>.json` (taille en studs, centre, textures,
+  triangles, crédit) et `assets/textures/decor/<Clé>_1_*.jpg` ; devant vers -Z, sol à Y = 0.
+  - `tools/gen_meubles.py` et `tools/gen_objets.py` : meubles et objets faits par script dans
+    l'atelier `tools/atelier.py` (boîtes biseautées, tournage, tubes, tissus simulés, matières
+    `KINDS` d'après Poly Haven, usure et crasse, tout cuit en une image).
+  - `tools/gen_decor_models.py` : modèles libres de Poly Haven (`tools/polyhaven.py`, CC0, MD5
+    vérifiée) et de Khronos (commit figé). Options : `taille`, `tris`, `teinte`, `releve`, `rugueux`,
+    `jette` (matières supprimées, verres opaques par défaut).
+  - Options communes : `--only Clé...`, `--apercu dossier`. Plusieurs à la fois :
+    `tools/lot.sh dossier gen_objets.py Clé...` (4 cœurs, ~20 s à 1 min par modèle).
+  - Triangles : `BUDGETS` de `tools/atelier.py` (9 000 au plus, moins pour ce qui se répète) ;
+    `python3 tools/alleger.py` applique un budget changé sans recuire les textures.
+  - `upload_assets.py` envoie FBX et textures, et écrit `src/server/Map/Modeles.luau` (taille,
+    centre) et `assets/Surfaces.model.json` (une SurfaceAppearance par modèle, dans
+    `ServerStorage.Surfaces` : un script ne peut pas en remplir une, seulement la cloner). Une clé
+    de modèle ne doit porter le nom d'aucun son ni image (l'outil le refuse).
+  - En jeu : `ModelService` charge les modèles (8 à la fois), les remet à leur taille
+    (`Shared/Pose3D.luau`, pur, testé par `dev/tests/pose3d.test.luau`) et les habille.
+    `Builder:meshSpot(modèle, clé, cf, cacher, taille?, teinte?)` marque une ébauche en pavés
+    (étiquette `ModeleDecor`, pièce invisible « Pose » : attributs `Modele`, `Taille` (0 sur un axe
+    = d'origine) ou `Echelle` (un nombre), `Teinte`, `Piece` (nom donné aux pièces du modèle)) ;
+    `Builder:modules` répète un modèle sur une longueur ; `Builder:object(clé, cf, taille, couleur,
+    solide?, échelle?)` pose un objet d'un seul modèle ; `Builder.keep(pièces)` (attribut `Garder`)
+    laisse visible une partie de l'ébauche (flamme, vitre, balancier). `DecorService` pose le modèle
+    sans collision et rend l'ébauche invisible (ses collisions restent) ; sans modèle, elle reste.
+  - Nouveau modèle : une recette dans une fabrique, `Builder:object` ou `meshSpot`,
+    `upload_assets.py`, crédits ; `map.test.luau` vérifie clés et ids. Aperçu en place :
+    `lune run dev/apercu/scene.luau sortie.json meuble <Nom> [distance] [n]` puis
+    `tools/apercu_scene.py`.
 - MCP for Blender (https://github.com/ahujasid/mcp-for-blender, demandé par le créateur) :
   `python3 tools/blender_mcp.py <commande> ['{json}']`. C'est un serveur MCP + une extension
   Blender, pas une skill ; l'extension refuse d'ouvrir son serveur sans fenêtre, alors l'outil
@@ -394,11 +405,15 @@ REPÈRES TECHNIQUES
   (`AmbianceController.Lamps()` / `Wave(lampes, pas, noir)`), Armoire, Balle, Souffle). Sons
   `Coups`, `Claque`, `Balle`, `HorlogeCoups`, `SouffleNuque` : `gen_sons.py --jeu`.
   La silhouette est le modèle « Fillette » (fantôme de petite fille :
-  `python3 tools/gen_fantome.py [--apercu dossier]`, Blender + corps MakeHuman CC0 d'un commit
-  figé, voir `assets/source/makehuman/README.md` ; pièces Peau, Chemise, Cheveux, Yeux colorées
-  par `FrissonController`, hauteur `Config.Frisson.Silhouette.Hauteur`) ; `ModelService` en met
-  une copie dans `ReplicatedStorage.ModelesClient` (modèles que le client clone : table
-  `CLIENT`) ; sans modèle, la silhouette en formes simples reste.
+  `python3 tools/gen_fantome.py [--apercu dossier] [--vues face,tete,tournee,tournee_tete,nuit]`,
+  Blender + corps MakeHuman CC0 d'un commit figé, voir `assets/source/makehuman/README.md`) : un seul
+  maillage à 4 os (Racine > Buste > Cou > Tete), textures `Fillette_*`, fiche
+  `assets/models/Fillette.json` (place des os et des yeux). `Shared/Fantome.luau` (pur : `new`,
+  `aim`, `step`, `jerk`, `snap`, `pose`, `solve` ; `Rest` et `Eyes` recopiés de la fiche, vérifiés par
+  `dev/tests/fantome.test.luau`) calcule la tête qui se tourne vers la caméra ;
+  `FrissonController.poseGirl` l'applique aux Bone (`Config.Frisson.Silhouette` : Attente, Vitesse,
+  Tourne, Penche). `ModelService` en met une copie dans `ReplicatedStorage.ModelesClient` (table
+  `CLIENT`) ; sans modèle ou sans os, la silhouette en formes simples reste.
 - Difficulté (`Config.Difficulte`, `Shared/Difficulte.luau` pur, testé par
   `dev/tests/difficulte.test.luau`) : vote au parloir (`LobbyService` : invites `VoterNuit`
   étiquetées `ChoixInvite`, attribut du Player `Vote`, craie « Votes » des ardoises), attribut de
@@ -550,19 +565,21 @@ REPÈRES TECHNIQUES
   que `rokit.toml`). En jeu, `ModelService` charge les modèles par leur id
   (`InsertService:LoadAsset`, ils doivent appartenir au créateur du jeu) dans
   `ServerStorage.Models` ; `ModelService.Get(nom)` en donne une copie.
-- Rendu : étalonnage, halo et flou lointain dans `default.project.json` (Lighting).
-  - Matériaux en relief :
-    - `python3 tools/gen_textures.py` (numpy + Pillow) génère dans `assets/textures/` les
-      textures raccordables : couleur claire (multipliée par Part.Color, PNG RGB sans
-      alpha), relief (normal map OpenGL), rugosité et métal. Il génère aussi les calques
-      Grain, Trame et Vignette, et la goutte de pluie Goutte (`--seulement goutte` : cette image seule).
-    - `upload_assets.py` les envoie (type Image) et écrit les MaterialVariant dans le nœud
-      `MaterialService` de `default.project.json`. Ce nœud est généré : ne pas le modifier
-      à la main.
-    - Les textures d'un MaterialVariant ne se règlent pas par script : elles doivent être
-      dans le fichier du jeu. Rojo ne connaît pas `MaterialVariant.Pattern`.
-  - Calques d'écran : `RenduController` (images de `Assets.Images`, réglages
-    `Config.Rendu`).
+- Rendu : LightingStyle Realistic, étalonnage, halo et flou lointain dans `default.project.json`
+  (Lighting).
+  - Matériaux scannés (24) : `python3 tools/gen_materiaux.py [--only Nom...] [--planche image.jpg]`
+    (Poly Haven CC0 → `assets/textures/materiaux/` et `materiaux.json` : matériau de base, studs
+    par carreau, motif, `defaut` = remplace le matériau de base partout). Une pièce en choisit un
+    autre par `BasePart.MaterialVariant` (murs et sols : styles de `Builder`). `upload_assets.py`
+    écrit les MaterialVariant dans le nœud `MaterialService` de `default.project.json` (généré : ne
+    pas le modifier à la main ; leurs textures ne se règlent pas par script, `MaterialPattern` si :
+    `MapService` le pose d'après l'attribut `Motif`).
+  - Calques d'écran : `RenduController` (Grain et Vignette de `Assets.Images`, étalonnage
+    `EtalonnageLieu` par étage, réglages `Config.Rendu`). Images Grain, Vignette, Halo, Goutte :
+    `python3 tools/gen_textures.py [--seulement goutte]`.
+  - `LumiereController` (rebond de la lampe torche, yeux qui s'habituent au noir, halos en Beam sous
+    les lampes et rayons de lune aux fenêtres) ; calculs purs `Shared/Lumiere.luau`, testés par
+    `dev/tests/lumiere.test.luau`.
 - Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
   - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto
     Condensed via `Font.new`), éléments communs (touche, étiquette, anneau de progression,
