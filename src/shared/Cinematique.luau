@@ -303,6 +303,11 @@ local function beat(phi: number): number
 		+ g(0.28, 0.014, -0.28)
 		+ g(0.45, 0.05, 0.25)
 end
+-- (Calculée une fois : le moniteur en lit 256 points par image.)
+local BEAT = {}
+for i = 0, 511 do
+	BEAT[i] = beat(i / 512)
+end
 
 ---------------------------------------------------------------------------------------
 
@@ -976,7 +981,7 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 			for k = 0, 3 do
 				local tau = t - (1 - (i - 1 + k / 4) / (n - 1)) * window
 				if tau < DISCONNECT then
-					local v = beat(phaseAt(tau) % 1)
+					local v = BEAT[math.floor(phaseAt(tau) % 1 * 512)]
 					if math.abs(v) > math.abs(best) then
 						best = v
 					end

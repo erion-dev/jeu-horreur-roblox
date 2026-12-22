@@ -121,6 +121,7 @@ export type Set = {
 	pads: { BasePart },
 	line: { BasePart },
 	straps: { { BasePart } }, -- maillons de chaque moitié de sangle
+	traceColor: Color3?, -- couleur de la courbe déjà mise
 	strapsDone: any?, -- dernières positions posées (Infirmerie.apply)
 	buckles: { BasePart },
 	shards: { BasePart },
@@ -801,7 +802,11 @@ local function lay(segments: { BasePart }, points: { Vector3 })
 			b = a + Vector3.new(0, 0, 1e-3)
 			len = 1e-3
 		end
-		seg.Size = Vector3.new(len + math.min(seg.Size.Y * 0.6, len * 0.35), seg.Size.Y, seg.Size.Z)
+		local size = seg.Size
+		local long = len + math.min(size.Y * 0.6, len * 0.35)
+		if math.abs(size.X - long) > 0.01 then -- (redimensionner une pièce coûte cher)
+			seg.Size = Vector3.new(long, size.Y, size.Z)
+		end
 		seg.CFrame = along(a, b)
 	end
 end
@@ -894,10 +899,15 @@ function Infirmerie.apply(set: Set, f: any)
 	for i, dot in set.dots do
 		local u = (i - 1) / (#set.dots - 1)
 		dot.Position = UDim2.fromScale(0.03 + u * 0.68, 0.5 - (trace[i] or 0) * 0.3)
-		dot.BackgroundColor3 = color
+	end
+	if set.traceColor ~= color then
+		set.traceColor = color
+		for _, dot in set.dots do
+			dot.BackgroundColor3 = color
+		end
+		set.rate.TextColor3 = color
 	end
 	set.rate.Text = f.rate
-	set.rate.TextColor3 = color
 	set.spo2.Text = f.spo2
 	set.warn.Visible = f.warn and f.blink
 	set.screenLight.Color = color

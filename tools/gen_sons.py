@@ -1861,6 +1861,8 @@ def load_data(args):
 
 def main():
     args = sys.argv[1:]
+    if any(a.startswith("-") and a not in ("--apercu", "--donnees", "--jeu", "--reveils") for a in args):
+        sys.exit(__doc__)
     folder = args[args.index("--apercu") + 1] if "--apercu" in args else None
     if folder:
         os.makedirs(folder, exist_ok=True)

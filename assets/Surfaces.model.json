@@ -11,6 +11,43 @@
    }
   },
   {
+   "Name": "MouiBarley_Visage",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://84230551909235",
+    "NormalMap": "rbxassetid://118742122834370",
+    "RoughnessMap": "rbxassetid://118050401399312"
+   }
+  },
+  {
+   "Name": "MouiBarley_Corps",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://122573919380338",
+    "NormalMap": "rbxassetid://72306943138509",
+    "RoughnessMap": "rbxassetid://136681244266209"
+   }
+  },
+  {
+   "Name": "MouiBarley_Pantalon",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://130064798689884",
+    "NormalMap": "rbxassetid://108271903576421",
+    "RoughnessMap": "rbxassetid://94631345279037"
+   }
+  },
+  {
+   "Name": "MouiBarley_Attirail",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://112317565631876",
+    "RoughnessMap": "rbxassetid://121413883890125",
+    "MetalnessMap": "rbxassetid://130929741990777",
+    "NormalMap": "rbxassetid://137808201518080"
+   }
+  },
+  {
    "Name": "Ampoule",
    "ClassName": "SurfaceAppearance",
    "Properties": {
@@ -134,6 +171,16 @@
     "NormalMap": "rbxassetid://136837360922687",
     "RoughnessMap": "rbxassetid://71011047150068",
     "MetalnessMap": "rbxassetid://135910862864138"
+   }
+  },
+  {
+   "Name": "BoucleSangle",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://87268395560116",
+    "RoughnessMap": "rbxassetid://81186942671005",
+    "MetalnessMap": "rbxassetid://72729357302512",
+    "NormalMap": "rbxassetid://71824152786428"
    }
   },
   {
@@ -636,6 +683,16 @@
    }
   },
   {
+   "Name": "Electrode",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://99303977717506",
+    "RoughnessMap": "rbxassetid://112132935226899",
+    "MetalnessMap": "rbxassetid://98045512164428",
+    "NormalMap": "rbxassetid://91225830834380"
+   }
+  },
+  {
    "Name": "EtagereMurale",
    "ClassName": "SurfaceAppearance",
    "Properties": {
@@ -683,6 +740,16 @@
     "RoughnessMap": "rbxassetid://135387234592843",
     "MetalnessMap": "rbxassetid://110179870163593",
     "NormalMap": "rbxassetid://93317420742999"
+   }
+  },
+  {
+   "Name": "FlaconPerfusion",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://100801047952849",
+    "RoughnessMap": "rbxassetid://73372394062935",
+    "MetalnessMap": "rbxassetid://105709702944583",
+    "NormalMap": "rbxassetid://139658285466611"
    }
   },
   {
@@ -763,6 +830,16 @@
     "RoughnessMap": "rbxassetid://87645352451941",
     "MetalnessMap": "rbxassetid://80173020858082",
     "NormalMap": "rbxassetid://124184855907403"
+   }
+  },
+  {
+   "Name": "LampeAlarme",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://134449158805436",
+    "RoughnessMap": "rbxassetid://84451533101223",
+    "MetalnessMap": "rbxassetid://129108179927699",
+    "NormalMap": "rbxassetid://110321205283422"
    }
   },
   {
@@ -883,6 +960,16 @@
    }
   },
   {
+   "Name": "MasqueRespirateur",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://85823937697385",
+    "RoughnessMap": "rbxassetid://73048548770831",
+    "MetalnessMap": "rbxassetid://71968949290604",
+    "NormalMap": "rbxassetid://107450156531636"
+   }
+  },
+  {
    "Name": "Microscope",
    "ClassName": "SurfaceAppearance",
    "Properties": {
@@ -900,6 +987,16 @@
     "NormalMap": "rbxassetid://127380914969005",
     "RoughnessMap": "rbxassetid://122111648371847",
     "MetalnessMap": "rbxassetid://75881093882572"
+   }
+  },
+  {
+   "Name": "Moniteur",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://77012531101903",
+    "RoughnessMap": "rbxassetid://103854019429768",
+    "MetalnessMap": "rbxassetid://127812042649495",
+    "NormalMap": "rbxassetid://101662214782646"
    }
   },
   {
@@ -958,6 +1055,16 @@
     "RoughnessMap": "rbxassetid://122568882245961",
     "MetalnessMap": "rbxassetid://118889832305487",
     "NormalMap": "rbxassetid://76528168141220"
+   }
+  },
+  {
+   "Name": "PiedPerfusion",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://91420772981178",
+    "RoughnessMap": "rbxassetid://93781810089832",
+    "MetalnessMap": "rbxassetid://76633669476949",
+    "NormalMap": "rbxassetid://109220404556617"
    }
   },
   {
@@ -1203,6 +1310,16 @@
    }
   },
   {
+   "Name": "Respirateur",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://108864551623138",
+    "RoughnessMap": "rbxassetid://130960813497562",
+    "MetalnessMap": "rbxassetid://121073670373823",
+    "NormalMap": "rbxassetid://97794888982934"
+   }
+  },
+  {
    "Name": "Reveil",
    "ClassName": "SurfaceAppearance",
    "Properties": {
@@ -1243,6 +1360,26 @@
    }
   },
   {
+   "Name": "Sangle",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://98728427082716",
+    "RoughnessMap": "rbxassetid://110106360769289",
+    "MetalnessMap": "rbxassetid://107697420757488",
+    "NormalMap": "rbxassetid://97750375184461"
+   }
+  },
+  {
+   "Name": "SangleBout",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://94546340726319",
+    "RoughnessMap": "rbxassetid://76349247214274",
+    "MetalnessMap": "rbxassetid://80266951759040",
+    "NormalMap": "rbxassetid://95129511762563"
+   }
+  },
+  {
    "Name": "SeauBois",
    "ClassName": "SurfaceAppearance",
    "Properties": {
@@ -1279,6 +1416,16 @@
     "RoughnessMap": "rbxassetid://70375476305747",
     "MetalnessMap": "rbxassetid://86025667278066",
     "NormalMap": "rbxassetid://109219947451080"
+   }
+  },
+  {
+   "Name": "Soufflet",
+   "ClassName": "SurfaceAppearance",
+   "Properties": {
+    "ColorMap": "rbxassetid://111538187364034",
+    "RoughnessMap": "rbxassetid://126705073614637",
+    "MetalnessMap": "rbxassetid://121330766078333",
+    "NormalMap": "rbxassetid://106323618063989"
    }
   },
   {

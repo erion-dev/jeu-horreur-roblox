@@ -1140,7 +1140,8 @@ Plan.Parloir = {
 	-- repris dans le jeu (voir CREDITS.md) y a son auteur, son titre et sa licence.
 	Credits = {
 		Titre = "CRÉDITS",
-		Texte = "Moui Barley : d'après « Zombie fat » de Wili34986 (Sketchfab), licence CC BY 4.0.\n\n"
+		Texte = "Mouvements de Moui : d'après « The 100STYLE Dataset » d'Ian Mason. Icône et miniatures : "
+			.. "d'après « Zombie fat » de Wili34986 (Sketchfab). Licences CC BY 4.0.\n\n"
 			.. "Canapé et fauteuils : d'après « SheenWoodLeatherSofa » et « ChairDamaskPurplegold » "
 			.. "d'Eric Chadwick (Khronos glTF Sample Assets), licence CC BY 4.0.\n\n"
 			.. "Visages des tableaux : d'après « Infinite, 3D Head Scan » de Lee Perry-Smith "

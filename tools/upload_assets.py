@@ -382,8 +382,11 @@ def write_materials(manifest):
 
 
 def main():
-    manifest = load_manifest()
     args = sys.argv[1:]
+    unknown = [a for a in args if a.startswith("-") and a not in ("--set", "--offline", "--only")]
+    if unknown:  # (« --help » ne doit rien envoyer)
+        sys.exit(__doc__)
+    manifest = load_manifest()
     if "--set" in args:
         for pair in args[args.index("--set") + 1 :]:
             key, _, value = pair.partition("=")

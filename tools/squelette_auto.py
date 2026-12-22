@@ -15,7 +15,7 @@ download.pytorch.org, huggingface.co et us.aws.cdn.hf.co (ses fichiers).
 Durée : 4 à 5 minutes par modèle sur 4 cœurs, 6 Go de mémoire. Le squelette est en général juste ;
 les poids le sont moins quand des vêtements amples touchent les bras (robe de Fillette).
 
-Le squelette de Moui, fait à la main (tools/rig_moui.py), reste celui du jeu : le code anime ses
+Le squelette de Moui (tools/moui_corps.py) reste celui du jeu : le code anime ses
 os par leur nom. Celui d'UniRig a des os nommés bone_0, bone_1... : à renommer et à vérifier en
 image avant de servir.
 

@@ -5,8 +5,7 @@ Deux étapes, comme les tableaux (tools/gen_tableaux.py) :
   1. une scène 3D rendue par Blender (Cycles) : un couloir de l'internat la nuit (plâtre
      taché, soubassement vert écaillé, lino à damier mouillé, casiers, portes, tuyaux, néons
      morts, fenêtre condamnée par des planches où passe un éclair, brume) et le vrai Moui
-     Barley (assets/models/MouiBarley.fbx, d'après « Zombie fat » de Wili34986, CC-BY 4.0,
-     voir CREDITS.md), posé par son squelette (tools/rig_moui.py, poses de MouiPose) et
+     Barley (assets/models/MouiBarley.fbx), posé par son squelette (tools/apercu_moui.py, poses de MouiPose) et
      éclairé par la lampe torche du joueur ; les images du décor du jeu sont reprises
      (panneau SILENCE, règlement, « IL ENTEND TOUT », griffures, portrait du fondateur) ;
   2. une finition d'affiche (numpy + OpenCV + Pillow) : étalonnage froid et chaud, halo
@@ -47,7 +46,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "promo")
 CACHE = os.path.join(os.path.expanduser("~"), ".cache", "moui-promo")
 DECALS = os.path.join(ROOT, "assets", "decals")
-FBX = os.path.join(ROOT, "assets", "models", "MouiBarley.fbx")
 
 TITLE = "MOUI BARLEY"
 TAGLINES = {
@@ -629,7 +627,7 @@ def export_poses():
 def pose_for(poses, name):
     """Poses de MouiPose retouchées pour l'affiche (angles du repère de Moui : X sa droite,
     Y haut, Z arrière ; rx > 0 lève la tête)."""
-    pose = json.loads(json.dumps(poses["course"]))
+    pose = json.loads(json.dumps(poses["poses"]["course"]))
 
     def add(bone, rx=0.0, ry=0.0, rz=0.0):
         r = pose.setdefault(bone, {"r": [0, 0, 0]})["r"]
@@ -662,82 +660,54 @@ def pose_for(poses, name):
     return pose
 
 
-def enrich_moui(bpy, glow):
+def enrich_moui(pieces, glow):
     """Matériaux de Moui pour Cycles : peau grasse et translucide, yeux mouillés, le petit
-    œil ambre qui luit dans le noir."""
-    for mat in bpy.data.materials:
-        if not mat.name.startswith("Moui_"):
+    œil ambre qui luit dans le noir (repéré par sa teinte et sa hauteur)."""
+    for obj in pieces:
+        name = obj.name.split("_")[0].split(".")[0]
+        if name not in ("Visage", "Corps"):
             continue
-        n = Nodes(mat)
+        n = Nodes(obj.data.materials[0])
         bsdf = next(x for x in n.nt.nodes if x.type == "BSDF_PRINCIPLED")
-        n.bsdf = bsdf
-        tex = next((x for x in n.nt.nodes if x.type == "TEX_IMAGE"), None)
-        part = mat.name[5:]
-        if part in ("Body", "Face"):
-            bsdf.inputs["Subsurface Weight"].default_value = 0.2
-            bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
-            bsdf.inputs["Subsurface Scale"].default_value = 0.05
-            bsdf.inputs["Roughness"].default_value = 0.5 if part == "Body" else 0.3
-            bsdf.inputs["Coat Weight"].default_value = 0.18 if part == "Body" else 0.4
-            bsdf.inputs["Coat Roughness"].default_value = 0.3
-            if tex:
-                pos = n.new("ShaderNodeTexCoord").outputs["Object"]
-                pores = n.noise(pos, 90, 4, 0.6)
-                bw = n.new("ShaderNodeRGBToBW")
-                n.link(tex.outputs["Color"], bw.inputs[0])
-                h = n.math("ADD", n.math("MULTIPLY", bw.outputs[0], 0.6), n.math("MULTIPLY", pores, 0.4))
-                n.link(n.bump(h, 0.12, 0.004), bsdf.inputs["Normal"])
-        elif part == "Eyes":
-            bsdf.inputs["Roughness"].default_value = 0.15
-            bsdf.inputs["Coat Weight"].default_value = 1.0
-            bsdf.inputs["Coat Roughness"].default_value = 0.02
-            if tex:
-                hsv = n.new("ShaderNodeSeparateColor", mode="HSV")
-                n.link(tex.outputs["Color"], hsv.inputs[0])
-                hue = n.math("MULTIPLY", n.ramp(hsv.outputs[0], 0.03, 0.06), n.ramp(hsv.outputs[0], 0.16, 0.12))
-                sat = n.ramp(hsv.outputs[1], 0.45, 0.7)
-                uv = n.xyz(n.new("ShaderNodeTexCoord").outputs["UV"])
-                left = n.math("LESS_THAN", uv[0], 0.5)  # moitié gauche de la texture : l'œil ambre
-                mask = n.math("MULTIPLY", n.math("MULTIPLY", hue, sat), left)
-                n.link(tex.outputs["Color"], bsdf.inputs["Emission Color"])
-                n.link(n.math("MULTIPLY", mask, glow), bsdf.inputs["Emission Strength"])
-        elif part in ("Whistle", "Keys", "Badge", "Belt"):
-            bsdf.inputs["Roughness"].default_value = 0.4
+        bsdf.inputs["Subsurface Weight"].default_value = 0.2
+        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+        bsdf.inputs["Subsurface Scale"].default_value = 0.05
+        bsdf.inputs["Coat Weight"].default_value = 0.35 if name == "Visage" else 0.18
+        bsdf.inputs["Coat Roughness"].default_value = 0.3
+        color = bsdf.inputs["Base Color"].links
+        if name == "Visage" and color:
+            hsv = n.new("ShaderNodeSeparateColor", mode="HSV")
+            n.link(color[0].from_socket, hsv.inputs[0])
+            hue = n.math("MULTIPLY", n.ramp(hsv.outputs[0], 0.08, 0.1), n.ramp(hsv.outputs[0], 0.16, 0.13))
+            mask = n.math("MULTIPLY", hue, n.ramp(hsv.outputs[1], 0.8, 0.92))
+            n.link(color[0].from_socket, bsdf.inputs["Emission Color"])
+            n.link(n.math("MULTIPLY", mask, glow), bsdf.inputs["Emission Strength"])
 
 
 def load_moui(bpy, glow):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import apercu_pieces as ac
+    import apercu_moui
 
-    arm = ac.load_moui(FBX)
-    enrich_moui(bpy, glow)
+    arm, pieces = apercu_moui.charger()
+    enrich_moui(pieces, glow)
     return arm
 
 
 def place_moui(bpy, arm, pose):
-    import rig_moui
+    import apercu_moui
     from mathutils import Matrix
 
     # Le modèle regarde vers -y : il fait face au joueur, tourné un peu vers lui.
+    apercu_moui.poser(arm, pose)
     x, y = MOUI
-    arm.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(-8), 4, "Z")
-    rig_moui.apply_pose(arm, pose)
+    arm.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(-8), 4, "Z") @ arm.matrix_world
     bpy.context.view_layer.update()
 
 
 def eye_points(bpy, arm):
     """Milieu des deux yeux et centre de l'œil ambre (son œil gauche), une fois Moui posé."""
-    from mathutils import Vector
-
-    dg = bpy.context.evaluated_depsgraph_get()
-    obj = bpy.data.objects["Eyes"].evaluated_get(dg)
-    mesh = obj.to_mesh()
-    pts = [obj.matrix_world @ v.co for v in mesh.vertices]
-    obj.to_mesh_clear()
-    center = sum(pts, Vector()) / len(pts)
-    left = arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
-    mine = [p for p in pts if (p - center).dot(left) > 0]
-    return center, sum(mine, Vector()) / len(mine)
+    amber = bone_point(arm, "OeilG")
+    return (amber + bone_point(arm, "OeilD")) / 2, amber
 
 
 def bone_point(arm, bone, along=0.0):

@@ -374,7 +374,7 @@ REPÈRES TECHNIQUES
   machine, avec 6 Go de mémoire. Vérifié sur la girafe des auteurs et sur `Fillette.fbx`
   (squelette juste ; tête et buste se plient bien, mais une robe ample touchée par les bras
   s'étire si on les lève : poids à reprendre à la main). Os nommés `bone_0`... : toujours
-  regarder le modèle plié en image avant de l'utiliser. Moui garde `tools/rig_moui.py`. Hôtes
+  regarder le modèle plié en image avant de l'utiliser. Moui a son propre squelette (`tools/moui_corps.py`). Hôtes
   autorisés dans « Jeux Roblox » : huggingface.co, us.aws.cdn.hf.co, download.pytorch.org.
 - Plugin Claude Code « LihFolk » (https://github.com/lihfolk-cy/v2-vault, demandé par le
   créateur) : base de notes Roblox, skills `lihfolk:*` et contrôle automatique de chaque fichier
@@ -480,7 +480,7 @@ REPÈRES TECHNIQUES
     et `Objectifs` du contexte. Scènes `pc_boutique_discretion`, `pc_effets` de `ui.test.luau`.
 - Icône et miniatures de la page du jeu : `python3 tools/gen_promo.py [--seulement icone|miniature]
   [--brouillon] [--finition] [--brut dossier]` (Blender Cycles : couloir construit pour l'image,
-  vrai Moui posé par `rig_moui.apply_pose` d'après les poses de `mouipose.test.luau` retouchées
+  vrai Moui posé par `apercu_moui.poser` d'après les poses de `mouipose.test.luau` retouchées
   dans `pose_for`, images de `assets/decals/` ; puis finition numpy/OpenCV/Pillow et titre en
   Cinzel, accroche en Special Elite) → `assets/promo/Icone.png`, `Icone_sans_titre.png` (512 px),
   `Miniature_fr.png`, `_en`, `_es`, `_pt` (1920 × 1080, accroche traduite : `TAGLINES`), à mettre à
@@ -489,23 +489,36 @@ REPÈRES TECHNIQUES
   ~25 min en tout sur 4 cœurs).
 - `Shared/Son.luau` : `Son.play(clé, parent, volume, distance?, hauteur?)` joue un son
   d'`Assets.Sons` une fois (3D sur une pièce, 2D dans SoundService).
-- Squelette de Moui : `tools/rig_moui.py` (Blender) ajoute les 18 os et les poids au FBX
-  (`--poses poses.json --preview dossier` rend des poses ; `mouipose.test.luau` exporte
-  ces poses quand on lui passe un chemin).
-  `MouiPose.solve(pose)` (cinématique directe : position et rotation de chaque os dans le
-  repère de Moui, d'après `MouiPose.Rest`/`Parent`) et `MouiPose.point` ; `Hip` (pivot des
-  hanches), `RootOffset` (pieds → HumanoidRootPart), `Fingertips`. Client : `MouiRig`
+- Moui : `python3 tools/gen_moui.py [--apercu dossier] [--vues face,tq,dos,tete] [--haut]` (Blender,
+  ~8 min ; modules `moui_corps`, `moui_peau`, `moui_tenue`, `moui_yeux` ; `MOUI_FILS=n` limite les
+  cœurs) → `assets/models/MouiBarley.fbx` + fiche `.json` (os, yeux, surfaces), textures
+  `assets/textures/moui/` ; quatre morceaux (Visage, Corps, Pantalon, Attirail), un habillage
+  `MouiBarley_<Morceau>` chacun dans `Surfaces.model.json` (`ModelService.dress`). ENSUITE toujours
+  `python3 tools/gen_marche.py` : il écrit `Shared/MouiSquelette.luau` (repos, parents, yeux,
+  balancements 100STYLE). Images d'une pose : `tools/apercu_moui.py` (`charger`, `poser`).
+  `Shared/MouiPose.luau` (pur) : `compute(params)` (phase, walk, run, reach, look, sniff, wind, roar,
+  carry, bash, blow), `solve(pose)` (position et rotation de chaque os dans le repère de Moui),
+  `frameOf(pose, os)` (un seul os, plus rapide), `point` ; cinématique inverse : `armTo`, `legTo`,
+  `grasp` (paume sur un point), `eyeTo` (regard), `hand` (doigts). `Hip` (pivot des hanches),
+  `RootOffset` (pieds → HumanoidRootPart), `Fingertips`, `Eyes`. `MouiAnimationController` lit
+  l'attribut `Etat` et joue les gestes ; `MouiService.hoist` hisse la victime. Client : `MouiRig`
   (`src/client/MouiRig.luau` : os d'un modèle, `apply(rig, pose)`), pour le vrai Moui et sa
-  copie de la cinématique.
+  copie de la cinématique. (`rig_moui.py`, `gen_moui_from_base.py`, `gen_moui_barley.py` : anciens
+  modèles, plus utilisés.)
 - Cinématique du réveil (début de chaque partie) : `Shared/Cinematique.luau` (pur :
   `Cinematique.new(MouiPose, Infirmerie)`, `sample(t)` = caméra, corps et pose de Moui,
   matériel, fondu, dans le repère du lit `Cinematique.Origin` = `Plan.Infirmerie`) et
   `Shared/Infirmerie.luau` (pur : matériel médical, `build(parent, origin, cinematic)` puis
   `apply(set, frame)`). Test : `dev/tests/cinematique.test.luau` (caméra hors des murs et
-  meubles, Moui hors du sol, rien ne saute, mains sur le masque et les électrodes ; avec un
-  dossier en argument, exporte des images en JSON) ; aperçu en images :
-  `python3 tools/apercu_cinematique.py --json dossier/cinematique.json --out dossier`
-  (Blender, ~1 min par image). Serveur : `MapService` pose le matériel dans son état final
+  meubles et rien devant lui, Moui hors du sol, rien ne saute, mains sur le masque et les
+  électrodes). Aperçu en images : `lune run dev/apercu/scene.luau x.json cinematique 4.4,13.9`
+  puis `python3 tools/apercu_scene.py --json x.json --out dossier --res 480x270 --rayons 8
+  --planche` (~4 s par image). `SHOTS` : cadrage et lumière d'appoint de chaque plan ; `BODY`,
+  `FEET`, `POSE_KEYS` : bassin, pieds et gestes de Moui. `Cinematique.hides` : portes à cacher.
+  Vrais modèles des appareils : `tools/gen_infirmerie.py [--only Clé…] [--apercu dossier]`, posés
+  par `Infirmerie.dress(set, get)` (serveur : `MapService.Start` ; client :
+  `ModelesClient`) ; sans eux, les pièces simples restent. Si les instants changent :
+  `gen_sons.py` (le test le dit) puis envoi du son. Serveur : `MapService` pose le matériel dans son état final
   (`final()`) ; `MouiService.begin` attend un client prêt (RemoteEvent `Remotes.Cinematique`,
   « Pret »), fixe l'attribut `Reveil` de workspace (heure du serveur du départ,
   `Config.Cinematique.Avance` s à l'avance), attend la fin, puis traque le joueur le plus

@@ -7,15 +7,25 @@ aucune adresse.
 
 ## Modèles 3D
 
-- **Moui Barley** est basé sur « Zombie fat »
+- **Moui Barley** (`assets/models/MouiBarley.fbx`, `tools/gen_moui.py`) est un modèle original
+  sculpté par script. Son corps part du maillage de base, des cibles et du squelette de
+  **MakeHuman** (**CC0**), ses mâchoires des « Human Base Meshes » de **Blender Studio**
+  (**CC0**), ses matières de Poly Haven (**CC0**). Détails : `assets/source/moui/README.md`.
+- **Ses mouvements** (balancement du bassin, du buste et des bras, `tools/gen_marche.py`)
+  viennent de **« The 100STYLE Dataset » d'Ian Mason**
+  (https://www.ianxmason.com/100style/), sous licence **CC-BY-4.0**
+  (http://creativecommons.org/licenses/by/4.0/) ; conversion GLB de codepawl (Hugging Face).
+  Modifié : cycles moyens transposés sur Moui, amplitude augmentée.
+- **L'icône et les miniatures** de la page du jeu (`assets/promo/`) montrent encore l'ancien Moui,
+  basé sur « Zombie fat »
   (https://sketchfab.com/3d-models/zombie-fat-4e7f3c1886504a2ab4ee2a8350970d7a)
   par **Wili34986** (https://sketchfab.com/Wili34986),
-  sous licence **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/).
-  Modifié : mise à l'échelle et posture, bouche, dents, yeux, vêtements, accessoires et textures
-  (voir `tools/gen_moui_from_base.py`). Fichiers d'origine : `assets/source/zombie_fat/`.
+  sous licence **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/), modifié.
+  Fichiers d'origine : `assets/source/zombie_fat/`. Ce crédit s'en ira avec ces images.
 
 > Texte à recopier dans la description du jeu sur Roblox :
-> « Moui Barley est basé sur "Zombie fat" de Wili34986 (Sketchfab), sous licence CC-BY-4.0. »
+> « Mouvements de Moui d'après "The 100STYLE Dataset" d'Ian Mason ; icône et miniatures d'après
+> "Zombie fat" de Wili34986 (Sketchfab). Licences CC-BY-4.0. »
 
 ### Décor (Khronos glTF Sample Assets)
 

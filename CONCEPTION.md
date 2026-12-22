@@ -181,13 +181,14 @@ Refaite en s'inspirant des grands jeux d'horreur, sans les copier : très peu d'
 
 ## La cinématique du réveil
 
-Au début de chaque partie (et après chaque défaite), tout le monde voit la même cinématique de 15 s, puis reprend la main dans le dortoir A. Logique : `Shared/Cinematique` (chronologie) et `Shared/Infirmerie` (matériel) ; vérifiée image par image par les tests (caméra jamais dans un mur ou un meuble, Moui jamais dans le sol, rien ne saute) et en images par `tools/apercu_cinematique.py` (Blender).
+Au début de chaque partie (et après chaque défaite), tout le monde voit la même cinématique de 15 s, puis reprend la main dans le dortoir A. Logique : `Shared/Cinematique` (chronologie) et `Shared/Infirmerie` (matériel) ; vérifiée image par image par les tests (caméra jamais dans un mur ou un meuble, Moui jamais dans le sol, rien ne saute, la caméra voit toujours Moui) et en images par `dev/apercu/scene.luau cinematique` + `tools/apercu_scene.py` (Blender). Tous les appareils (respirateur, soufflet, masque, moniteur, perfusion, sangles, alarme) sont de vrais modèles 3D (`tools/gen_infirmerie.py`).
 
 - **0 – 4 s, plan large depuis le pied du lit :** la nuit, un projecteur sur le lit. Moui est couché, sanglé, un masque sur le visage relié au respirateur dont le soufflet monte et descend ; le moniteur bipe lentement (52 bpm). Légende tapée à la machine : « Infirmerie de l'internat — 3 h 07 ».
-- **4 – 7 s, gros plan sur son visage masqué :** son œil vivant s'allume, son cœur s'accélère, sa main tressaille, sa tête tourne.
+- **4 – 7 s, gros plan sur son visage masqué :** il dort les yeux révulsés, blancs ; d'un coup, l'œil ambre se **braque sur nous**. Son cœur s'accélère, sa main tressaille, sa tête tourne.
 - **7 – 10 s :** il se redresse d'un coup (les sangles cèdent), arrache le masque et le jette ; le chariot du respirateur bascule vers la caméra et la cloche en verre éclate. L'alarme rouge se déclenche.
 - **10 – 12,2 s :** il halète, arrache les électrodes de sa poitrine et la perfusion de son bras (le pied à perfusion tombe, le moniteur affiche « ÉLECTRODES DÉBRANCHÉES »), pivote vers le bord du lit.
-- **12,2 – 15 s, contre-plongée :** il descend du lit, se tourne vers nous, hurle et fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
+- **12,2 – 15 s :** en contre-plongée, il pose ses bottes par terre, se hisse debout et se tourne vers nous ; **gros plan** : il hurle ; il fonce sur la caméra : noir. La carte d'introduction s'affiche, et la chasse commence.
+- **La porte de l'infirmerie**, ouverte dans la pièce, est cachée pendant la cinématique (elle bouchait le premier et le dernier plan).
 - **Pendant la cinématique :** bandes noires, interface et invites cachées, commandes coupées. On peut la passer en **maintenant E** (manette : X ; téléphone : le bouton en bas à droite). Un joueur qui arrive en retard la prend en cours ; trop tard, il voit seulement la carte d'introduction.
 - **Synchronisée :** le serveur annonce l'heure de départ 2,5 s à l'avance, chaque joueur la joue de son côté à la même heure. Moui reste immobile dans l'infirmerie pendant ce temps (la cinématique sert de délai de départ) et finit exactement là où le vrai Moui démarre.
 
@@ -507,18 +508,19 @@ Décision du créateur : des achats en jeu (libérer, « tout libérer »…) et
 
 ## Moui Barley (apparence)
 
-- Inspiré de l'ambiance des brutes de jeux d'horreur comme Outlast, mais **design original**.
-- Brute immense et voûtée (~8 studs, un joueur en fait 5), **torse nu, gras et mou** plutôt que musclé : gros ventre qui pend par-dessus la ceinture, seins tombants, bras flasques, nuque grasse et double menton.
-- Peau pâle, marbrée et crasseuse : veines, plaques irritées, taches séchées. Aucun point de suture.
-- Pantalon de travail large et taché, chiffons sales enroulés aux poignets et au-dessus des grosses bottes.
-- Crâne chauve cabossé, yeux enfoncés dans des orbites sombres : un œil laiteux et mort, un petit œil luisant (on le repère dans le noir). Pas de lunettes.
-- Les yeux sont de vrais globes peints (pas de simples disques) : son œil droit est mort, voilé de cataracte blanc-gris ; le gauche est ambre, injecté de sang, fibres de l'iris, cercle sombre autour, pupille réduite à une tête d'épingle. Blanc jauni, veinules rouges, paupières rougies. Ils regardent un peu de travers, chacun de son côté.
-- Bouche ouverte en grimace (coins tombants, il ne sourit pas), lèvres arrachées, chair à vif, dents jaunies, pointues et cassées (il en manque), gencives à vif, coulures séchées jusqu'au menton.
-- Dentition sculptée dent par dent (incisives, canines en crocs, prémolaires), de travers, jaunies à la racine, caries, tartre et sang ; deux dents manquantes, deux cassées. Gencives gonflées sombres, langue chargée, fond de bouche très sombre.
-- Sifflet au cou sur un cordon rouge : le cordon fait le tour de la base du cou et descend en V sur la poitrine, le sifflet en métal pend sur le haut du torse. Badge et trousseau de clés (celles des cages) à la ceinture.
-- Les accessoires sont texturés comme le reste (Roblox ignore la simple couleur d'une matière à l'import) : cordon tressé rouge sombre et graisseux, métal terni, rouillé et crasseux (sifflet, clés, boucle de ceinture), badge de surveillant reconnaissable (carte plastifiée jaunie et tachée de sang, bande rouge en haut, photo sombre, lignes de texte, pince en métal).
-- Modèle actuel : basé sur le modèle libre « Zombie fat » de Wili34986 (Sketchfab, CC-BY-4.0, voir `CREDITS.md`), transformé par `tools/gen_moui_from_base.py` (Blender) → `assets/models/MouiBarley.fbx` (textures intégrées). Il garde la pose de base bras écartés, pour lui ajouter un squelette d'animation.
-- **Squelette :** 18 os aux noms français (Bassin, Ventre, Poitrine, Cou, Tete, Bras/AvantBras/Main, Cuisse/Jambe/Pied côté G et D), ajoutés par `tools/rig_moui.py`. Le morceau de sifflet égaré par terre a été retiré.
-- **Animation par script** (`MouiPose`, aucun fichier d'animation) : marche lourde et balancée, course bras tendus vers l'avant, cri tête en arrière bras écartés, tête qui fouille de gauche à droite.
-- La statue de vérification du réfectoire est retirée : c'est maintenant le vrai Moui qui rôde (`Config.MouiPreview = true` pour la revoir).
-- Ancienne version entièrement sculptée par script : `tools/gen_moui_barley.py` (conservée, ses outils de peinture sont réutilisés).
+- Inspiré de l'ambiance des brutes de jeux d'horreur comme Outlast, mais **design original** : pas de chaînes, pas de visage mutilé, pas d'uniforme militaire. Il doit faire **peur**, jamais rire : proportions réalistes, visage de vrai homme, gestes lourds et retenus.
+- Brute immense et voûtée (~8 studs, un joueur en fait 5), **torse nu** : épaules et bras énormes, dos massif, gros ventre par-dessus la ceinture, tête enfoncée dans un cou de taureau.
+- Peau pâle, marbrée et crasseuse : veines, plaques irritées, griffures, taches séchées, mains sales de vieux sang (jamais de sang frais ni de plaie ouverte : classification d'âge du jeu). Aucun point de suture.
+- Crâne chauve et bosselé, front très ridé, sourcils froncés, nez cassé : un **œil droit laiteux et mort**, un **œil gauche ambre** à la pupille en tête d'épingle, qui luit dans le noir. Pas de lunettes.
+- Bouche tordue, dents jaunies, irrégulières et cassées, coulures séchées jusqu'au menton.
+- Ancien surveillant de l'internat : pantalon de travail usé, **bottes lacées**, large sangle de cuir en travers du torse, ceinture, bandes de toile aux poignets, reste de col à passepoil rouge, sifflet, badge « SURVEILLANT », trousseau de clés des cages qui pend à la ceinture.
+- **Modèle :** `tools/gen_moui.py` (Blender) avec `moui_corps.py` (corps MakeHuman CC0 déformé, os et poids), `moui_peau.py` (rides, veines, crasse), `moui_tenue.py` (vêtements et accessoires), `moui_yeux.py`. Quatre morceaux (Visage, Corps, Pantalon, Attirail), chacun avec ses textures PBR 2K. Sources et licences : `CREDITS.md`.
+- **Squelette :** os aux noms français (Bassin, Ventre, Poitrine, Cou, Tete, Machoire, Epaule/Bras/AvantBras/Main/Doigts/Phalanges/Pouce, Cuisse/Jambe/Pied côté G et D, OeilG/OeilD, Cles).
+- **Animation par script** (`MouiPose`, aucun fichier d'animation) :
+  - pas lourds, **pieds plantés au sol** (cinématique inverse), buste et bras d'après de vrais mouvements enregistrés (100STYLE) ;
+  - immobile, il respire fort ; de brefs tics de la tête ;
+  - ses **yeux** bougent seuls : l'œil ambre saute d'un point à l'autre, l'œil mort suit en retard ;
+  - quand il repère un joueur : il se ramasse, puis **hurle** la tête en avant, poings serrés, mâchoire béante, sans quitter sa proie des yeux ; ensuite il charge, mains tendues ;
+  - il fouille en reniflant, défonce les portes à coups d'épaule, et **hisse sa victime** sur son épaule en un geste (0,45 s) au lieu de l'y faire apparaître.
+- La statue de vérification du réfectoire est retirée (`Config.MouiPreview = true` pour la revoir).
+- Anciennes versions : `tools/gen_moui_barley.py` (sculptée), `tools/gen_moui_from_base.py` et `tools/rig_moui.py` (d'après « Zombie fat »). Plus utilisées par le jeu.

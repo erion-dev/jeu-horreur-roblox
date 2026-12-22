@@ -1,7 +1,7 @@
 {
   "MouiBarley": {
-    "id": "134337114717965",
-    "sha256": "0e1e45cab0ce3d14c8d7d0561f548d1fc02fcf0f2cea443f2a024e3a2099f0c6",
+    "id": "135436409904074",
+    "sha256": "e1ced7e3def9910a45ff4020e35496ef4fddc11f069db317205c012b8253c9a5",
     "file": "models/MouiBarley.fbx"
   },
   "Grain": {
@@ -15,8 +15,8 @@
     "file": "textures/Vignette.png"
   },
   "CinematiqueReveil": {
-    "id": "124186724225027",
-    "sha256": "2c673186451d41f9d0479092d7989711d71110712af83ee5d7ae6a92191b33b4",
+    "id": "109370597926071",
+    "sha256": "6715f5cc3f5e8343a37c89372acdb6d5ba6c03ef44afd4e6892fa5e23065d7f7",
     "file": "sounds/CinematiqueReveil.ogg"
   },
   "AlarmeInfirmerie": {
@@ -4188,5 +4188,345 @@
     "id": "100753145551743",
     "sha256": "30fdc9409cd1eca871f46178e78a69d60427b73191bc6ee7ca130a6006ba32da",
     "file": "textures/Bande.png"
+  },
+  "BoucleSangle/couleur": {
+    "id": "87268395560116",
+    "sha256": "9b6e1390fdd1de1988d31cc58c1d27a7f6fb8dc6d39b36a2b6938957c140fd9b",
+    "file": "textures/decor/BoucleSangle_1_Couleur.jpg"
+  },
+  "BoucleSangle": {
+    "id": "88932097791896",
+    "sha256": "09f443943448366e2a733de8ae68a6cfc264a4124e6458aea3547a6c1fd17dba",
+    "file": "models/decor/BoucleSangle.fbx"
+  },
+  "BoucleSangle/metal": {
+    "id": "72729357302512",
+    "sha256": "1525674d16f30fa94378e57852995e6b1ded1a2aba92887c4e71f2818e7cd5dc",
+    "file": "textures/decor/BoucleSangle_1_Metal.jpg"
+  },
+  "BoucleSangle/rugosite": {
+    "id": "81186942671005",
+    "sha256": "5369ab7bc2e0522841d1a439be2ac8d78af6b1b554699f6a4328dad39ce9e190",
+    "file": "textures/decor/BoucleSangle_1_Rugosite.jpg"
+  },
+  "BoucleSangle/relief": {
+    "id": "71824152786428",
+    "sha256": "14f2a347bf7a26ffa782b2ac8202c7bae68570bf086c300abb22ba54e3256fd2",
+    "file": "textures/decor/BoucleSangle_1_Relief.jpg"
+  },
+  "Electrode": {
+    "id": "88156429162947",
+    "sha256": "98b9b513684097d123656547b1932a837cf5d5a749c3c6aba33ee3f4be4dafd3",
+    "file": "models/decor/Electrode.fbx"
+  },
+  "Electrode/couleur": {
+    "id": "99303977717506",
+    "sha256": "c362304c674f3c045094c892b5a47ea52252dcb2dbe0c70d042023124462e9c9",
+    "file": "textures/decor/Electrode_1_Couleur.jpg"
+  },
+  "Electrode/rugosite": {
+    "id": "112132935226899",
+    "sha256": "051e918e2704c389cc58bcce8b2d0669a0d7f9a969c7e9737036d519b1aeeeed",
+    "file": "textures/decor/Electrode_1_Rugosite.jpg"
+  },
+  "Electrode/metal": {
+    "id": "98045512164428",
+    "sha256": "1338137dfa3d728d55b36658faac672efb22639b3b38d789d11da17f51a9301a",
+    "file": "textures/decor/Electrode_1_Metal.jpg"
+  },
+  "Electrode/relief": {
+    "id": "91225830834380",
+    "sha256": "ca76306c6899cdd3bad8f01e9e0ddd8f42d74abbdb0f03feae24672320c68b23",
+    "file": "textures/decor/Electrode_1_Relief.jpg"
+  },
+  "FlaconPerfusion/couleur": {
+    "id": "100801047952849",
+    "sha256": "33823335e8218fee0d150888e24b523895b6a7a9c1a8c70cf5b594d48508c086",
+    "file": "textures/decor/FlaconPerfusion_1_Couleur.jpg"
+  },
+  "FlaconPerfusion/rugosite": {
+    "id": "73372394062935",
+    "sha256": "5626d5ba6956769971db87f1e8aaee3a5d5eb2964ea66d8a443c671a00300829",
+    "file": "textures/decor/FlaconPerfusion_1_Rugosite.jpg"
+  },
+  "FlaconPerfusion": {
+    "id": "79244341490010",
+    "sha256": "b2573538a1813a2591a9275e44cc54a8442e840b34a047836dc4eaa4cea8b41d",
+    "file": "models/decor/FlaconPerfusion.fbx"
+  },
+  "FlaconPerfusion/metal": {
+    "id": "105709702944583",
+    "sha256": "268a738325117b6e984e7b2b1d8728327f7d983db3e3c844a8fff8bfe2d348e5",
+    "file": "textures/decor/FlaconPerfusion_1_Metal.jpg"
+  },
+  "FlaconPerfusion/relief": {
+    "id": "139658285466611",
+    "sha256": "5bbf0e66314a9c95b698377c88c123e84632d04526d906d7fb10d94e8d94e20f",
+    "file": "textures/decor/FlaconPerfusion_1_Relief.jpg"
+  },
+  "LampeAlarme/rugosite": {
+    "id": "84451533101223",
+    "sha256": "1ae94b00e8a08aed41084b6e91d11f368c1509527bc6324ace4ad8fb620fb7f3",
+    "file": "textures/decor/LampeAlarme_1_Rugosite.jpg"
+  },
+  "LampeAlarme/couleur": {
+    "id": "134449158805436",
+    "sha256": "f77f934422bd9784c422115b97cf32aa820c7c3cda1016e687659e7ed0ad4aeb",
+    "file": "textures/decor/LampeAlarme_1_Couleur.jpg"
+  },
+  "LampeAlarme/metal": {
+    "id": "129108179927699",
+    "sha256": "9fd532012bcd7047e871277be419dbd5138ed71cd29a881c0ef0aefadaa0f121",
+    "file": "textures/decor/LampeAlarme_1_Metal.jpg"
+  },
+  "MasqueRespirateur": {
+    "id": "100269559596413",
+    "sha256": "de7aeadef50d998fca39fb0377dd6903e0f6dc24f907d686bfd456baa0fbaa28",
+    "file": "models/decor/MasqueRespirateur.fbx"
+  },
+  "LampeAlarme/relief": {
+    "id": "110321205283422",
+    "sha256": "c7134260f58bc84c800df87bcda5818018441ffcde0e2241a4a8967c328034c3",
+    "file": "textures/decor/LampeAlarme_1_Relief.jpg"
+  },
+  "LampeAlarme": {
+    "id": "90974243369904",
+    "sha256": "e7a7c46e598ed51572efd0a943816fd43b97a26db74edc6dd84dc73d23d6f20a",
+    "file": "models/decor/LampeAlarme.fbx"
+  },
+  "MasqueRespirateur/couleur": {
+    "id": "85823937697385",
+    "sha256": "a6702802731aee2041ef17a44212d525387f9007ef4387305fdee09f7ac8846d",
+    "file": "textures/decor/MasqueRespirateur_1_Couleur.jpg"
+  },
+  "MasqueRespirateur/metal": {
+    "id": "71968949290604",
+    "sha256": "f570643173eba4d41b010a0c183f5b659af2727ba9ef0e2bd90ffe705da280ac",
+    "file": "textures/decor/MasqueRespirateur_1_Metal.jpg"
+  },
+  "MasqueRespirateur/rugosite": {
+    "id": "73048548770831",
+    "sha256": "44cfc3925f932f619aa760de183cff340790cd07ce02a028d1a2e0e71c2c05f9",
+    "file": "textures/decor/MasqueRespirateur_1_Rugosite.jpg"
+  },
+  "MasqueRespirateur/relief": {
+    "id": "107450156531636",
+    "sha256": "caf2cb09076239dbae6741b2fe14f3adc246f0fc02af80a932a0e21a7070e19e",
+    "file": "textures/decor/MasqueRespirateur_1_Relief.jpg"
+  },
+  "Moniteur": {
+    "id": "128100332311613",
+    "sha256": "33cb42591e8fff0adb0658a4b6c589d26053db83169077d30d98f208257b5930",
+    "file": "models/decor/Moniteur.fbx"
+  },
+  "Moniteur/couleur": {
+    "id": "77012531101903",
+    "sha256": "b2032f5dc1cf6ad01ddc94d54f45983b35de679cfb26031a717963c018bf7a60",
+    "file": "textures/decor/Moniteur_1_Couleur.jpg"
+  },
+  "Moniteur/rugosite": {
+    "id": "103854019429768",
+    "sha256": "99eecb7174c25d1f6daf2588dab9579668e540f37de7b9bacff1cd70049f796b",
+    "file": "textures/decor/Moniteur_1_Rugosite.jpg"
+  },
+  "Moniteur/metal": {
+    "id": "127812042649495",
+    "sha256": "2485f03dcb82698b9f5b1ddcdb80455dbda11344c8f17de2958a7d67180164aa",
+    "file": "textures/decor/Moniteur_1_Metal.jpg"
+  },
+  "Moniteur/relief": {
+    "id": "101662214782646",
+    "sha256": "dda5dd5bbf39ca3cd2777631d73a0c0d197aa411e4af7c041e972c3ab24a5ec8",
+    "file": "textures/decor/Moniteur_1_Relief.jpg"
+  },
+  "PiedPerfusion": {
+    "id": "96282957854627",
+    "sha256": "a344e8e36a921bd1291bb03ea1cdd84927001d7aa85bbc29ea4ac022f3c138a3",
+    "file": "models/decor/PiedPerfusion.fbx"
+  },
+  "PiedPerfusion/couleur": {
+    "id": "91420772981178",
+    "sha256": "2add0143523738a1534ecb32b3d8c22f23cf68f4b6c4fc0a86b9aa22d8df2c5b",
+    "file": "textures/decor/PiedPerfusion_1_Couleur.jpg"
+  },
+  "PiedPerfusion/rugosite": {
+    "id": "93781810089832",
+    "sha256": "474f9a930fc9e40457a604b26b31fc5430292416405f4d1f980e62ca89159235",
+    "file": "textures/decor/PiedPerfusion_1_Rugosite.jpg"
+  },
+  "PiedPerfusion/relief": {
+    "id": "109220404556617",
+    "sha256": "6b7d3fded9c3f485c9921c569cb8df6f14b9598129d0b49881400bc64179db92",
+    "file": "textures/decor/PiedPerfusion_1_Relief.jpg"
+  },
+  "PiedPerfusion/metal": {
+    "id": "76633669476949",
+    "sha256": "61fa1fe8e3ebec70c0f84df6fe9e1925b370e76031bfadc071f7f15b512301b6",
+    "file": "textures/decor/PiedPerfusion_1_Metal.jpg"
+  },
+  "Respirateur": {
+    "id": "101083628656579",
+    "sha256": "76df7cac0ae93a04c9171d94a43d3e955354548feff17b9ebbe18932bdaaa5dc",
+    "file": "models/decor/Respirateur.fbx"
+  },
+  "Respirateur/couleur": {
+    "id": "108864551623138",
+    "sha256": "c168923109b080de73704ac06895bc40d8d1630475bee544c71a53f031594390",
+    "file": "textures/decor/Respirateur_1_Couleur.jpg"
+  },
+  "Respirateur/metal": {
+    "id": "121073670373823",
+    "sha256": "cd9bbcc733dd18eb8830a50d9e37bbb31a9632b5f2f39b42651048ac480c014b",
+    "file": "textures/decor/Respirateur_1_Metal.jpg"
+  },
+  "Respirateur/rugosite": {
+    "id": "130960813497562",
+    "sha256": "b86faa86f5db1bb05d17ca30e1adfe20c3321cf034a87c610c8f68f7f106f673",
+    "file": "textures/decor/Respirateur_1_Rugosite.jpg"
+  },
+  "Respirateur/relief": {
+    "id": "97794888982934",
+    "sha256": "0bb72c3c6ec09bec5707185154da240f1cac00edcf0ff398e8178414b7474812",
+    "file": "textures/decor/Respirateur_1_Relief.jpg"
+  },
+  "Sangle": {
+    "id": "85493501082144",
+    "sha256": "9ef463e103953f7ed21ca0f587c34cd9986569d276cc2301e9da04f6650fd9ec",
+    "file": "models/decor/Sangle.fbx"
+  },
+  "Sangle/rugosite": {
+    "id": "110106360769289",
+    "sha256": "90b20104f4db04a22d262a97e8c8a5737a9532f326c1ec787101e75ff9e6c450",
+    "file": "textures/decor/Sangle_1_Rugosite.jpg"
+  },
+  "Sangle/couleur": {
+    "id": "98728427082716",
+    "sha256": "5d5160253b1fc12899f9e0a0f024c804298650bbde5d3c30b8c08e43ec6cbb7b",
+    "file": "textures/decor/Sangle_1_Couleur.jpg"
+  },
+  "Sangle/metal": {
+    "id": "107697420757488",
+    "sha256": "7a7881e4aa5ae958dd241f6e4c98dd43641a6516b316e27afbec3e33effbc17d",
+    "file": "textures/decor/Sangle_1_Metal.jpg"
+  },
+  "SangleBout/couleur": {
+    "id": "94546340726319",
+    "sha256": "1f06f708fd0c4cccc43622191e783c762b53b1c12013b18ff2f33ba6f191ac21",
+    "file": "textures/decor/SangleBout_1_Couleur.jpg"
+  },
+  "SangleBout": {
+    "id": "79538539387007",
+    "sha256": "90a89636bd09f8e93a40949d44c2b0e3e869ffcbf3e3f90707608055aa4bbfe0",
+    "file": "models/decor/SangleBout.fbx"
+  },
+  "Sangle/relief": {
+    "id": "97750375184461",
+    "sha256": "f1674abe592c81e0a625a3aa3bfef6d83aa94c7bed3d94eb33f7e6dca2ef128e",
+    "file": "textures/decor/Sangle_1_Relief.jpg"
+  },
+  "SangleBout/rugosite": {
+    "id": "76349247214274",
+    "sha256": "7435ed7f25732aa513a7cd3662ed2a38097aa7606a0beb713786ad2d0eead81e",
+    "file": "textures/decor/SangleBout_1_Rugosite.jpg"
+  },
+  "Soufflet": {
+    "id": "123993356429076",
+    "sha256": "fa6db9238c7d2c38fb4bfe0a9cdf9dfa4e13969d2908b36e72b126f4cb6328d2",
+    "file": "models/decor/Soufflet.fbx"
+  },
+  "SangleBout/metal": {
+    "id": "80266951759040",
+    "sha256": "ad12bce8a1d8a19ef73f02f7b32feb0d358a18e212bf19934bb9c60a3be74cac",
+    "file": "textures/decor/SangleBout_1_Metal.jpg"
+  },
+  "SangleBout/relief": {
+    "id": "95129511762563",
+    "sha256": "b15d63ca61a6450026a6ae727c7f28801702c4636d334bfa78fa10cdebfd3847",
+    "file": "textures/decor/SangleBout_1_Relief.jpg"
+  },
+  "Soufflet/rugosite": {
+    "id": "126705073614637",
+    "sha256": "e7e697f852c13dd8a60611dd0447d4aec1d2160511fc84f85d01124ff9a3c90c",
+    "file": "textures/decor/Soufflet_1_Rugosite.jpg"
+  },
+  "Soufflet/metal": {
+    "id": "121330766078333",
+    "sha256": "ade358145dae42fd5d3a482e351c0bd96a8de837fe84b0a8612af70ebdfd1238",
+    "file": "textures/decor/Soufflet_1_Metal.jpg"
+  },
+  "Soufflet/couleur": {
+    "id": "111538187364034",
+    "sha256": "8254c77b18fe0e015df894a6bda90b57dc366148a2f3cc75f6738bc9f755b39d",
+    "file": "textures/decor/Soufflet_1_Couleur.jpg"
+  },
+  "Soufflet/relief": {
+    "id": "106323618063989",
+    "sha256": "7aebe604292d680ba7c03ec36c93d5fc404d55692c11448e1ecf53ad3d602440",
+    "file": "textures/decor/Soufflet_1_Relief.jpg"
+  },
+  "MouiBarley/Visage/couleur": {
+    "id": "84230551909235",
+    "sha256": "69efaa735c9b59b9be4db45bb8768042c8d4ce58d0c29dbd8be7316342af4efc",
+    "file": "textures/moui/Moui_Visage_Couleur.jpg"
+  },
+  "MouiBarley/Visage/relief": {
+    "id": "118742122834370",
+    "sha256": "146ea83d67cef1629b13ac3d986e055e842075d68c33e6cdaa40f0bfe0e73f41",
+    "file": "textures/moui/Moui_Visage_Relief.jpg"
+  },
+  "MouiBarley/Visage/rugosite": {
+    "id": "118050401399312",
+    "sha256": "110251a1d5ac19980cc73c37555fa5e7400359c7529d356f1fa619b083adf7d6",
+    "file": "textures/moui/Moui_Visage_Rugosite.jpg"
+  },
+  "MouiBarley/Corps/couleur": {
+    "id": "122573919380338",
+    "sha256": "2d11158e6ce2b28ea2ba3c9005c6ec2532907a764e80009c2d6c22d1e0dc56dc",
+    "file": "textures/moui/Moui_Corps_Couleur.jpg"
+  },
+  "MouiBarley/Corps/rugosite": {
+    "id": "136681244266209",
+    "sha256": "3c7ae1a5fed9324c04699985b078bc0a2812976826c69c4e48adbc14f627ede7",
+    "file": "textures/moui/Moui_Corps_Rugosite.jpg"
+  },
+  "MouiBarley/Corps/relief": {
+    "id": "72306943138509",
+    "sha256": "0629a0cf3ab89658277e313ad5d2be3f3482577508be03737ee9e27dcdd7c2fb",
+    "file": "textures/moui/Moui_Corps_Relief.jpg"
+  },
+  "MouiBarley/Pantalon/couleur": {
+    "id": "130064798689884",
+    "sha256": "32bef602ea7c9259d4fed7f2d3ef0651a0eb9e0df78ae318905f000f1e810b29",
+    "file": "textures/moui/Moui_Pantalon_Couleur.jpg"
+  },
+  "MouiBarley/Pantalon/relief": {
+    "id": "108271903576421",
+    "sha256": "77c791b5081c051153957585be522ae0e05784bb8182de28bce6f7eed58d8f84",
+    "file": "textures/moui/Moui_Pantalon_Relief.jpg"
+  },
+  "MouiBarley/Pantalon/rugosite": {
+    "id": "94631345279037",
+    "sha256": "38fe309d7f3765eded4e4173184d5b101a25ba6a0f33a22dcaca768ec14619da",
+    "file": "textures/moui/Moui_Pantalon_Rugosite.jpg"
+  },
+  "MouiBarley/Attirail/couleur": {
+    "id": "112317565631876",
+    "sha256": "851846510ede50c519806b81a7988bc16b987051b740bd1bf4b4b20a4bd61abf",
+    "file": "textures/moui/Moui_Attirail_Couleur.jpg"
+  },
+  "MouiBarley/Attirail/rugosite": {
+    "id": "121413883890125",
+    "sha256": "c0e62277b75c678184e0014c82f9d3044938d8c2ef5750e2244c94816b034332",
+    "file": "textures/moui/Moui_Attirail_Rugosite.jpg"
+  },
+  "MouiBarley/Attirail/metal": {
+    "id": "130929741990777",
+    "sha256": "7700fdac763277518542304ab6fbe56ee828145c26b41d3cdc951a136368901c",
+    "file": "textures/moui/Moui_Attirail_Metal.jpg"
+  },
+  "MouiBarley/Attirail/relief": {
+    "id": "137808201518080",
+    "sha256": "ffefe0c2047b77865460995a8fbdabec86f7262ef44181ebf0254446d0b3fa95",
+    "file": "textures/moui/Moui_Attirail_Relief.jpg"
   }
 }
