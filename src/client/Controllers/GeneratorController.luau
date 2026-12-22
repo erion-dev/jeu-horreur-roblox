@@ -1,7 +1,7 @@
 --[[
 	Groupe électrogène de la chaufferie, côté joueur (le serveur décide : PowerService).
 
-	  QTE (vue Ui/QteView, logique Shared/Qte) : ouvert par le serveur (Remotes.Generateur
+	  QTE (src/client/Epreuve : vue Ui/QteView, logique Shared/Qte) : ouvert par le serveur (Remotes.Generateur
 	  « Ouvrir » + largeur de zone de la difficulté) quand on appuie sur « Démarrer ». E
 	  (manette X, téléphone : toucher le panneau) tire le cordon : dans le vert, le moteur
 	  tousse ; Config.Generateur.Tirages fois d'affilée, il démarre. À côté, il pétarade (le
@@ -14,19 +14,13 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Qte = require(ReplicatedStorage.Shared.Qte)
-local Ui = script.Parent.Parent:WaitForChild("Ui")
-local Kit = require(Ui.Kit)
-local QteView = require(Ui.QteView)
-local Scale = require(Ui.Scale)
+local Epreuve = require(script.Parent.Parent:WaitForChild("Epreuve"))
 
 local GeneratorController = {}
 
@@ -35,11 +29,8 @@ local player = Players.LocalPlayer
 local SHAKE_RANGE = 70 -- studs : plus loin, le moteur ne vibre pas (rien à voir)
 
 local remote: RemoteEvent
-local view: any
-local state: Qte.State? = nil
-local shake = 0 -- secousse du panneau (s)
+local qte: Epreuve.Epreuve
 local pullT = 0 -- poignée tirée (s)
-local messageUntil = 0
 
 type Engine = {
 	Model: Model,
@@ -50,101 +41,6 @@ type Engine = {
 	Moved: boolean, -- il trépide : ses pièces ne sont pas à leur place
 }
 local engine: Engine? = nil
-
-local function inputKind(): string
-	local last = UserInputService:GetLastInputType()
-	if last == Enum.UserInputType.Touch then
-		return "Tactile"
-	elseif string.find(last.Name, "Gamepad") then
-		return "Manette"
-	elseif UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		return "Tactile"
-	end
-	return "Clavier"
-end
-
-local function say(text: string, color: Color3?, seconds: number?)
-	QteView.setMessage(Kit, view, text, color)
-	messageUntil = os.clock() + (seconds or 1.2)
-end
-
-local function close()
-	if not state then
-		return
-	end
-	state = nil
-	QteView.setVisible(view, false)
-	ContextActionService:UnbindAction("GenerateurTirer")
-	ContextActionService:UnbindAction("GenerateurLacher")
-end
-
-local function leave()
-	if state then
-		remote:FireServer("Lacher")
-		close()
-	end
-end
-
-local function pull()
-	local s = state
-	if not s then
-		return
-	end
-	local result = Qte.press(s)
-	if result == "Pause" then
-		return
-	end
-	pullT = 0.35
-	if result == "Rate" then
-		remote:FireServer("Tirer", false)
-		shake = 0.4
-		say("Raté ! Le moteur pétarade et s’étouffe…", Kit.Colors.SangVif, G.Pause)
-	else
-		remote:FireServer("Tirer", true)
-		local lines = { "Le moteur tousse…", "Il crachote… encore une fois !", "Il démarre !" }
-		say(lines[math.clamp(s.Hits, 1, #lines)], Kit.Colors.Laiton)
-	end
-	QteView.setHits(Kit, view, s.Hits, G.Tirages)
-end
-
-local function onAction(name: string, input: Enum.UserInputState): Enum.ContextActionResult
-	if input ~= Enum.UserInputState.Begin then
-		return Enum.ContextActionResult.Sink
-	end
-	if name == "GenerateurTirer" then
-		pull()
-	else
-		leave()
-	end
-	return Enum.ContextActionResult.Sink
-end
-
-local function open(scale: number?)
-	state = Qte.new(G, if typeof(scale) == "number" then scale else 1, math.floor(os.clock() * 1000))
-	shake = 0
-	QteView.setInput(Kit, view, inputKind())
-	QteView.setHits(Kit, view, 0, G.Tirages)
-	QteView.setMessage(Kit, view, "")
-	QteView.setVisible(view, true)
-	local priority = Enum.ContextActionPriority.High.Value + 20
-	ContextActionService:BindActionAtPriority(
-		"GenerateurTirer",
-		onAction,
-		false,
-		priority,
-		Enum.KeyCode.E,
-		Enum.KeyCode.ButtonX,
-		Enum.KeyCode.ButtonR2
-	)
-	ContextActionService:BindActionAtPriority(
-		"GenerateurLacher",
-		onAction,
-		false,
-		priority,
-		Enum.KeyCode.Backspace,
-		Enum.KeyCode.ButtonB
-	)
-end
 
 ---------------------------------------------------------------------------------------
 -- Le moteur (vibrations, son, poignée, pétarades)
@@ -304,34 +200,26 @@ end
 
 ---------------------------------------------------------------------------------------
 
-local function update(dt: number)
-	updateEngine(dt)
-	local s = state
-	if not s then
-		return
-	end
-	Qte.step(s, dt)
-	shake = math.max(0, shake - dt)
-	QteView.setShake(view, if shake > 0 then math.sin(shake * 70) * 10 * shake / 0.4 else 0)
-	QteView.setGauge(Kit, view, s.Needle, s.Zone, s.Width, s.Pause > 0)
-	QteView.setInput(Kit, view, inputKind())
-	if os.clock() > messageUntil then
-		QteView.setMessage(Kit, view, "")
-	end
-end
-
 function GeneratorController.Start()
 	remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Generateur") :: RemoteEvent
-	view = QteView.build(Kit, player:WaitForChild("PlayerGui"))
-	Scale.attach(view.Gui)
-	QteView.setVisible(view, false)
-	view.Pull.Activated:Connect(pull)
-	view.Leave.Activated:Connect(leave)
+	qte = Epreuve.new({
+		Name = "Generateur",
+		Settings = G,
+		Lines = { "Le moteur tousse…", "Il crachote… encore une fois !", "Il démarre !" },
+		Miss = "Raté ! Le moteur pétarade et s’étouffe…",
+		OnPress = function(hit)
+			pullT = 0.35
+			remote:FireServer("Tirer", hit)
+		end,
+		OnLeave = function()
+			remote:FireServer("Lacher")
+		end,
+	})
 	remote.OnClientEvent:Connect(function(action, value)
 		if action == "Ouvrir" then
-			open(value)
+			qte.open(value)
 		elseif action == "Fermer" then
-			close()
+			qte.close()
 		end
 	end)
 	CollectionService:GetInstanceAddedSignal("Generateur"):Connect(attach)
@@ -340,17 +228,17 @@ function GeneratorController.Start()
 	end
 	for _, name in { "Etat", "Cache" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
-			if state and (player:GetAttribute("Etat") ~= nil or player:GetAttribute("Cache")) then
-				close() -- le serveur lâche aussi le cordon
+			if player:GetAttribute("Etat") ~= nil or player:GetAttribute("Cache") then
+				qte.close() -- le serveur lâche aussi le cordon
 			end
 		end)
 	end
 	workspace:GetAttributeChangedSignal("Courant"):Connect(function()
 		if workspace:GetAttribute("Courant") ~= false then
-			close()
+			qte.close()
 		end
 	end)
-	RunService.RenderStepped:Connect(update)
+	RunService.RenderStepped:Connect(updateEngine)
 end
 
 return GeneratorController

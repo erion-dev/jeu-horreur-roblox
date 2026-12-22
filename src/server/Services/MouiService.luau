@@ -122,7 +122,10 @@ local guard: ((Player) -> boolean)? = nil -- boutique : la médaille peut empêc
 local awakeSince = 0
 local anger = 1
 -- Porte fermée qu'il est en train de défoncer.
-local bash: { door: any, started: number, last: number }? = nil
+-- Porte qu'il cogne : depuis quand, dernier coup, le point de son chemin de l'autre côté et le
+-- but qu'il visait (`seen` : dernière fois qu'elle lui barrait le chemin).
+type Bash = { door: any, started: number, last: number, toward: Vector3, goal: Vector3, seen: number }
+local bash: Bash? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
 local clouds: { Extincteur.Cloud } = {} -- nuages d'extincteur : il n'y voit pas à travers
 local rageUntil = 0 -- fou de rage après un jet d'extincteur : un peu plus rapide
@@ -806,17 +809,26 @@ local function think(dt: number)
 
 	-- Une porte fermée lui barre le chemin : il s'arrête, la cogne, puis la défonce.
 	local door = nil
-	if decision.goal and decision.speed > 0 then
-		door = DoorService.Blocking(position, moveTarget or decision.goal)
-			or DoorService.Blocking(position, decision.goal)
-	end
-	if door then
-		local b = bash
-		if not b or b.door ~= door then
-			b = { door = door, started = now, last = 0 }
-			bash = b
+	local goal = decision.goal
+	if goal and decision.speed > 0 then
+		-- (En cognant, il s'arrête et oublie son chemin : on garde le point qu'il visait, sinon
+		-- une porte qui n'est pas en ligne droite vers le but ne céderait jamais.)
+		local toward = moveTarget or goal
+		if bash and Brain.flat(bash.goal, goal) < 12 then
+			toward = bash.toward
 		end
-		assert(b)
+		door = DoorService.Blocking(position, toward) or DoorService.Blocking(position, goal)
+		if door then
+			local b = bash
+			if not b or b.door ~= door then
+				bash = { door = door, started = now, last = 0, toward = toward, goal = goal, seen = now }
+			else
+				b.toward, b.seen = toward, now
+			end
+		end
+	end
+	local b = bash
+	if door and b then
 		humanoid.AutoRotate = false
 		humanoid.WalkSpeed = 0
 		stop()
@@ -839,7 +851,9 @@ local function think(dt: number)
 		)
 		return
 	end
-	bash = nil
+	if b and now - b.seen > 1 then
+		bash = nil -- il a changé d'avis (un instant à recalculer son chemin ne compte pas)
+	end
 	if model:GetAttribute("Defonce") then
 		model:SetAttribute("Defonce", nil)
 	end

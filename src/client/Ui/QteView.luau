@@ -1,13 +1,14 @@
 --[[
-	QTE du groupe électrogène (GeneratorController), sous le centre de l'écran :
-	  « GROUPE ÉLECTROGÈNE » et trois voyants de tirage (laiton une fois réussis) ;
+	Épreuve d'adresse (src/client/Epreuve : groupe électrogène, serrure d'une cage), sous le
+	centre de l'écran :
+	  son titre (« GROUPE ÉLECTROGÈNE ») et un voyant par essai à réussir (laiton une fois fait) ;
 	  la consigne tapée à la machine ;
 	  la jauge (fond d'encre, graduations, zone verte, aiguille d'os) ;
 	  un message (« Le moteur tousse… », « Raté ! Il pétarade… ») ;
 	  les touches : [E] Tirer, [RETOUR] Lâcher (manette : X, B ; téléphone : toucher le
 	  panneau, bouton LÂCHER).
 
-	build(Kit, parent) ; setGauge(Kit, view, aiguille, zone, largeur, pause) ; setHits(Kit,
+	build(Kit, parent, textes?) (QteView.Text par défaut) ; setGauge(Kit, view, aiguille, zone, largeur, pause) ; setHits(Kit,
 	view, réussis, total) ; setMessage(Kit, view, texte, couleur) ; setInput(Kit, view, genre)
 	(« Clavier », « Manette », « Tactile ») ; setShake(view, décalage) ; setVisible(view, v).
 	view.Pull (le panneau entier : le toucher tire) et view.Leave (LÂCHER) sont des boutons.
@@ -19,10 +20,21 @@ local QteView = {}
 QteView.Width = 360
 QteView.Green = Color3.fromRGB(112, 164, 88)
 
-function QteView.build(Kit, parent: Instance?)
+-- Textes du groupe électrogène ; une autre épreuve donne les siens (mêmes clés).
+QteView.Text = {
+	Title = "GROUPE ÉLECTROGÈNE",
+	Keys = "Tire quand l’aiguille est dans le vert.",
+	Touch = "Touche quand l’aiguille est dans le vert.",
+	Action = "Tirer",
+	Leave = "Lâcher",
+	LeaveButton = "LÂCHER",
+}
+
+function QteView.build(Kit, parent: Instance?, text: any?)
 	local C, F = Kit.Colors, Kit.Fonts
+	local T = text or QteView.Text
 	local gui = Kit.screen("Generateur", 6, parent)
-	local view = { Gui = gui, Dots = {}, InputKind = nil, HintParts = {} } :: any
+	local view = { Gui = gui, Dots = {}, InputKind = nil, HintParts = {}, Text = T } :: any
 
 	-- Tout le panneau est un bouton : sur téléphone, le toucher tire le cordon.
 	local panel = Kit.make("TextButton", {
@@ -57,7 +69,7 @@ function QteView.build(Kit, parent: Instance?)
 		FontFace = F.Gras,
 		TextSize = 11,
 		TextColor3 = C.Laiton,
-		Text = Kit.track("GROUPE ÉLECTROGÈNE"),
+		Text = Kit.track(T.Title),
 	}, head)
 	local dots = Kit.make("Frame", {
 		Name = "Tirages",
@@ -79,7 +91,7 @@ function QteView.build(Kit, parent: Instance?)
 		TextSize = 14,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "Tire quand l’aiguille est dans le vert.",
+		Text = T.Keys,
 	}, panel)
 
 	-- Jauge : fond, graduations, zone verte, aiguille.
@@ -155,7 +167,7 @@ function QteView.build(Kit, parent: Instance?)
 		FontFace = F.Gras,
 		TextSize = 11,
 		TextColor3 = C.Os,
-		Text = Kit.track("LÂCHER", Kit.Hair),
+		Text = Kit.track(T.LeaveButton, Kit.Hair),
 		Visible = false,
 	}, panel)
 	Kit.corner(view.Leave, UDim.new(0, 3))
@@ -205,6 +217,7 @@ function QteView.setInput(Kit, view, kind: string)
 		return
 	end
 	view.InputKind = kind
+	local T = view.Text
 	for _, child in view.Hints:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -212,17 +225,15 @@ function QteView.setInput(Kit, view, kind: string)
 	end
 	view.HintParts = {}
 	local pairs = if kind == "Manette"
-		then { { "X", "Tirer" }, { "B", "Lâcher" } }
+		then { { "X", T.Action }, { "B", T.Leave } }
 		elseif kind == "Tactile" then {}
-		else { { "E", "Tirer" }, { "RETOUR", "Lâcher" } }
+		else { { "E", T.Action }, { "RETOUR", T.Leave } }
 	for i, pair in pairs do
 		Kit.hint(pair[1], pair[2], view.Hints, view.HintParts).LayoutOrder = i
 	end
 	view.Hints.Visible = #pairs > 0
 	view.Leave.Visible = kind == "Tactile"
-	view.Instruction.Text = if kind == "Tactile"
-		then "Touche quand l’aiguille est dans le vert."
-		else "Tire quand l’aiguille est dans le vert."
+	view.Instruction.Text = if kind == "Tactile" then T.Touch else T.Keys
 end
 
 -- Secousse du panneau après un raté (décalage horizontal en pixels).

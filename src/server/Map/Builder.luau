@@ -3003,6 +3003,22 @@ function Builder:provisionSpot(x: number, z: number)
 	return p
 end
 
+-- Place possible d'une épingle à cheveux (étiquette PlaceEpingle, PrisonService) : au sol en
+-- (x, z), à l'étage en cours.
+function Builder:pinSpot(x: number, z: number)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlaceEpingle",
+		Vector3.new(0.4, 0.1, 0.4),
+		CFrame.new(x, 0.05, z),
+		M.SmoothPlastic,
+		Color3.fromRGB(200, 90, 110),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlaceEpingle")
+	return p
+end
+
 -- Place de bouts de verre (étiquette PlaceVerre, VerreService) : une bande d'éclats de mur à
 -- mur, en travers d'un couloir, centrée en (x, z) ; `length` studs le long de X (axis = « X »)
 -- ou de Z, `depth` studs dans le sens du couloir. Repère invisible au sol, de la taille de la

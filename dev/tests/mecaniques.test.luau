@@ -1,6 +1,7 @@
 --[[
 	Mécaniques d'action, jouées pour de vrai dans le simulateur (dev/tests/lib/moteur.luau) :
-	extincteurs (Moui aveuglé, ami lâché, nuage), cachettes trop connues.
+	extincteurs (Moui aveuglé, ami lâché, nuage), cachettes trop connues, prisonnier qui tape
+	sur ses barreaux ou crochète sa serrure.
 	  lune run dev/tests/mecaniques.test.luau
 ]]
 
@@ -19,6 +20,9 @@ local jeu = Partie.new({
 local sim = jeu.sim
 local alice, bob = jeu:entrer("Alice", "Bob")
 check("la partie commence", jeu:commencer({ alice, bob }))
+local function workspace_attr(name: string): any
+	return sim.workspace:GetAttribute(name)
+end
 local MouiService = jeu:service("MouiService")
 local HideService = jeu:service("HideService")
 local Config = sim:config()
@@ -100,6 +104,121 @@ do
 	sim:send(alice, "Cachette", "Sortir")
 	sim:run(0.5)
 	check("ressortie", not HideService.IsHidden(alice) and alice:GetAttribute("Connue") == nil)
+end
+
+-- ------------------ porte fermée qui n'est pas en ligne droite vers le but
+do
+	local DoorService = jeu:service("DoorService")
+	sim:teleport(alice, Vector3.new(-2, 13, -40)) -- (douches, 1er étage)
+	MouiService.Calm(3600)
+	check("Moui la prend dans les douches", jeu:attraper(alice))
+	local porte = DoorService.Ahead(Vector3.new(-2, 13, -36), Vector3.new(0, 0, 1), 1, 12)
+	check("une porte ouverte devant lui", porte ~= nil)
+	DoorService.Slam(porte)
+	check(
+		"il la défonce",
+		sim:untilTrue(12, function()
+			return porte.Cassee
+		end)
+	)
+	check("et l'emporte en cage", jeu:enCage(alice))
+	MouiService.Calm(3600)
+	jeu:faire(
+		bob,
+		jeu:invite("PorteCage", function(p)
+			return p:GetAttribute("Active")
+		end)
+	)
+end
+
+-- ------------------------------------------------- le prisonnier peut agir
+do
+	local P = Config.Prison
+	local CageService = jeu:service("CageService")
+	local PrisonService = jeu:service("PrisonService")
+	local evades, coups = 0, 0
+	PrisonService.OnEscape(function()
+		evades += 1
+	end)
+	PrisonService.OnBang(function()
+		coups += 1
+	end)
+	check("épingles posées", #jeu:tagged("EpingleInvite") == P.Epingles, tostring(#jeu:tagged("EpingleInvite")))
+	check("Alice en ramasse une", jeu:faire(alice, jeu:invite("EpingleInvite")) and alice:GetAttribute("Epingles") == 1)
+	local function mine(tag: string, player: any): any
+		return jeu:invite(tag, function(p)
+			return p:GetAttribute("Prisonnier") == player.UserId
+		end)
+	end
+	local function lockUp(player: any)
+		MouiService.Calm(3600)
+		sim:run(0.5)
+		check(`Moui prend {player.Name}`, jeu:attraper(player))
+		check(`{player.Name} en cage`, jeu:enCage(player))
+		MouiService.Calm(3600)
+		sim:run(1)
+	end
+	local function try(player: any, hits: { boolean })
+		for _, hit in hits do
+			sim:send(player, "Prison", "Essai", hit)
+			sim:run(if hit then P.Intervalle + 0.1 else P.Crochet.Pause)
+		end
+	end
+
+	lockUp(alice)
+	check("l'épingle reste en poche", alice:GetAttribute("Epingles") == 1)
+	-- Barreaux.
+	local bars = mine("BarreauxInvite", alice)
+	check("elle peut taper sur ses barreaux", bars ~= nil)
+	sim:use(alice, bars, true)
+	sim:use(alice, bars, true)
+	check("un seul vacarme à la fois", coups == 1, tostring(coups))
+	sim:use(bob, bars, true)
+	check("pas depuis l'extérieur", coups == 1)
+	-- Serrure : deux ratés, puis trois réussites.
+	try(alice, { true, true, true })
+	check("rien sans ouvrir l'épreuve", alice:GetAttribute("Etat") == "Prisonnier")
+	sim:use(alice, mine("SerrureInvite", alice), true)
+	check("l'épreuve s'ouvre", sim:received(alice, "Prison", "Ouvrir") ~= nil)
+	sim:send(alice, "Prison", "Essai", true)
+	sim:send(alice, "Prison", "Essai", true)
+	sim:send(alice, "Prison", "Essai", true)
+	check("pas plus vite que la main", alice:GetAttribute("Etat") == "Prisonnier")
+	sim:run(0.5)
+	try(alice, { false, true, true, true })
+	check("elle s'évade", alice:GetAttribute("Etat") == nil and evades == 1, `{alice:GetAttribute("Etat")}`)
+	check("l'épingle est restée dans la serrure", alice:GetAttribute("Epingles") == 0)
+
+	-- Tout le monde en cage, une épingle en poche : la défaite attend.
+	check("Bob en ramasse une", jeu:faire(bob, jeu:invite("EpingleInvite")) and bob:GetAttribute("Epingles") == 1)
+	lockUp(alice)
+	lockUp(bob)
+	check("dernière chance", workspace_attr("Espoir") ~= nil and not CageService.IsDefeated())
+	sim:use(bob, mine("SerrureInvite", bob), true)
+	try(bob, { true, true, true })
+	check("Bob sauve la partie", bob:GetAttribute("Etat") == nil and workspace_attr("Espoir") == nil)
+	check("la partie continue", not CageService.IsDefeated())
+	jeu:faire(
+		bob,
+		jeu:invite("PorteCage", function(p)
+			return p:GetAttribute("Active")
+		end)
+	)
+	check("il libère Alice", alice:GetAttribute("Etat") == nil)
+
+	-- L'épingle casse : plus d'espoir, c'est la défaite.
+	check("Bob en ramasse une autre", jeu:faire(bob, jeu:invite("EpingleInvite")))
+	lockUp(alice)
+	lockUp(bob)
+	sim:use(bob, mine("SerrureInvite", bob), true)
+	try(bob, { false, false, false })
+	check("l'épingle casse", bob:GetAttribute("Epingles") == 0)
+	check("alors c'est la défaite", CageService.IsDefeated())
+	sim:run(Config.DefeatDelay + 2)
+	check(
+		"nouvelle partie : poches vides, épingles remises",
+		alice:GetAttribute("Epingles") == 0 and #jeu:tagged("EpingleInvite") == P.Epingles
+	)
 end
 
 check("pas d'erreur du jeu", #sim.errors == 0, sim.errors[1])

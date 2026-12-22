@@ -154,7 +154,11 @@ local function onState()
 			C.SangVif
 		)
 	elseif state == "Prisonnier" then
-		MessageController.Band("DANS UNE CAGE", "Un coéquipier peut ouvrir la porte de ta cage.", C.SangVif)
+		MessageController.Band(
+			"DANS UNE CAGE",
+			"Un coéquipier peut t’ouvrir. En attendant, fais du bruit pour attirer Moui.",
+			C.SangVif
+		)
 	elseif state == "Sorti" then
 		MessageController.Band("DEHORS", "Tu as quitté l’internat. Attends tes coéquipiers…", C.Laiton)
 	else

@@ -572,6 +572,23 @@ Plan.Piles = {
 	{ 26, 42, 4 }, -- cave
 }
 
+-- Places possibles des épingles à cheveux (Builder:pinSpot, PrisonService) : { x, z, étage },
+-- au sol, là où les élèves se coiffaient et se cachaient.
+Plan.Epingles = {
+	{ -68.5, -52, 1 }, -- dortoir A
+	{ -20, -40, 1 }, -- sanitaires
+	{ 60, -46, 1 }, -- dortoir B
+	{ 67, 14, 1 }, -- infirmerie
+	{ -16, -46, 2 }, -- douches
+	{ 44, -46, 2 }, -- dortoir C
+	{ 54, 4, 2 }, -- lingerie
+	{ 30, -14, 2 }, -- chapelle
+	{ -30, 38, 2 }, -- bureau du directeur
+	{ -30, 14, 2 }, -- bibliothèque
+	{ 57, -46, 3 }, -- grenier
+	{ 34, 56, 4 }, -- cave
+}
+
 -- Crochets d'extincteur (Builder:extinguisherSpot, ExtincteurService) : { x, z, étage, côté où
 -- il regarde }, sur l'axe d'un mur, dans un passage dégagé.
 Plan.Extincteurs = {
@@ -1386,6 +1403,11 @@ function Plan.build(Builder: any, root: Instance): number
 		for _, spot in Plan.Verres do
 			if spot[3] == i then
 				b:glassSpot(spot[1], spot[2], spot[4], 11, 3)
+			end
+		end
+		for _, spot in Plan.Epingles do
+			if spot[3] == i then
+				b:pinSpot(spot[1], spot[2])
 			end
 		end
 		for _, spot in Plan.Extincteurs do

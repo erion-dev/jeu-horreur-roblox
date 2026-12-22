@@ -134,6 +134,11 @@ Config.Sons = {
 	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
 	ExtincteurJet = 1, -- le jet (3D)
 	ExtincteurDistance = 110,
+	Barreaux = 1, -- un prisonnier tape sur ses barreaux (3D)
+	CrochetClic = 0.7, -- une goupille se met en place (3D, tout près)
+	CrochetRate = 0.8, -- l'épingle dérape
+	CrochetCasse = 0.9, -- elle casse
+	CageDebloque = 0.9, -- la serrure cède
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -245,6 +250,28 @@ Config.Reveil = {
 	Ecrase = 6.5, -- Moui écrase un réveil qui sonne à cette distance (à plat)
 	Reste = 12, -- secondes avant que le réveil cassé disparaisse
 	VolMax = 4, -- secondes de vol au plus (ensuite il est considéré comme tombé)
+}
+
+-- En cage, on n'attend plus les bras croisés (PrisonService, PrisonController) :
+--   taper sur les barreaux attire Moui (loin des amis encore libres) ;
+--   avec une épingle à cheveux trouvée dans l'internat, crocheter la serrure (épreuve
+--   d'adresse) : à force de ratés, l'épingle casse. Tout le monde en cage et une épingle en
+--   poche : la défaite attend Espoir secondes.
+Config.Prison = {
+	Actif = true,
+	Barreaux = { Delai = 12, Bruit = 70 }, -- secondes entre deux fois ; rayon où Moui entend
+	Epingles = 4, -- posées à chaque partie, au hasard parmi les places « PlaceEpingle »
+	Reserve = 2, -- épingles qu'on peut garder sur soi
+	Crochet = {
+		Tirages = 3, -- goupilles à pousser d'affilée
+		Zones = { 0.22, 0.17, 0.13 },
+		Vitesses = { 0.8, 1, 1.2 },
+		Pause = 1.1,
+	},
+	Essais = 3, -- ratés avant que l'épingle casse
+	BruitRate = 28, -- la serrure grince
+	Intervalle = 0.3, -- secondes au moins entre deux essais (vérifié par le serveur)
+	Espoir = 30,
 }
 
 -- Extincteurs (ExtincteurService) : accrochés aux murs de l'internat, un seul usage. On en
@@ -577,7 +604,7 @@ Config.Spectateur = {
 -- Difficulté de la partie, votée au parloir sur le tableau « Quelle nuit ? » (LobbyService,
 -- Shared/Difficulte). Égalité ou aucun vote : Defaut. Chaque niveau multiplie la vitesse, la
 -- vue et l'ouïe de Moui, les paliers de sa colère (plus petit = plus tôt), la durée de la
--- lampe et le délai entre deux coupures de courant ; Piles, Reveils, Extincteurs et Verres s'ajoutent
+-- lampe et le délai entre deux coupures de courant ; Piles, Reveils, Extincteurs, Epingles et Verres s'ajoutent
 -- (ou s'enlèvent) aux nombres normaux (Config.Lampe.Paquets, Config.Reveil.Nombre,
 -- Config.Verre.Nombre).
 Config.Difficulte = {
@@ -597,6 +624,7 @@ Config.Difficulte = {
 			Piles = 2,
 			Reveils = 2,
 			Extincteurs = 1,
+			Epingles = 1,
 			Verres = -1,
 		},
 		Normal = {
@@ -610,6 +638,7 @@ Config.Difficulte = {
 			Piles = 0,
 			Reveils = 0,
 			Extincteurs = 0,
+			Epingles = 0,
 			Verres = 0,
 		},
 		Cauchemar = {
@@ -623,6 +652,7 @@ Config.Difficulte = {
 			Piles = -2,
 			Reveils = -2,
 			Extincteurs = -1,
+			Epingles = -1,
 			Verres = 2,
 		},
 	},

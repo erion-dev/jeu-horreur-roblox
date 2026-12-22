@@ -29,6 +29,8 @@
 	    libérations ne comptent pas pour les badges (OnRelease).
 	  CageService.ExtendReprieve(s) → un achat est en cours : encore au moins s secondes
 	  CageService.PrisonerCount(), CageService.InReprieve()
+	  Prisonnier (PrisonService) : CageService.GetCages(), attribut « Prisonnier » (UserId) du
+	  modèle de chaque cage, CageService.SetHope(fn) (la défaite attend qu'il crochète sa serrure).
 	  Les joueurs au parloir (Etat « Attente ») ne comptent pas : la partie se joue entre ceux
 	  qui sont dans l'internat, et seulement pendant la phase « Partie » (attribut « Phase » de
 	  workspace, posé par LobbyService ; sans lui, toujours).
@@ -80,6 +82,9 @@ local reprieveProvider: (({ Player }) -> number?)? = nil
 local reprieve = false -- seconde chance en cours (tout le monde est en cage, Moui figé)
 local reprieveToken = 0
 local reprieveEnds, reprieveLimit = 0, 0 -- heure du serveur : fin, et fin au plus tard
+local hopeProvider: (({ Player }) -> number?)? = nil
+local hopeToken = 0
+local hopeEnds: number? = nil -- os.clock : jusque-là, la défaite attend (épingle à cheveux)
 local checkDefeat: (Player?, boolean?) -> ()
 
 local function rootOf(player: Player): BasePart?
@@ -176,6 +181,7 @@ end
 local function setPrisoner(cage: Cage, player: Player?)
 	cage.Prisoner = player
 	cage.Prompt:SetAttribute("Active", player ~= nil)
+	cage.Model:SetAttribute("Prisonnier", if player then player.UserId else nil)
 end
 
 -- Seconde chance terminée par une libération (quelqu'un est de nouveau libre) : la partie
@@ -199,6 +205,8 @@ local function free(cage: Cage, rescuer: Player?): boolean
 		return false
 	end
 	setPrisoner(cage, nil)
+	hopeEnds = nil
+	workspace:SetAttribute("Espoir", nil)
 	if placing[prisoner] then
 		-- Libéré alors qu'il vient d'arriver : il reprend la main tout de suite.
 		placing[prisoner] = nil
@@ -306,6 +314,8 @@ local function finish()
 	reprieve = false
 	reprieveToken += 1
 	workspace:SetAttribute("Sursis", nil)
+	hopeEnds = nil
+	workspace:SetAttribute("Espoir", nil)
 	table.clear(placing)
 	for _, cage in cages do
 		setPrisoner(cage, nil)
@@ -355,8 +365,8 @@ function checkDefeat(leaving: Player?, final: boolean?)
 		local state = player:GetAttribute("Etat")
 		if player == leaving then
 			continue
-		elseif state == nil then
-			return -- quelqu'un est encore libre dans l'internat
+		elseif state == nil or state == "Emporte" then
+			return -- quelqu'un est encore libre, ou pas encore en cage
 		elseif state ~= "Attente" then
 			table.insert(inside, player)
 		end
@@ -375,6 +385,28 @@ function checkDefeat(leaving: Player?, final: boolean?)
 			kind, detail = k, d
 		end
 	end
+	-- Espoir : tout le monde est pris, mais un prisonnier peut encore crocheter sa serrure
+	-- (PrisonService). La partie continue, Moui aussi, pendant quelques secondes.
+	local hope = if kind == "Defaite" and not final and hopeProvider then hopeProvider(inside) else nil
+	if hope then
+		local ends = hopeEnds
+		if not ends then
+			ends = os.clock() + hope
+			hopeEnds = ends
+			workspace:SetAttribute("Espoir", workspace:GetServerTimeNow() + hope)
+			hopeToken += 1
+			local token = hopeToken
+			task.delay(hope + 0.05, function()
+				if token == hopeToken and hopeEnds then
+					checkDefeat()
+				end
+			end)
+		end
+		if os.clock() < ends :: number then
+			return
+		end
+	end
+	workspace:SetAttribute("Espoir", nil)
 	-- Seconde chance (boutique) : avant l'écran de défaite, quelques secondes pour ouvrir les
 	-- cages (trousseau) ou la sienne (passe-partout). Moui reste figé (IsDefeated).
 	local seconds = if kind == "Defaite" and not final and reprieveProvider then reprieveProvider(inside) else nil
@@ -493,6 +525,16 @@ end
 -- fn(joueurs de la partie, tous en cage) → secondes de seconde chance, ou nil (défaite).
 function CageService.SetReprieve(fn: ({ Player }) -> number?)
 	reprieveProvider = fn
+end
+
+-- fn(joueurs de la partie, tous en cage) → secondes pendant lesquelles l'un d'eux peut encore
+-- s'évader par ses propres moyens, ou nil (attribut « Espoir » de workspace = heure de fin).
+function CageService.SetHope(fn: ({ Player }) -> number?)
+	hopeProvider = fn
+end
+
+function CageService.GetCages(): { Cage }
+	return cages
 end
 
 -- Un achat est en cours pendant la seconde chance : il reste au moins `seconds` secondes

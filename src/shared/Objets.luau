@@ -4,7 +4,8 @@
 	d'InventoryController).
 
 	  Objets.build(genre, cf?, icone?) → Model (PrimaryPart = pièce principale)
-	    genre : « Piles », « Conserves », « Pain », « Sac » (sac de provisions), « Cle »
+	    genre : « Piles », « Conserves », « Pain », « Sac » (sac de provisions), « Cle »,
+	      « Epingle » (à cheveux, pour crocheter une cage)
 	    cf : pied de l'objet (posé au sol) ; icone = true : sans lueur
 	  Objets.Kinds : liste des genres ; Objets.Names : nom affiché de chaque genre.
 	  Objets.Shop : objets de la boutique (PassePartout, Trousseau, Medaille, Chaussons, Sels,
@@ -15,13 +16,14 @@
 
 local Objets = {}
 
-Objets.Kinds = { "Piles", "Cle", "Sac", "Conserves", "Pain" }
+Objets.Kinds = { "Piles", "Cle", "Sac", "Conserves", "Pain", "Epingle" }
 Objets.Names = {
 	Piles = "Piles",
 	Cle = "Clé du cadenas",
 	Sac = "Sac de provisions",
 	Conserves = "Conserves",
 	Pain = "Pain",
+	Epingle = "Épingle à cheveux",
 }
 
 -- Objets de la boutique (icônes seulement, jamais posés dans l'internat).
@@ -40,6 +42,7 @@ local GLOW = {
 	Sac = { Color3.fromRGB(255, 210, 150), 6 },
 	Conserves = { Color3.fromRGB(255, 210, 150), 6 },
 	Pain = { Color3.fromRGB(255, 210, 150), 6 },
+	Epingle = { Color3.fromRGB(255, 190, 190), 3 },
 }
 
 function Objets.build(kind: string, cf: CFrame?, icon: boolean?): Model
@@ -100,6 +103,22 @@ function Objets.build(kind: string, cf: CFrame?, icon: boolean?): Model
 				Enum.PartType.Cylinder
 			)
 		end
+	elseif kind == "Epingle" then
+		-- Un nœud de ruban rouge et son épingle (deux branches ondulées, la courbe au bout).
+		local ribbon, dark = Color3.fromRGB(150, 34, 36), Color3.fromRGB(104, 20, 24)
+		local steel = Color3.fromRGB(176, 178, 182)
+		local fabric, metal = Enum.Material.Fabric, Enum.Material.Metal
+		body = part("Noeud", Vector3.new(0.18, 0.14, 0.2), CFrame.new(-0.3, 0.09, 0), fabric, dark)
+		for _, s in { -1, 1 } do
+			local loop = CFrame.new(-0.3, 0.09, 0.22 * s) * CFrame.Angles(0, math.rad(18 * s), 0)
+			part("Boucle", Vector3.new(0.3, 0.12, 0.3), loop, fabric, ribbon)
+			local tail = CFrame.new(-0.52, 0.04, 0.16 * s) * CFrame.Angles(0, math.rad(-28 * s), 0)
+			part("Pan", Vector3.new(0.4, 0.03, 0.12), tail, fabric, ribbon)
+			part("Branche", Vector3.new(0.5, 0.045, 0.045), CFrame.new(0, 0.09, 0.07 * s), metal, steel)
+			local wave = CFrame.new(0.42, 0.09, 0.09 * s) * CFrame.Angles(0, math.rad(8 * s), 0)
+			part("Branche", Vector3.new(0.4, 0.045, 0.045), wave, metal, steel)
+		end
+		part("Courbe", Vector3.new(0.05, 0.05, 0.26), CFrame.new(0.62, 0.09, 0), metal, steel)
 	elseif kind == "Conserves" then
 		body = part(
 			"Cageot",

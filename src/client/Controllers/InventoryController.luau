@@ -114,6 +114,10 @@ local function slots(): { InventoryView.Slot }
 			table.insert(list, { Kind = kind, Count = counts[kind] })
 		end
 	end
+	local pins = player:GetAttribute("Epingles")
+	if typeof(pins) == "number" and pins > 0 then
+		table.insert(list, { Kind = "Epingle", Count = pins })
+	end
 	if player:GetAttribute("ReveilEnMain") then
 		table.insert(list, { Kind = "Reveil", Held = true })
 	end

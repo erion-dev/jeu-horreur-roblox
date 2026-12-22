@@ -616,6 +616,20 @@ do
 	end
 end
 
+-- Épingles à cheveux (PrisonService) : au sol, accessibles, à tous les étages.
+do
+	local spots = tagged("PlaceEpingle")
+	check("places des épingles", #spots == #Plan.Epingles and #spots >= 8, tostring(#spots))
+	for _, spot in spots do
+		local p = (spot :: BasePart).CFrame.Position
+		local level = Plan.levelAt(p.Y)
+		check(
+			`joueur : épingle ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`,
+			reaches(playerGrids[level], p.X, p.Z, 1.25)
+		)
+	end
+end
+
 -- Provisions (ObjectiveService) : chaque place est au sol, accessible, pas sous un meuble.
 do
 	local spots = tagged("PlaceProvision")
@@ -1421,6 +1435,7 @@ do
 			"PlaceReveil",
 			"PlaceVerre",
 			"PlaceExtincteur",
+			"PlaceEpingle",
 			"SolBruyant",
 			"Page",
 		}
