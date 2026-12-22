@@ -33,7 +33,7 @@ local C = {
 	Vitre = Color3.fromRGB(150, 176, 180),
 	Papier = Color3.fromRGB(196, 186, 160),
 	Masque = Color3.fromRGB(176, 206, 192),
-	Tuyau = Color3.fromRGB(108, 128, 138),
+	Tuyau = Color3.fromRGB(44, 43, 43), -- caoutchouc noir
 	Perfusion = Color3.fromRGB(214, 214, 200),
 	Poche = Color3.fromRGB(206, 200, 168),
 	Cuir = Color3.fromRGB(62, 40, 26),
@@ -62,7 +62,7 @@ Infirmerie.Pole = {
 }
 Infirmerie.Bag = { Outlet = Vector3.new(0, -1.16, 0) } -- bas du flacon (repère du crochet)
 Infirmerie.Monitor = { Connector = Vector3.new(0.9, 4.3, -0.05) }
-Infirmerie.Mask = { Inlet = CFrame.new(0, -0.07, -0.53) } -- raccord du tuyau (vers -Z)
+Infirmerie.Mask = { Inlet = CFrame.new(0, -0.12, -0.56) } -- raccord du tuyau (vers -Z)
 -- Vrais modèles 3D (assets/models/decor) : à copier chez les clients (ModelService).
 Infirmerie.Models = {
 	"Respirateur",
@@ -93,17 +93,15 @@ Infirmerie.Layout = {
 	Monitor = CFrame.new(-4.2, 0, 3.4) * CFrame.Angles(0, math.rad(-63), 0),
 	Alarm = CFrame.new(-2.2, 9.4, 5.7), -- au mur nord, au-dessus de la tête du lit
 	Key = CFrame.new(0.3, 11.5, 0.5) * CFrame.Angles(math.rad(-90), 0, 0), -- lumière de cinéma
-	-- Lumière du couloir qui entre par la porte est, sur l'endroit où Moui finit (cinéma).
-	Fill = lookAt(Vector3.new(-8.2, 8.5, -11.5), Vector3.new(-5.5, 4.5, -5.5)),
 }
 Infirmerie.Bellows = { Bottom = 3.18, Min = 0.8, Max = 1.95, Rings = 9 } -- soufflet (hauteur)
 Infirmerie.Trace = 64 -- points de la courbe du moniteur
-Infirmerie.Segments = { Hose = 22, Wire = 12, Line = 12, Strap = 9 } -- (Strap = Cinematique.StrapSegments)
+Infirmerie.Segments = { Hose = 40, Wire = 12, Line = 12, Strap = 9 } -- (Strap = Cinematique.StrapSegments)
 
 local ROT_Z = CFrame.Angles(0, 0, math.pi / 2) -- cylindre vertical (son axe est X)
 local ROT_Y = CFrame.Angles(0, math.pi / 2, 0) -- cylindre dans l'axe Z
 
-export type Group = { parts: { BasePart }, rel: { CFrame } }
+export type Group = { parts: { BasePart }, rel: { CFrame }, at: CFrame? } -- at : dernière place posée
 export type Strap = { links: { CFrame }, len: number }
 export type Set = {
 	model: Model,
@@ -123,6 +121,7 @@ export type Set = {
 	pads: { BasePart },
 	line: { BasePart },
 	straps: { { BasePart } }, -- maillons de chaque moitié de sangle
+	strapsDone: any?, -- dernières positions posées (Infirmerie.apply)
 	buckles: { BasePart },
 	shards: { BasePart },
 	alarm: BasePart,
@@ -133,6 +132,7 @@ export type Set = {
 	spo2: TextLabel,
 	warn: TextLabel,
 	key: SpotLight?,
+	fill: SpotLight?, -- appoint, différent à chaque plan
 	eye: BasePart?,
 	eyeLight: PointLight?,
 }
@@ -189,6 +189,10 @@ local function gpart(
 end
 
 local function place(g: Group, cf: CFrame)
+	if g.at == cf then
+		return -- déjà là
+	end
+	g.at = cf
 	for i, p in g.parts do
 		p.CFrame = cf * g.rel[i]
 	end
@@ -514,11 +518,12 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 
 	local cables = model(root, "Cables")
 	set.hose = {}
-	for i = 1, Infirmerie.Segments.Hose do
-		local d = if i % 2 == 0 then 0.24 else 0.27
+	for i = 1, Infirmerie.Segments.Hose do -- annelé : un gros anneau, un petit
+		local d = if i % 2 == 0 then 0.27 else 0.2
+		local size = Vector3.new(0.3, d, d)
 		table.insert(
 			set.hose,
-			part(cables, "Tuyau", Vector3.new(0.3, d, d), CFrame.new(), M.SmoothPlastic, C.Tuyau, { Shape = CYLINDER })
+			part(cables, "Tuyau", size, CFrame.new(), M.SmoothPlastic, C.Tuyau, { Shape = CYLINDER })
 		)
 	end
 	set.wires = {}
@@ -618,26 +623,19 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 		spot.Shadows = true
 		spot.Parent = keyPart
 		set.key = spot
-		local fillPart = part(
-			root,
-			"LumiereCouloir",
-			Vector3.new(0.2, 0.2, 0.2),
-			origin * Infirmerie.Layout.Fill,
-			M.SmoothPlastic,
-			C.Fonte,
-			{
-				Transparency = 1,
-				CastShadow = false,
-			}
-		)
+		local fillPart = part(root, "LumiereAppoint", Vector3.new(0.2, 0.2, 0.2), origin, M.SmoothPlastic, C.Fonte, {
+			Transparency = 1,
+			CastShadow = false,
+		})
 		local fill = Instance.new("SpotLight")
 		fill.Face = Enum.NormalId.Front
 		fill.Color = Color3.fromRGB(176, 196, 222)
 		fill.Angle = 50
 		fill.Range = 16
-		fill.Brightness = 1.4
+		fill.Brightness = 0
 		fill.Shadows = true
 		fill.Parent = fillPart
+		set.fill = fill
 		local eye = part(root, "LueurOeil", Vector3.new(0.1, 0.1, 0.1), origin, M.SmoothPlastic, C.Fonte, {
 			Transparency = 1,
 			CastShadow = false,
@@ -692,7 +690,7 @@ local function swap(g: Group, list: { BasePart }?, keep: string?)
 		table.insert(parts, p)
 		table.insert(rel, p.CFrame)
 	end
-	g.parts, g.rel = parts, rel
+	g.parts, g.rel, g.at = parts, rel, nil
 end
 
 --[[
@@ -725,6 +723,7 @@ function Infirmerie.dress(set: Set, get: (string) -> Instance?)
 			set.pads[i] = pad[1]
 		end
 	end
+	set.strapsDone = nil
 	for _, links in set.straps do
 		for k in links do
 			local link = take(get(if k == #links then "SangleBout" else "Sangle"), home("Sangles"))
@@ -802,7 +801,7 @@ local function lay(segments: { BasePart }, points: { Vector3 })
 			b = a + Vector3.new(0, 0, 1e-3)
 			len = 1e-3
 		end
-		seg.Size = Vector3.new(len + seg.Size.Y * 0.6, seg.Size.Y, seg.Size.Z)
+		seg.Size = Vector3.new(len + math.min(seg.Size.Y * 0.6, len * 0.35), seg.Size.Y, seg.Size.Z)
 		seg.CFrame = along(a, b)
 	end
 end
@@ -866,9 +865,11 @@ function Infirmerie.apply(set: Set, f: any)
 	local lineEnd = o * f.lineEnd
 	lay(set.line, Infirmerie.curve(bottom, -Vector3.yAxis, lineEnd, Vector3.yAxis * 0.2, 0.4, #set.line, 0.03))
 
-	for i, s in f.straps do
+	for i, s in if f.straps == set.strapsDone then {} else f.straps do
 		for k, link in set.straps[i] do
-			link.Size = Vector3.new(s.len + 0.05, link.Size.Y, link.Size.Z)
+			if math.abs(link.Size.X - s.len - 0.05) > 1e-3 then
+				link.Size = Vector3.new(s.len + 0.05, link.Size.Y, link.Size.Z)
+			end
 			link.CFrame = o * s.links[k]
 		end
 		local buckle = set.buckles[(i + 1) // 2]
@@ -876,6 +877,7 @@ function Infirmerie.apply(set: Set, f: any)
 			buckle.CFrame = o * s.links[#s.links] * CFrame.new(0, 0.05, 0)
 		end
 	end
+	set.strapsDone = f.straps
 	for i, shard in set.shards do
 		local cf = f.shards and f.shards[i]
 		if cf then
@@ -906,9 +908,14 @@ function Infirmerie.apply(set: Set, f: any)
 	set.alarm.Material = if alarm > 0.3 then M.Neon else M.Glass
 	set.alarm.Color = C.RougeEteint:Lerp(C.Rouge, alarm)
 
+	local fill = set.fill
+	if fill then
+		(fill.Parent :: BasePart).CFrame = o * f.fill
+		fill.Brightness = f.fillLevel
+	end
 	local key = set.key
 	if key then
-		key.Brightness = 2.2 * f.key
+		key.Brightness = 2.6 * f.key
 		key.Enabled = f.key > 0.02
 	end
 	local eye, glow = set.eye, set.eyeLight

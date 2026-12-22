@@ -14,8 +14,9 @@
 	  4,2  – 7,3   gros plan sur son visage masqué : son œil s'allume, sa main tressaille
 	  7,3  – 10,3  il se redresse et arrache le masque ; le chariot tombe vers la caméra
 	  10,3 – 12,25 il arrache les électrodes et la perfusion, pivote vers le bord du lit
-	  12,25 – 15   contre-plongée : il descend du lit, se tourne vers nous, hurle, fonce ;
-	               noir à 15
+	  12,25 – 13,5 contre-plongée : il descend du lit et se tourne vers nous
+	  13,5 – 14,35 gros plan : il hurle
+	  14,35 – 15   contre-plongée : il fonce sur nous ; noir à 15
 
 	timeline:sample(t) donne une image, dans le repère du lit (Cinematique.Origin) :
 	caméra (secousses comprises) et champ de vision, placement de Moui (repère de ses pieds,
@@ -32,6 +33,13 @@ Cinematique.Black = 15 -- coupe au noir
 Cinematique.Origin = CFrame.new(63, 0, -11.5) * CFrame.Angles(0, math.pi, 0)
 -- Où il se tient à la fin (repère du lit) : Config.Moui.StartPosition dans l'internat.
 Cinematique.EndFeet = Vector3.new(-5.5, 0, -6.5)
+
+-- Une porte battante posée ouverte dans l'infirmerie boucherait des plans : à cacher si sa
+-- charnière (position dans le monde) est à moins de 14 studs du lit, au même étage.
+function Cinematique.hides(hinge: Vector3): boolean
+	local d = hinge - Cinematique.Origin.Position
+	return math.abs(d.Y) < 5 and Vector3.new(d.X, 0, d.Z).Magnitude < 14
+end
 
 local rad = math.rad
 local V = Vector3.new
@@ -89,17 +97,51 @@ local function between(keys: { any }, t: number): (any, any, number)
 end
 
 ---------------------------------------------------------------------------------------
--- Caméra : cinq plans, chacun avec un lent mouvement (position, point visé, champ).
+-- Caméra : sept plans, chacun avec un lent mouvement (position, point visé, champ) et sa
+-- lumière d'appoint (position, point éclairé, force).
 
 local SHOTS = {
-	{ t = 0, from = { V(-6.6, 4.4, -12.5), V(0.4, 3.4, 1), 52 }, to = { V(-5.6, 4.1, -10), V(0.3, 3.5, 1.2), 50 } },
-	{ t = 4.2, from = { V(-1.7, 6.5, 3.2), V(-0.05, 4, 4.5), 40 }, to = { V(-1.4, 6.1, 3.5), V(-0.1, 3.95, 4.6), 33 } },
-	{ t = 7.3, from = { V(4.8, 5.6, -7.2), V(0, 4.6, 1), 50 }, to = { V(4.3, 5.4, -6.4), V(0.3, 5, 0.6), 50 } },
-	{ t = 10.3, from = { V(-6.9, 2.8, -6.8), V(-1.2, 4.6, 0.8), 48 }, to = { V(-6.6, 2.6, -6), V(-1.8, 4.3, 0), 48 } },
+	{
+		t = 0,
+		from = { V(-6.6, 4.4, -12.5), V(0.4, 3.4, 1), 52 },
+		to = { V(-5.6, 4.1, -10), V(0.3, 3.5, 1.2), 50 },
+		light = { V(-7.5, 8.6, -4), V(0, 3.4, 1.5), 1.6 },
+	},
+	{
+		t = 4.2,
+		from = { V(-1.25, 6.6, 4.8), V(-0.05, 4.1, 4.45), 40 },
+		to = { V(-1.45, 5.55, 4.85), V(-0.27, 4.1, 4.6), 33 },
+		light = { V(-3.6, 7.5, 3), V(0, 4.1, 4.6), 1.4 },
+	},
+	{
+		t = 7.3,
+		from = { V(4.8, 5.6, -7.2), V(0, 4.8, 1), 48 },
+		to = { V(4.3, 5.4, -6.4), V(0.2, 5.4, 0.6), 44 },
+		light = { V(-4, 7, -7), V(0, 6, 0.5), 3 },
+	},
+	{
+		t = 10.3,
+		from = { V(-6.9, 2.8, -6.8), V(-1.2, 4.8, 0.8), 48 },
+		to = { V(-6.6, 2.6, -6), V(-1.8, 4.7, 0), 46 },
+		light = { V(-8, 7.5, -3), V(-1, 6, 0.8), 2.6 },
+	},
 	{
 		t = 12.25,
-		from = { V(-4.6, 1.5, -11.6), V(-3.6, 5, -0.8), 56 },
-		to = { V(-4.8, 1.3, -12.4), V(-5.5, 6.4, -5.4), 60 },
+		from = { V(-4.5, 1.7, -11.2), V(-3.9, 4.9, -0.8), 54 },
+		to = { V(-4.7, 1.8, -10.8), V(-5.3, 5.6, -2), 50 },
+		light = { V(-7.8, 5.5, -12.5), V(-5.5, 5.8, -3), 3.2 },
+	},
+	{
+		t = 13.5, -- le cri, en gros plan
+		from = { V(-4.5, 5.7, -8), V(-5.25, 6.85, -3), 44 },
+		to = { V(-4.7, 5.8, -7.3), V(-5.3, 6.95, -3), 40 },
+		light = { V(-8.2, 5, -9), V(-5.3, 6.9, -3), 2.6 },
+	},
+	{
+		t = 14.35,
+		from = { V(-4.8, 1.9, -10.6), V(-5.4, 6.4, -3.5), 58 },
+		to = { V(-4.95, 2, -10.4), V(-5.6, 6.4, -4.4), 62 },
+		light = { V(-7.8, 5.5, -12.5), V(-5.5, 5.8, -4), 3.2 },
 	},
 }
 Cinematique.Shots = SHOTS
@@ -136,13 +178,18 @@ local function lookAt(from: Vector3, to: Vector3, up: Vector3?): CFrame
 	return CFrame.fromMatrix(from, right, right:Cross(look))
 end
 
-local function camera(t: number): (CFrame, number)
+local function shotAt(t: number): number
 	local index = 1
 	for i, shot in SHOTS do
 		if t >= shot.t then
 			index = i
 		end
 	end
+	return index
+end
+
+local function camera(t: number): (CFrame, number)
+	local index = shotAt(t)
 	local shot = SHOTS[index]
 	local finish = if SHOTS[index + 1] then SHOTS[index + 1].t else Cinematique.Duration
 	local s = smooth((t - shot.t) / (finish - shot.t))
@@ -165,8 +212,8 @@ end
 -- arrière (90 = couché sur le dos) ; yaw : tourné vers sa gauche (90 = vers l'est).
 local BODY = {
 	{ t = 0, hip = V(0, 3.24, 0.9), pitch = 90, yaw = 0 },
-	{ t = 7.45, hip = V(0, 3.24, 0.9), pitch = 90, yaw = 0 },
-	{ t = 7.9, hip = V(0, 3.22, 0.9), pitch = -8, yaw = 0, ease = "jolt" }, -- redressé d'un coup
+	{ t = 7.42, hip = V(0, 3.24, 0.9), pitch = 90, yaw = 0 },
+	{ t = 7.93, hip = V(0, 3.22, 0.9), pitch = -8, yaw = 0, ease = "jolt" }, -- redressé d'un coup
 	{ t = 8.15, hip = V(0, 3.2, 0.9), pitch = 2, yaw = 0 },
 	{ t = 8.6, hip = V(0, 3.2, 0.9), pitch = 0, yaw = 0 },
 	{ t = 10.95, hip = V(0, 3.2, 0.9), pitch = 0, yaw = 0 },
@@ -175,8 +222,8 @@ local BODY = {
 	{ t = 12.25, hip = V(-2.3, 3.2, 0.25), pitch = -4, yaw = 90 },
 	{ t = 12.65, hip = V(-3.75, 3.95, 0.2), pitch = -4, yaw = 86 }, -- il se hisse debout
 	{ t = 12.95, hip = V(-4.75, 4.12, -0.6), pitch = 0, yaw = 48 },
-	{ t = 13.35, hip = V(-5.5, 4.16, -1.95), pitch = 0, yaw = 4 }, -- se tourne vers nous
-	{ t = 14.35, hip = V(-5.5, 4.16, -1.95), pitch = 0, yaw = 0 },
+	{ t = 13.35, hip = V(-5.3, 4.16, -1.95), pitch = 0, yaw = 4 }, -- se tourne vers nous
+	{ t = 14.35, hip = V(-5.3, 4.16, -1.95), pitch = 0, yaw = 0 },
 	{ t = 14.95, hip = V(-5.5, 4.223, -6.525), pitch = 0, yaw = 0, ease = "out" }, -- il fonce sur nous
 	{ t = 15.4, hip = V(-5.5, 4.223, -6.525), pitch = 0, yaw = 0 },
 }
@@ -186,8 +233,8 @@ Cinematique.Body = BODY
 -- deux clés, le pied se lève de `lift` ; entre deux fois la même place, il ne glisse pas.
 local BED_G, BED_D = V(-0.8, 3.02, -2.85), V(0.8, 3.02, -2.85) -- talons sur le matelas
 local EDGE_G, EDGE_D = V(-4, 0.384, 1.2), V(-4, 0.384, -0.75) -- au sol, assis au bord du lit
-local STEP_G, STEP_D = V(-5.55, 0.384, 0.35), V(-4.4, 0.384, -2.35)
-local STAND_G = V(-6.6, 0.384, -1.85)
+local STEP_G, STEP_D = V(-5.55, 0.384, 0.35), V(-4.25, 0.384, -2.35)
+local STAND_G = V(-6.4, 0.384, -1.85)
 local CHARGE_D, CHARGE_G = V(-4.45, 0.384, -5.2), V(-6.45, 0.384, -7.6)
 local FEET = {
 	G = {
@@ -284,6 +331,8 @@ export type Frame = {
 	blink: boolean,
 	alarm: number,
 	key: number,
+	fill: CFrame, -- lumière d'appoint du plan
+	fillLevel: number,
 	eye: Vector3,
 	eyeLevel: number,
 	shake: number,
@@ -587,7 +636,7 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 
 	-- Debout : il se déplie, se tourne vers nous, se ramasse, hurle, puis charge.
 	local function debout(t: number, body: CFrame): any
-		local charge = smooth((t - 14.35) / 0.25)
+		local charge = smooth((t - 14.35) / 0.4)
 		local rise = 1 - smooth((t - 12.6) / 0.7)
 		local pose = MouiPose.compute({
 			phase = 1.2 + 4 * charge * (t - 14.35),
@@ -595,10 +644,14 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 			run = charge,
 			time = t * 1.6,
 			wind = smooth((t - 13.3) / 0.14) * (1 - smooth((t - 13.5) / 0.1)) + 0.35 * rise,
-			roar = smooth((t - 13.5) / 0.12) * (1 - smooth((t - 14.3) / 0.2)),
+			roar = smooth((t - 13.5) / 0.12) * (1 - smooth((t - 14.3) / 0.3)),
 			reach = charge,
 		})
 		pose.Bassin.o[1], pose.Bassin.o[3] = 0, 0
+		-- Vu d'en bas : il baisse la tête vers nous, sinon le cri ne montre que son menton.
+		local down = smooth((t - 13.1) / 0.3)
+		pose.Cou.r[1] -= rad(9) * down
+		pose.Tete.r[1] -= rad(14) * down
 		if t > 12.9 then -- son regard ne nous lâche plus
 			local lens = body:PointToObjectSpace(camera(t).Position)
 			for side in OUT do
@@ -610,8 +663,8 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 
 	local POSE_KEYS = {
 		{ t = 0, pose = couche },
-		{ t = 7.45, pose = couche },
-		{ t = 7.85, pose = sursaut, ease = "jolt" },
+		{ t = 7.42, pose = couche },
+		{ t = 7.88, pose = sursaut, ease = "jolt" },
 		{ t = 8.05, pose = sursaut },
 		{ t = 8.45, pose = mainMasque },
 		{ t = GRAB_MASK, pose = mainMasque },
@@ -672,13 +725,14 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 	end
 
 	-- Os résolus à l'instant t (gardés pour les appels suivants au même instant).
-	local cachedT, cachedBody, cachedFrames = nil :: number?, CFrame.identity, {} :: { [string]: CFrame }
-	local function solved(t: number): (CFrame, { [string]: CFrame })
+	local cachedT: number? = nil
+	local cachedBody, cachedFrames, cachedPose = CFrame.identity, {} :: { [string]: CFrame }, nil :: any
+	local function solved(t: number): (CFrame, { [string]: CFrame }, any)
 		if t ~= cachedT then
 			local body, pose = self.moui(t)
-			cachedT, cachedBody, cachedFrames = t, body, MouiPose.solve(pose)
+			cachedT, cachedBody, cachedFrames, cachedPose = t, body, MouiPose.solve(pose), pose
 		end
-		return cachedBody, cachedFrames
+		return cachedBody, cachedFrames, cachedPose
 	end
 
 	-- Repère d'un os (dans le repère du lit) à l'instant t, au point q du modèle.
@@ -840,7 +894,14 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 		chains[i] = { z = strap.z, from = over[1], len = len, tight = tight, loose = loose }
 	end
 
+	-- (Tendues, puis tombées : toujours la même table, que Infirmerie.apply ne repose pas.)
+	local strapsBefore, strapsAfter = nil :: { Strap }?, nil :: { Strap }?
 	local function strapsAt(t: number): { Strap }
+		local settled = t > STRAP_BREAK + 1.2
+		local kept = if t < STRAP_BREAK then strapsBefore elseif settled then strapsAfter else nil
+		if kept then
+			return kept
+		end
 		local list = {}
 		for i, chain in chains do
 			for _, side in { 1, -1 } do
@@ -867,6 +928,11 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 				end
 				table.insert(list, { links = links, len = chain.len })
 			end
+		end
+		if t < STRAP_BREAK then
+			strapsBefore = list
+		elseif settled then
+			strapsAfter = list
 		end
 		return list
 	end
@@ -936,8 +1002,8 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 
 	function self.sample(t: number): Frame
 		local cam, fov = camera(t)
-		local body, pose = self.moui(t)
-		local _, frames = solved(t)
+		local body, frames, pose = solved(t)
+		local light = SHOTS[shotAt(t)].light
 		local c = breath(math.min(t, CART_IMPACT))
 		local alarm = 0
 		if t >= RIP_MASK then
@@ -971,6 +1037,8 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 			blink = (t * 2) % 1 < 0.65,
 			alarm = alarm,
 			key = keyLight(t),
+			fill = lookAt(light[1], light[2]),
+			fillLevel = light[3] * (0.35 + 0.65 * keyLight(t)),
 			eye = (body * frames.Tete * (eyes.G - MouiPose.Rest.Tete)),
 			eyeLevel = smooth((t - 5.3) / 0.5),
 			shake = shakeAt(t),

@@ -100,7 +100,7 @@ return {
 	Lustre = { Taille = v(2.244, 3.4, 2.226), Centre = v(0, 0, 0) },
 	Malle = { Taille = v(3.798, 2.298, 2.398), Centre = v(0.001, 0.001, -0.001) },
 	Manteau = { Taille = v(1.45, 2.745, 0.55), Centre = v(-0.016, -2.635, -0.293) },
-	MasqueRespirateur = { Taille = v(0.988, 0.91, 1.73), Centre = v(0.002, -0.425, 0.315) },
+	MasqueRespirateur = { Taille = v(0.991, 0.917, 1.764), Centre = v(0.002, -0.445, 0.298) },
 	Microscope = { Taille = v(0.333, 1.25, 0.569), Centre = v(0, -0, 0) },
 	Miroir = { Taille = v(2.354, 3.6, 0.126), Centre = v(0, 0, -0) },
 	Moniteur = { Taille = v(1.827, 5.71, 1.79), Centre = v(0.036, 0, 0.205) },

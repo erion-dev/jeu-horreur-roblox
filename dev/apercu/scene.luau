@@ -260,6 +260,11 @@ end
 if preset == "cinematique" then
 	local origin = Cinematique.Origin
 	local timeline = Cinematique.new(MouiPose, Infirmerie)
+	for _, door in tagged("Porte") do -- cachées pendant la cinématique (CinematicController)
+		if Cinematique.hides(door:GetAttribute("Charniere").Position) then
+			door:Destroy()
+		end
+	end
 	local set = Infirmerie.build(Instance.new("Folder"), origin, true)
 	Infirmerie.dress(set, standIn)
 	local cameras = {}

@@ -556,6 +556,12 @@ local function play(start: number)
 	if gear then
 		hideModel(s, gear)
 	end
+	for _, door in CollectionService:GetTagged("Porte") do
+		local hinge = door:GetAttribute("Charniere")
+		if typeof(hinge) == "CFrame" and Cinematique.hides(hinge.Position) then
+			hideModel(s, door)
+		end
+	end
 	s.folder.Name = "CinematiqueInfirmerie"
 	s.folder.Parent = workspace
 	s.set = Infirmerie.build(s.folder, ORIGIN, true)

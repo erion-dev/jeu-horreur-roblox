@@ -309,10 +309,10 @@ def masque(a):
         return hit.z if hit else -1.1
 
     def rim(t):
-        """Bord du masque : du haut du nez au menton."""
+        """Bord du masque : de l'arête du nez (étroit, les yeux restent libres) au menton."""
         c, s = math.cos(t), math.sin(t)
-        x = 0.35 * c * (1 - 0.3 * max(s, 0) ** 1.5)
-        y = 7.2 + (0.42 * s if s > 0 else 0.36 * s)
+        x = 0.34 * c * (1 - 0.74 * max(s, 0) ** 1.3)
+        y = 7.14 + (0.29 * s if s > 0 else 0.32 * s)
         return Vector((x, y, front(x, y)))
 
     n = 40
@@ -321,7 +321,7 @@ def masque(a):
         pts = [Vector((p.x, p.y, (pts[k - 1].z + 2 * p.z + pts[(k + 1) % n].z) / 4)) for k, p in enumerate(pts)]
     a.tube([tuple(p - BOUCHE + Vector((0, 0, -0.02))) for p in pts], 0.13, rubber, 10, closed=True)
     a.tube([tuple((p - BOUCHE) * 0.9 + Vector((0, 0, -0.09))) for p in pts], 0.07, rubber, 8, closed=True)
-    tip = Vector((0, 7.13, min(p.z for p in pts) - 0.2)) - BOUCHE  # devant la bouche
+    tip = Vector((0, 7.08, min(p.z for p in pts) - 0.2)) - BOUCHE  # devant la bouche
 
     def shell(u, v):
         p = (pts[round(u * n) % n] - BOUCHE) * 0.93 + Vector((0, 0, -0.05))
@@ -380,8 +380,8 @@ def masque(a):
                 a.box((0.12, 0.022, 0.022), (0, y, 0), brass, bevel=0.006, base=turn)
             a.box((0.1, 0.018, 0.018), (0, 0, -0.018), steel, bevel=0.004, base=turn)
 
-    strap(7.36, 7.62, 26, 0.035)
-    strap(7.02, 7.2, 24, 0.035)
+    strap(7.27, 7.62, 27, 0.035)
+    strap(7.04, 7.2, 25, 0.035)
     p, d = around(180, 7.4)
     a.box((0.1, 0.5, 0.04), tuple(p + d * 0.06 - BOUCHE), leather, bevel=0.012)
 

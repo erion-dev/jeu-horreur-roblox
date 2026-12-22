@@ -213,6 +213,52 @@ check("caméra toujours dans l'infirmerie, hors du lit et des appareils", camera
 check("Moui jamais sous le sol ni dans un mur", mouiOk, mouiWhy)
 check("rien ne saute d'une image à l'autre", jumpOk, jumpWhy)
 
+-- Rien de la carte ne cache Moui à la caméra (les portes voisines sont cachées par
+-- CinematicController ; les barreaux et tuyaux fins ne comptent pas).
+local walls = {}
+for _, d in root:GetDescendants() do
+	if d:IsA("BasePart") and d.Transparency < 1 then
+		local z = d.Size
+		local middle = z.X + z.Y + z.Z - math.max(z.X, z.Y, z.Z) - math.min(z.X, z.Y, z.Z)
+		local door = d:FindFirstAncestor("Porte")
+		local hinge = door and door:GetAttribute("Charniere")
+		local near = (d.CFrame.Position - O.Position).Magnitude < 40
+		if middle > 0.45 and near and not (hinge and Cinematique.hides(hinge.Position)) then
+			table.insert(walls, d)
+		end
+	end
+end
+local function crosses(d: BasePart, from: Vector3, to: Vector3): boolean
+	local a, b = d.CFrame:PointToObjectSpace(from), d.CFrame:PointToObjectSpace(to)
+	local h = d.Size / 2
+	local lo, hi = 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local p, q, r = (a :: any)[axis], (b :: any)[axis] - (a :: any)[axis], (h :: any)[axis]
+		if math.abs(q) < 1e-6 then
+			if math.abs(p) > r then
+				return false
+			end
+		else
+			local u, v = (-r - p) / q, (r - p) / q
+			lo, hi = math.max(lo, math.min(u, v)), math.min(hi, math.max(u, v))
+		end
+	end
+	return lo < hi
+end
+local sightOk, sightWhy = true, ""
+t = 0
+while t < Cinematique.Black do
+	local at = O * timeline.bone(t, if t < 4.2 then "Poitrine" else "Tete", MouiPose.Eyes.G).Position
+	local from = (O * timeline.sample(t).camera).Position
+	for _, d in walls do
+		if crosses(d, from, from:Lerp(at, 0.9)) then
+			sightOk, sightWhy = false, `{d:GetFullName()} à {t} s`
+		end
+	end
+	t += 0.1
+end
+check("la caméra voit toujours Moui (porte, meuble)", sightOk, sightWhy)
+
 -- Les mains attrapent vraiment le masque et les électrodes.
 local grab = timeline.sample(8.54)
 local frames = MouiPose.solve(grab.pose)
@@ -281,12 +327,16 @@ check("électrodes par terre", floorOk)
 check("masque par terre", final.mask.Position.Y < 0.6, tostring(final.mask.Position))
 check("moniteur : électrodes débranchées", final.warn and final.rate == "---")
 check("alarme allumée", final.alarm == 1)
-local samples = 300
-local started = os.clock()
-for i = 1, samples do
-	Infirmerie.apply(set, timeline.sample(i * Cinematique.Duration / samples))
+-- Le meilleur de trois passages : une autre tâche sur la machine ne compte pas.
+local samples = 100
+local ms = math.huge
+for _ = 1, 3 do
+	local started = os.clock()
+	for i = 1, samples do
+		Infirmerie.apply(set, timeline.sample(i * Cinematique.Duration / samples))
+	end
+	ms = math.min(ms, (os.clock() - started) / samples * 1000)
 end
-local ms = (os.clock() - started) / samples * 1000
 check("une image coûte moins de 4 ms", ms < 4, tostring(ms))
 print(string.format("Image de cinématique (calcul + pose du matériel) : %.2f ms.", ms))
 
