@@ -355,6 +355,18 @@ local function armReprieve(ends: number)
 	end)
 end
 
+-- La partie est jouée : écran de fin, notes, puis retour au parloir.
+local function conclude(kind: string, detail: string?, inside: { Player })
+	defeated = true
+	for _, player in inside do
+		remote:FireClient(player, kind, detail)
+	end
+	for _, callback in endCallbacks do
+		task.spawn(callback, kind, table.clone(inside))
+	end
+	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, finish)
+end
+
 function checkDefeat(leaving: Player?, final: boolean?)
 	local phase = workspace:GetAttribute("Phase")
 	if defeated or (phase ~= nil and phase ~= "Partie") then
@@ -421,14 +433,7 @@ function checkDefeat(leaving: Player?, final: boolean?)
 		end
 		return
 	end
-	defeated = true
-	for _, player in inside do
-		remote:FireClient(player, kind, detail)
-	end
-	for _, callback in endCallbacks do
-		task.spawn(callback, kind, table.clone(inside))
-	end
-	task.delay(if kind == "Victoire" then Config.VictoryDelay else Config.DefeatDelay, finish)
+	conclude(kind, detail, inside)
 end
 
 function CageService.Reserve(player: Player, from: Vector3): Cage?
@@ -499,6 +504,25 @@ end
 
 function CageService.CheckEnd()
 	checkDefeat()
+end
+
+-- AdminService : la partie se termine tout de suite (« Victoire » ou « Defaite »).
+function CageService.ForceEnd(kind: string, detail: string): boolean
+	if defeated then
+		return false
+	end
+	local inside = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Etat") ~= "Attente" then
+			table.insert(inside, player)
+		end
+	end
+	if #inside == 0 then
+		return false
+	end
+	workspace:SetAttribute("Espoir", nil)
+	conclude(kind, detail, inside)
+	return true
 end
 
 function CageService.OnRelease(callback: (Player, Player) -> ())

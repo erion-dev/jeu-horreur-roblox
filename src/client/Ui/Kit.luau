@@ -265,6 +265,50 @@ function Kit.hint(key: string, action: string, parent: Instance?, parts: { FadeP
 	return row
 end
 
+-- Bouton plat : cadre cliquable (TextButton sans texte) et son étiquette.
+function Kit.button(name: string, size: Vector2, color: Color3, filled: boolean, parent: Instance?)
+	local C, F = Kit.Colors, Kit.Fonts
+	local b = Kit.make("TextButton", {
+		Name = name,
+		Size = UDim2.fromOffset(size.X, size.Y),
+		BackgroundColor3 = if filled then color else C.Encre,
+		BackgroundTransparency = if filled then 0.05 else 0.35,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		FontFace = F.Gras,
+		Text = "",
+	}, nil)
+	Kit.corner(b, UDim.new(0, 4))
+	Kit.stroke(b, color, if filled then 0.4 else 0.25, 1)
+	Kit.list(b, true, 6, {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	})
+	local label = Kit.label({
+		Name = "Texte",
+		LayoutOrder = 2,
+		FontFace = F.Gras,
+		TextSize = 12,
+		TextColor3 = if filled then C.Encre else color,
+		Text = "",
+	}, b)
+	b.Parent = parent
+	return b, label
+end
+
+function Kit.setButton(b: TextButton, text: string, color: Color3, filled: boolean)
+	local C = Kit.Colors
+	local label = b:FindFirstChild("Texte") :: TextLabel
+	label.Text = Kit.track(text, Kit.Hair)
+	label.TextColor3 = if filled then C.Encre else color
+	b.BackgroundColor3 = if filled then color else C.Encre
+	b.BackgroundTransparency = if filled then 0.05 else 0.35
+	local stroke = b:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = color
+	end
+end
+
 -- Petite étiquette entourée (objets portés, état d'un coéquipier).
 function Kit.chip(text: string, color: Color3, parent: Instance?): (Frame, TextLabel, UIStroke)
 	local chip = Kit.make("Frame", {

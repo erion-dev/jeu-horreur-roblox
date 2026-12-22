@@ -134,15 +134,7 @@ end
 ---------------------------------------------------------------------------------------
 -- Objets à porter
 
-local function pickUp(item: Item, player: Player)
-	if item.Carrier or player:GetAttribute("Etat") ~= nil or player:GetAttribute("Cache") then
-		return
-	end
-	local root = rootOf(player)
-	local part = item.Prompt.Parent :: BasePart
-	if not root or (root.Position - part.Position).Magnitude > item.Prompt.MaxActivationDistance + 6 then
-		return
-	end
+local function take(item: Item, player: Player)
 	item.Carrier = player
 	item.Found = true
 	item.Model.Parent = store
@@ -153,6 +145,18 @@ local function pickUp(item: Item, player: Player)
 		setState(item.Taken, true)
 		BulletinService.Once(player, "Cle", "cadenas")
 	end
+end
+
+local function pickUp(item: Item, player: Player)
+	if item.Carrier or player:GetAttribute("Etat") ~= nil or player:GetAttribute("Cache") then
+		return
+	end
+	local root = rootOf(player)
+	local part = item.Prompt.Parent :: BasePart
+	if not root or (root.Position - part.Position).Magnitude > item.Prompt.MaxActivationDistance + 6 then
+		return
+	end
+	take(item, player)
 end
 
 -- Le porteur est pris (ou s'en va) : l'objet tombe là où il était.
@@ -518,6 +522,31 @@ function ObjectiveService.Targets(): { Instance }
 		table.insert(list, exitDoor)
 	end
 	return list
+end
+
+-- AdminService : la clé (« Cle ») ou une provision (« Nourriture ») que personne ne porte va
+-- directement dans le sac d'un joueur libre.
+function ObjectiveService.Give(player: Player, key: string): boolean
+	if player:GetAttribute("Etat") ~= nil then
+		return false
+	end
+	for _, item in items do
+		-- (le double de la clé reste au coffre tant qu'il est fermé)
+		if item.Key == key and not item.Carrier and not item.Out and item.Model.Parent ~= store then
+			take(item, player)
+			return true
+		end
+	end
+	return false
+end
+
+-- AdminService : la grande porte s'ouvre sans clé.
+function ObjectiveService.OpenExit(): boolean
+	if doorOpen or not exitDoor then
+		return false
+	end
+	openDoor()
+	return true
 end
 
 -- Le double de la clé apparaît (coffre du directeur ouvert), à plat à cet endroit.

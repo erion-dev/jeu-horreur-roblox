@@ -506,6 +506,36 @@ local function welcome(player: Player)
 	end
 end
 
+-- AdminService : des fournitures de plus dans le stock gardé du joueur, sans payer
+-- (une seule écriture pour toutes). Faux si le DataStore n'a pas répondu.
+function ShopService.Grant(player: Player, counts: { [string]: number }): boolean
+	local ok, data = update(player.UserId, function(d)
+		for key, count in counts do
+			if Boutique.article(B, key) then
+				Boutique.give(d, key, count)
+			end
+		end
+		return true
+	end)
+	remember(player, data)
+	return ok
+end
+
+-- AdminService : l'effet tout de suite, sans toucher au stock (joueur libre dans l'internat).
+function ShopService.Apply(player: Player, key: string): boolean
+	return player:GetAttribute("Etat") == nil and apply(player, key)
+end
+
+-- AdminService : les limites par partie repartent de zéro pour tout le monde.
+function ShopService.ClearLimits()
+	table.clear(used)
+	table.clear(teamUsed)
+	workspace:SetAttribute("BoutiqueEquipe", "")
+	for _, player in Players:GetPlayers() do
+		publish(player)
+	end
+end
+
 local function newGame()
 	table.clear(teamUsed)
 	table.clear(used)

@@ -130,6 +130,7 @@ local bash: Bash? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
 local clouds: { Extincteur.Cloud } = {} -- nuages d'extincteur : il n'y voit pas à travers
 local rageUntil = 0 -- fou de rage après un jet d'extincteur : un peu plus rapide
+local frozen = false -- panneau d'administration : statue jusqu'à nouvel ordre
 
 local function groundOf(position: Vector3, height: number): Vector3
 	return Vector3.new(position.X, position.Y - height, position.Z)
@@ -139,9 +140,14 @@ local function mouiGround(): Vector3
 	return groundOf(root.Position, GROUND)
 end
 
+-- Panneau d'administration : pour Moui, ce joueur n'existe pas.
+local function ignored(player: Player): boolean
+	return player:GetAttribute("Invisible") == true
+end
+
 -- Personnage d'un joueur libre et vivant : (personnage, racine, humanoïde) ou nil.
 local function freeCharacter(player: Player): (Model?, BasePart?, Humanoid?)
-	if player:GetAttribute("Etat") ~= nil then
+	if player:GetAttribute("Etat") ~= nil or ignored(player) then
 		return nil, nil, nil
 	end
 	local character = player.Character
@@ -386,6 +392,8 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 	for _, source in NoiseService.GetSources() do
 		if source.Player and (source.Player:GetAttribute("Etat") ~= nil or HideService.IsHidden(source.Player)) then
 			continue -- un prisonnier qui s'agite ne l'attire pas
+		elseif source.Player and ignored(source.Player) then
+			continue
 		end
 		local distance = Brain.flat(source.Position, position)
 		local radius = source.Radius * Config.Colere.Ouie[anger] * night().Ouie * rule.Ouie
@@ -667,7 +675,7 @@ local function checkHiding(position: Vector3)
 	end
 	local now = os.clock()
 	for player, h in HideService.GetHidden() do
-		if Brain.flat(position, h.Spot.Front) > Config.Cachette.CheckRange then
+		if ignored(player) or Brain.flat(position, h.Spot.Front) > Config.Cachette.CheckRange then
 			continue
 		end
 		local heard = now - h.LastBreath <= Config.Cachette.BreathMemory
@@ -719,7 +727,7 @@ end
 -- Boucle
 
 local function think(dt: number)
-	if not active or CageService.IsDefeated() then
+	if not active or frozen or CageService.IsDefeated() then
 		if humanoid.WalkSpeed ~= 0 then
 			humanoid.WalkSpeed = 0
 			stop()
@@ -878,6 +886,9 @@ end
 
 local function onHeartbeat(dt: number)
 	hoist()
+	if frozen then
+		return
+	end
 	if active and route then
 		follow()
 	end
@@ -922,6 +933,7 @@ local function begin()
 	table.clear(seenAt)
 	table.clear(clouds)
 	rageUntil = 0
+	MouiService.Freeze(false)
 	HideService.Forget()
 	stop()
 	stuck = false
@@ -1023,6 +1035,38 @@ function MouiService.AddCloud(position: Vector3, radius: number, seconds: number
 		end
 	end
 	table.insert(clouds, { Position = position, Radius = radius, Ends = now + seconds })
+end
+
+-- Panneau d'administration : il se fige (attribut « Fige » du modèle) jusqu'à la prochaine
+-- demande ou la prochaine partie.
+function MouiService.Freeze(on: boolean)
+	if frozen == on then
+		return
+	end
+	frozen = on
+	model:SetAttribute("Fige", if on then true else nil)
+	if on then
+		model:SetAttribute("Etat", "Attente")
+		model:SetAttribute("Cible", nil)
+	else
+		progressAt, progressTime = mouiGround(), os.clock() -- (il n'était pas coincé)
+	end
+end
+
+function MouiService.IsFrozen(): boolean
+	return frozen
+end
+
+-- Vrai s'il est réveillé et que la partie n'est pas finie.
+function MouiService.IsAwake(): boolean
+	return active and not CageService.IsDefeated()
+end
+
+-- Panneau d'administration : passe tout de suite à ce niveau de colère (1 à 3), comme si la
+-- partie durait depuis assez longtemps.
+function MouiService.SetAnger(level: number)
+	local after = if level > 1 then Config.Colere.Paliers[level - 1] else 0
+	awakeSince = os.clock() - (after or 0) * night().Colere
 end
 
 -- Boutique (médaille porte-bonheur) : fn(joueur) rend vrai pour empêcher sa capture (fn

@@ -107,6 +107,17 @@ local function pickUp(model: Model, player: Player)
 	Son.play("ExtincteurPrend", root, S.ExtincteurPrend, 50)
 end
 
+-- AdminService : un extincteur dans la main d'un joueur libre qui a les mains vides.
+function ExtincteurService.Give(player: Player): boolean
+	if not free(player) or player:GetAttribute(HELD) or player:GetAttribute("ReveilEnMain") then
+		return false
+	end
+	takenAt[player] = os.clock()
+	player:SetAttribute(HELD, true)
+	giveHand(player)
+	return true
+end
+
 local function place(cf: CFrame)
 	local model = Extincteur.build({ Anchored = true })
 	local body = model.PrimaryPart :: BasePart

@@ -73,7 +73,13 @@ local ZERO: { [string]: any } = {
 }
 -- Propriétés absentes de la base (ou que le simulateur calcule).
 local EXTRA: { [string]: { [string]: string } } = {
-	DataModel = { PlaceId = "Int64", PrivateServerId = "String", PrivateServerOwnerId = "Int64", JobId = "String" },
+	DataModel = {
+		PlaceId = "Int64",
+		PrivateServerId = "String",
+		PrivateServerOwnerId = "Int64",
+		JobId = "String",
+		CreatorId = "Int64",
+	},
 	Players = { LocalPlayer = "Ref", CharacterAutoLoads = "Bool" },
 	Workspace = { CurrentCamera = "Ref", Terrain = "Ref" },
 }
@@ -1406,6 +1412,8 @@ function Moteur.new(options: any?): any
 	rawget(game, "_p").GameId = 456
 	rawget(game, "_p").PrivateServerId = options.privateServer or ""
 	rawget(game, "_p").PrivateServerOwnerId = 0
+	rawget(game, "_p").CreatorType = Enum.CreatorType.User
+	rawget(game, "_p").CreatorId = options.creator or 0 -- (les joueurs ont les UserId 1001, 1002…)
 	sim.closing = {}
 	function methods.BindToClose(_, fn)
 		table.insert(sim.closing, fn)
@@ -1709,6 +1717,18 @@ function Moteur.new(options: any?): any
 			end
 		end
 		return nil
+	end
+	-- Clic (ou toucher) sur un bouton de l'interface, s'il est visible.
+	function sim:click(button: any): boolean
+		local at = button
+		while at and at:IsA("GuiObject") do
+			if not at.Visible then
+				return false
+			end
+			at = at.Parent
+		end
+		emit(button, "Activated")
+		return true
 	end
 	function sim:press(key: any): string?
 		self.down = self.down or {}

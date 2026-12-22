@@ -36,6 +36,7 @@ local remote: RemoteEvent
 local store: DataStore? = nil
 local honour: OrderedDataStore? = nil
 local files: { [Player]: Bulletin.Data } = {} -- dossier de chaque joueur (dernière version lue)
+local preview: { [Player]: number } = {} -- grade d'essai (AdminService), jamais enregistré
 local facts: { [Player]: Bulletin.Facts } = {}
 local once: { [Player]: { [string]: boolean } } = {}
 local startedAt = 0
@@ -56,14 +57,21 @@ local function playing(player: Player): boolean
 	return (phase == nil or phase == "Partie") and player:GetAttribute("Etat") ~= "Attente"
 end
 
+-- Bons points montrés : ceux du dossier, ou ceux du grade d'essai (Preview).
+local function pointsOf(player: Player, data: Bulletin.Data): number
+	local index = preview[player]
+	return if index then B.Grades[index].Points else data.Points
+end
+
 local function publish(player: Player)
 	local data = files[player]
 	if not data then
 		return
 	end
 	local now = Bulletin.today(data, today())
-	local index = Bulletin.grade(B, data.Points)
-	player:SetAttribute("Points", data.Points)
+	local points = pointsOf(player, data)
+	local index = Bulletin.grade(B, points)
+	player:SetAttribute("Points", points)
 	player:SetAttribute("Grade", index)
 	player:SetAttribute("Parties", data.Parties)
 	player:SetAttribute("Serie", data.Serie)
@@ -154,6 +162,24 @@ function BulletinService.Facts(player: Player): Bulletin.Facts
 	return facts[player] or {}
 end
 
+-- AdminService : essaie le grade suivant (après le dernier, retour au vrai), sans rien
+-- enregistrer. → son rang, ou nil si le dossier n'est pas chargé.
+function BulletinService.Preview(player: Player): number?
+	local data = files[player]
+	if not data then
+		return nil
+	end
+	local index = player:GetAttribute("Grade")
+	local after = (if typeof(index) == "number" then index else 1) + 1
+	if after > #B.Grades then
+		preview[player] = nil
+	else
+		preview[player] = after
+	end
+	publish(player)
+	return preview[player] or (Bulletin.grade(B, data.Points))
+end
+
 ---------------------------------------------------------------------------------------
 -- Partie
 
@@ -186,24 +212,33 @@ local function grade(player: Player, kind: string, seconds: number, level: strin
 	local result = { Faits = mine, Points = points, Jour = today() }
 	local before = files[player] and files[player].Points or 0
 	local gain: any = nil
-	update(player, function(old)
-		local data
-		data, gain = Bulletin.apply(B, old, result)
-		return data
-	end)
-	if not player.Parent then
-		files[player] = nil
-		return
+	-- Partie de test (AdminService) : le bulletin se montre, mais rien n'est enregistré.
+	local test = workspace:GetAttribute("PartieTest") == true
+	local data: Bulletin.Data
+	if test then
+		data, gain = Bulletin.apply(B, files[player], result)
+	else
+		update(player, function(old)
+			local new
+			new, gain = Bulletin.apply(B, old, result)
+			return new
+		end)
+		if not player.Parent then
+			files[player] = nil
+			return
+		end
+		data = files[player]
+		publish(player)
 	end
-	local data = files[player]
-	publish(player)
 	remote:FireClient(player, "Bulletin", {
 		Notes = marks,
 		Seul = alone,
 		Moyenne = average,
 		Mention = Bulletin.mention(B, average),
 		Appreciation = Bulletin.comment(mine, alone),
-		Conseil = Bulletin.tip(mine, alone, math.random),
+		Conseil = if test
+			then "Partie de test : ce bulletin n’est pas enregistré."
+			else Bulletin.tip(mine, alone, math.random),
 		Gain = gain,
 		Avant = math.min(before, data.Points),
 		Points = data.Points,
@@ -211,7 +246,7 @@ local function grade(player: Player, kind: string, seconds: number, level: strin
 		Jour = today(),
 		Serie = data.Serie,
 	})
-	if honour and gain and gain.Total > 0 then
+	if honour and not test and gain and gain.Total > 0 then
 		local ok, err = pcall(function()
 			(honour :: OrderedDataStore):UpdateAsync(tostring(player.UserId), function(old)
 				return math.max(if typeof(old) == "number" then old else 0, data.Points)
@@ -332,7 +367,7 @@ local function chooseLamp(player: Player, lamp: unknown)
 		return
 	end
 	local allowed = false
-	for _, l in Bulletin.lamps(B, (Bulletin.grade(B, data.Points))) do
+	for _, l in Bulletin.lamps(B, (Bulletin.grade(B, pointsOf(player, data)))) do
 		allowed = allowed or l.Cle == lamp
 	end
 	if not allowed or data.Lampe == lamp then
@@ -434,6 +469,7 @@ function BulletinService.Start()
 		-- (une note en cours d'enregistrement finit toute seule : UpdateAsync a ses données)
 		task.delay(20, function()
 			files[player], facts[player], once[player], lampPending[player] = nil, nil, nil, nil
+			preview[player] = nil
 		end)
 	end)
 	CollectionService:GetInstanceAddedSignal("Moui"):Connect(watchMoui)

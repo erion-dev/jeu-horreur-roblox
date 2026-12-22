@@ -75,50 +75,6 @@ local function price(n: number): string
 	return `{n} R$`
 end
 
--- Bouton plat : cadre cliquable (TextButton sans texte) et son étiquette.
-local function button(Kit, name: string, size: Vector2, color: Color3, filled: boolean, parent: Instance?)
-	local C, F = Kit.Colors, Kit.Fonts
-	local b = Kit.make("TextButton", {
-		Name = name,
-		Size = UDim2.fromOffset(size.X, size.Y),
-		BackgroundColor3 = if filled then color else C.Encre,
-		BackgroundTransparency = if filled then 0.05 else 0.35,
-		BorderSizePixel = 0,
-		AutoButtonColor = false,
-		FontFace = Kit.Fonts.Gras,
-		Text = "",
-	}, nil)
-	Kit.corner(b, UDim.new(0, 4))
-	Kit.stroke(b, color, if filled then 0.4 else 0.25, 1)
-	Kit.list(b, true, 6, {
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-	})
-	local label = Kit.label({
-		Name = "Texte",
-		LayoutOrder = 2,
-		FontFace = F.Gras,
-		TextSize = 12,
-		TextColor3 = if filled then C.Encre else color,
-		Text = "",
-	}, b)
-	b.Parent = parent
-	return b, label
-end
-
-local function setButton(Kit, b: TextButton, text: string, color: Color3, filled: boolean)
-	local C = Kit.Colors
-	local label = b:FindFirstChild("Texte") :: TextLabel
-	label.Text = Kit.track(text, Kit.Hair)
-	label.TextColor3 = if filled then C.Encre else color
-	b.BackgroundColor3 = if filled then color else C.Encre
-	b.BackgroundTransparency = if filled then 0.05 else 0.35
-	local stroke = b:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = color
-	end
-end
-
 function ShopView.build(Kit, parent: Instance?)
 	local C, F = Kit.Colors, Kit.Fonts
 	local gui = Kit.screen("Boutique", 9, parent, false)
@@ -216,13 +172,13 @@ function ShopView.build(Kit, parent: Instance?)
 		TextColor3 = C.OsPale,
 		Text = "Fournitures de l’internat, payables en Robux.",
 	}, panel)
-	local close, _ = button(Kit, "Fermer", Vector2.new(104, 28), C.Os, false, panel)
+	local close, _ = Kit.button("Fermer", Vector2.new(104, 28), C.Os, false, panel)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -18, 0, 18)
 	close.Modal = true -- libère la souris (première personne) tant que la fenêtre est ouverte
 	view.CloseKey = Kit.keycap("B", close)
 	view.CloseKey.LayoutOrder = 1
-	setButton(Kit, close, "FERMER", C.Os, false)
+	Kit.setButton(close, "FERMER", C.Os, false)
 	view.Close = close
 	Kit.make("Frame", {
 		Name = "Trait",
@@ -294,15 +250,15 @@ function ShopView.build(Kit, parent: Instance?)
 		TextColor3 = C.OsPale,
 		Text = "Le jeu te plaît ? Un pouce vers le haut sur sa page nous aide beaucoup.",
 	}, foot)
-	local invite = button(Kit, "Inviter", Vector2.new(176, 26), C.Laiton, false, foot)
+	local invite = Kit.button("Inviter", Vector2.new(176, 26), C.Laiton, false, foot)
 	invite.AnchorPoint = Vector2.new(1, 0)
 	invite.Position = UDim2.new(1, 0, 0, 10)
-	setButton(Kit, invite, "INVITER DES AMIS", C.Laiton, false)
+	Kit.setButton(invite, "INVITER DES AMIS", C.Laiton, false)
 	view.Invite = invite
-	local favorite = button(Kit, "Favori", Vector2.new(176, 26), C.Os, false, foot)
+	local favorite = Kit.button("Favori", Vector2.new(176, 26), C.Os, false, foot)
 	favorite.AnchorPoint = Vector2.new(1, 1)
 	favorite.Position = UDim2.fromScale(1, 1)
-	setButton(Kit, favorite, "AJOUTER AUX FAVORIS", C.Os, false)
+	Kit.setButton(favorite, "AJOUTER AUX FAVORIS", C.Os, false)
 	view.Favorite = favorite
 
 	-- Seconde chance ---------------------------------------------------------------------
@@ -459,13 +415,13 @@ local function makeRow(Kit, view, key: string)
 		TextColor3 = C.Laiton,
 		Text = "",
 	}, frame)
-	local buy = button(Kit, "Acheter", Vector2.new(104, 28), C.Laiton, false, frame)
+	local buy = Kit.button("Acheter", Vector2.new(104, 28), C.Laiton, false, frame)
 	buy.AnchorPoint = Vector2.new(1, 0)
 	buy.Position = UDim2.new(1, 0, 0, 0)
-	local use = button(Kit, "Utiliser", Vector2.new(104, 28), C.Laiton, true, frame)
+	local use = Kit.button("Utiliser", Vector2.new(104, 28), C.Laiton, true, frame)
 	use.AnchorPoint = Vector2.new(1, 1)
 	use.Position = UDim2.fromScale(1, 1)
-	setButton(Kit, use, "UTILISER", C.Laiton, true)
+	Kit.setButton(use, "UTILISER", C.Laiton, true)
 	local r = {
 		Frame = frame,
 		Viewport = viewport,
@@ -527,10 +483,10 @@ function ShopView.setRows(Kit, view, rows: { Row }, makeModel: (string) -> Model
 			end
 		end
 		if data.Prix then
-			setButton(Kit, r.Buy, price(data.Prix), C.Laiton, false)
+			Kit.setButton(r.Buy, price(data.Prix), C.Laiton, false)
 			r.Buy.Active = true
 		else
-			setButton(Kit, r.Buy, "BIENTÔT", C.OsPale, false)
+			Kit.setButton(r.Buy, "BIENTÔT", C.OsPale, false)
 			r.Buy.Active = false
 		end
 		r.Use.Visible = data.Usable and data.Stock > 0

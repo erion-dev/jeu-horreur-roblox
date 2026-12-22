@@ -80,6 +80,11 @@ function MapService.GetLevelAt(position: Vector3): (number, string)
 	return level, Plan.Levels[level].Label
 end
 
+-- Hauteur du sol d'un étage de Plan.Levels.
+function MapService.LevelFloor(level: number): number
+	return Plan.Levels[level].Y
+end
+
 function MapService.FloorAt(y: number): number
 	return Plan.Levels[Plan.levelAt(y)].Y
 end

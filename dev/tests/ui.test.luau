@@ -33,6 +33,8 @@ local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
 local QteView = load("src/client/Ui/QteView.luau")
 local ShopView = load("src/client/Ui/ShopView.luau")
+local AdminView = load("src/client/Ui/AdminView.luau")
+local Admin = load("src/shared/Admin.luau")
 local Config = load("src/shared/Config.luau")
 local Objets = load("src/shared/Objets.luau")
 local Reveil = load("src/shared/Reveil.luau")
@@ -1310,6 +1312,65 @@ if out then
 			"Discretion"
 		)
 		ShopView.setEffects(Kit, v, { { Cle = "Medaille", Texte = "MÉDAILLE AU COU" } }, 8)
+		return nil
+	end)
+
+	-- Panneau d'administration : fournitures pour un autre joueur, puis réglages de Moui.
+	local function adminAt(holder, tabKey: string, choice: string?, on, note: string, ok: boolean, keys)
+		local v = AdminView.build(Kit, holder)
+		AdminView.setTabs(Kit, v, Admin.Tabs, tabKey)
+		AdminView.setTarget(Kit, v, choice, "Lucas · EN CAGE")
+		local cells = {}
+		for _, a in Admin.actions(Config.Boutique.Articles) do
+			if a.Onglet == tabKey then
+				local state = on[a.Cle]
+				table.insert(cells, { Cle = a.Cle, Nom = a.Nom, Detail = state or a.Detail, Actif = state ~= nil })
+			end
+		end
+		AdminView.setCells(Kit, v, cells)
+		AdminView.setNote(Kit, v, note, ok)
+		AdminView.setTest(v, tabKey ~= "Fournitures")
+		AdminView.setKeys(Kit, v, keys[1], keys[2], keys[3])
+		AdminView.setOpen(v, true)
+		AdminView.setChip(Kit, v, false, "")
+		return v
+	end
+	scene("pc_admin", 1280, 720, function(holder)
+		adminAt(
+			holder,
+			"Fournitures",
+			"Autre",
+			{ ["Stock:Trousseau"] = "En stock : 6", ["Stock:Medaille"] = "En stock : 1" },
+			"Trousseau du surveillant → Lucas",
+			true,
+			{ "P", "Q", "R" }
+		)
+		return nil
+	end)
+	scene("pc_admin_moui", 1280, 720, function(holder)
+		adminAt(
+			holder,
+			"Moui",
+			nil,
+			{ Figer = "Figé : appuie pour le libérer" },
+			"Moui est figé : libère-le d’abord.",
+			false,
+			{ "P", "Q", "R" }
+		)
+		return nil
+	end)
+	scene("mobile_admin", 844, 390, function(holder)
+		adminAt(holder, "Lieux", "Moi", {}, "Chaufferie → toi", true, { "", "", "" })
+		return nil
+	end)
+	scene("pc_admin_bouton", 1280, 720, function(holder)
+		local h = HudView.build(Kit, holder)
+		HudView.setTarget(h, 0, true)
+		ObjectivesView.set(Kit, ObjectivesView.build(Kit, holder), steps(1), {})
+		teamRows(TeamView.build(Kit, holder), { { "Lucas", "LIBRE", C.OsPale } })
+		local s = shopAt(holder, SHOP_ROWS, false, 8)
+		ShopView.setEffects(Kit, s, { { Cle = "Medaille", Texte = "MÉDAILLE AU COU" } }, 44)
+		AdminView.setChip(Kit, AdminView.build(Kit, holder), true, "P")
 		return nil
 	end)
 

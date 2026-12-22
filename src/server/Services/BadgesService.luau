@@ -41,8 +41,8 @@ end
 
 local function award(player: Player, key: string)
 	local id = badgeId(key)
-	if not id or not player.Parent then
-		return
+	if not id or not player.Parent or workspace:GetAttribute("PartieTest") then
+		return -- (partie de test : le panneau d'administration a servi)
 	end
 	local mine = owned[player]
 	if not mine then
@@ -80,7 +80,7 @@ end
 
 -- Coéquipiers libérés : ajoutés au compte du DataStore (ou de la session).
 local function onRelease(rescuer: Player, _prisoner: Player)
-	if not badgeId("Liberateur") then
+	if not badgeId("Liberateur") or workspace:GetAttribute("PartieTest") then
 		return
 	end
 	freed[rescuer] = (freed[rescuer] or 0) + 1

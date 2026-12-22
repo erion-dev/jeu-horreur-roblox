@@ -212,6 +212,24 @@ end
 
 ---------------------------------------------------------------------------------------
 
+-- AdminService : toute l'équipe connaît le code.
+function CoffreService.Reveal(): boolean
+	if opened then
+		return false
+	end
+	for rank = 1, #code do
+		found[rank] = true
+	end
+	for _, part in folder:GetChildren() do
+		local p = part:FindFirstChild("ChiffreInvite")
+		if p then
+			p:Destroy()
+		end
+	end
+	workspace:SetAttribute("CoffreCode", Coffre.mask(code, found))
+	return true
+end
+
 function CoffreService.Reset()
 	round += 1
 	folder:ClearAllChildren()

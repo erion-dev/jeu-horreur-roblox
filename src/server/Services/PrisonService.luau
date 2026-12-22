@@ -202,6 +202,16 @@ local function pickUp(model: Model, prompt: ProximityPrompt, player: Player)
 	player:SetAttribute("Epingles", pins(player) + 1)
 end
 
+-- AdminService : une épingle dans la poche (en cage aussi).
+function PrisonService.Give(player: Player): boolean
+	local state = player:GetAttribute("Etat")
+	if (state ~= nil and state ~= "Prisonnier") or pins(player) >= P.Reserve then
+		return false
+	end
+	player:SetAttribute("Epingles", pins(player) + 1)
+	return true
+end
+
 -- Nouvelle partie : poches vides, nouvelles épingles.
 function PrisonService.Reset()
 	for _, player in Players:GetPlayers() do

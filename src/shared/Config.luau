@@ -977,4 +977,17 @@ Config.Boutique = {
 	Rappel = 4, -- secondes après le retour au parloir de la 1re partie : note « pouce vers le haut »
 }
 
+-- Panneau d'administration (AdminService, actions dans Shared/Admin) : donner des objets, se
+-- déplacer, régler Moui et la partie, pour tester. En ligne : le propriétaire du jeu, et les
+-- comptes d'Invites. Dans Studio : tout le monde (seuls ceux qui modifient le jeu l'ouvrent).
+-- C'est le serveur qui vérifie, à chaque demande.
+Config.Admin = {
+	Actif = true,
+	Invites = {} :: { number }, -- UserId d'autres personnes qui ont droit au panneau
+	Delai = 0.12, -- secondes au moins entre deux demandes
+	Etourdir = 20, -- secondes
+	Aveugler = 8,
+	AppelRayon = 400, -- « Attire Moui ici » : il l'entend de partout
+}
+
 return Config
