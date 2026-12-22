@@ -38,6 +38,13 @@ local C = Kit.Colors
 -- Kit ---------------------------------------------------------------------------------
 check("espacement des lettres", Kit.track("AB") == "A" .. Kit.Thin .. "B")
 check("espacement fin", Kit.track("ÉT", Kit.Hair) == "É" .. Kit.Hair .. "T")
+for i = 1, 1200 do
+	Kit.track(`TEXTE {i}`) -- (plus que ce que la mémoire garde)
+end
+check(
+	"espacement : juste après oubli",
+	Kit.track("AB") == "A" .. Kit.Thin .. "B" and Kit.track("AB") == Kit.track("AB")
+)
 check("échappement RichText", Kit.escape("a<b&c>") == "a&lt;b&amp;c&gt;")
 near("échelle téléphone (390 px de haut)", Kit.scaleFor(Vector2.new(844, 390)), Kit.MinScale)
 near("échelle de référence", Kit.scaleFor(Vector2.new(1280, 720)), 1)
@@ -350,6 +357,14 @@ for i, a in Config.Boutique.Articles do
 	}
 end
 local shop = ShopView.build(Kit, root)
+do
+	local key = SHOP_ROWS[1].Cle
+	ShopView.prepare(Kit, shop, key)
+	local row = shop.Rows[key]
+	check("boutique : ligne prête d'avance, cachée", row ~= nil and row.Frame.Visible == false)
+	ShopView.prepare(Kit, shop, key)
+	check("boutique : préparée une seule fois", shop.Rows[key] == row)
+end
 ShopView.setRows(Kit, shop, SHOP_ROWS, shopModel)
 check("boutique : une ligne par article", #shop.List:GetChildren() == #Config.Boutique.Articles + 1)
 local first = shop.Rows[Config.Boutique.Articles[1].Cle]

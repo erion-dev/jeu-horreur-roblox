@@ -68,6 +68,7 @@ local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles
 local LIFT = 0.45 -- secondes pour le hisser sur l'épaule
 local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule)
 local REACHED = 1 -- studs : point du chemin atteint, on passe au suivant
+local SLICE = 0.005 -- secondes de calcul par image, au plus, pour préparer la navigation
 local PLAN_INTERVAL = 0.4 -- secondes minimum entre deux calculs de chemin
 
 local model: Model
@@ -972,35 +973,45 @@ function MouiService.Start()
 	root = model.PrimaryPart :: BasePart
 	humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	placeAtStart()
+	model:SetAttribute("Etat", "Attente") -- il ne fait rien tant que sa navigation n'est pas prête
 	model.Parent = workspace
 	root:SetNetworkOwner(nil)
 
-	-- Carte de navigation d'après les vraies pièces de l'internat : une grille par étage.
+	-- Carte de navigation d'après les vraies pièces de l'internat : une grille par étage. Le
+	-- calcul prend plus d'une seconde : par petites tranches, sinon tout le jeu se figerait.
+	local slice = os.clock()
+	local function breathe()
+		if os.clock() - slice > SLICE then
+			task.wait()
+			slice = os.clock()
+		end
+	end
 	local started = os.clock()
 	local options = MapService.GetNavigation()
 	options.cell = C.NavCell
 	options.radius = C.NavRadius
 	options.height = C.NavHeight
+	options.breathe = breathe
 	nav = NavMap.build(NavGrid, workspace:WaitForChild("Internat"):GetDescendants(), options)
 	print(
-		`[MouiService] Carte de navigation : {#nav.grids} étages, {#nav.stairs} escaliers en {math.round(
+		`[MouiService] Carte de navigation : {#nav.grids} étages, {#nav.stairs} escaliers, prête en {math.round(
 			(os.clock() - started) * 1000
 		)} ms.`
 	)
-	-- Cartes des distances des buts fixes, une par image : d'abord les cages, puis la ronde.
+	-- Cartes des distances des buts fixes, peu à peu : d'abord les cages, puis la ronde.
 	task.spawn(function()
 		local goals = CageService.GetDrops()
 		for _, point in MapService.GetPatrolPoints() do
 			table.insert(goals, point)
 		end
 		for _, goal in goals do
-			local field = NavMap.field(nav, goal)
+			local field = NavMap.field(nav, goal, breathe)
 			if field then
 				fields[keyOf(goal)] = field
 			else
 				warn(`[MouiService] Aucun accès au but ({goal.X}, {goal.Y}, {goal.Z}).`)
 			end
-			task.wait()
+			breathe()
 		end
 	end)
 	sightParams.FilterType = Enum.RaycastFilterType.Exclude

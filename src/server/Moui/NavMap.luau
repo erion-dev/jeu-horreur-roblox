@@ -36,6 +36,7 @@ export type Options = {
 	step: number?,
 	levels: { Level },
 	stairs: { StairSpec }?,
+	breathe: (() -> ())?, -- pauses pendant les longs calculs (voir NavGrid)
 }
 export type Map = {
 	nav: any,
@@ -70,6 +71,7 @@ function NavMap.build(nav: any, parts: { Instance }, options: Options): Map
 			step = options.step,
 			floor = level.y,
 			voids = level.voids,
+			breathe = options.breathe,
 		})
 	end
 	local map: Map = { nav = nav, levels = levels, grids = grids, stairs = {}, ends = {} }
@@ -110,7 +112,7 @@ function NavMap.build(nav: any, parts: { Instance }, options: Options): Map
 	end
 	-- Carte des distances de chaque bout d'escalier, puis distances entre bouts d'un étage.
 	for _, e in map.ends do
-		e.field = nav.field(grids[e.level], e.point)
+		e.field = nav.field(grids[e.level], e.point, options.breathe)
 	end
 	for _, a in map.ends do
 		for _, b in map.ends do
@@ -344,9 +346,9 @@ function NavMap.findPath(map: Map, from: Vector3, to: Vector3, goalField: Field?
 end
 
 -- Carte des distances d'un but fixe (dépôt d'une cage, point de ronde), sur son étage.
-function NavMap.field(map: Map, to: Vector3): Field?
+function NavMap.field(map: Map, to: Vector3, breathe: (() -> ())?): Field?
 	local level = NavMap.levelOf(map, to.Y)
-	local f = map.nav.field(map.grids[level], to)
+	local f = map.nav.field(map.grids[level], to, breathe)
 	if not f then
 		return nil
 	end

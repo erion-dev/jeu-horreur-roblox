@@ -41,7 +41,14 @@ local shake = 0 -- secousse du panneau (s)
 local pullT = 0 -- poignée tirée (s)
 local messageUntil = 0
 
-type Engine = { Model: Model, Parts: { [BasePart]: CFrame }, Sound: Sound?, Handle: BasePart?, Rest: CFrame? }
+type Engine = {
+	Model: Model,
+	Parts: { [BasePart]: CFrame },
+	Sound: Sound?,
+	Handle: BasePart?,
+	Rest: CFrame?,
+	Moved: boolean, -- il trépide : ses pièces ne sont pas à leur place
+}
 local engine: Engine? = nil
 
 local function inputKind(): string
@@ -114,7 +121,7 @@ end
 
 local function open(scale: number?)
 	state = Qte.new(G, if typeof(scale) == "number" then scale else 1, math.floor(os.clock() * 1000))
-	shake, pullT = 0, 0
+	shake = 0
 	QteView.setInput(Kit, view, inputKind())
 	QteView.setHits(Kit, view, 0, G.Tirages)
 	QteView.setMessage(Kit, view, "")
@@ -227,11 +234,17 @@ local function attach(model: Instance)
 		Sound = if block then soundFor(block) else nil,
 		Handle = if handle and handle:IsA("BasePart") then handle else nil,
 		Rest = if handle and handle:IsA("BasePart") then handle.CFrame else nil,
+		Moved = false,
 	}
 	engine = e
 	if moving then
 		-- Le modèle 3D du moteur (DecorService) arrive un peu après : il vibre aussi.
 		moving:GetAttributeChangedSignal("Habille"):Connect(function()
+			for part in parts do
+				if not part.Parent then
+					parts[part] = nil -- pièce de l'ébauche retirée
+				end
+			end
 			for _, part in moving:GetDescendants() do
 				if part:IsA("BasePart") and not parts[part] then
 					parts[part] = part.CFrame
@@ -261,22 +274,28 @@ local function updateEngine(dt: number)
 	local nearby = camera ~= nil
 		and e.Handle ~= nil
 		and (camera.CFrame.Position - e.Handle.Position).Magnitude < SHAKE_RANGE
-	local t = os.clock()
-	for part, rest in e.Parts do
-		if part == e.Handle then
-			continue
+	if running and nearby then
+		-- Le moteur trépide (deux fréquences : il cogne et il ronronne).
+		local t = os.clock()
+		local y = math.sin(t * 92) * 0.012 + math.sin(t * 37) * 0.006
+		local x = math.sin(t * 71 + 1.3) * 0.008
+		local shift = CFrame.new(x, y, 0)
+		for part, rest in e.Parts do
+			if part ~= e.Handle and part.Transparency < 1 then -- (l'ébauche cachée ne bouge pas)
+				part.CFrame = rest * shift
+			end
 		end
-		if running and nearby then
-			-- Le moteur trépide (deux fréquences : il cogne et il ronronne).
-			local y = math.sin(t * 92) * 0.012 + math.sin(t * 37) * 0.006
-			local x = math.sin(t * 71 + 1.3) * 0.008
-			part.CFrame = rest * CFrame.new(x, y, 0)
-		elseif part.CFrame ~= rest then
-			part.CFrame = rest
+		e.Moved = true
+	elseif e.Moved then
+		e.Moved = false
+		for part, rest in e.Parts do
+			if part ~= e.Handle then
+				part.CFrame = rest
+			end
 		end
 	end
 	-- La poignée : tirée vers soi pendant un essai, puis le cordon la ramène.
-	if e.Handle and e.Rest then
+	if e.Handle and e.Rest and pullT > 0 then
 		pullT = math.max(0, pullT - dt)
 		local out = if pullT > 0 then math.sin((1 - pullT / 0.35) * math.pi) * 1.6 else 0
 		e.Handle.CFrame = e.Rest * CFrame.new(0, 0, -out)

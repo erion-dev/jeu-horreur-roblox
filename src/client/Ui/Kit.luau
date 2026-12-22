@@ -64,12 +64,35 @@ function Kit.make(className: string, props: { [string]: any }, parent: Instance?
 end
 
 -- « OBJECTIFS » -> « O B J E C T I F S » avec des espaces fines (gap : Kit.Thin ou Kit.Hair).
+-- Les mêmes textes reviennent sans cesse : on garde les derniers résultats.
+local tracked: { [string]: { [string]: string } } = {}
+local trackedCount = 0
+
 function Kit.track(text: string, gap: string?): string
+	local space = gap or Kit.Thin
+	local known = tracked[space]
+	if not known then
+		known = {}
+		tracked[space] = known
+	end
+	local result = known[text]
+	if result then
+		return result
+	end
 	local letters = {}
 	for _, code in utf8.codes(text) do
 		table.insert(letters, utf8.char(code))
 	end
-	return table.concat(letters, gap or Kit.Thin)
+	result = table.concat(letters, space)
+	if trackedCount >= 500 then -- (chronos, noms de joueurs : la mémoire reste bornée)
+		table.clear(tracked)
+		trackedCount = 0
+		known = {}
+		tracked[space] = known
+	end
+	known[text] = result
+	trackedCount += 1
+	return result
 end
 
 -- Texte pour RichText : échappe & < >.

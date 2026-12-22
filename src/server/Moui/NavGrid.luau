@@ -24,6 +24,10 @@
 	du sol de l'étage (step et height se comptent depuis ce sol), `voids` les trous du sol
 	(le vide au-dessus d'un escalier), bloqués comme un obstacle mais pas « solides » : un
 	point au bord du vide se rattache au palier.
+
+	`breathe` (options.breathe, ou dernier argument de NavGrid.field) : fonction appelée souvent
+	pendant les longs calculs, qui peut attendre l'image suivante (MouiService) : le serveur ne
+	se fige pas. Le résultat est le même.
 ]]
 
 export type Options = {
@@ -34,6 +38,7 @@ export type Options = {
 	step: number?, -- en dessous, il l'enjambe
 	floor: number?, -- hauteur du sol de l'étage (0 par défaut)
 	voids: { { number } }?, -- trous du sol : { x1, z1, x2, z2 }
+	breathe: (() -> ())?,
 }
 
 export type Grid = {
@@ -74,7 +79,11 @@ function NavGrid.build(parts: { Instance }, options: Options): Grid
 	local step = floor + (options.step or 0.6)
 	local height = floor + options.height
 
-	for _, inst in parts do
+	local breathe = options.breathe
+	for number, inst in parts do
+		if breathe and number % 64 == 0 then
+			breathe()
+		end
 		if not inst:IsA("BasePart") then
 			continue
 		end
@@ -159,6 +168,9 @@ function NavGrid.build(parts: { Instance }, options: Options): Grid
 		while head <= #queue do
 			local k = queue[head]
 			head += 1
+			if breathe and head % 1024 == 0 then
+				breathe()
+			end
 			local i, j = k % nx, k // nx
 			for _, nk in
 				{
@@ -450,7 +462,7 @@ export type Field = { goal: Vector3, cell: number, dist: buffer }
 
 local FAR = 1e30
 
-function NavGrid.field(grid: Grid, to: Vector3): Field?
+function NavGrid.field(grid: Grid, to: Vector3, breathe: (() -> ())?): Field?
 	local goal = NavGrid.snap(grid, to, 6)
 	if not goal then
 		return nil
@@ -471,7 +483,16 @@ function NavGrid.field(grid: Grid, to: Vector3): Field?
 	heapSize = 0
 	buffer.writef32(dist, gk * 4, 0)
 	push(gk, 0)
+	local count = 0
 	while heapSize > 0 do
+		count += 1
+		if breathe and count % 512 == 0 then
+			-- Une autre recherche peut passer pendant la pause : elle prend un autre tas.
+			local keepK, keepF, keepSize = heapK, heapF, heapSize
+			heapK, heapF, heapSize = {}, {}, 0
+			breathe()
+			heapK, heapF, heapSize = keepK, keepF, keepSize
+		end
 		local f = heapF[1]
 		local k = pop()
 		if f > buffer.readf32(dist, k * 4) then

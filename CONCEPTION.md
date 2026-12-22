@@ -131,6 +131,18 @@ Demandes du créateur : « rends les textures plus détaillées, rends vraiment 
 - **En poursuite :** le grain s'épaissit, les coins se resserrent, la bande revient sans arrêt, des lignes sautent, l'image se durcit et rougit un peu, en plus de la vignette rouge.
 - Tous les réglages sont dans `Config.Rendu`.
 
+## Fluidité (chasse aux micro-saccades)
+
+Demande du créateur : « optimise au maximum le jeu, il y a des micro-freezes ». Règle : **l'image doit rester la même**, on ne retire que le travail inutile.
+
+- **Les lampes lointaines dorment.** La carte a une centaine de lampes à ombres ; seules celles de ton étage à moins de 130 studs restent allumées (50 studs aux autres étages), et elles pâlissent en douceur avant de s'éteindre. Une lampe ne grésille que si tu peux la voir.
+- **Rien ne fouille la carte pendant la partie.** Avant, le jeu relisait ses 17 000 éléments toutes les 15 secondes pour retrouver les fenêtres et les lampes. La carte les étiquette maintenant elle-même.
+- **L'éclair, les invites et la boutique sont prêts d'avance** et resservent, au lieu d'être fabriqués au moment où ils apparaissent. Les sons et les images des effets se chargent en arrière-plan dès l'arrivée.
+- **Retour du courant :** les lampes se rallument de proche en proche, en une fraction de seconde, au lieu de toutes à la fois.
+- **Côté serveur :** la carte de navigation de Moui et la pose des meubles 3D se font par petites tranches. Les pièces simples cachées sous les modèles 3D sont retirées quand elles ne servent plus (environ 3 500).
+- **De loin, Moui bouge un peu moins souvent** (30 fois par seconde au-delà de 70 studs, 15 au-delà de 120) : ça ne se voit pas.
+- Un test (`fluidite.test.luau`) empêche ces défauts de revenir.
+
 ## Les cachettes
 
 Mécanique inspirée des jeux d'horreur qui marchent (se cacher, retenir son souffle), sans copier leur contenu. Réglages dans `Config.Cachette`.

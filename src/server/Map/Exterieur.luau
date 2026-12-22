@@ -273,6 +273,7 @@ local function lampPost(b: any, ground: number, x: number, z: number, lit: boole
 		light.Brightness = 0.9
 		light.Shadows = true
 		light.Parent = flame
+		flame:AddTag("Lueur")
 		b.keep(flame)
 	else
 		glass.Transparency = 0.2

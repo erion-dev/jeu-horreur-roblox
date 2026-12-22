@@ -121,7 +121,15 @@ local function camera(): Camera?
 	return workspace.CurrentCamera
 end
 
-local function update()
+-- Dix fois par seconde suffisent, sauf pendant qu'on change les piles (la case se remplit).
+local pause = 0
+
+local function update(dt: number)
+	pause -= dt
+	if pause > 0 and not player:GetAttribute("ChangePiles") then
+		return
+	end
+	pause = 0.1
 	local cam = camera()
 	local cinematic = cam ~= nil and cam:GetAttribute("Cinematique") == true
 	local free = player:GetAttribute("Etat") == nil and not cinematic

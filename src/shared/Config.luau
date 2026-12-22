@@ -376,6 +376,10 @@ Config.Rendu = {
 	Rebond = { Force = 0.55, Portee = 13, Recul = 1.4 },
 	-- Lampe éteinte dans le noir, l'œil s'habitue : une lueur à peine visible autour de soi.
 	Yeux = { Lente = 7, Vite = 0.6, Force = 0.16, Portee = 13, Couleur = Color3.fromRGB(150, 170, 200) },
+	-- Lampes lointaines endormies (src/client/Lampes) : leur lumière et leurs ombres coûtent cher
+	-- même derrière dix murs. Elles pâlissent sur Fondu studs avant de s'éteindre à Loin studs ;
+	-- à un autre étage, à Etage studs. Elles ne grésillent qu'à moins de Gresille studs.
+	Lampes = { Loin = 130, Fondu = 40, Etage = 50, FonduEtage = 15, Gresille = 80 },
 	-- Halos dans la brume : cône de lumière sous chaque lampe, clair de lune des fenêtres.
 	Halos = {
 		Distance = 90, -- au-delà, le halo s'éteint (studs)
@@ -418,6 +422,8 @@ Config.Orage = {
 	Hauteur = 170,
 	Ciel = Color3.fromRGB(150, 160, 195),
 	Nuages = { Couverture = 0.86, Densite = 0.62, Couleur = Color3.fromRGB(32, 34, 42) },
+	Vitres = 110, -- l'éclair n'illumine que les fenêtres à moins de tant de studs
+	Paliers = 14, -- nuances de l'éclair (l'image ne change qu'en passant de l'une à l'autre)
 	-- Pluie dehors devant les fenêtres à moins de Portee studs (ParticleEmitter, image Pluie).
 	Pluie = { Portee = 55, Debit = 70, Vitesse = 55 },
 }

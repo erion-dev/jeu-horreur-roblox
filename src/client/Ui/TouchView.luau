@@ -89,7 +89,13 @@ function TouchView.place(view, jumpCenter: Vector2, jumpSize: number, names: { s
 	end
 end
 
+local lit: { [TextButton]: boolean } = {} -- état déjà dessiné
+
 function TouchView.setActive(Kit, button: TextButton, on: boolean)
+	if lit[button] == on then
+		return
+	end
+	lit[button] = on
 	local C = Kit.Colors
 	button.BackgroundColor3 = if on then C.Os else C.Encre
 	button.BackgroundTransparency = if on then 0.12 else 0.5

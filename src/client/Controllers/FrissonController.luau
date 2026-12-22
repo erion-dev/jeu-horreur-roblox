@@ -40,6 +40,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Fantome = require(ReplicatedStorage.Shared.Fantome)
 local Frissons = require(ReplicatedStorage.Shared.Frissons)
 local Son = require(ReplicatedStorage.Shared.Son)
+local Lampes = require(script.Parent.Parent:WaitForChild("Lampes"))
 local AmbianceController = require(script.Parent.AmbianceController)
 local MessageController = require(script.Parent.MessageController)
 
@@ -398,9 +399,8 @@ local function planLamps(): Run?
 	local eye = root.Position + Vector3.new(0, 1.5, 0)
 	local feet = root.Position.Y - 3
 	local found = {}
-	for _, lamp in AmbianceController.Lamps() do
-		local light = lamp:FindFirstChildOfClass("PointLight")
-		if not (light and light.Enabled and lamp.Material == Enum.Material.Neon) then
+	for _, lamp in Lampes.list() do
+		if not Lampes.lit(lamp) then
 			continue
 		end
 		local offset = lamp.Position - root.Position

@@ -482,6 +482,13 @@ local function makeRow(Kit, view, key: string)
 	return r
 end
 
+-- Fabrique une ligne d'avance, cachée : la première ouverture du comptoir n'attend rien.
+function ShopView.prepare(Kit, view, key: string)
+	if not view.Rows[key] then
+		makeRow(Kit, view, key).Frame.Visible = false
+	end
+end
+
 function ShopView.setRows(Kit, view, rows: { Row }, makeModel: (string) -> Model?)
 	local C = Kit.Colors
 	local shown = {}

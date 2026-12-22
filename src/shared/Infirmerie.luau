@@ -290,7 +290,8 @@ local function buildCart(set: any, parent: Instance)
 		)
 	end
 	set.needle = part(m, "Aiguille", Vector3.new(0.03, 0.22, 0.02), CFrame.new(), M.SmoothPlastic, C.Rouge)
-	set.lamp = part(m, "Voyant", Vector3.new(0.13, 0.13, 0.13), CFrame.new(), M.Glass, C.RougeEteint, {
+	-- (toujours en néon, plus ou moins sombre : changer de matière en jeu fige l'image)
+	set.lamp = part(m, "Voyant", Vector3.new(0.13, 0.13, 0.13), CFrame.new(), M.Neon, C.RougeEteint, {
 		Shape = BALL,
 		CastShadow = false,
 	})
@@ -584,7 +585,7 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 		"Gyrophare",
 		Vector3.new(0.62, 0.62, 0.62),
 		at * CFrame.new(0, -0.05, -0.15),
-		M.Glass,
+		M.Neon,
 		C.RougeEteint,
 		{
 			Shape = BALL,
@@ -836,7 +837,6 @@ function Infirmerie.apply(set: Set, f: any)
 		* CFrame.Angles(0, 0, math.rad(110 - 220 * f.needle))
 		* CFrame.new(0, 0.08, 0)
 	set.lamp.CFrame = cart * CFrame.new(Infirmerie.Cart.Lamp)
-	set.lamp.Material = if f.lamp then M.Neon else M.Glass
 	set.lamp.Color = if f.lamp then C.Rouge else C.RougeEteint
 	set.glass.Transparency = if f.glass then 0.62 else 1
 
@@ -915,7 +915,6 @@ function Infirmerie.apply(set: Set, f: any)
 	local alarm = f.alarm :: number
 	set.alarmLight.Enabled = alarm > 0.02
 	set.alarmLight.Brightness = 2.6 * alarm
-	set.alarm.Material = if alarm > 0.3 then M.Neon else M.Glass
 	set.alarm.Color = C.RougeEteint:Lerp(C.Rouge, alarm)
 
 	local fill = set.fill

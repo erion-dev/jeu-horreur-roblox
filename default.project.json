@@ -13,6 +13,11 @@
       },
       "$ignoreUnknownInstances": false
     },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
     "Players": {
       "$properties": {
         "CharacterAutoLoads": false

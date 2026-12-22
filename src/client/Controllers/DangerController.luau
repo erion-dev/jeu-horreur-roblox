@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Kit = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Kit"))
+local Etiquettes = require(script.Parent.Parent:WaitForChild("Etiquettes"))
 local MessageController = require(script.Parent.MessageController)
 
 local DangerController = {}
@@ -90,7 +91,7 @@ local function build(parent: Instance)
 end
 
 local function getMoui(): (Model?, BasePart?)
-	local model = CollectionService:GetTagged("Moui")[1]
+	local model = Etiquettes.first("Moui")
 	if not (model and model:IsA("Model")) then
 		return nil, nil
 	end
@@ -162,6 +163,8 @@ local function onState()
 	refreshPrompts()
 end
 
+local shownIntensity = -1 -- vignette déjà dessinée
+
 local function update(dt: number)
 	local state = player:GetAttribute("Etat")
 	local model, mouiRoot = getMoui()
@@ -214,10 +217,15 @@ local function update(dt: number)
 	local k = 1 - math.exp(-dt * 5)
 	intensity += (target - intensity) * k
 	redness += ((if red then 1 else 0) - redness) * k
+	if intensity < 0.002 and shownIntensity == 0 then
+		return -- tout va bien : rien à dessiner
+	end
+	shownIntensity = if intensity < 0.002 then 0 else intensity
 	local color = BLACK:Lerp(DARK_RED, redness)
 	for _, edge in edges do
+		edge.Visible = shownIntensity > 0
 		edge.BackgroundColor3 = color
-		edge.BackgroundTransparency = 1 - math.clamp(intensity, 0, 1) * 0.92
+		edge.BackgroundTransparency = 1 - math.clamp(shownIntensity, 0, 1) * 0.92
 	end
 end
 

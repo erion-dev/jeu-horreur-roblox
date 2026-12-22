@@ -108,9 +108,11 @@ local function pulse()
 	local beat = 0.5 + 0.5 * math.sin(os.clock() * 7)
 	for _, row in view.Rows do
 		if row.State == "SUR SON ÉPAULE" then
+			row.Beating = true
 			row.Stroke.Transparency = 0.1 + 0.6 * beat
 			row.Chip.BackgroundTransparency = 0.94 - 0.14 * (1 - beat)
-		else
+		elseif row.Beating ~= false then
+			row.Beating = false
 			row.Stroke.Transparency = 0.2
 			row.Chip.BackgroundTransparency = 0.92
 		end

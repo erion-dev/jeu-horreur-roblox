@@ -8,6 +8,9 @@
 	Une ébauche rangée dans une autre (porte d'une cage) s'occupe d'elle-même. S'il manque un seul
 	modèle à une ébauche (pas encore envoyé, chargement raté), elle reste telle quelle.
 
+	Les modèles sont posés peu à peu (PER_FRAME par image), et les pièces d'une ébauche qui ne
+	servent plus à rien (Map/Ebauche) sont retirées.
+
 	Pose mobile (battant de porte) : l'attribut Ferme de la pose (CFrame porte fermée) est reporté
 	sur les pièces du modèle, que DoorService fait tourner avec le reste. L'attribut Piece (porte
 	de sortie : Battant, Planche, Chaine) l'est aussi, pour ObjectiveService.
@@ -15,7 +18,9 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
+local Ebauche = require(script.Parent.Parent.Map.Ebauche)
 local Modeles = require(script.Parent.Parent.Map.Modeles)
 local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local Pose3D = require(ReplicatedStorage.Shared.Pose3D)
@@ -23,6 +28,7 @@ local Pose3D = require(ReplicatedStorage.Shared.Pose3D)
 local DecorService = {}
 
 local TAG = "ModeleDecor"
+local PER_FRAME = 6 -- modèles posés par image
 local SMALL = 1.4 -- diagonale (studs) en dessous de laquelle un modèle ne fait pas d'ombre
 
 -- Pièces de l'ébauche `holder`, sans celles des ébauches rangées dedans.
@@ -73,10 +79,16 @@ local function dress(pose: BasePart, mesh: Model)
 	end
 end
 
+-- Cache une pièce de l'ébauche. Celle qui ne sert plus à rien (ni collision, ni rayon, ni script)
+-- est retirée : des milliers de pièces invisibles pèsent quand même.
 local function hide(d: Instance)
 	if d:GetAttribute("Garder") then
 		return
 	elseif d:IsA("BasePart") then
+		if Ebauche.useless(d) then
+			d:Destroy()
+			return
+		end
 		d.Transparency = 1
 		d.CastShadow = false
 	elseif d:IsA("Decal") then
@@ -86,43 +98,111 @@ local function hide(d: Instance)
 	end
 end
 
-local function place(holder: Instance)
-	local poses: { BasePart } = {}
+-- Les pivots ne doivent pas bouger quand des pièces partent ou arrivent (porte d'une cage qui
+-- tourne) : on les fixe avant, ceux de l'ébauche, de ce qui la contient et de ce qu'elle contient.
+local function pinPivots(holder: Instance)
+	local up: Instance? = holder
+	while up and up ~= workspace do
+		if up:IsA("Model") then
+			up.WorldPivot = up:GetPivot()
+		end
+		up = up.Parent
+	end
 	own(holder, function(d)
-		if d.Name == "Pose" and d:IsA("BasePart") and typeof(d:GetAttribute("Modele")) == "string" then
-			table.insert(poses, d)
+		if d:IsA("Model") then
+			d.WorldPivot = d:GetPivot()
 		end
 	end)
+end
+
+type Job = { Holder: Instance, Poses: { BasePart } }
+
+-- Habille une ébauche dont tous les modèles sont chargés ; renvoie le nombre de modèles posés.
+local function place(job: Job): number
+	local holder = job.Holder
+	if not holder.Parent then
+		return 0
+	end
 	local meshes: { Model } = {}
-	for i, pose in poses do
+	for i, pose in job.Poses do
 		local mesh = ModelService.Get(pose:GetAttribute("Modele") :: string)
 		if not mesh then
-			return
+			return 0
 		end
 		meshes[i] = mesh
 	end
-	if #poses == 0 then
-		return
-	end
+	pinPivots(holder)
 	if holder:GetAttribute("Cacher") then
-		own(holder, hide)
+		local list = {}
+		own(holder, function(d)
+			table.insert(list, d)
+		end)
+		for _, d in list do
+			hide(d)
+		end
 	end
-	if holder:IsA("Model") then
-		-- Le pivot ne doit pas bouger quand le modèle arrive (porte d'une cage qui tourne).
-		holder.WorldPivot = holder:GetPivot()
-	end
-	for i, pose in poses do
+	for i, pose in job.Poses do
 		local mesh = meshes[i]
 		dress(pose, mesh)
 		mesh.Name = "Modele"
 		mesh.Parent = holder
 	end
 	holder:SetAttribute("Habille", true)
+	return #meshes
+end
+
+-- File d'attente : quelques modèles par image. Les cent vingt casiers arrivent dès que leur modèle
+-- est chargé ; les poser d'un coup figerait le serveur, puis l'image de chaque joueur.
+local queue: { Job } = {}
+local head = 1
+local running = false
+
+local function run()
+	while head <= #queue do
+		local placed = 0
+		while head <= #queue and placed < PER_FRAME do
+			local job = queue[head]
+			head += 1
+			local ok, result = pcall(place, job)
+			if ok then
+				placed += math.max(result, 1)
+			else
+				warn(`[DecorService] {job.Holder:GetFullName()} : {result}`)
+			end
+		end
+		RunService.Heartbeat:Wait()
+	end
+	table.clear(queue)
+	head = 1
+	running = false
+end
+
+-- Attend les modèles d'une ébauche, puis la met dans la file.
+local function prepare(holder: Instance)
+	local poses: { BasePart } = {}
+	own(holder, function(d)
+		if d.Name == "Pose" and d:IsA("BasePart") and typeof(d:GetAttribute("Modele")) == "string" then
+			table.insert(poses, d)
+		end
+	end)
+	if #poses == 0 then
+		return
+	end
+	for _, pose in poses do
+		if not ModelService.Ready(pose:GetAttribute("Modele") :: string) then
+			return
+		end
+	end
+	table.insert(queue, { Holder = holder, Poses = poses })
+	if not running then
+		running = true
+		task.defer(run)
+	end
 end
 
 function DecorService.Start()
 	for _, holder in CollectionService:GetTagged(TAG) do
-		task.spawn(place, holder)
+		task.spawn(prepare, holder)
 	end
 end
 

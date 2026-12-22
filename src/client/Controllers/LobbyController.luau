@@ -214,17 +214,29 @@ local function showChoice(all: { [number]: BasePart }, now: number)
 	})
 end
 
+-- Textes du registre dix fois par seconde (ce sont des secondes et des noms), voile noir à
+-- chaque image. En partie, plus rien à faire.
+local pause = 0
+
 local function update(dt: number)
-	local now = workspace:GetServerTimeNow()
 	local inLobby = waiting()
+	if view.Gui.Enabled ~= inLobby then
+		view.Gui.Enabled = inLobby
+		pause = 0
+	end
+	if not inLobby and not leftAt and black <= 0 then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
 	local all = zones()
 	local n = myPorte()
 	local zone = if n then all[n] else nil
 	local state = stateOf(zone)
 	local depart = zone and zone:GetAttribute("Depart")
-	view.Gui.Enabled = inLobby
 
-	if inLobby then
+	pause -= dt
+	if inLobby and pause <= 0 then
+		pause = 0.1
 		if n then
 			showGroup(n, zone, now)
 		else

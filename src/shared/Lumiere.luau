@@ -8,7 +8,9 @@
 	  - Lumiere.band(phase, dt, danger, réglages) : place de la bande de parasites ;
 	  - Lumiere.bounce(distance, portée) : force du rebond de la lampe torche sur ce qu'elle vise ;
 	  - Lumiere.eyes(niveau, dt, sombre, réglages) : l'œil s'habitue lentement au noir et
-	    s'éblouit vite.
+	    s'éblouit vite ;
+	  - Lumiere.reach(écart, réglages) : part de lumière d'une lampe selon sa distance (0 : endormie) ;
+	  - Lumiere.step(valeur, paliers) : valeur de 0 à 1 arrondie à une nuance.
 ]]
 
 local Lumiere = {}
@@ -90,6 +92,25 @@ end
 function Lumiere.eyes(level: number, dt: number, dark: boolean, settings: { Lente: number, Vite: number }): number
 	local speed = if dark then 1 / settings.Lente else -1 / settings.Vite
 	return math.clamp(level + speed * dt, 0, 1)
+end
+
+export type Reach = { Loin: number, Fondu: number, Etage: number, FonduEtage: number }
+
+-- Part de lumière (0 à 1) d'une lampe à `offset` de la caméra : pleine de près, elle pâlit puis
+-- s'éteint au loin ; plus tôt à un autre étage (une lampe est au-dessus des yeux, à moins de
+-- 12 studs). 0 : la lampe peut dormir.
+function Lumiere.reach(offset: Vector3, settings: Reach): number
+	local same = offset.Y > -5 and offset.Y < 12
+	local far = if same then settings.Loin else settings.Etage
+	local fade = if same then settings.Fondu else settings.FonduEtage
+	local distance = math.sqrt(offset.X * offset.X + offset.Z * offset.Z)
+	return math.clamp((far - distance) / math.max(fade, 1), 0, 1)
+end
+
+-- Arrondit `value` (0 à 1) à l'une des `steps` nuances : ce qui en dépend ne change qu'en passant
+-- d'une nuance à l'autre.
+function Lumiere.step(value: number, steps: number): number
+	return math.floor(math.clamp(value, 0, 1) * steps + 0.5) / steps
 end
 
 return Lumiere

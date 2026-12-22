@@ -6,6 +6,9 @@
 	  - sur écran tactile, on touche le panneau (et on garde le doigt dessus pour maintenir) ;
 	  - en rouge si l'invite a l'attribut local « Bloque » (cadenas sans la clé).
 	Les autres contrôleurs décident déjà quelles invites sont actives (Enabled).
+
+	Les panneaux resservent (une réserve de quelques-uns, prête au démarrage) : en marchant dans
+	un couloir, des dizaines d'invites se montrent et se cachent.
 ]]
 
 local Players = game:GetService("Players")
@@ -31,11 +34,43 @@ type State = {
 	Holding: boolean,
 	Start: number,
 	Progress: number,
+	Drawn: number?, -- progression déjà dessinée
 	FlashUntil: number,
 	Conns: { RBXScriptConnection },
 }
 
 local shown: { [ProximityPrompt]: State } = {}
+local READY = 3 -- panneaux prêts dès le début
+local SPARES = 8 -- panneaux gardés en réserve au plus
+local reserve: { State } = {}
+
+-- Un panneau neuf, caché.
+local function newState(): State
+	local view = PromptView.build(Kit, nil)
+	view.Gui.Enabled = false
+	view.Gui.Parent = player:WaitForChild("PlayerGui")
+	return {
+		View = view,
+		Group = Fade.group(view.Parts, 0),
+		Input = Enum.ProximityPromptInputType.Keyboard,
+		Holding = false,
+		Start = 0,
+		Progress = 0,
+		FlashUntil = 0,
+		Conns = {},
+	}
+end
+
+local function release(state: State)
+	local gui = state.View.Gui
+	gui.Enabled = false
+	gui.Adornee = nil
+	if #reserve < SPARES then
+		table.insert(reserve, state)
+	else
+		gui:Destroy()
+	end
+end
 
 -- Ce qu'on affiche dans l'anneau : la lettre au clavier, l'image à la manette, un point
 -- sur écran tactile.
@@ -83,12 +118,13 @@ local function destroy(prompt: ProximityPrompt, instant: boolean)
 	for _, conn in state.Conns do
 		conn:Disconnect()
 	end
-	local gui = state.View.Gui
+	table.clear(state.Conns)
 	if instant then
-		gui:Destroy()
+		Fade.set(state.Group, 0)
+		release(state)
 	else
 		Fade.to(state.Group, 0, 0.12, function()
-			gui:Destroy()
+			release(state)
 		end)
 	end
 end
@@ -98,28 +134,22 @@ local function onShown(prompt: ProximityPrompt, input: Enum.ProximityPromptInput
 		return -- Roblox dessine déjà les invites de style Default
 	end
 	destroy(prompt, true)
-	local view = PromptView.build(Kit, nil)
+	local state = table.remove(reserve) or newState()
+	local view = state.View
 	-- Le panneau garde ses proportions : taille et échelle suivent la hauteur de l'écran.
 	local scale = Scale.get()
 	view.Gui.Size = UDim2.fromOffset(PromptView.Width * scale, PromptView.Height * scale)
 	local echelle = view.Gui:FindFirstChild("Echelle") :: UIScale
 	echelle.Scale = scale
 	view.Gui.Adornee = prompt.Parent
-	view.Gui.Parent = player:WaitForChild("PlayerGui")
-
-	local state: State = {
-		View = view,
-		Group = Fade.group(view.Parts, 0),
-		Input = input,
-		Holding = false,
-		Start = 0,
-		Progress = 0,
-		FlashUntil = 0,
-		Conns = {},
-	}
+	state.Input = input
+	state.Holding = false
+	state.Progress = 0
+	state.FlashUntil = 0
 	shown[prompt] = state
 	refresh(prompt, state)
 	PromptView.setProgress(Kit, view, 0)
+	state.Drawn = 0
 
 	local function update()
 		refresh(prompt, state)
@@ -174,6 +204,7 @@ local function onShown(prompt: ProximityPrompt, input: Enum.ProximityPromptInput
 		end)
 	)
 
+	view.Gui.Enabled = true
 	view.Pop.Scale = 0.92
 	TweenService:Create(view.Pop, TweenInfo.new(0.15, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
 	Fade.to(state.Group, 1, 0.15)
@@ -191,11 +222,20 @@ local function step(dt: number)
 		elseif now > state.FlashUntil then
 			state.Progress = math.max(0, state.Progress - dt * 4)
 		end
-		PromptView.setProgress(Kit, state.View, state.Progress)
+		if state.Progress ~= state.Drawn then
+			state.Drawn = state.Progress
+			PromptView.setProgress(Kit, state.View, state.Progress)
+		end
 	end
 end
 
 function PromptController.Start()
+	task.spawn(function()
+		for _ = 1, READY do
+			task.wait(0.3)
+			table.insert(reserve, newState())
+		end
+	end)
 	ProximityPromptService.PromptShown:Connect(onShown)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		destroy(prompt, false)

@@ -17,6 +17,7 @@ local base = Vector3.new(120, 0, -40)
 for seed = 1, 60 do
 	local segments = Foudre.bolt(base, O.Hauteur, seed * 7919)
 	local n = Foudre.Segments
+	check(`éclair {seed} : assez de néons prêts`, #segments <= Foudre.Max, `{#segments} / {Foudre.Max}`)
 	-- Le tronc : continu, du nuage au pied.
 	local linked, thin, below, far = true, false, false, false
 	for i = 1, n do

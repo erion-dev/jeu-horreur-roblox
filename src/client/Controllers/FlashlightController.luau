@@ -103,12 +103,18 @@ function FlashlightController.Charge(): number
 	return math.clamp(charge() / Config.Lampe.Max, 0, 1)
 end
 
+-- Invites des piles qui traînent : on ne les revoit toutes que si leur état change.
+local pickable: boolean? = nil
+
 local function refreshPilePrompts()
-	local full = spares() >= Config.Lampe.Reserve
-	local free = player:GetAttribute("Etat") == nil
+	local now = player:GetAttribute("Etat") == nil and spares() < Config.Lampe.Reserve
+	if now == pickable then
+		return
+	end
+	pickable = now
 	for _, prompt in CollectionService:GetTagged("PilesInvite") do
 		if prompt:IsA("ProximityPrompt") then
-			prompt.Enabled = free and not full
+			prompt.Enabled = now
 		end
 	end
 end
@@ -128,7 +134,6 @@ local function onCharge()
 		MessageController.Note("Piles neuves : ta lampe est pleine.")
 	end
 	lastCharge = value
-	refreshPilePrompts()
 end
 
 function FlashlightController.Start()
@@ -151,7 +156,12 @@ function FlashlightController.Start()
 	player:GetAttributeChangedSignal("Pile"):Connect(onCharge)
 	player:GetAttributeChangedSignal("Etat"):Connect(refreshPilePrompts)
 	player:GetAttributeChangedSignal("Piles"):Connect(refreshPilePrompts)
-	CollectionService:GetInstanceAddedSignal("PilesInvite"):Connect(refreshPilePrompts)
+	CollectionService:GetInstanceAddedSignal("PilesInvite"):Connect(function(prompt)
+		if prompt:IsA("ProximityPrompt") and pickable ~= nil then
+			prompt.Enabled = pickable
+		end
+	end)
+	refreshPilePrompts()
 	lastCharge = charge()
 
 	-- La lampe suit le regard (un peu à droite et sous les yeux, comme tenue en main).
@@ -175,7 +185,10 @@ function FlashlightController.Start()
 			else
 				flicker += ((if low then 0.7 else 1) - flicker) * math.min(1, dt * 10)
 			end
-			light.Brightness = Config.Flashlight.Brightness * flicker
+			local brightness = Config.Flashlight.Brightness * flicker
+			if math.abs(light.Brightness - brightness) > 0.01 then
+				light.Brightness = brightness
+			end
 		end
 	end)
 end

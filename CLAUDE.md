@@ -101,7 +101,7 @@ REPÈRES TECHNIQUES
   `FlashlightController` se recale) ; `NoiseService` mesure le bruit de
   chaque joueur (attributs `NiveauBruit` et `Bruit` du personnage). Client :
   `MovementController` (course, endurance, accroupi), `FlashlightController`,
-  `HudController`, `AmbianceController` (néons qui clignotent).
+  `HudController`, `AmbianceController` (néons qui clignotent, par `src/client/Lampes.luau`).
 - Moui : `src/server/Moui/Brain.luau` (machine à états pure, sans require, testée par
   `dev/tests/brain.test.luau`), `MouiService` (PNJ Humanoid : modèle soudé à une
   HumanoidRootPart invisible, sens, déplacements, capture sur l'épaule : le joueur
@@ -242,7 +242,7 @@ REPÈRES TECHNIQUES
   `Blocking(position, vers)` = porte fermée que le segment traverse, `Hit`, `Break`, `Reset`) ;
   `MouiService` cogne puis défonce (attribut `Defonce` de Moui).
 - Courant (`Config.Courant`) : `PowerService` (attribut `Courant` de workspace, coupures
-  quand Moui est calme) ; `AmbianceController` éteint les lampes du dossier Lumieres.
+  quand Moui est calme) ; `AmbianceController` éteint les lampes (`Lampes.power`).
   Groupe électrogène (`Config.Generateur`) : `Builder:generator` au sous-sol (modèle étiqueté
   `Generateur`, sous-modèle « Moteur » qui vibre, `Lanceur`, `Poignee`, `Voyant` ; attributs
   `Marche`, `Operateur`, `Rates`) ; QTE pur `Shared/Qte.luau` (`new`, `step`, `press`, testé
@@ -277,7 +277,7 @@ REPÈRES TECHNIQUES
 - Orage (`Config.Orage`) : `OrageService` (attribut de workspace `Eclair` = « heure;délai;force »,
   `NoiseService.Mask(facteur, durée)` pendant le tonnerre, nuages `Terrain.Clouds`) ;
   `OrageController` (flashs sur `Lighting.Ambient`, la brume, les nuages et les SurfaceLight
-  des fenêtres « Fenetre », Highlight local sur Moui s'il est visible, sons `Tonnerre` /
+  des fenêtres étiquetées `VitreDehors`, Highlight local sur Moui s'il est visible, sons `Tonnerre` /
   `TonnerreLoin`, boucle `Pluie` ; éclair en néon `Shared/Foudre.luau` (pur, testé par
   `dev/tests/foudre.test.luau`) derrière la fenêtre la plus proche, dans l'axe du regard ;
   pluie en ParticleEmitter devant les fenêtres proches, image `Assets.Images.Goutte`). Ciel :
@@ -350,7 +350,9 @@ REPÈRES TECHNIQUES
     `Builder:modules` répète un modèle sur une longueur ; `Builder:object(clé, cf, taille, couleur,
     solide?, échelle?)` pose un objet d'un seul modèle ; `Builder.keep(pièces)` (attribut `Garder`)
     laisse visible une partie de l'ébauche (flamme, vitre, balancier). `DecorService` pose le modèle
-    sans collision et rend l'ébauche invisible (ses collisions restent) ; sans modèle, elle reste.
+    sans collision, 6 par image, et rend l'ébauche invisible (ses collisions restent) ; ses pièces
+    devenues inutiles sont retirées (`Map/Ebauche.luau` : une pièce qu'un script cherche par son nom
+    doit figurer dans `Ebauche.Names`) ; sans modèle, l'ébauche reste.
   - Nouveau modèle : une recette dans une fabrique, `Builder:object` ou `meshSpot`,
     `upload_assets.py`, crédits ; `map.test.luau` vérifie clés et ids. Aperçu en place :
     `lune run dev/apercu/scene.luau sortie.json meuble <Nom> [distance] [n]` puis
@@ -402,7 +404,7 @@ REPÈRES TECHNIQUES
   choisis par le metteur en scène pur `Shared/Frissons.luau` (`new`, `ready`, `allowed`,
   `choose`, `done`, `reset` ; testé par `dev/tests/frissons.test.luau`) : chaque frisson a un
   « plan » qui renvoie une fonction `run(done)` ou nil : Silhouette, Lampes
-  (`AmbianceController.Lamps()` / `Wave(lampes, pas, noir)`), Armoire, Balle, Souffle). Sons
+  (`Lampes.list()`, `AmbianceController.Wave(lampes, pas, noir)`), Armoire, Balle, Souffle). Sons
   `Coups`, `Claque`, `Balle`, `HorlogeCoups`, `SouffleNuque` : `gen_sons.py --jeu`.
   La silhouette est le modèle « Fillette » (fantôme de petite fille :
   `python3 tools/gen_fantome.py [--apercu dossier] [--vues face,tete,tournee,tournee_tete,nuit]`,
@@ -595,6 +597,21 @@ REPÈRES TECHNIQUES
   - `LumiereController` (rebond de la lampe torche, yeux qui s'habituent au noir, halos en Beam sous
     les lampes et rayons de lune aux fenêtres) ; calculs purs `Shared/Lumiere.luau`, testés par
     `dev/tests/lumiere.test.luau`.
+- Fluidité (demande du créateur : « il y a des micro freeze ») — à respecter dans tout nouveau code,
+  vérifié par `dev/tests/fluidite.test.luau` :
+  - jamais de `GetDescendants` sur la carte ni de `GetTagged` à chaque image chez le client :
+    `src/client/Etiquettes.luau` (`watch(étiquette, arrivé, parti?, parImage?)`, `first(étiquette)`) ;
+  - jamais de `Material` changé en jeu (Roblox refait tout un paquet de pièces) : du néon presque
+    noir pour « éteint » ;
+  - lumières : une lampe au plafond est étiquetée `Lampe` (attribut `Force`), une bougie ou lampe de
+    bureau `Lueur` ; `src/client/Lampes.luau` est le seul à régler leur lumière (`set`, `power`,
+    `lit`, `near`) et endort celles qui sont loin (`Config.Rendu.Lampes`) ;
+  - ne rien fabriquer au moment où ça se voit : néons d'éclair, silhouette, panneaux d'invite
+    (`PromptController`) et lignes de la boutique sont prêts d'avance et resservent ; sons et
+    images d'effets chargés par `PrechargementController` ;
+  - interface : n'écrire une propriété que si elle change ; textes 5 à 10 fois par seconde ;
+  - serveur : un long calcul se fait par tranches (`breathe` de `NavGrid` et `NavMap`, 5 ms par
+    image) ; SurfaceGui avec `MaxDistance` (`Builder.GuiDistance`) ; pas d'ombre sous 1,4 stud.
 - Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
   - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto
     Condensed via `Font.new`), éléments communs (touche, étiquette, anneau de progression,

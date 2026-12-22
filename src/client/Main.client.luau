@@ -32,6 +32,7 @@ local ORDER = {
 	"GeneratorController",
 	"ShopController",
 	"LumiereController",
+	"PrechargementController",
 }
 
 local loaded = {}

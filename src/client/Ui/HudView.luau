@@ -328,6 +328,7 @@ function HudView.setHints(Kit, view, key: string, pairs: { { string } })
 		end
 	end
 	view.HintParts = {}
+	view.HintsAlpha = nil
 	for i, pair in pairs do
 		local hint = Kit.hint(pair[1], pair[2], view.Hints, view.HintParts)
 		hint.LayoutOrder = i
@@ -336,7 +337,10 @@ end
 
 -- Opacité du rappel des touches et hauteur (plus bas quand la jauge est cachée).
 function HudView.setHintsAlpha(Kit, view, alpha: number, gaugeAlpha: number)
-	Kit.fade(view.HintParts, alpha)
+	if view.HintsAlpha ~= alpha then
+		view.HintsAlpha = alpha
+		Kit.fade(view.HintParts, alpha)
+	end
 	view.Hints.Visible = alpha > 0.01 and #view.HintParts > 0
 	local y = HudView.HintsLow + (HudView.HintsHigh - HudView.HintsLow) * math.clamp(gaugeAlpha, 0, 1)
 	view.Hints.Position = UDim2.new(0.5, 0, 1, -math.round(y))

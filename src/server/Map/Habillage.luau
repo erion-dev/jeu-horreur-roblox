@@ -1072,6 +1072,7 @@ function Habillage.build(
 			local gui = Instance.new("SurfaceGui")
 			gui.Face = pick(rand, { Enum.NormalId.Front, Enum.NormalId.Top, Enum.NormalId.Right })
 			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.MaxDistance = b.GuiDistance
 			gui.PixelsPerStud = 80
 			gui.LightInfluence = 1
 			local t = Instance.new("TextLabel")
@@ -1320,6 +1321,7 @@ function Habillage.build(
 			light.Brightness = 0.7
 			light.Shadows = false
 			light.Parent = tallest
+			tallest:AddTag("Lueur")
 		end
 		b:meshSpot(parent, "Bougies", cf, true)
 	end
@@ -1782,6 +1784,7 @@ function Habillage.build(
 							gui.Name = "Nom"
 							gui.Face = Enum.NormalId.Back
 							gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+							gui.MaxDistance = b.GuiDistance
 							gui.PixelsPerStud = 100
 							gui.LightInfluence = 1
 							local frame = Instance.new("Frame")

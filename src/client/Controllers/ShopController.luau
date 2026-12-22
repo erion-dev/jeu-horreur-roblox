@@ -247,12 +247,12 @@ local function wire(button: GuiButton, fn: () -> ())
 	end)
 end
 
--- Comptoir et bouton du haut, d'après les attributs.
+-- Comptoir (seulement s'il est ouvert) et bouton du haut, d'après les attributs.
 local function refresh()
 	dirty = false
 	local ctx = context()
 	local prices = Boutique.decode(workspace:GetAttribute("Boutique"))
-	local icons = Boutique.decode(workspace:GetAttribute("BoutiqueIcones"))
+	local icons = if open then Boutique.decode(workspace:GetAttribute("BoutiqueIcones")) else {}
 	local stock = Boutique.decode(player:GetAttribute("Stock"))
 	local rows = {}
 	local owners: { [string]: number } = {}
@@ -261,7 +261,7 @@ local function refresh()
 		local usable, why = Boutique.usable(B, a.Cle, ctx)
 		local owned = stock[a.Cle] or 0
 		owners[a.Rayon] = (owners[a.Rayon] or 0) + owned
-		if a.Rayon == shelf then
+		if open and a.Rayon == shelf then
 			table.insert(rows, {
 				Cle = a.Cle,
 				Nom = a.Nom,
@@ -276,29 +276,31 @@ local function refresh()
 		selling = selling or prices[a.Cle] ~= nil or owned > 0
 		usableNow = usableNow or (usable and owned > 0)
 	end
-	local shelves = {}
-	for _, r in B.Rayons do
-		table.insert(shelves, { Cle = r.Cle, Nom = r.Nom, Stock = owners[r.Cle] or 0 })
-	end
 	local kind = inputKind()
-	local keys = SHELF_KEYS[kind]
-	ShopView.setShelves(Kit, view, shelves, shelf, keys[1], keys[2])
-	for key, t in view.Tabs do
-		wire(t.Button, function()
-			shelf = key
-			dirty = true
-		end)
-	end
-	ShopView.setRows(Kit, view, rows, makeModel)
-	for key, r in view.Rows do
-		wire(r.Buy, function()
-			if r.Buy.Active then
-				ask("Acheter", key)
-			end
-		end)
-		wire(r.Use, function()
-			ask("Utiliser", key)
-		end)
+	if open then
+		local shelves = {}
+		for _, r in B.Rayons do
+			table.insert(shelves, { Cle = r.Cle, Nom = r.Nom, Stock = owners[r.Cle] or 0 })
+		end
+		local keys = SHELF_KEYS[kind]
+		ShopView.setShelves(Kit, view, shelves, shelf, keys[1], keys[2])
+		for key, t in view.Tabs do
+			wire(t.Button, function()
+				shelf = key
+				dirty = true
+			end)
+		end
+		ShopView.setRows(Kit, view, rows, makeModel)
+		for key, r in view.Rows do
+			wire(r.Buy, function()
+				if r.Buy.Active then
+					ask("Acheter", key)
+				end
+			end)
+			wire(r.Use, function()
+				ask("Utiliser", key)
+			end)
+		end
 	end
 
 	local state = ctx.Etat
@@ -382,21 +384,25 @@ local function showPlan(ends: number, targets: { Instance })
 	end
 end
 
--- Effets en cours (pastilles du haut) et fin du plan, à chaque image.
-local function stepEffects()
-	local now = workspace:GetServerTimeNow()
-	if #planGlows > 0 then
-		local left = planEnds - now
-		if left <= 0 or player:GetAttribute("Etat") == "Attente" then
-			clearPlan()
-		else
-			local alpha = math.clamp(left / 3, 0, 1) -- s'efface pendant les 3 dernières secondes
-			for _, glow in planGlows do
-				glow.OutlineTransparency = 1 - 0.9 * alpha
-				glow.FillTransparency = 1 - 0.2 * alpha
-			end
+-- Fin du plan : ses surbrillances s'effacent pendant les 3 dernières secondes.
+local function stepPlan()
+	if #planGlows == 0 then
+		return
+	end
+	local left = planEnds - workspace:GetServerTimeNow()
+	if left <= 0 or player:GetAttribute("Etat") == "Attente" then
+		clearPlan()
+	elseif left < 3 then
+		for _, glow in planGlows do
+			glow.OutlineTransparency = 1 - 0.9 * left / 3
+			glow.FillTransparency = 1 - 0.2 * left / 3
 		end
 	end
+end
+
+-- Effets en cours (pastilles du haut).
+local function stepEffects()
+	local now = workspace:GetServerTimeNow()
 	local list = {}
 	local state = player:GetAttribute("Etat")
 	if state ~= "Attente" and not MessageController.EndShown() then
@@ -413,12 +419,23 @@ local function stepEffects()
 	ShopView.setEffects(Kit, view, list, if view.Chip.Visible then top + 36 else top)
 end
 
--- Carte de seconde chance, à chaque image tant qu'elle dure.
-local function step()
-	if dirty then
+-- À chaque image : le comptoir s'il est ouvert (sinon, cinq fois par seconde au plus : le bouton
+-- du haut), et la carte de seconde chance tant qu'elle dure.
+local pause = 0
+
+local function step(dt: number)
+	pause -= dt
+	local due = pause <= 0
+	if due then
+		pause = 0.2
+	end
+	if dirty and (open or due) then
 		refresh()
 	end
-	stepEffects()
+	stepPlan()
+	if due then
+		stepEffects()
+	end
 	local ends = workspace:GetAttribute("Sursis")
 	local state = player:GetAttribute("Etat")
 	if typeof(ends) ~= "number" or state == nil or state == "Attente" then
@@ -513,10 +530,20 @@ function ShopController.Start()
 		dirty = true
 	end
 	for _, name in
-		{ "Stock", "BoutiqueUtilises", "Etat", "Cache", "Pile", "Piles", "ReveilEnMain", "Feutre", "Sels", "Medaille" }
+		{ "Stock", "BoutiqueUtilises", "Etat", "Cache", "Piles", "ReveilEnMain", "Feutre", "Sels", "Medaille" }
 	do
 		player:GetAttributeChangedSignal(name):Connect(mark)
 	end
+	-- La charge de la lampe bouge sans arrêt : seul compte le moment où elle n'est plus pleine.
+	local wasFull: boolean? = nil
+	player:GetAttributeChangedSignal("Pile"):Connect(function()
+		local pile = player:GetAttribute("Pile")
+		local full = typeof(pile) == "number" and pile >= L.Max * L.Pleine
+		if full ~= wasFull then
+			wasFull = full
+			dirty = true
+		end
+	end)
 	for _, name in
 		{
 			"Boutique",
@@ -562,6 +589,12 @@ function ShopController.Start()
 		phase = now
 	end)
 
+	task.spawn(function()
+		for _, a in B.Articles do
+			task.wait(0.2)
+			ShopView.prepare(Kit, view, a.Cle)
+		end
+	end)
 	RunService.RenderStepped:Connect(step)
 end
 

@@ -10,7 +10,10 @@
 	  Cachette (attribut Type = Placard, Casier ou Lit), Cage, Nourriture, Sortie,
 	  PointDeRonde (repères invisibles de la ronde de Moui), Clignote (néons qui clignotent),
 	  PlaceCle (places possibles de la clé du cadenas), PlaceReveil (places possibles des
-	  réveils mécaniques).
+	  réveils mécaniques),
+	  Lampe (pièce lumineuse d'une lampe allumée au plafond), VitreDehors (vitre d'une fenêtre et son clair
+	  de lune), Lueur (bougie, lampe de bureau…) : les clients les trouvent sans fouiller la carte
+	  (src/client/Etiquettes) et endorment celles qui sont loin (src/client/Lampes).
 
 	Étages : Builder:level(y, hauteur) fait construire la suite au-dessus du sol y (tout est
 	décalé de y en hauteur ; les meubles étiquetés portent l'attribut Sol = y). Les sols des
@@ -66,6 +69,12 @@ local C = {
 	CroixRouge = Color3.fromRGB(132, 40, 34),
 }
 Builder.Colors = C
+
+-- Une pièce plus petite que ça (diagonale, en studs) ne fait pas d'ombre : elle ne se verrait pas.
+Builder.SmallShadow = 1.4
+
+-- Distance (studs) au-delà de laquelle on ne dessine plus les inscriptions (SurfaceGui).
+Builder.GuiDistance = 60
 
 -- Ids des images du décor (clés de tools/gen_decals.py), posés par MapService avant la
 -- construction (Shared/Assets.Images) ; vides dans les tests Lune.
@@ -224,6 +233,9 @@ function Builder:part(
 	p.Color = color
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if size.Magnitude < Builder.SmallShadow then
+		p.CastShadow = false
+	end
 	if props then
 		for key, value in props do
 			(p :: any)[key] = value
@@ -948,6 +960,10 @@ function Builder:light(x: number, z: number, l: any)
 	light.Enabled = on
 	light.Parent = glow
 	glow:SetAttribute("Couleur", color)
+	if on then
+		glow:SetAttribute("Force", light.Brightness) -- (pleine lumière, pour les clients)
+		glow:AddTag("Lampe")
+	end
 	Builder.keep(glow)
 	if l.State == "Clignote" then
 		glow:AddTag("Clignote")
@@ -1039,6 +1055,7 @@ function Builder:window(cf: CFrame)
 	moon.Range = 12
 	moon.Angle = 60
 	moon.Parent = glass
+	glass:AddTag("VitreDehors")
 	Builder.keep(glass)
 	self:meshSpot(w, if hang == 0 then "FenetreVolet" else "Fenetre", cf, true)
 end
@@ -1227,6 +1244,7 @@ function Builder:lockers(cf: CFrame, count: number)
 		gui.Name = "Numero"
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.MaxDistance = Builder.GuiDistance
 		gui.PixelsPerStud = 60
 		gui.LightInfluence = 1
 		local text = Instance.new("TextLabel")
@@ -1738,6 +1756,7 @@ function Builder:desk(cf: CFrame)
 	light.Brightness = 0.9
 	light.Shadows = true
 	light.Parent = shade
+	shade:AddTag("Lueur")
 	self:meshSpot(m, "Bureau", cf, true)
 	return m
 end
@@ -2470,6 +2489,7 @@ function Builder:blackboard(cf: CFrame, text: string?)
 		gui.Name = "Craie"
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.MaxDistance = Builder.GuiDistance
 		gui.PixelsPerStud = 40
 		gui.LightInfluence = 1
 		local label = Instance.new("TextLabel")
@@ -2592,6 +2612,9 @@ function Builder:altar(cf: CFrame)
 	light.Brightness = 0.8
 	light.Shadows = true
 	light.Parent = center
+	if center then
+		center:AddTag("Lueur")
+	end
 	for _, d in m:GetChildren() do
 		if d.Name == "Flamme" then
 			Builder.keep(d)
@@ -2831,6 +2854,7 @@ function Builder:brazier(cf: CFrame)
 	light.Brightness = 0.9
 	light.Shadows = false -- le bord du fût la cacherait
 	light.Parent = embers
+	embers:AddTag("Lueur")
 	return m
 end
 
@@ -3594,6 +3618,7 @@ function Builder:creditsPlaque(cf: CFrame, title: string, text: string)
 	gui.Name = "Gravure"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.MaxDistance = Builder.GuiDistance
 	gui.PixelsPerStud = 110
 	gui.LightInfluence = 0.8
 	local ink, shine = Color3.fromRGB(48, 34, 18), Color3.fromRGB(222, 192, 120)
@@ -3755,6 +3780,7 @@ local function chalk(board: BasePart, name: string, text: string, y: number, h: 
 		gui.Name = "Craie"
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.MaxDistance = Builder.GuiDistance
 		gui.PixelsPerStud = 60
 		gui.LightInfluence = 1
 		gui.Parent = board
@@ -3900,6 +3926,7 @@ function Builder:registry(cf: CFrame)
 	light.Brightness = 1.1
 	light.Shadows = true
 	light.Parent = flame
+	flame:AddTag("Lueur")
 	Builder.keep(flame, chimney)
 	self:meshSpot(m, "Registre", cf, true)
 	return m, book
@@ -3928,6 +3955,7 @@ function Builder:doubleDoor(cf: CFrame, text: string?)
 		gui.Name = "Inscription"
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.MaxDistance = Builder.GuiDistance
 		gui.PixelsPerStud = 50
 		gui.LightInfluence = 1
 		local label = Instance.new("TextLabel")
@@ -3960,6 +3988,7 @@ function Builder:porteSign(cf: CFrame, n: number, doorHeight: number)
 	gui.Name = "Ecriteau"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.MaxDistance = Builder.GuiDistance
 	gui.PixelsPerStud = 60
 	gui.LightInfluence = 0.15 -- lisible dans la pénombre
 	local function line(name: string, text: string, top: number, height: number, color: Color3, weight: Enum.FontWeight)

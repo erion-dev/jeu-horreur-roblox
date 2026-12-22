@@ -40,6 +40,7 @@ local Assets = require(Shared:WaitForChild("Assets"))
 local Cinematique = require(Shared:WaitForChild("Cinematique"))
 local Config = require(Shared:WaitForChild("Config"))
 local Infirmerie = require(Shared:WaitForChild("Infirmerie"))
+local Lumiere = require(Shared:WaitForChild("Lumiere"))
 local MouiPose = require(Shared:WaitForChild("MouiPose"))
 local Client = script.Parent.Parent
 local MouiRig = require(Client:WaitForChild("MouiRig"))
@@ -61,6 +62,8 @@ local SKIP_FADE = 0.35 -- noir avant de rendre la main quand on la passe
 local OUT_FADE = 0.9 -- retour à la vue du joueur
 local BIND = "CinematiqueReveil"
 local SKIP_ACTION = "PasserCinematique"
+local ALARM_VIEW = 90 -- studs : plus loin, la lampe d'alarme dort
+local ALARM_ON, ALARM_OFF = Color3.fromRGB(255, 46, 30), Color3.fromRGB(70, 16, 14)
 local ALARM_LOOP = 4 -- secondes : la boucle d'alarme (un bip toutes les 0,5 s, comme la lampe)
 local PRELOAD_TIMEOUT = 6 -- secondes d'attente maximum des sons avant de dire « Pret »
 
@@ -304,13 +307,20 @@ end
 -- Alarme de l'infirmerie, après le réveil : elle clignote en rouge (chez chaque client) et
 -- bipe en 3D pendant Config.Sons.AlarmeDuree secondes
 
+local alarmDome: BasePart? = nil
+local alarmLevel = -1
+
 local function findDome(): BasePart?
+	if alarmDome and alarmDome.Parent then
+		return alarmDome
+	end
 	local internat = workspace:FindFirstChild("Internat")
 	if not internat then
 		return nil
 	end
 	for _, dome in CollectionService:GetTagged("Alarme") do
 		if dome:IsA("BasePart") and dome:IsDescendantOf(internat) then
+			alarmDome = dome
 			return dome
 		end
 	end
@@ -365,21 +375,25 @@ local function startAlarm()
 			return -- la copie de la cinématique a sa propre alarme
 		end
 		updateAlarmSound()
-		local internat = workspace:FindFirstChild("Internat")
-		if not internat then
+		local dome = findDome()
+		local light = dome and dome:FindFirstChildOfClass("PointLight")
+		local camera = workspace.CurrentCamera
+		if not (dome and light and camera) then
 			return
 		end
-		local on = (os.clock() * 2) % 1 < 0.5
-		local level = math.clamp(0.5 + 0.7 * math.sin(os.clock() * 4 * math.pi), 0, 1)
-		for _, dome in CollectionService:GetTagged("Alarme") do
-			if dome:IsA("BasePart") and dome:IsDescendantOf(internat) then
-				dome.Material = if on then Enum.Material.Neon else Enum.Material.Glass
-				local light = dome:FindFirstChildOfClass("PointLight")
-				if light then
-					light.Enabled = true
-					light.Brightness = 3 * level
-				end
-			end
+		-- Personne ne la voit d'ici : elle dort.
+		local near = (dome.Position - camera.CFrame.Position).Magnitude < ALARM_VIEW
+		if light.Enabled ~= near then
+			light.Enabled = near
+		end
+		if not near then
+			return
+		end
+		local level = Lumiere.step(0.5 + 0.7 * math.sin(os.clock() * 4 * math.pi), 8)
+		if level ~= alarmLevel then
+			alarmLevel = level
+			light.Brightness = 3 * level
+			dome.Color = ALARM_OFF:Lerp(ALARM_ON, level)
 		end
 	end)
 end

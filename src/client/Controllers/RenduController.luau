@@ -15,7 +15,6 @@
 	envoyée (id 0) est simplement ignorée.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared:WaitForChild("Assets"))
 local Config = require(Shared:WaitForChild("Config"))
 local Lumiere = require(Shared:WaitForChild("Lumiere"))
+local Etiquettes = require(script.Parent.Parent:WaitForChild("Etiquettes"))
 
 local RenduController = {}
 
@@ -135,7 +135,7 @@ local function inDanger(): boolean
 	if player:GetAttribute("Etat") == "Emporte" then
 		return true
 	end
-	local moui = CollectionService:GetTagged("Moui")[1]
+	local moui = Etiquettes.first("Moui")
 	if not moui then
 		return false
 	end
@@ -145,12 +145,16 @@ end
 
 local function update(dt: number)
 	local target = if inDanger() then 1 else 0
-	level += (target - level) * (1 - math.exp(-dt * 3))
-
-	local tint = settings.Danger
-	danger.Contrast = tint.Contrast * level
-	danger.Saturation = tint.Saturation * level
-	danger.TintColor = Color3.new(1, 1, 1):Lerp(tint.TintColor, level)
+	if level ~= target then
+		level += (target - level) * (1 - math.exp(-dt * 3))
+		if math.abs(target - level) < 0.002 then
+			level = target
+		end
+		local tint = settings.Danger
+		danger.Contrast = tint.Contrast * level
+		danger.Saturation = tint.Saturation * level
+		danger.TintColor = Color3.new(1, 1, 1):Lerp(tint.TintColor, level)
+	end
 
 	-- Couleur du lieu où est la caméra (en spectateur : là où est le coéquipier).
 	local camera = workspace.CurrentCamera

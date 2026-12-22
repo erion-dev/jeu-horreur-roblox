@@ -14,6 +14,7 @@ Foudre.Segments = 14 -- tronçons du tronc
 Foudre.Largeur = 2 -- largeur du tronc (studs) ; les fourches sont plus fines
 Foudre.Zigzag = 0.55 -- écart de côté d'un tronçon, en fraction de sa hauteur
 Foudre.Fourches = { 2, 4 } -- nombre de fourches (au hasard entre les deux)
+Foudre.Max = 14 + 4 * 6 -- tronçons au plus (Segments, et 6 par fourche)
 
 type Segment = { a: Vector3, b: Vector3, w: number }
 

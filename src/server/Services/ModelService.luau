@@ -137,13 +137,18 @@ local function load(name: string, id: number)
 	end
 end
 
+-- Attend qu'un modèle soit chargé (60 s au plus) ; faux s'il ne viendra pas.
+function ModelService.Ready(name: string): boolean
+	return (Assets.Models[name] or 0) ~= 0 and folder:WaitForChild(name, 60) ~= nil
+end
+
 -- Copie d'un modèle chargé (attend jusqu'à 60 s qu'il soit prêt), ou nil.
 function ModelService.Get(name: string): Model?
-	if (Assets.Models[name] or 0) == 0 then
+	if not ModelService.Ready(name) then
 		return nil
 	end
-	local model = folder:WaitForChild(name, 60)
-	return if model then model:Clone() else nil
+	local model = folder:FindFirstChild(name)
+	return if model then model:Clone() :: Model else nil
 end
 
 -- Statue temporaire de Moui (allée du réfectoire, voir Config), pour vérifier le modèle en jeu.

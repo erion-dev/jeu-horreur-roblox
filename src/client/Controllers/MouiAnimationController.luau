@@ -20,6 +20,9 @@ local MouiRig = require(script.Parent.Parent:WaitForChild("MouiRig"))
 local MouiAnimationController = {}
 
 local MAX_DISTANCE = 220 -- plus loin, inutile de l'animer
+-- De loin, on ne voit pas la différence : il bouge 30 fois par seconde, puis 15.
+local FAR, FAR_STEP = 70, 1 / 30
+local FARTHER, FARTHER_STEP = 120, 1 / 15
 
 local rig: MouiRig.Rig? = nil
 local warned = false
@@ -42,6 +45,7 @@ local state: any = nil -- état en cours, et depuis quand
 local since = 0
 local bashing: number? = nil -- début des coups dans la porte
 local animated = false -- Moui a été animé à cette image
+local waited = 0 -- secondes depuis sa dernière pose
 
 local function setup(model: Model)
 	local root = model:WaitForChild("HumanoidRootPart", 10)
@@ -59,17 +63,25 @@ local function setup(model: Model)
 	rig = found
 end
 
-local function update(dt: number)
+local function update(frame: number)
 	animated = false
+	waited += frame
 	local r = rig
 	if not r or not r.root.Parent then
 		return
 	end
 	local camera = workspace.CurrentCamera
-	if camera and (camera.CFrame.Position - r.root.Position).Magnitude > MAX_DISTANCE then
+	local distance = if camera then (camera.CFrame.Position - r.root.Position).Magnitude else 0
+	if distance > MAX_DISTANCE then
+		waited = 0
 		return
 	end
 	animated = true
+	if distance > FAR and waited < (if distance > FARTHER then FARTHER_STEP else FAR_STEP) - 0.002 then
+		return
+	end
+	local dt = math.min(waited, 0.25)
+	waited = 0
 
 	local now = os.clock()
 	local v = r.root.AssemblyLinearVelocity

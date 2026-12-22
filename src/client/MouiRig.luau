@@ -21,6 +21,7 @@ export type Rig = {
 	root: BasePart,
 	bones: { [string]: Bone },
 	rest: { [string]: CFrame }, -- rotation de repos de chaque os dans le repère de Moui
+	back: { [string]: CFrame }, -- et son inverse, calculé une fois pour toutes
 }
 
 -- Os du modèle (remis au repos) ; nil si l'import n'a pas gardé le squelette.
@@ -41,11 +42,12 @@ function MouiRig.new(model: Model, root: BasePart): Rig?
 	local side = right.WorldPosition - left.WorldPosition
 	side = Vector3.new(side.X, 0, side.Z).Unit
 	local frame = CFrame.fromMatrix(Vector3.zero, side, Vector3.yAxis, side:Cross(Vector3.yAxis))
-	local rest = {}
+	local rest, back = {}, {}
 	for name, bone in bones do
-		rest[name] = (frame:Inverse() * bone.WorldCFrame).Rotation
+		local q = (frame:Inverse() * bone.WorldCFrame).Rotation
+		rest[name], back[name] = q, q:Inverse()
 	end
-	return { model = model, root = root, bones = bones, rest = rest }
+	return { model = model, root = root, bones = bones, rest = rest, back = back }
 end
 
 -- Rotation R exprimée dans le repère de Moui → Transform de l'os : Q⁻¹ · R · Q.
@@ -54,10 +56,11 @@ function MouiRig.apply(rig: Rig, pose: { [string]: any })
 		local p = pose[name]
 		local q = rig.rest[name]
 		if p and q then
-			local transform = q:Inverse() * CFrame.Angles(p.r[1], p.r[2], p.r[3]) * q
+			local back = rig.back[name]
+			local transform = back * CFrame.Angles(p.r[1], p.r[2], p.r[3]) * q
 			local o = p.o
 			if o then
-				transform = CFrame.new(q:Inverse() * (Vector3.new(o[1], o[2], o[3]) * MouiRig.Scale)) * transform
+				transform = CFrame.new(back * (Vector3.new(o[1], o[2], o[3]) * MouiRig.Scale)) * transform
 			end
 			bone.Transform = transform
 		elseif q then
