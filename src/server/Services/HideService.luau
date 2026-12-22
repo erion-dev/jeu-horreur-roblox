@@ -42,6 +42,7 @@ export type Spot = {
 	Exit: CFrame, -- où ressort le joueur
 	Occupant: Player?,
 	Uses: number, -- entrées pendant cette partie (Moui finit par la connaître)
+	Locked: boolean, -- fermée à clé cette nuit (Lock)
 }
 
 export type Hidden = {
@@ -119,6 +120,7 @@ local function setup(model: Model)
 	spot.Prompt = prompt
 	spot.Occupant = nil
 	spot.Uses = 0
+	spot.Locked = false
 	prompt.Triggered:Connect(function(player)
 		HideService.Enter(player, spot)
 	end)
@@ -213,6 +215,19 @@ function HideService.Suspects(center: Vector3, radius: number, limit: number): {
 	return result
 end
 
+-- Consigne « Les cadenas » (ConsigneService) : ferme à clé cette part des cachettes, au hasard
+-- (0 : toutes ouvertes). Attribut « Ferme » de l'invite.
+function HideService.Lock(share: number)
+	local order = table.clone(spots)
+	Random.new():Shuffle(order)
+	local n = math.floor(#order * math.clamp(share, 0, 0.8) + 0.5)
+	for i, spot in order do
+		local locked = i <= n and spot.Occupant == nil
+		spot.Locked = locked
+		spot.Prompt:SetAttribute("Ferme", locked)
+	end
+end
+
 -- Nouvelle partie : Moui a tout oublié.
 function HideService.Forget()
 	table.clear(kinds)
@@ -222,7 +237,7 @@ function HideService.Forget()
 end
 
 function HideService.Enter(player: Player, spot: Spot)
-	if hidden[player] or spot.Occupant or player:GetAttribute("Etat") ~= nil then
+	if hidden[player] or spot.Occupant or spot.Locked or player:GetAttribute("Etat") ~= nil then
 		return
 	end
 	local now = os.clock()

@@ -40,6 +40,7 @@ local RunService = game:GetService("RunService")
 
 local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Consignes = require(ReplicatedStorage.Shared.Consignes)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Extincteur = require(ReplicatedStorage.Shared.Extincteur)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
@@ -340,6 +341,7 @@ end
 local function sense(position: Vector3): ({ any }, Vector3?)
 	local eye = position + Vector3.new(0, C.EyeHeight * SCALE, 0)
 	local look = root.CFrame.LookVector
+	local rule = Consignes.get(Config.Consignes, workspace:GetAttribute("Consigne")) -- règle de la nuit
 	local seen = {}
 	for _, player in Players:GetPlayers() do
 		local character, hrp, hum = freeCharacter(player)
@@ -363,6 +365,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			local range = Brain.sightRange(C, lampOn, character:GetAttribute("Accroupi") == true)
 				* Config.Colere.Vue[anger]
 				* night().Vue
+				* rule.Vue
 			if distance <= range and Brain.inCone(eye, look, hrp.Position, C.SightAngle) then
 				for _, target in targets do
 					if clear(eye, target) and not Extincteur.blocked(clouds, eye, target, os.clock()) then
@@ -385,7 +388,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 			continue -- un prisonnier qui s'agite ne l'attire pas
 		end
 		local distance = Brain.flat(source.Position, position)
-		local radius = source.Radius * Config.Colere.Ouie[anger] * night().Ouie
+		local radius = source.Radius * Config.Colere.Ouie[anger] * night().Ouie * rule.Ouie
 		if distance > radius then
 			continue
 		end

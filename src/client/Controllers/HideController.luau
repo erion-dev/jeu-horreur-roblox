@@ -110,6 +110,18 @@ end
 local function refreshPrompt(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") then
 		prompt.Enabled = not hidden and player:GetAttribute("Etat") == nil and prompt:GetAttribute("Occupe") ~= true
+		-- Fermée à clé cette nuit (consigne « Les cadenas ») : l'invite le dit, en rouge.
+		local locked = prompt:GetAttribute("Ferme") == true
+		if locked ~= (prompt:GetAttribute("Bloque") == true) then
+			prompt:SetAttribute("Bloque", locked)
+			if locked then
+				prompt:SetAttribute("Action", prompt.ActionText)
+				prompt.ActionText = "Fermé à clé"
+			else
+				local action = prompt:GetAttribute("Action")
+				prompt.ActionText = if typeof(action) == "string" then action else "Se cacher"
+			end
+		end
 	end
 end
 
@@ -121,9 +133,11 @@ end
 
 local function watchPrompt(prompt: Instance)
 	refreshPrompt(prompt)
-	prompt:GetAttributeChangedSignal("Occupe"):Connect(function()
-		refreshPrompt(prompt)
-	end)
+	for _, name in { "Occupe", "Ferme" } do
+		prompt:GetAttributeChangedSignal(name):Connect(function()
+			refreshPrompt(prompt)
+		end)
+	end
 end
 
 local function setHolding(on: boolean)

@@ -1029,6 +1029,14 @@ if out then
 		return nil
 	end)
 
+	scene("intro_consigne", 1280, 720, function(holder)
+		local m = MessagesView.build(Kit, holder)
+		MessagesView.setIntroNight(Kit, m, "Normal")
+		MessagesView.setIntroRule(Kit, m, "Le couvre-feu", "Quand la cloche sonne, cache-toi ou ne bouge plus.")
+		m.Intro.Visible = true
+		return nil
+	end)
+
 	scene("mobile_exploration", 844, 390, function(holder)
 		local h = HudView.build(Kit, holder)
 		HudView.setTarget(h, 0, true)

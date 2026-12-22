@@ -259,7 +259,38 @@ function MessagesView.build(Kit, parent: Instance?)
 		Text = "",
 		ZIndex = 6,
 	}, introColumn, introParts)
+	-- Consigne de la nuit (Config.Consignes) : son nom, puis sa règle.
+	view.IntroRule = centered(Kit, {
+		Name = "Consigne",
+		LayoutOrder = 6,
+		Size = UDim2.fromOffset(960, 34),
+		FontFace = F.Titre,
+		TextSize = 26,
+		TextColor3 = C.Laiton,
+		Text = "",
+		Visible = false,
+		ZIndex = 6,
+	}, introColumn, introParts)
+	view.IntroRuleText = centered(Kit, {
+		Name = "ConsigneTexte",
+		LayoutOrder = 7,
+		Size = UDim2.fromOffset(960, 20),
+		FontFace = F.Note,
+		TextSize = 16,
+		Text = "",
+		Visible = false,
+		ZIndex = 6,
+	}, introColumn, introParts)
 	return view
+end
+
+function MessagesView.setIntroRule(Kit, view, name: string?, text: string?)
+	view.IntroRule.Visible = name ~= nil
+	view.IntroRuleText.Visible = name ~= nil and text ~= nil
+	if name then
+		view.IntroRule.Text = `Cette nuit : {name}`
+		view.IntroRuleText.Text = text or ""
+	end
 end
 
 -- Difficulté de la partie sous la carte d'introduction (nil : rien).

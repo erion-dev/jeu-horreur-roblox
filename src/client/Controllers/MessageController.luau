@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Consignes = require(ReplicatedStorage.Shared.Consignes)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local Fade = require(Ui.Fade)
@@ -30,6 +31,7 @@ local player = Players.LocalPlayer
 local MAX_NOTES = 3
 local NOTE_TIME = 4
 local INTRO_TIME = 4.5
+local RULE_TIME = 3 -- secondes de plus quand la nuit a une consigne à lire
 
 local view: any = nil
 local groups: { [string]: Fade.Group } = {}
@@ -203,10 +205,12 @@ function MessageController.Intro()
 			then Difficulte.name(Config.Difficulte, workspace:GetAttribute("Difficulte"))
 			else nil
 	)
+	local rule = Consignes.get(Config.Consignes, workspace:GetAttribute("Consigne"))
+	MessagesView.setIntroRule(Kit, v, rule.Nom, rule.Texte)
 	v.Intro.Visible = true
 	Fade.set(groups.Intro, 0)
 	Fade.to(groups.Intro, 1, 1.2)
-	task.delay(INTRO_TIME, function()
+	task.delay(INTRO_TIME + (if rule.Nom then RULE_TIME else 0), function()
 		if token == introToken then
 			Fade.to(groups.Intro, 0, 1.8, function()
 				if token == introToken then

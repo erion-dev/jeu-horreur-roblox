@@ -134,6 +134,7 @@ Config.Sons = {
 	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
 	ExtincteurJet = 1, -- le jet (3D)
 	ExtincteurDistance = 110,
+	Cloche = 0.8, -- la cloche du couvre-feu (2D)
 	Barreaux = 1, -- un prisonnier tape sur ses barreaux (3D)
 	CrochetClic = 0.7, -- une goupille se met en place (3D, tout près)
 	CrochetRate = 0.8, -- l'épingle dérape
@@ -250,6 +251,62 @@ Config.Reveil = {
 	Ecrase = 6.5, -- Moui écrase un réveil qui sonne à cette distance (à plat)
 	Reste = 12, -- secondes avant que le réveil cassé disparaisse
 	VolMax = 4, -- secondes de vol au plus (ensuite il est considéré comme tombé)
+}
+
+-- Consignes de la nuit (ConsigneService, tirage Shared/Consignes) : une règle spéciale au
+-- hasard pour la partie, annoncée sur la carte d'introduction. Vue, Ouie, Vitesse : celles de
+-- Moui, multipliées (en plus de la difficulté et de la colère).
+Config.Consignes = {
+	Actif = true,
+	Apres = 2, -- les premières parties d'un joueur sont ordinaires (il apprend le jeu)
+	Chance = 0.7, -- ensuite : probabilité d'avoir une consigne
+	Prime = 1.25, -- bons points multipliés ces nuits-là (BulletinService)
+	Densite = 0.62, -- brume (Atmosphere.Density) la nuit du brouillard
+	Nappe = 0.93, -- transparence des nappes de brume
+	CouvreFeu = {
+		Premiere = { 45, 75 }, -- secondes de partie avant la première cloche
+		Ensuite = { 80, 130 },
+		Delai = 7, -- secondes entre la cloche et le silence
+		Silence = 5,
+		Ecart = 0.6, -- studs en un quart de seconde : au-delà, on a bougé
+		Bruit = 95, -- rayon où Moui entend celui qui bouge
+	},
+	Liste = {
+		{
+			Cle = "Brouillard",
+			Nom = "Le brouillard",
+			Texte = "La brume est entrée dans l’internat. Tu vois mal… et Moui aussi.",
+			Vue = 0.6,
+			Brume = true,
+		},
+		{
+			Cle = "Panne",
+			Nom = "La panne",
+			Texte = "Plus de courant. Le groupe électrogène est à la cave, et tu as des piles de rechange.",
+			Vue = 0.9,
+			Panne = true,
+		},
+		{
+			Cle = "OreilleFine",
+			Nom = "L’oreille fine",
+			Texte = "Cette nuit, Moui entend tout. Marche accroupi : il voit moins bien.",
+			Ouie = 1.45,
+			Vue = 0.75,
+		},
+		{
+			Cle = "CouvreFeu",
+			Nom = "Le couvre-feu",
+			Texte = "Quand la cloche sonne, cache-toi ou ne bouge plus.",
+			Cloche = true,
+		},
+		{
+			Cle = "Cadenas",
+			Nom = "Les cadenas",
+			Texte = "Le directeur a fait fermer la moitié des cachettes.",
+			Cadenas = 0.5,
+			Ouie = 0.85,
+		},
+	},
 }
 
 -- En cage, on n'attend plus les bras croisés (PrisonService, PrisonController) :

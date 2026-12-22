@@ -106,6 +106,49 @@ do
 	check("ressortie", not HideService.IsHidden(alice) and alice:GetAttribute("Connue") == nil)
 end
 
+-- --------------------------------------------------- consignes de la nuit
+do
+	local ConsigneService = jeu:service("ConsigneService")
+	local C = Config.Consignes
+	check("première nuit ordinaire", workspace_attr("Consigne") == nil)
+	-- Les cadenas : la moitié des cachettes fermées.
+	ConsigneService.Apply("Cadenas")
+	local all, locked = jeu:tagged("EntreeCachette"), {}
+	for _, prompt in all do
+		if prompt:GetAttribute("Ferme") then
+			table.insert(locked, prompt)
+		end
+	end
+	check("la moitié des cachettes fermée", math.abs(#locked - #all / 2) <= 1, `{#locked}/{#all}`)
+	jeu:faire(alice, locked[1])
+	check("on n'entre pas dans une cachette fermée", not HideService.IsHidden(alice))
+	-- La panne.
+	local before = alice:GetAttribute("Piles")
+	ConsigneService.Apply("Panne")
+	check("cachettes rouvertes", not locked[1]:GetAttribute("Ferme"))
+	check("panne dès le début", workspace_attr("Courant") == false)
+	check("piles de rechange", alice:GetAttribute("Piles") == math.min(Config.Lampe.Reserve, before + 1))
+	jeu:service("PowerService").Restore(true)
+	-- Le couvre-feu : Alice marche, Bob reste immobile.
+	C.CouvreFeu.Premiere = { 2, 2 }
+	ConsigneService.Apply("CouvreFeu")
+	check(
+		"la cloche sonne",
+		sim:untilTrue(5, function()
+			return workspace_attr("Cloche") ~= nil
+		end)
+	)
+	sim:run(C.CouvreFeu.Delai + 0.5)
+	local feet = sim:feet(alice)
+	sim:walk(alice, feet + Vector3.new(6, 0, 0))
+	sim:run(C.CouvreFeu.Silence + 0.5)
+	check("Alice a bougé : entendue", sim:received(alice, "Consigne", "Bouge") ~= nil)
+	check("Bob est resté sage", sim:received(bob, "Consigne", "Sage") ~= nil)
+	check("et pas l'inverse", sim:received(bob, "Consigne", "Bouge") == nil)
+	ConsigneService.Apply(nil)
+	check("nuit ordinaire", workspace_attr("Consigne") == nil and workspace_attr("Cloche") == nil)
+end
+
 -- ------------------ porte fermée qui n'est pas en ligne droite vers le but
 do
 	local DoorService = jeu:service("DoorService")
