@@ -495,6 +495,27 @@ elseif preset == "meuble" then
 	export({ root }, p, Vector3.new(14, 9, 14), {
 		{ Name = name, CFrame = lookAt(eye, p), Fov = 65, Lamp = true, Fill = 0.6 },
 	})
+elseif preset == "coffre" then
+	-- Coffre du directeur ouvert, avec ce qu'il contient (`... coffre [angle]`), et un chiffre.
+	local Objets = load("src/shared/Objets.luau")
+	local safe = tagged("Coffre")[1]
+	local hinge = safe:GetAttribute("Charniere")
+	local turn = math.rad(tonumber(process.args[3]) or 112)
+	for _, part in safe:GetDescendants() do
+		if part:IsA("BasePart") and part:GetAttribute("Battant") then
+			part.CFrame = hinge * CFrame.Angles(0, -turn, 0) * hinge:Inverse() * part.CFrame
+		end
+	end
+	local shelf = safe:FindFirstChild("Tablette")
+	local top = shelf.CFrame * CFrame.new(0, shelf.Size.Y / 2, 0)
+	Objets.build("Cle", top * CFrame.new(0.55, 0.05, 0) * CFrame.Angles(math.rad(90), 0, 0)).Parent = root
+	Objets.build("Medaille", top * CFrame.new(-0.45, 0.06, 0.6) * CFrame.Angles(math.rad(-90), 0, 0)).Parent = root
+	local socle = safe:FindFirstChild("Socle").CFrame
+	local p = socle.Position + Vector3.new(0, 1.9, 0)
+	local eye = p + (socle.LookVector - socle.RightVector * 0.25).Unit * 5.5 + Vector3.new(0, 2.4, 0)
+	export({ root }, p, Vector3.new(14, 9, 14), {
+		{ Name = "coffre", CFrame = lookAt(eye, p), Fov = 60, Lamp = true, Fill = 0.6 },
+	})
 elseif preset == "decor" then
 	-- Gros plan sur un objet de l'habillage : `... decor Piece Nom [distance]` (le premier
 	-- objet de ce nom dans Decor/Piece, vu de face à `distance` studs).

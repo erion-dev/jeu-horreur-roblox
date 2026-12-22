@@ -30,6 +30,9 @@ de droits et reproductibles.
       Coups.ogg (coups dans une armoire), Claque.ogg (ampoule qui grille), Balle.ogg (balle qui
         roule), HorlogeCoups.ogg (l'horloge qui sonne treize coups), SouffleNuque.ogg (souffle
         dans le cou) : les frissons (FrissonController, FrissonService).
+      ExtincteurJet, ExtincteurPrend ; Barreaux, CrochetClic, CrochetRate, CrochetCasse,
+        CageDebloque (prisonnier) ; Cloche (couvre-feu) ; CoffreCran, CoffreRate, CoffreOuvre,
+        Craie (coffre du directeur) ; Signal (équipe) ; BulletinTampon (fin de partie).
 
 Instants et positions : `lune run dev/tests/cinematique.test.luau --sons fichier.json`
 (lancé par ce script).
@@ -1725,6 +1728,192 @@ def neck_breath():
     return normalized(tail(out, 0.2))
 
 
+# ------------------------------------------------------------------ mécaniques de jeu
+
+
+def extinguisher_spray():
+    """Le jet d'extincteur : la goupille, la poudre qui part d'un coup puis s'essouffle."""
+    rng = rng_for("extincteur-jet")
+    n = sec(1.9)
+    out = np.zeros(n)
+    place(out, tick(rng, sec(0.06), 2600), 0, 0.5)
+    air = bandpass(noise(n, rng), 700, 9000) + 0.6 * bandpass(pink(n, rng), 180, 900)
+    flutter = 1 + 0.18 * smooth_noise(n, rng, 38)
+    env = curve(n, [(0, 0), (0.05, 0), (0.08, 1), (0.8, 0.85), (1.15, 0.35), (1.9, 0)])
+    out += unit(air) * flutter * env
+    place(out, thud(rng, 190, 90, 0.05, 0.3), 0.05, 0.5)
+    out += 0.25 * unit(crackle(n, rng, 160, 1200, 5000)) * curve(n, [(0, 0), (0.9, 0.2), (1.2, 1), (1.9, 0)])
+    return normalized(tail(out, 0.5))
+
+
+def extinguisher_take():
+    """On décroche l'extincteur : le crochet qui cède, la bouteille d'acier qui sonne plein."""
+    rng = rng_for("extincteur-prend")
+    n = sec(0.9)
+    out = np.zeros(n)
+    place(out, tick(rng, sec(0.06), 1900), 0, 0.8)
+    body = modal(sec(0.8), [(318, 0.22, 1), (742, 0.16, 0.6), (1290, 0.1, 0.4), (2070, 0.06, 0.25)], rng)
+    place(out, unit(body), 0.07, 0.7)
+    place(out, thud(rng, 150, 80, 0.06, 0.4), 0.07, 0.5)
+    place(out, tick(rng, sec(0.06), 2700), 0.24, 0.3)
+    return normalized(tail(out))
+
+
+def bars_bang():
+    """Le prisonnier secoue les barreaux de sa cage : quatre coups, la tôle et la chaîne."""
+    rng = rng_for("barreaux")
+    n = sec(2.2)
+    out = np.zeros(n)
+    for i, (t0, gain) in enumerate([(0, 0.9), (0.27, 0.75), (0.5, 1), (0.82, 0.8)]):
+        place(out, metal_crash(rng, 0.75 + 0.1 * (i % 2), 1.3), t0, gain)
+        place(out, thud(rng, 130, 62, 0.09, 0.5), t0, 0.5 * gain)
+        for _ in range(3):
+            place(out, tick(rng, sec(0.05), rng.uniform(1500, 3200)), t0 + rng.uniform(0.02, 0.2), 0.2)
+    return normalized(tail(out, 0.6))
+
+
+def lock_click():
+    """Une goupille se met en place dans la serrure."""
+    rng = rng_for("crochet-clic")
+    n = sec(0.28)
+    out = np.zeros(n)
+    place(out, unit(friction(sec(0.09), rng, 90, 190, [2300, 3900], q=9)), 0, 0.22)
+    place(out, tick(rng, sec(0.08), 2500), 0.09, 1)
+    place(out, tick(rng, sec(0.06), 1500), 0.1, 0.5)
+    return normalized(tail(out, 0.08), 0.7)
+
+
+def lock_miss():
+    """L'épingle dérape : raclement aigu, la serrure qui grince."""
+    rng = rng_for("crochet-rate")
+    n = sec(0.6)
+    out = np.zeros(n)
+    place(out, unit(friction(sec(0.32), rng, 320, 120, [1700, 2900, 4300], q=12, rough=0.4)), 0, 0.7)
+    place(out, squeak(rng, 0.22, 1500, 2100), 0.04, 0.3)
+    place(out, tick(rng, sec(0.06), 1300), 0.3, 0.8)
+    return normalized(tail(out, 0.15), 0.8)
+
+
+def lock_break():
+    """L'épingle casse net, le bout tombe."""
+    rng = rng_for("crochet-casse")
+    n = sec(0.8)
+    out = np.zeros(n)
+    place(out, tick(rng, sec(0.08), 4100), 0, 1)
+    ping = modal(sec(0.35), [(5230, 0.06, 1), (7900, 0.04, 0.5)], rng)
+    place(out, unit(ping), 0.004, 0.45)
+    for t0, gain in [(0.34, 0.4), (0.43, 0.24), (0.49, 0.14)]:
+        place(out, tick(rng, sec(0.05), 5600), t0, gain)
+    return normalized(tail(out, 0.15), 0.75)
+
+
+def cage_unlock():
+    """La serrure de la cage cède : le pêne qui tourne, un gros déclic."""
+    rng = rng_for("cage-debloque")
+    n = sec(0.9)
+    out = np.zeros(n)
+    place(out, unit(friction(sec(0.22), rng, 60, 140, [900, 1700, 2600], q=8)), 0, 0.35)
+    place(out, tick(rng, sec(0.08), 1700), 0.2, 0.9)
+    clank = modal(sec(0.6), [(410, 0.12, 1), (980, 0.09, 0.7), (1730, 0.06, 0.4)], rng)
+    place(out, unit(clank), 0.22, 0.8)
+    place(out, thud(rng, 170, 85, 0.05, 0.3), 0.22, 0.6)
+    return normalized(tail(out))
+
+
+def curfew_bell():
+    """La cloche de l'internat : trois coups de bronze, graves, qui traînent."""
+    rng = rng_for("cloche")
+    n = sec(6.5)
+    out = np.zeros(n)
+    partials = [(0.5, 3.2, 0.7), (1, 2.6, 1), (1.19, 1.9, 0.55), (1.5, 1.5, 0.35), (2, 1.3, 0.6), (2.74, 0.8, 0.3), (3.76, 0.5, 0.2), (5.1, 0.3, 0.12)]
+    for i, t0 in enumerate([0, 1.35, 2.7]):
+        m = n - sec(t0)
+        ring = modal(m, [(233 * r * (1 + 0.0008 * i), tau, a) for r, tau, a in partials], rng, 0.002)
+        ring += 0.5 * modal(m, [(233 * r * 1.0035, tau * 0.9, a * 0.6) for r, tau, a in partials[:5]], rng, 0.002)
+        strike = bandpass(noise(m, rng), 600, 5000) * np.exp(-axis(m) / 0.02)
+        place(out, unit(unit(ring) + 0.3 * unit(strike)), t0, 1 - 0.08 * i)
+    return normalized(tail(out, 2.0))
+
+
+def safe_notch():
+    """Un cran de la molette du coffre."""
+    rng = rng_for("coffre-cran")
+    n = sec(0.12)
+    out = np.zeros(n)
+    place(out, tick(rng, sec(0.07), 1900), 0, 0.8)
+    place(out, thud(rng, 320, 180, 0.012, 0.1), 0.002, 0.4)
+    return normalized(tail(out, 0.05), 0.6)
+
+
+def safe_wrong():
+    """Mauvais code : la poignée force, l'acier grince et retombe."""
+    rng = rng_for("coffre-rate")
+    n = sec(1.2)
+    out = np.zeros(n)
+    place(out, thud(rng, 140, 70, 0.07, 0.4), 0, 0.8)
+    place(out, unit(friction(sec(0.5), rng, 70, 34, [420, 870, 1490], q=14, rough=0.3)), 0.05, 0.6)
+    clank = modal(sec(0.7), [(262, 0.22, 1), (590, 0.16, 0.7), (1130, 0.1, 0.45)], rng)
+    place(out, unit(clank), 0.5, 0.8)
+    place(out, thud(rng, 120, 60, 0.08, 0.4), 0.5, 0.7)
+    return normalized(tail(out))
+
+
+def safe_open():
+    """Le coffre s'ouvre : les pênes qui se retirent, puis la lourde porte sur ses gonds."""
+    rng = rng_for("coffre-ouvre")
+    n = sec(2.6)
+    out = np.zeros(n)
+    for i in range(3):
+        place(out, tick(rng, sec(0.08), 1500 + 200 * i), 0.09 * i, 0.6)
+    bolts = modal(sec(0.8), [(196, 0.25, 1), (438, 0.18, 0.8), (905, 0.12, 0.5)], rng)
+    place(out, unit(bolts), 0.3, 0.9)
+    place(out, thud(rng, 130, 55, 0.12, 0.6), 0.3, 1)
+    groan = friction(sec(1.5), rng, 26, 52, [330, 610, 1150], q=22, rough=0.25)
+    place(out, unit(groan) * np.hanning(sec(1.5)) ** 0.6, 0.55, 0.55)
+    place(out, thud(rng, 95, 48, 0.16, 0.6), 1.95, 0.5)
+    return normalized(tail(out, 0.5))
+
+
+def chalk():
+    """Un trait de craie : deux frottements secs."""
+    rng = rng_for("craie")
+    n = sec(0.75)
+    out = np.zeros(n)
+    for t0, dur, gain in [(0, 0.2, 1), (0.3, 0.32, 0.85)]:
+        k = sec(dur)
+        grain = bandpass(noise(k, rng), 2200, 8500) * (0.55 + 0.45 * smooth_noise(k, rng, 90))
+        place(out, unit(grain) * np.hanning(k) ** 0.4, t0, 0.8 * gain)
+        place(out, tick(rng, sec(0.04), 2800), t0, 0.5 * gain)
+    return normalized(tail(out, 0.12), 0.7)
+
+
+def team_signal():
+    """Signal d'un coéquipier : deux notes feutrées de carillon (pas un bruit du jeu)."""
+    rng = rng_for("signal")
+    n = sec(0.9)
+    out = np.zeros(n)
+    for t0, f, gain in [(0, 587.3, 0.8), (0.11, 880, 1)]:
+        m = n - sec(t0)
+        note = modal(m, [(f, 0.2, 1), (2 * f, 0.1, 0.25), (3.01 * f, 0.05, 0.12)], rng, 0.004)
+        place(out, unit(note), t0, gain)
+    return normalized(tail(lowpass(out, 5200)), 0.6)
+
+
+def stamp():
+    """Le cachet du directeur : le tampon frappe le papier et le bureau, puis se décolle."""
+    rng = rng_for("bulletin-tampon")
+    n = sec(0.7)
+    out = np.zeros(n)
+    place(out, thud(rng, 210, 90, 0.05, 0.5), 0, 1)
+    desk = modal(sec(0.4), [(240, 0.07, 1), (415, 0.05, 0.6), (690, 0.03, 0.3)], rng)
+    place(out, unit(desk), 0, 0.6)
+    paper = bandpass(noise(sec(0.09), rng), 1500, 7000) * np.hanning(sec(0.09))
+    place(out, unit(paper), 0.002, 0.35)
+    place(out, unit(paper), 0.26, 0.18)
+    place(out, tick(rng, sec(0.05), 1200), 0.33, 0.2)
+    return normalized(tail(out, 0.2))
+
+
 GAME_SOUNDS = {
     "MouiPas": moui_step,
     "MouiSouffle": moui_breath,
@@ -1761,6 +1950,20 @@ GAME_SOUNDS = {
     "Balle": ball_roll,
     "HorlogeCoups": clock_strikes,
     "SouffleNuque": neck_breath,
+    "ExtincteurJet": extinguisher_spray,
+    "ExtincteurPrend": extinguisher_take,
+    "Barreaux": bars_bang,
+    "CrochetClic": lock_click,
+    "CrochetRate": lock_miss,
+    "CrochetCasse": lock_break,
+    "CageDebloque": cage_unlock,
+    "Cloche": curfew_bell,
+    "CoffreCran": safe_notch,
+    "CoffreRate": safe_wrong,
+    "CoffreOuvre": safe_open,
+    "Craie": chalk,
+    "Signal": team_signal,
+    "BulletinTampon": stamp,
 }
 
 

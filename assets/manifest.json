@@ -4528,5 +4528,75 @@
     "id": "137808201518080",
     "sha256": "ffefe0c2047b77865460995a8fbdabec86f7262ef44181ebf0254446d0b3fa95",
     "file": "textures/moui/Moui_Attirail_Relief.jpg"
+  },
+  "CrochetClic": {
+    "id": "116659039374867",
+    "sha256": "de063ea15ef4c3f1add8d63323de1ab4f4746fa20ba8d6a5f304012680a83257",
+    "file": "sounds/CrochetClic.ogg"
+  },
+  "ExtincteurJet": {
+    "id": "124052054328318",
+    "sha256": "edec5fdd2798889069dd7eb917be38c077cf2dde2babeb029f034cfbc4bd483c",
+    "file": "sounds/ExtincteurJet.ogg"
+  },
+  "ExtincteurPrend": {
+    "id": "115620934485208",
+    "sha256": "e48171fb5c79099e62f533ba580d3379cd5446f04108db995874daf72ed9ed0f",
+    "file": "sounds/ExtincteurPrend.ogg"
+  },
+  "Barreaux": {
+    "id": "111894550582769",
+    "sha256": "c41a09ecb9b9a94cffca1d0d2927ed495a6819c1e5d5f415a94f0a632de35c5b",
+    "file": "sounds/Barreaux.ogg"
+  },
+  "CrochetRate": {
+    "id": "92768539948073",
+    "sha256": "58b02cd226378442bafc6984caeb4316a56085648faeb9da2a650aa89a56a312",
+    "file": "sounds/CrochetRate.ogg"
+  },
+  "CrochetCasse": {
+    "id": "116476709377872",
+    "sha256": "a0c4399569c0411ec08016299e0ce1acdc8b8b5a2db58b5cd090b2ee84f919c0",
+    "file": "sounds/CrochetCasse.ogg"
+  },
+  "CageDebloque": {
+    "id": "120811492497728",
+    "sha256": "9863f589252cf42662f39feb4cb56893ca0df6c521520e00f01e3f93a8238384",
+    "file": "sounds/CageDebloque.ogg"
+  },
+  "Cloche": {
+    "id": "137104779919427",
+    "sha256": "ae2f1c5ac0a1d6d3a9063e25f48aada179d105fecc79fb49043d30ff781d5187",
+    "file": "sounds/Cloche.ogg"
+  },
+  "CoffreCran": {
+    "id": "136611703396068",
+    "sha256": "b0479ec6700ced5e708caa7170579a315e7fc9aada594176c71f9ba2fec5fde9",
+    "file": "sounds/CoffreCran.ogg"
+  },
+  "CoffreRate": {
+    "id": "118961690303998",
+    "sha256": "9a6fa1b79362752cb57da2aab2de99fbfa6ba1e7c0434b5b72e48f199f36b1b6",
+    "file": "sounds/CoffreRate.ogg"
+  },
+  "CoffreOuvre": {
+    "id": "79420235960410",
+    "sha256": "23563868c2c823e2ebc7e9c0b486090383c4fe9ac2c73c5aae218e459c13b34f",
+    "file": "sounds/CoffreOuvre.ogg"
+  },
+  "Craie": {
+    "id": "128389280240259",
+    "sha256": "12988996540f7869bd14298c16ce3a89232c3f1e141ed259aafc3902723c404f",
+    "file": "sounds/Craie.ogg"
+  },
+  "BulletinTampon": {
+    "id": "104748454713847",
+    "sha256": "3672ab9ec386946638c19b58981fcb594c322217b90375066a0ce5b47875b185",
+    "file": "sounds/BulletinTampon.ogg"
+  },
+  "Signal": {
+    "id": "93878846544361",
+    "sha256": "0e6b4a3ad519e013037177633aaa46ba5c736f7ec102f1958deeed72b12f0510",
+    "file": "sounds/Signal.ogg"
   }
 }
