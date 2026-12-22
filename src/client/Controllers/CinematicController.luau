@@ -559,6 +559,11 @@ local function play(start: number)
 	s.folder.Name = "CinematiqueInfirmerie"
 	s.folder.Parent = workspace
 	s.set = Infirmerie.build(s.folder, ORIGIN, true)
+	local models = ReplicatedStorage:FindFirstChild("ModelesClient")
+	Infirmerie.dress(s.set, function(name)
+		local source = models and models:FindFirstChild(name)
+		return if source then source:Clone() else nil
+	end)
 
 	-- Interface, invites, commandes, lampe : coupées.
 	local v = ensureView()

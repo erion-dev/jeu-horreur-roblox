@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.636,
+  0.157,
+  0.611
+ ],
+ "centre": [
+  -0.102,
+  -0.035,
+  0.0
+ ],
+ "surfaces": {
+  "BoucleSangle_1": {
+   "couleur": "textures/decor/BoucleSangle_1_Couleur.jpg",
+   "rugosite": "textures/decor/BoucleSangle_1_Rugosite.jpg",
+   "metal": "textures/decor/BoucleSangle_1_Metal.jpg",
+   "relief": "textures/decor/BoucleSangle_1_Relief.jpg"
+  }
+ },
+ "triangles": 628,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

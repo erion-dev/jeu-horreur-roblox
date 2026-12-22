@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.37,
+  0.32,
+  0.317
+ ],
+ "centre": [
+  0.165,
+  -0.16,
+  0.0
+ ],
+ "surfaces": {
+  "Electrode_1": {
+   "couleur": "textures/decor/Electrode_1_Couleur.jpg",
+   "rugosite": "textures/decor/Electrode_1_Rugosite.jpg",
+   "metal": "textures/decor/Electrode_1_Metal.jpg",
+   "relief": "textures/decor/Electrode_1_Relief.jpg"
+  }
+ },
+ "triangles": 456,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

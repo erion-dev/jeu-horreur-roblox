@@ -8,9 +8,10 @@
 	assets/models/decor) : chaque pièce est remise dans le repère du meuble, à sa taille en studs,
 	et reçoit ses textures (couleur, relief, rugosité, métal : SurfaceAppearance du même nom rangée
 	dans ServerStorage.Surfaces, qui vient du fichier du jeu car un script ne peut pas la remplir).
-	Les personnages de HEIGHTS sont remis à leur hauteur, et habillés de même s'ils ont des textures.
+	Les personnages de HEIGHTS sont remis à leur hauteur, et habillés de même (Moui : une par morceau).
 	Ceux de CLIENT sont aussi copiés dans ReplicatedStorage.ModelesClient : les contrôleurs
-	les montrent chez un seul joueur (la fillette de FrissonController).
+	les montrent chez un seul joueur (la fillette de FrissonController, l'infirmerie de
+	CinematicController).
 ]]
 
 local InsertService = game:GetService("InsertService")
@@ -19,6 +20,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Infirmerie = require(ReplicatedStorage.Shared.Infirmerie)
 local Modeles = require(script.Parent.Parent.Map.Modeles)
 local Pose3D = require(ReplicatedStorage.Shared.Pose3D)
 
@@ -29,6 +31,9 @@ local HEIGHTS = {
 	Fillette = Config.Frisson.Silhouette.Hauteur,
 }
 local CLIENT = { Fillette = true }
+for _, name in Infirmerie.Models do
+	CLIENT[name] = true
+end
 local LOADERS = 8 -- modèles demandés en même temps
 local TRIES = 3
 
@@ -44,15 +49,17 @@ local function parts(model: Instance): { BasePart }
 	return list
 end
 
--- Textures d'un modèle (ServerStorage.Surfaces, écrites par upload_assets.py) sur ses maillages.
+-- Textures d'un modèle (ServerStorage.Surfaces, écrites par upload_assets.py) sur ses maillages :
+-- une seule pour tout le modèle, ou une par morceau (« MouiBarley_Corps » pour « Corps », et
+-- « MouiBarley_Attirail » pour « Attirail » et « Attirail_Dents »).
 local function dress(list: { BasePart }, name: string)
 	local surfaces = ServerStorage:FindFirstChild("Surfaces")
-	local surface = surfaces and surfaces:FindFirstChild(name)
-	if not surface then
+	if not surfaces then
 		return
 	end
 	for _, part in list do
-		if part:IsA("MeshPart") then
+		local surface = surfaces:FindFirstChild(name) or surfaces:FindFirstChild(`{name}_{part.Name:match("^[^_%.]+")}`)
+		if surface and part:IsA("MeshPart") then
 			local old = part:FindFirstChildOfClass("SurfaceAppearance")
 			if old then
 				old:Destroy()

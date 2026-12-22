@@ -7,6 +7,9 @@
 	    cinématique ;
 	  - CinematicController en construit une copie locale (avec une lumière de cinéma et la
 	    lueur de son œil) et l'anime image par image avec Shared/Cinematique.
+	Les appareils sont d'abord construits en pièces simples ; Infirmerie.dress les remplace par les
+	vrais modèles 3D (Infirmerie.Models, tools/gen_infirmerie.py) dès qu'ils sont chargés. Ce qui
+	bouge ou s'allume (écran, aiguille, voyant, cloche, gyrophare, câbles) reste en pièces.
 	Tout est décoratif et sans collision : Moui et les joueurs passent au travers.
 
 	Repère du lit (Cinematique.Origin) : X vers la droite de Moui couché (l'ouest), -Z vers
@@ -49,15 +52,31 @@ Infirmerie.Colors = C
 Infirmerie.Cart = {
 	HalfWidth = 0.9, -- il bascule autour de l'arête du bas, côté +X de son repère
 	Outlet = CFrame.new(-0.45, 2.75, -0.92), -- sortie du tuyau (vers -Z de son repère)
+	Gauge = Vector3.new(0.3, 2.4, -0.805), -- pivot de l'aiguille
+	Lamp = Vector3.new(0.58, 2.72, -0.79), -- voyant
 	Glass = Vector3.new(0, 4.27, 0), -- centre de la cloche en verre
 }
 Infirmerie.Pole = {
 	Hinge = Vector3.new(-0.68, 0, 0), -- il bascule autour du bout de ses pieds (côté -X)
-	Hook = Vector3.new(0.38, 6.36, 0), -- crochet de la poche
+	Hook = Vector3.new(0.43, 6.36, 0), -- crochet du flacon
 }
-Infirmerie.Bag = { Outlet = Vector3.new(0, -1.16, 0) } -- bas de la poche (repère du crochet)
+Infirmerie.Bag = { Outlet = Vector3.new(0, -1.16, 0) } -- bas du flacon (repère du crochet)
 Infirmerie.Monitor = { Connector = Vector3.new(0.9, 4.3, -0.05) }
-Infirmerie.Mask = { Inlet = CFrame.new(0, -0.08, -0.5) } -- raccord du tuyau (vers -Z)
+Infirmerie.Mask = { Inlet = CFrame.new(0, -0.07, -0.53) } -- raccord du tuyau (vers -Z)
+-- Vrais modèles 3D (assets/models/decor) : à copier chez les clients (ModelService).
+Infirmerie.Models = {
+	"Respirateur",
+	"Soufflet",
+	"Moniteur",
+	"PiedPerfusion",
+	"FlaconPerfusion",
+	"MasqueRespirateur",
+	"Sangle",
+	"SangleBout",
+	"BoucleSangle",
+	"Electrode",
+	"LampeAlarme",
+}
 
 -- Comme CFrame.lookAt de Roblox (celui de Lune, qui fait tourner les tests, ne regarde pas
 -- dans la bonne direction) : X à droite, Y en haut, regarde vers -Z.
@@ -79,18 +98,19 @@ Infirmerie.Layout = {
 }
 Infirmerie.Bellows = { Bottom = 3.18, Min = 0.8, Max = 1.95, Rings = 9 } -- soufflet (hauteur)
 Infirmerie.Trace = 64 -- points de la courbe du moniteur
-Infirmerie.Segments = { Hose = 22, Wire = 12, Line = 12 }
+Infirmerie.Segments = { Hose = 22, Wire = 12, Line = 12, Strap = 9 } -- (Strap = Cinematique.StrapSegments)
 
 local ROT_Z = CFrame.Angles(0, 0, math.pi / 2) -- cylindre vertical (son axe est X)
 local ROT_Y = CFrame.Angles(0, math.pi / 2, 0) -- cylindre dans l'axe Z
 
 export type Group = { parts: { BasePart }, rel: { CFrame } }
-export type Strap = { cf: CFrame, len: number }
+export type Strap = { links: { CFrame }, len: number }
 export type Set = {
 	model: Model,
 	origin: CFrame,
 	cart: Group,
 	rings: { BasePart },
+	bellows: BasePart?, -- le soufflet d'un seul bloc (vrai modèle), à la place des anneaux
 	needle: BasePart,
 	lamp: BasePart,
 	glass: BasePart,
@@ -102,7 +122,7 @@ export type Set = {
 	wires: { { BasePart } },
 	pads: { BasePart },
 	line: { BasePart },
-	straps: { BasePart },
+	straps: { { BasePart } }, -- maillons de chaque moitié de sangle
 	buckles: { BasePart },
 	shards: { BasePart },
 	alarm: BasePart,
@@ -524,8 +544,12 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 
 	local straps = model(root, "Sangles")
 	set.straps = {}
-	for _ = 1, 4 do
-		table.insert(set.straps, part(straps, "Sangle", Vector3.new(1, 0.07, 0.42), CFrame.new(), M.Leather, C.Cuir))
+	for i = 1, 4 do
+		set.straps[i] = {}
+		for k = 1, Infirmerie.Segments.Strap do
+			local size = Vector3.new(0.5, 0.07, 0.42)
+			set.straps[i][k] = part(straps, "Sangle", size, CFrame.new(), M.Leather, C.Cuir)
+		end
 	end
 	set.buckles = {}
 	for _ = 1, 2 do
@@ -631,6 +655,106 @@ function Infirmerie.build(parent: Instance, origin: CFrame, cinematic: boolean):
 end
 
 ---------------------------------------------------------------------------------------
+-- Vrais modèles 3D
+
+-- Pièces d'un modèle, rangées dans `parent` ; leur CFrame est celui du repère de l'appareil.
+local function take(source: Instance?, parent: Instance): { BasePart }?
+	if not source then
+		return nil
+	end
+	local list: { BasePart } = {}
+	for _, d in source:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d)
+		end
+	end
+	for _, p in list do
+		p.Parent = parent
+	end
+	return if #list > 0 then list else nil
+end
+
+-- Remplace les pièces simples d'un sous-ensemble, sauf celle qui s'appelle `keep`.
+local function swap(g: Group, list: { BasePart }?, keep: string?)
+	if not list then
+		return
+	end
+	local parts, rel = {}, {}
+	for i, p in g.parts do
+		if p.Name == keep then
+			table.insert(parts, p)
+			table.insert(rel, g.rel[i])
+		else
+			p:Destroy()
+		end
+	end
+	for _, p in list do
+		table.insert(parts, p)
+		table.insert(rel, p.CFrame)
+	end
+	g.parts, g.rel = parts, rel
+end
+
+--[[
+	Remplace les pièces simples par les vrais modèles : `get(nom)` renvoie une copie du modèle
+	(pièces dans le repère de l'appareil, à l'origine du monde), ou nil : les pièces simples restent.
+	Refaire Infirmerie.apply ensuite.
+]]
+function Infirmerie.dress(set: Set, get: (string) -> Instance?)
+	local root = set.model
+	local function home(name: string): Instance
+		return root:FindFirstChild(name) or root
+	end
+	swap(set.cart, take(get("Respirateur"), home("Respirateur")), "Cloche")
+	swap(set.pole, take(get("PiedPerfusion"), home("PiedPerfusion")))
+	swap(set.bag, take(get("FlaconPerfusion"), home("PiedPerfusion")))
+	swap(set.monitor, take(get("Moniteur"), home("Moniteur")), "Ecran")
+	swap(set.mask, take(get("MasqueRespirateur"), home("Masque")))
+	local bellows = take(get("Soufflet"), home("Respirateur"))
+	if bellows then
+		for _, ring in set.rings do
+			ring:Destroy()
+		end
+		set.rings = {}
+		set.bellows = bellows[1]
+	end
+	for i in set.pads do
+		local pad = take(get("Electrode"), home("Cables"))
+		if pad then
+			set.pads[i]:Destroy()
+			set.pads[i] = pad[1]
+		end
+	end
+	for _, links in set.straps do
+		for k in links do
+			local link = take(get(if k == #links then "SangleBout" else "Sangle"), home("Sangles"))
+			if link then
+				links[k]:Destroy()
+				links[k] = link[1]
+			end
+		end
+	end
+	for i in set.buckles do
+		local buckle = take(get("BoucleSangle"), home("Sangles"))
+		if buckle then
+			set.buckles[i]:Destroy()
+			set.buckles[i] = buckle[1]
+		end
+	end
+	local alarm = home("Alarme")
+	local lamp = take(get("LampeAlarme"), alarm)
+	if lamp then
+		local base = alarm:FindFirstChild("Socle")
+		if base then
+			base:Destroy()
+		end
+		for _, p in lamp do
+			p.CFrame = set.origin * Infirmerie.Layout.Alarm * p.CFrame
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------
 -- Mise en place d'une image de la cinématique
 
 local function along(a: Vector3, b: Vector3): CFrame
@@ -698,11 +822,16 @@ function Infirmerie.apply(set: Set, f: any)
 		local y = b.Bottom + height * (i - 1) / (#set.rings - 1)
 		ring.CFrame = cart * CFrame.new(0, y, 0) * ROT_Z
 	end
+	local bellows = set.bellows
+	if bellows then
+		bellows.Size = Vector3.new(bellows.Size.X, height + 0.1, bellows.Size.Z)
+		bellows.CFrame = cart * CFrame.new(0, b.Bottom + (height + 0.1) / 2, 0)
+	end
 	set.needle.CFrame = cart
-		* CFrame.new(0.3, 2.4, -0.8)
+		* CFrame.new(Infirmerie.Cart.Gauge)
 		* CFrame.Angles(0, 0, math.rad(110 - 220 * f.needle))
 		* CFrame.new(0, 0.08, 0)
-	set.lamp.CFrame = cart * CFrame.new(-0.5, 2.68, -0.76)
+	set.lamp.CFrame = cart * CFrame.new(Infirmerie.Cart.Lamp)
 	set.lamp.Material = if f.lamp then M.Neon else M.Glass
 	set.lamp.Color = if f.lamp then C.Rouge else C.RougeEteint
 	set.glass.Transparency = if f.glass then 0.62 else 1
@@ -729,19 +858,22 @@ function Infirmerie.apply(set: Set, f: any)
 	for i, wire in set.wires do
 		local pad = o * f.pads[i]
 		set.pads[i].CFrame = pad
-		lay(wire, Infirmerie.curve(connector, out, pad.Position, pad.RightVector, 0.6, #wire, 0.03))
+		local jack = connector + monitor.UpVector * 0.1 * (i - 2)
+		local post = pad * Vector3.new(0.09, 0.15, 0)
+		lay(wire, Infirmerie.curve(jack, out, post, pad.UpVector, 0.6, #wire, 0.03))
 	end
 	local bottom = bag * Infirmerie.Bag.Outlet
 	local lineEnd = o * f.lineEnd
 	lay(set.line, Infirmerie.curve(bottom, -Vector3.yAxis, lineEnd, Vector3.yAxis * 0.2, 0.4, #set.line, 0.03))
 
 	for i, s in f.straps do
-		local strap = set.straps[i]
-		strap.Size = Vector3.new(s.len, strap.Size.Y, strap.Size.Z)
-		strap.CFrame = o * s.cf
+		for k, link in set.straps[i] do
+			link.Size = Vector3.new(s.len + 0.05, link.Size.Y, link.Size.Z)
+			link.CFrame = o * s.links[k]
+		end
 		local buckle = set.buckles[(i + 1) // 2]
 		if i % 2 == 1 and buckle then
-			buckle.CFrame = o * s.cf * CFrame.new(s.len / 2 - 0.1, 0.05, 0)
+			buckle.CFrame = o * s.links[#s.links] * CFrame.new(0, 0.05, 0)
 		end
 	end
 	for i, shard in set.shards do

@@ -31,6 +31,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Infirmerie = require(ReplicatedStorage.Shared.Infirmerie)
 local MouiPose = require(ReplicatedStorage.Shared.MouiPose)
 
+local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local Map = script.Parent.Parent:WaitForChild("Map")
 local Builder = require(Map:WaitForChild("Builder"))
 local Exterieur = require(Map:WaitForChild("Exterieur"))
@@ -39,13 +40,19 @@ local Plan = require(Map:WaitForChild("Plan"))
 
 local MapService = {}
 
+local infirmary: any = nil -- matériel médical (Infirmerie.build)
+
+local function placeInfirmary()
+	Infirmerie.apply(infirmary, Cinematique.new(MouiPose, Infirmerie).final())
+end
+
 local function build(): (Folder, number)
 	local root = Instance.new("Folder")
 	root.Name = "Internat"
 	Builder.Images = Assets.Images
 	local count = Plan.build(Builder, root)
-	local set = Infirmerie.build(root, Cinematique.Origin, false)
-	Infirmerie.apply(set, Cinematique.new(MouiPose, Infirmerie).final())
+	infirmary = Infirmerie.build(root, Cinematique.Origin, false)
+	placeInfirmary()
 	-- Habillage (cadres, affiches, salissures, poussière) : décor sans collision, posé
 	-- là où la carte construite laisse de la place.
 	count += Habillage.build(Builder, Plan, root, Assets.Images)
@@ -119,6 +126,13 @@ function MapService.Init()
 	local n = Exterieur.build(Builder, Plan, outside, Config.Attente.Actif)
 	outside.Parent = workspace
 	print(`[MapService] Dehors construit : {n} éléments.`)
+end
+
+function MapService.Start()
+	task.spawn(function() -- vrais appareils, dès qu'ils sont chargés
+		Infirmerie.dress(infirmary, ModelService.Get)
+		placeInfirmary()
+	end)
 end
 
 return MapService

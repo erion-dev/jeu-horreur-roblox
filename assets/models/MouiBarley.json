@@ -157,6 +157,16 @@
    1.042,
    3.768,
    -0.85
+  ],
+  "OeilG": [
+   -0.161,
+   7.554,
+   -1.597
+  ],
+  "OeilD": [
+   0.161,
+   7.554,
+   -1.597
   ]
  },
  "parents": {
@@ -185,7 +195,9 @@
   "CuisseD": "Bassin",
   "JambeD": "CuisseD",
   "PiedD": "JambeD",
-  "Cles": "Bassin"
+  "Cles": "Bassin",
+  "OeilG": "Tete",
+  "OeilD": "Tete"
  },
  "doigts": {
   "G": [

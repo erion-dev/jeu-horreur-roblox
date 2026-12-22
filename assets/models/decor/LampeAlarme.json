@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.86,
+  2.38,
+  0.845
+ ],
+ "centre": [
+  0.0,
+  -0.48,
+  -0.122
+ ],
+ "surfaces": {
+  "LampeAlarme_1": {
+   "couleur": "textures/decor/LampeAlarme_1_Couleur.jpg",
+   "rugosite": "textures/decor/LampeAlarme_1_Rugosite.jpg",
+   "metal": "textures/decor/LampeAlarme_1_Metal.jpg",
+   "relief": "textures/decor/LampeAlarme_1_Relief.jpg"
+  }
+ },
+ "triangles": 3362,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

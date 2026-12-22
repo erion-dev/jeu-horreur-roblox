@@ -9,6 +9,7 @@
 	Presets : generateur (groupe électrogène de la chaufferie), verre (bande de bouts de verre
 	dans un couloir), fenetre (une fenêtre de l'ouest vue de l'intérieur, sans puis avec un
 	éclair ; la façade vue du dehors), parloir (l'internat vu par une fenêtre du parloir).
+	cinematique [t,t,...] (réveil de Moui à ces instants : matériel médical, pose et caméra).
 	« flash » d'une caméra : l'éclair éclaire le dehors (soleil bleuté de cette direction et
 	ciel plus clair dans le rendu).
 	Les modèles 3D du décor (assets/models/decor) sont dessinés à leur place, comme en jeu.
@@ -23,12 +24,15 @@ local load = require("../tests/lib/load")
 local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
 local Builder = load("src/server/Map/Builder.luau")
 local Plan = load("src/server/Map/Plan.luau")
+local Cinematique = load("src/shared/Cinematique.luau")
 local Config = load("src/shared/Config.luau")
 local Eclats = load("src/shared/Eclats.luau")
 local Exterieur = load("src/server/Map/Exterieur.luau")
 local Foudre = load("src/shared/Foudre.luau")
 local Habillage = load("src/server/Map/Habillage.luau")
+local Infirmerie = load("src/shared/Infirmerie.luau")
 local Modeles = load("src/server/Map/Modeles.luau")
+local MouiPose = load("src/shared/MouiPose.luau")
 local Pose3D = load("src/shared/Pose3D.luau")
 
 local out, preset = process.args[1], process.args[2] or "generateur"
@@ -74,6 +78,20 @@ local function partEntry(p: BasePart): any
 		entry.decals = decals
 	end
 	return entry
+end
+
+local function lightEntry(d: any): any
+	local part = d.Parent :: BasePart
+	return {
+		kind = d.ClassName,
+		cf = cframe(part.CFrame),
+		size = { part.Size.X, part.Size.Y, part.Size.Z },
+		face = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then d.Face.Name else nil,
+		c = { d.Color.R, d.Color.G, d.Color.B },
+		range = d.Range,
+		brightness = d.Brightness,
+		angle = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then d.Angle else nil,
+	}
 end
 
 local function bounds(cf: CFrame, size: Vector3): (Vector3, Vector3)
@@ -154,17 +172,7 @@ local function export(containers: { Instance }, center: Vector3, half: Vector3, 
 				local p = part.CFrame.Position
 				local range = (d :: any).Range
 				if (p - center).Magnitude <= half.Magnitude + range then
-					local face = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then (d :: any).Face.Name else nil
-					table.insert(lights, {
-						kind = d.ClassName,
-						cf = cframe(part.CFrame),
-						size = { part.Size.X, part.Size.Y, part.Size.Z },
-						face = face,
-						c = { d.Color.R, d.Color.G, d.Color.B },
-						range = range,
-						brightness = d.Brightness,
-						angle = if d:IsA("SpotLight") or d:IsA("SurfaceLight") then (d :: any).Angle else nil,
-					})
+					table.insert(lights, lightEntry(d))
 				end
 			end
 		end
@@ -185,6 +193,11 @@ local function export(containers: { Instance }, center: Vector3, half: Vector3, 
 				}
 				else nil,
 			fill = cam.Fill,
+			moui = cam.Moui,
+			parts = cam.Parts,
+			meshes = cam.Meshes,
+			lights = cam.Lights,
+			fade = cam.Fade,
 			flash = cam.Flash,
 			flashCf = if cam.FlashFrom then cframe(lookAt(cam.FlashFrom, cam.FlashTo)) else nil,
 		})
@@ -203,7 +216,72 @@ local function tagged(tag: string): { Instance }
 	return list
 end
 
-if preset == "generateur" then
+-- Matériel médical à l'instant t de la cinématique : pièces, vrais modèles et lampes.
+local function infirmary(set: any, f: any): ({ any }, { any }, { any })
+	Infirmerie.apply(set, f)
+	local parts, meshes, lights = {}, {}, {}
+	for _, d in set.model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local key = d:GetAttribute("Modele")
+			if key then
+				local s = d.Size
+				table.insert(meshes, {
+					key = key,
+					cf = cframe(d.CFrame),
+					size = { s.X, s.Y, s.Z },
+					center = { 0, -s.Y / 2, 0 },
+				})
+			else
+				table.insert(parts, partEntry(d))
+			end
+		elseif d:IsA("Light") and d.Enabled and d.Brightness > 0.01 then
+			table.insert(lights, lightEntry(d))
+		end
+	end
+	return parts, meshes, lights
+end
+
+-- Modèle chargé par ModelService : ici, une pièce à sa taille, dessinée par apercu_scene.py.
+local function standIn(name: string): Instance?
+	local sheet = Modeles[name]
+	if not sheet then
+		return nil
+	end
+	local source = Instance.new("Model")
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = sheet.Taille
+	p.CFrame = CFrame.new(sheet.Centre + Vector3.new(0, sheet.Taille.Y / 2, 0))
+	p:SetAttribute("Modele", name)
+	p.Parent = source
+	return source
+end
+
+if preset == "cinematique" then
+	local origin = Cinematique.Origin
+	local timeline = Cinematique.new(MouiPose, Infirmerie)
+	local set = Infirmerie.build(Instance.new("Folder"), origin, true)
+	Infirmerie.dress(set, standIn)
+	local cameras = {}
+	local times = process.args[3]
+		or "1.5,4,5.2,6.6,7.6,7.9,8.5,8.75,9.3,9.8,10.45,10.75,11.4,11.9,12.4,12.9,13.4,13.8,14.6,14.95"
+	for value in times:gmatch("[^,]+") do
+		local t = tonumber(value) :: number
+		local f = timeline.sample(t)
+		local parts, meshes, lights = infirmary(set, f)
+		table.insert(cameras, {
+			Name = string.format("t%05.2f", t),
+			CFrame = origin * f.camera,
+			Fov = f.fov,
+			Fade = f.fade,
+			Moui = { cf = cframe(origin * f.body), pose = f.pose },
+			Parts = parts,
+			Meshes = meshes,
+			Lights = lights,
+		})
+	end
+	export({ root }, origin.Position + Vector3.new(0, 5, 0), Vector3.new(14, 9, 20), cameras)
+elseif preset == "generateur" then
 	local gen = tagged("Generateur")[1] :: Model
 	local starter = gen:FindFirstChild("Lanceur", true) :: BasePart
 	local s = starter.CFrame.Position

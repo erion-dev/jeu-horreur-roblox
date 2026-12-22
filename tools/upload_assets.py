@@ -50,7 +50,7 @@ FILES = {
     "MouiBarley": (
         "models/MouiBarley.fbx",
         "model",
-        'Moui Barley. Basé sur "Zombie fat" de Wili34986 (Sketchfab), licence CC-BY-4.0.',
+        "Moui Barley : le surveillant de nuit, design original. Corps d'après MakeHuman (CC0).",
     ),
     # Le fantôme de la petite fille (tools/gen_fantome.py, FrissonController).
     "Fillette": (
@@ -159,13 +159,25 @@ for _path in sorted(glob.glob(os.path.join(ASSETS, "models", "decor", "*.json"))
     for _kind, _rel in _maps.items():
         FILES[f"{_key}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_key} ({_kind}).")
 
-# Le fantôme (tools/gen_fantome.py) : personnage à os, donc hors de Modeles.luau, mais habillé lui
-# aussi d'une SurfaceAppearance.
-with open(os.path.join(ASSETS, "models", "Fillette.json"), encoding="utf-8") as _file:
-    PEOPLE = {"Fillette": json.load(_file)}
+# Personnages à os (tools/gen_fantome.py, tools/gen_moui.py) : hors de Modeles.luau, mais habillés eux
+# aussi d'une SurfaceAppearance (une par morceau pour Moui : MouiBarley_Visage, MouiBarley_Corps…).
+PEOPLE = {}
+for _key in ("Fillette", "MouiBarley"):
+    with open(os.path.join(ASSETS, "models", f"{_key}.json"), encoding="utf-8") as _file:
+        PEOPLE[_key] = json.load(_file)
+
+
+def dressings(key, sheet):
+    """Habillages d'un modèle : [(nom de la SurfaceAppearance, clé d'envoi, textures)]."""
+    if key not in PEOPLE or list(sheet["surfaces"]) == [key]:
+        return [(key, key, next(iter(sheet["surfaces"].values())))]
+    return [(f"{key}_{piece}", f"{key}/{piece}", maps) for piece, maps in sheet["surfaces"].items()]
+
+
 for _key, _sheet in PEOPLE.items():
-    for _kind, _rel in _sheet["surfaces"][_key].items():
-        FILES[f"{_key}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_key} ({_kind}).")
+    for _name, _path, _maps in dressings(_key, _sheet):
+        for _kind, _rel in _maps.items():
+            FILES[f"{_path}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_name} ({_kind}).")
 
 # Matériaux des murs, des sols et du dehors (tools/gen_materiaux.py) : MaterialVariant décrits par
 # assets/textures/materiaux/materiaux.json. « defaut » : remplace le matériau de base partout ;
@@ -308,13 +320,13 @@ def write_models(manifest):
         lines.append(f"\t{key} = {{ Taille = v({size}), Centre = v({center}) }},")
     children = []
     for key, sheet in {**PEOPLE, **SHEETS}.items():
-        maps = next(iter(sheet["surfaces"].values()))
-        ids = {SURFACES[kind]: (manifest.get(f"{key}/{kind}") or {}).get("id") for kind in maps}
-        if all(ids.values()):
-            properties = {prop: f"rbxassetid://{asset_id}" for prop, asset_id in ids.items()}
-            if sheet.get("alpha"):
-                properties["AlphaMode"] = sheet["alpha"]
-            children.append({"Name": key, "ClassName": "SurfaceAppearance", "Properties": properties})
+        for name, path, maps in dressings(key, sheet):
+            ids = {SURFACES[kind]: (manifest.get(f"{path}/{kind}") or {}).get("id") for kind in maps}
+            if all(ids.values()):
+                properties = {prop: f"rbxassetid://{asset_id}" for prop, asset_id in ids.items()}
+                if sheet.get("alpha"):
+                    properties["AlphaMode"] = sheet["alpha"]
+                children.append({"Name": name, "ClassName": "SurfaceAppearance", "Properties": properties})
     lines += ["}", ""]
     with open(MODELES, "w", encoding="utf-8", newline="\n") as file:
         file.write("\n".join(lines))

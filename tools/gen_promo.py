@@ -707,7 +707,7 @@ def enrich_moui(bpy, glow):
 
 def load_moui(bpy, glow):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import apercu_cinematique as ac
+    import apercu_pieces as ac
 
     arm = ac.load_moui(FBX)
     enrich_moui(bpy, glow)

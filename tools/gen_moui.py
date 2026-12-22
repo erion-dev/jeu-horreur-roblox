@@ -16,6 +16,7 @@ import tempfile
 import time
 
 import bpy  # isort: skip (avant bmesh et mathutils)
+import apercu_moui
 import atelier
 import bmesh
 import moui_corps
@@ -31,6 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(ROOT, "assets", "models", "MouiBarley.fbx")
 FICHE = os.path.join(ROOT, "assets", "models", "MouiBarley.json")
 TEXTURES = os.path.join(ROOT, "assets", "textures", "moui")
+AJOUTES = ["Cles", "OeilG", "OeilD"]  # os absents de moui_corps : trousseau de clés, globes des yeux
 FINESSE = 3  # la peau sculptée a 64 fois plus de faces que le modèle du jeu
 
 
@@ -570,10 +572,17 @@ def enregistrer(nom, cartes):
 
 
 def reperes(corps, cles):
-    """Os (nom -> (parent, position)), trousseau de clés compris."""
+    """Os (nom -> (parent, position)), trousseau de clés et globes des yeux compris."""
     os_ = {n: (parent, corps.os[n]) for n, (parent, _) in moui_corps.OS.items()}
-    os_["Cles"] = ("Bassin", np.array(cles))
+    yeux = [corps.centre(f"helper-{c}-eye") for c in "lr"]
+    places = [np.array(cles)] + [(p.max(0) + p.min(0)) / 2 for p in yeux]
+    os_.update({n: (parent, q) for n, parent, q in zip(AJOUTES, ("Bassin", "Tete", "Tete"), places)})
     return os_
+
+
+def completer(poids):
+    """Poids des os de moui_corps, avec les colonnes (vides) des os ajoutés."""
+    return np.concatenate([poids, np.zeros((len(poids), len(AJOUTES)))], 1)
 
 
 def armature(os_):
@@ -591,12 +600,13 @@ def armature(os_):
         suite = [
             p
             for n, (pere, p) in os_.items()
-            if pere == nom and not n.startswith(("Epaule", "Cuisse", "Cles", "Pouce", "Machoire"))
+            if pere == nom and not n.startswith(("Epaule", "Cuisse", "Cles", "Pouce", "Machoire", "Oeil"))
         ]
         b.tail = (
             suite[0]
             if suite and np.linalg.norm(suite[0] - q) > 0.05
-            else Vector(q) + Vector((0, -0.1, -0.25) if nom not in ("Tete",) else (0, 0, 0.6))
+            else Vector(q)
+            + Vector({"Tete": (0, 0, 0.6), "Oeil": (0, -0.2, 0)}.get(nom[:4], (0, -0.1, -0.25)))
         )
         b.parent = donnees.edit_bones[parent or "Racine"]
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -640,18 +650,16 @@ class Porteur:
 
 def poids_accessoire(usage, obj, corps, porteurs):
     points = lire(obj.data, "co")
-    noms = moui_corps.NOMS + ["Cles"]
-    tout = np.zeros((len(points), len(noms)))
     if usage == "cles":
-        tout[:, -1] = 1
+        tout = np.zeros((len(points), len(moui_corps.NOMS) + len(AJOUTES)))
+        tout[:, len(moui_corps.NOMS)] = 1
         return tout
-    porteur = porteurs["jambes" if usage == "bottes" else "bras" if usage == "chiffons" else "tronc"]
-    souple = obj.name.startswith(("Bande", "Botte")) or len(points) > 260
+    porteur = porteurs[{"bottes": "jambes", "chiffons": "bras", "baudrier": "buste"}.get(usage, "tronc")]
+    # Lanières, bottes et cordon suivent la peau ; boucles, insigne et sifflet restent d'un bloc.
+    souple = obj.name.startswith(("Bande", "Botte")) or (usage == "sifflet" and np.ptp(points, 0).max() > 0.5)
     if souple:
-        tout[:, :-1] = porteur.poids(points)
-    else:  # boucle, insigne, sifflet, semelle : d'un seul bloc
-        tout[:, :-1] = porteur.poids(points.mean(0)[None])
-    return tout
+        return completer(porteur.poids(points))
+    return completer(np.repeat(porteur.poids(points.mean(0)[None]), len(points), 0))
 
 
 def main():
@@ -673,11 +681,11 @@ def main():
     fine, simple, utiles, zone = peau(corps)
     fine.data.materials[0], fine.data.materials[1] = matiere_peau(), matiere_peau()
     dossier = o.apercu or tempfile.mkdtemp()
+    os.makedirs(dossier, exist_ok=True)
     toile, n_jeu, pieces = habiller(corps, fine, zone, dossier, a)
     dents = moui_tenue.denture(corps, objet)
     yeux, image = moui_tenue.yeux(corps, dossier)
     yeux.data.materials.append(matiere_yeux(image))
-    tete = corps.verts[(corps.principal == "Tete") & (corps.verts[:, 2] > 7)].mean(0)
     if o.haut:
         for obj, _ in dents:
             obj.data.materials.append(matiere_sommets("Dents", 0.6))
@@ -687,19 +695,18 @@ def main():
             t.links.new(t.nodes["rugosite"].outputs[0], t.nodes["Bsdf"].inputs["Roughness"])
             t.links.new(t.nodes["metal"].outputs[0], t.nodes["Bsdf"].inputs["Metallic"])
             t.links.new(t.nodes["Bsdf"].outputs[0], t.nodes["Sortie"].inputs[0])
-        apercu(o, tete)
+        apercu(o)
         return
     fabriquer(a, corps, fine, simple, utiles, toile, n_jeu, pieces, dents, yeux)
     if o.apercu:
-        apercu(o, tete)
+        apercu(o)
 
 
-def apercu(o, tete):
-    sys.path.insert(0, o.apercu)
-    import vue
-
-    vue.studio(o.nuit, samples=16)
-    vue.vues(o.vues.split(","), tuple(tete))
+def apercu(o):
+    apercu_moui.studio(o.nuit, 16)
+    sortie = os.path.abspath(os.path.join(o.apercu, "planche.png"))
+    vues = [apercu_moui.VUES[nom] for nom in o.vues.split(",")]
+    apercu_moui.planche([apercu_moui.photo(sortie + ".tmp.png", *vue, (720, 960)) for vue in vues], sortie, 4)
 
 
 def fabriquer(a, corps, fine, simple, utiles, toile, n_jeu, pieces, dents, yeux):
@@ -709,6 +716,7 @@ def fabriquer(a, corps, fine, simple, utiles, toile, n_jeu, pieces, dents, yeux)
     noms = list(os_)
     porteurs = {
         "tronc": Porteur(corps, ("Bassin", "Ventre", "Poitrine", "Cou", "Epaule")),
+        "buste": Porteur(corps, ("Bassin", "Ventre", "Poitrine", "Cou", "Epaule", "Bras")),
         "jambes": Porteur(corps, ("Bassin", "Ventre", "Cuisse", "Jambe", "Pied")),
         "bras": Porteur(corps, ("Bras", "AvantBras", "Main")),
     }
@@ -771,16 +779,15 @@ def fabriquer(a, corps, fine, simple, utiles, toile, n_jeu, pieces, dents, yeux)
     print(f"accessoires cuits ({time.time() - chrono:.0f} s)", flush=True)
 
     # Poids de la peau et du pantalon, morceaux séparés, textures du FBX.
-    vide = np.zeros((1, 1))
-    p_peau = np.concatenate([corps.poids[utiles], np.zeros((len(utiles), 1)) + vide], 1)
-    peser(simple, p_peau, noms)
+    peser(simple, completer(corps.poids[utiles]), noms)
     p_toile = porteurs["jambes"].poids(lire(pantalon.data, "co"))
     lt = voisins(pantalon.data)
     p_toile = np.stack([lisser(p_toile[:, k], lt, 3) for k in range(p_toile.shape[1])], 1)
-    peser(pantalon, np.concatenate([p_toile, np.zeros((len(p_toile), 1))], 1), noms)
+    peser(pantalon, completer(p_toile), noms)
     peser(tout, w, noms)
     p_yeux = np.zeros((len(yeux.data.vertices), len(noms)))
-    p_yeux[:, noms.index("Tete")] = 1
+    gauche = lire(yeux.data, "co")[:, 0] > 0
+    p_yeux[gauche, noms.index("OeilG")] = p_yeux[~gauche, noms.index("OeilD")] = 1
     peser(yeux, p_yeux, noms)
     pantalon.name, tout.name = "Pantalon", "Attirail"
     normales = simple.data.attributes.new("Lisse", "FLOAT_VECTOR", "POINT")

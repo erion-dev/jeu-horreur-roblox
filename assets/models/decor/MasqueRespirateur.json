@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.988,
+  0.91,
+  1.73
+ ],
+ "centre": [
+  0.002,
+  -0.425,
+  0.315
+ ],
+ "surfaces": {
+  "MasqueRespirateur_1": {
+   "couleur": "textures/decor/MasqueRespirateur_1_Couleur.jpg",
+   "rugosite": "textures/decor/MasqueRespirateur_1_Rugosite.jpg",
+   "metal": "textures/decor/MasqueRespirateur_1_Metal.jpg",
+   "relief": "textures/decor/MasqueRespirateur_1_Relief.jpg"
+  }
+ },
+ "triangles": 7362,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

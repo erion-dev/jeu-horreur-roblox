@@ -1,0 +1,22 @@
+{
+ "taille": [
+  1.06,
+  1.544,
+  1.057
+ ],
+ "centre": [
+  -0.001,
+  -0.004,
+  0.001
+ ],
+ "surfaces": {
+  "Soufflet_1": {
+   "couleur": "textures/decor/Soufflet_1_Couleur.jpg",
+   "rugosite": "textures/decor/Soufflet_1_Rugosite.jpg",
+   "metal": "textures/decor/Soufflet_1_Metal.jpg",
+   "relief": "textures/decor/Soufflet_1_Relief.jpg"
+  }
+ },
+ "triangles": 3450,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

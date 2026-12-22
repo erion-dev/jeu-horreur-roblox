@@ -105,7 +105,18 @@ local SHOTS = {
 Cinematique.Shots = SHOTS
 
 -- Secousses : (instant, force) qui retombent vite, plus le cri qui dure.
-local IMPACTS = { { 7.5, 0.5 }, { 8.8, 0.25 }, { 9.45, 0.6 }, { 11.15, 0.2 }, { 12.65, 0.3 }, { 14.85, 0.8 } }
+local IMPACTS = {
+	{ 7.5, 0.5 }, -- les sangles cèdent
+	{ 8.8, 0.25 },
+	{ 9.45, 0.6 }, -- le chariot se renverse
+	{ 11.15, 0.2 },
+	{ 11.92, 0.25 }, -- ses bottes touchent le sol
+	{ 12.82, 0.3 },
+	{ 13.1, 0.3 },
+	{ 13.4, 0.4 },
+	{ 14.55, 0.5 },
+	{ 14.82, 0.8 },
+}
 
 local function shakeAt(t: number): number
 	local m = 0
@@ -114,7 +125,7 @@ local function shakeAt(t: number): number
 			m += i[2] * math.exp(-(t - i[1]) * 6)
 		end
 	end
-	return m + 0.45 * bump(t, 13.4, 14.35)
+	return m + 0.55 * bump(t, 13.5, 14.45)
 end
 
 -- Comme CFrame.lookAt de Roblox (celui de Lune, qui fait tourner les tests, ne regarde pas
@@ -153,25 +164,59 @@ end
 -- hip : position du pivot (MouiPose.Hip) dans le repère du lit ; pitch : basculé en
 -- arrière (90 = couché sur le dos) ; yaw : tourné vers sa gauche (90 = vers l'est).
 local BODY = {
-	{ t = 0, hip = V(0, 3.43, 0), pitch = 90, yaw = 0 },
-	{ t = 7.45, hip = V(0, 3.43, 0), pitch = 90, yaw = 0 },
-	{ t = 7.9, hip = V(0, 3.05, 0.05), pitch = -8, yaw = 0, ease = "jolt" }, -- redressé d'un coup
-	{ t = 8.15, hip = V(0, 3.05, 0.05), pitch = 2, yaw = 0 },
-	{ t = 8.6, hip = V(0, 3.05, 0.05), pitch = 0, yaw = 0 },
-	{ t = 11, hip = V(0, 3.05, 0.05), pitch = 0, yaw = 0 },
-	{ t = 11.9, hip = V(-2, 3.05, 0.1), pitch = 0, yaw = 90 }, -- pivote, jambes hors du lit
-	{ t = 12.25, hip = V(-3.2, 3, 0), pitch = 0, yaw = 90 },
-	{ t = 12.75, hip = V(-4.4, 3.35, -0.2), pitch = 0, yaw = 90 }, -- debout
-	{ t = 12.85, hip = V(-4.4, 3.35, -0.2), pitch = 0, yaw = 90 },
-	{ t = 13.35, hip = V(-5.5, 3.35, -1.88), pitch = 0, yaw = 0 }, -- se tourne vers nous
-	{ t = 14.3, hip = V(-5.5, 3.35, -1.88), pitch = 0, yaw = 0 },
-	{ t = 14.9, hip = V(-5.5, 3.35, -6.38), pitch = 0, yaw = 0, ease = "out" }, -- il fonce sur nous
-	{ t = 15.4, hip = V(-5.5, 3.35, -6.38), pitch = 0, yaw = 0 },
+	{ t = 0, hip = V(0, 3.24, 0.9), pitch = 90, yaw = 0 },
+	{ t = 7.45, hip = V(0, 3.24, 0.9), pitch = 90, yaw = 0 },
+	{ t = 7.9, hip = V(0, 3.22, 0.9), pitch = -8, yaw = 0, ease = "jolt" }, -- redressé d'un coup
+	{ t = 8.15, hip = V(0, 3.2, 0.9), pitch = 2, yaw = 0 },
+	{ t = 8.6, hip = V(0, 3.2, 0.9), pitch = 0, yaw = 0 },
+	{ t = 10.95, hip = V(0, 3.2, 0.9), pitch = 0, yaw = 0 },
+	{ t = 11.45, hip = V(-0.9, 3.24, 0.6), pitch = 5, yaw = 48 }, -- pivote, jambes hors du lit
+	{ t = 11.95, hip = V(-2.15, 3.2, 0.25), pitch = 0, yaw = 90 },
+	{ t = 12.25, hip = V(-2.3, 3.2, 0.25), pitch = -4, yaw = 90 },
+	{ t = 12.65, hip = V(-3.75, 3.95, 0.2), pitch = -4, yaw = 86 }, -- il se hisse debout
+	{ t = 12.95, hip = V(-4.75, 4.12, -0.6), pitch = 0, yaw = 48 },
+	{ t = 13.35, hip = V(-5.5, 4.16, -1.95), pitch = 0, yaw = 4 }, -- se tourne vers nous
+	{ t = 14.35, hip = V(-5.5, 4.16, -1.95), pitch = 0, yaw = 0 },
+	{ t = 14.95, hip = V(-5.5, 4.223, -6.525), pitch = 0, yaw = 0, ease = "out" }, -- il fonce sur nous
+	{ t = 15.4, hip = V(-5.5, 4.223, -6.525), pitch = 0, yaw = 0 },
 }
 Cinematique.Body = BODY
 
+-- Pieds : chevilles (repère du lit), pied tourné (yaw, degrés) et pointe levée (tilt) ; entre
+-- deux clés, le pied se lève de `lift` ; entre deux fois la même place, il ne glisse pas.
+local BED_G, BED_D = V(-0.8, 3.02, -2.85), V(0.8, 3.02, -2.85) -- talons sur le matelas
+local EDGE_G, EDGE_D = V(-4, 0.384, 1.2), V(-4, 0.384, -0.75) -- au sol, assis au bord du lit
+local STEP_G, STEP_D = V(-5.55, 0.384, 0.35), V(-4.4, 0.384, -2.35)
+local STAND_G = V(-6.6, 0.384, -1.85)
+local CHARGE_D, CHARGE_G = V(-4.45, 0.384, -5.2), V(-6.45, 0.384, -7.6)
+local FEET = {
+	G = {
+		{ t = 0, at = BED_G, yaw = 22, tilt = 68 },
+		{ t = 11, at = BED_G, yaw = 22, tilt = 68 },
+		{ t = 11.35, at = V(-2.9, 3.35, -1.7), yaw = 60, tilt = 40 },
+		{ t = 11.65, at = V(-4.2, 1.7, 0.7), yaw = 88, tilt = 8 },
+		{ t = 11.9, at = EDGE_G, yaw = 96, tilt = 0, ease = "inq" },
+		{ t = 12.5, at = EDGE_G, yaw = 96, tilt = 0 },
+		{ t = 12.82, at = STEP_G, yaw = 74, tilt = 0, lift = 0.35 },
+		{ t = 13.12, at = STEP_G, yaw = 74, tilt = 0 },
+		{ t = 13.4, at = STAND_G, yaw = 14, tilt = 0, lift = 0.4 },
+		{ t = 14.52, at = STAND_G, yaw = 14, tilt = 0 },
+		{ t = 14.82, at = CHARGE_G, yaw = 6, tilt = 0, lift = 0.7 },
+	},
+	D = {
+		{ t = 0, at = BED_D, yaw = -22, tilt = 68 },
+		{ t = 11.08, at = BED_D, yaw = -22, tilt = 68 },
+		{ t = 11.5, at = V(-2.7, 3.4, -2), yaw = 50, tilt = 40 },
+		{ t = 11.78, at = V(-4.2, 1.6, -0.95), yaw = 82, tilt = 8 },
+		{ t = 12.02, at = EDGE_D, yaw = 80, tilt = 0, ease = "inq" },
+		{ t = 12.8, at = EDGE_D, yaw = 80, tilt = 0 },
+		{ t = 13.1, at = STEP_D, yaw = -8, tilt = 0, lift = 0.4 },
+		{ t = 14.3, at = STEP_D, yaw = -8, tilt = 0 },
+		{ t = 14.55, at = CHARGE_D, yaw = -4, tilt = 0, lift = 0.7 },
+	},
+}
+
 -- Poses écrites en degrés : { Os = { rx, ry, rz } } (voir MouiPose pour les sens).
-local ARMS_DOWN = 16
 local function deg(spec: { [string]: { number } }): { [string]: any }
 	local pose = {}
 	for name, r in spec do
@@ -179,135 +224,6 @@ local function deg(spec: { [string]: { number } }): { [string]: any }
 	end
 	return pose
 end
-
-local function merge(base: { [string]: any }, over: { [string]: any }): { [string]: any }
-	local pose = table.clone(base)
-	for name, p in over do
-		pose[name] = p
-	end
-	return pose
-end
-
-local LEGS_SIT = { CuisseG = { 90, 0, 0 }, CuisseD = { 90, 0, 0 } }
-local function sitting(spec: { [string]: { number } }): { [string]: any }
-	local full = table.clone(LEGS_SIT)
-	for k, v in spec do
-		full[k] = v
-	end
-	return deg(full)
-end
-
-local POSES = {
-	Couche = deg({ -- bras le long du corps, mains posées sur le matelas
-		BrasG = { -16, 0, ARMS_DOWN },
-		BrasD = { -16, 0, -ARMS_DOWN },
-		AvantBrasG = { -4, 0, 0 },
-		AvantBrasD = { -4, 0, 0 },
-		MainG = { 0, 0, 0 },
-		MainD = { 0, 0, 0 },
-		Cou = { 14, 0, 0 },
-		Tete = { 10, 0, 0 },
-	}),
-	Sursaut = sitting({
-		Ventre = { -14, 0, 0 },
-		Poitrine = { -4, 0, 0 },
-		Cou = { -8, 0, 0 },
-		Tete = { -6, 0, 0 },
-		BrasG = { 38, 0, ARMS_DOWN - 12 },
-		BrasD = { 38, 0, -(ARMS_DOWN - 12) },
-		AvantBrasG = { 30, 0, 0 },
-		AvantBrasD = { 30, 0, 0 },
-	}),
-	Assis = sitting({
-		Ventre = { -10, 0, 0 },
-		Cou = { -4, 0, 0 },
-		BrasG = { 20, 0, ARMS_DOWN },
-		BrasD = { 20, 0, -ARMS_DOWN },
-		AvantBrasG = { 25, 0, 0 },
-		AvantBrasD = { 25, 0, 0 },
-	}),
-	-- Main droite sur le masque (angles cherchés par dev/tests/cinematique.test.luau).
-	MainMasque = sitting({
-		Ventre = { -10, 0, 0 },
-		Tete = { -10, -5, 0 },
-		BrasG = { 20, 0, ARMS_DOWN },
-		AvantBrasG = { 25, 0, 0 },
-		BrasD = { 90, 70, -4 },
-		AvantBrasD = { 1, 55, 0 },
-		MainD = { 49, 0, 0 },
-	}),
-	Arrache = sitting({
-		Ventre = { -10, -18, 0 },
-		Poitrine = { 0, -8, 0 },
-		Tete = { -4, -22, 0 },
-		BrasG = { 25, 0, ARMS_DOWN },
-		AvantBrasG = { 25, 0, 0 },
-		BrasD = { 55, 0, 62 },
-		AvantBrasD = { 12, 0, 0 },
-		MainD = { -10, 0, 0 },
-	}),
-	Souffle = sitting({
-		Ventre = { -12, -6, 0 },
-		Tete = { -8, 10, 0 },
-		BrasG = { 22, 0, ARMS_DOWN },
-		AvantBrasG = { 25, 0, 0 },
-		BrasD = { 28, 0, 4 },
-		AvantBrasD = { 24, 0, 0 },
-	}),
-	-- Main gauche sur les électrodes de la poitrine (angles cherchés par le test).
-	MainPoitrine = sitting({
-		Ventre = { -12, 4, 0 },
-		Tete = { -20, 8, 0 },
-		BrasD = { 25, 0, 20 },
-		AvantBrasD = { 20, 0, 0 },
-		BrasG = { 44, -41, 36 },
-		AvantBrasG = { 25, -60, 0 },
-		MainG = { 45, 0, 0 },
-	}),
-	ArracheFils = sitting({
-		Ventre = { -10, 15, 0 },
-		Tete = { -6, 18, 0 },
-		BrasD = { 25, 0, 10 },
-		AvantBrasD = { 20, 0, 0 },
-		BrasG = { 45, 0, -70 },
-		AvantBrasG = { 15, 0, 0 },
-	}),
-	Lache = sitting({
-		Ventre = { -12, 4, 0 },
-		Tete = { -8, 6, 0 },
-		BrasD = { 20, 0, -4 },
-		AvantBrasD = { 20, 0, 0 },
-		BrasG = { 25, 0, -20 },
-		AvantBrasG = { 20, 0, 0 },
-	}),
-	Bord = deg({
-		CuisseG = { 88, 0, 0 },
-		CuisseD = { 88, 0, 0 },
-		JambeG = { -88, 0, 0 },
-		JambeD = { -88, 0, 0 },
-		Ventre = { -18, 0, 0 },
-		Tete = { -10, 0, 0 },
-		BrasG = { -10, 0, ARMS_DOWN + 6 },
-		BrasD = { -10, 0, -(ARMS_DOWN + 6) },
-		AvantBrasG = { 8, 0, 0 },
-		AvantBrasD = { 8, 0, 0 },
-	}),
-	Releve = deg({
-		CuisseG = { 50, 0, 0 },
-		CuisseD = { 50, 0, 0 },
-		JambeG = { -55, 0, 0 },
-		JambeD = { -55, 0, 0 },
-		PiedG = { 8, 0, 0 },
-		PiedD = { 8, 0, 0 },
-		Ventre = { -32, 0, 0 },
-		Cou = { -10, 0, 0 },
-		BrasG = { 40, 0, ARMS_DOWN },
-		BrasD = { 40, 0, -ARMS_DOWN },
-		AvantBrasG = { 30, 0, 0 },
-		AvantBrasD = { 30, 0, 0 },
-	}),
-}
-Cinematique.Poses = POSES
 
 -- Respiration du respirateur : compression du soufflet (0 → 1), une période de 3,2 s.
 local BREATH = 3.2
@@ -343,7 +259,7 @@ end
 
 ---------------------------------------------------------------------------------------
 
-export type Strap = { cf: CFrame, len: number }
+export type Strap = { links: { CFrame }, len: number }
 export type Frame = {
 	t: number,
 	camera: CFrame,
@@ -374,18 +290,23 @@ export type Frame = {
 	fade: number,
 }
 
-local MASK_POINT = V(0, 7.48, -0.8) -- centre du masque sur son visage (repère du modèle)
-local EYE_POINT = V(-0.13, 7.78, -0.62) -- son œil vivant (le gauche)
-local PADS = { -- électrodes : (os, point du modèle)
-	{ "Poitrine", V(0.55, 6.25, -0.74) },
-	{ "Poitrine", V(-0.55, 6.25, -0.74) },
-	{ "Ventre", V(0, 5.1, -1.32) },
+local MASK_POINT = V(0, 7.2, -1.62) -- centre du masque sur son visage (repère du modèle)
+Cinematique.MaskPoint = MASK_POINT
+local PADS = { -- électrodes : (os, point du modèle, sur la peau)
+	{ "Poitrine", V(0.62, 6.2, -0.98) },
+	{ "Ventre", V(0.4, 5.6, -1.06) },
+	{ "Ventre", V(-0.62, 5.5, -0.97) },
 }
-local PADS_FLOOR = { V(-3.3, 0.03, -0.6), V(-3.75, 0.03, 0.4), V(-3.1, 0.03, 1.3) }
-local IV_POINT = V(-2.3, 5.25, 0.15) -- aiguille de la perfusion, avant-bras gauche
+local PADS_FLOOR = { V(-3.3, 0.04, -0.6), V(-3.75, 0.04, 0.5), V(-3.1, 0.04, 1.6) }
+local IV_POINT = V(-1.72, 5.45, -0.52) -- aiguille de la perfusion, pli du coude gauche
 local IV_FLOOR = V(-3.2, 0.03, -1.6)
 local MASK_FLOOR = CFrame.new(5.8, 0.45, -2) * CFrame.Angles(0, rad(35), 0) * CFrame.Angles(0, 0, rad(90)) -- sur le côté
-local STRAPS = { { z = 2.65, top = 4.32 }, { z = -1.05, top = 3.96 } } -- poitrine, cuisses
+-- Sangles : du bord du lit au milieu du corps (x, y), par-dessus lui ; l'autre moitié en miroir.
+local STRAPS = {
+	{ z = 2.75, over = { { 2.72, 2.5 }, { 2.42, 3.35 }, { 1.8, 4.05 }, { 1, 4.4 }, { 0, 4.55 } } }, -- poitrine
+	{ z = -0.1, over = { { 2.72, 2.5 }, { 1.85, 3.5 }, { 1.2, 4.2 }, { 0.6, 4.35 }, { 0, 4.3 } } }, -- cuisses
+}
+Cinematique.StrapSegments = 9 -- maillons par moitié (Infirmerie.Segments.Strap)
 local STRAP_BREAK = 7.5
 local CART_TIP, CART_IMPACT = 8.75, 9.45
 local POLE_TIP, POLE_IMPACT, POLE_ANGLE = 10.7, 11.15, 44
@@ -409,9 +330,9 @@ Cinematique.Moments = {
 	PerfusionArrachee = 10.75,
 	PiedBascule = POLE_TIP,
 	PiedChoc = POLE_IMPACT,
-	Cri = 13.45,
-	CriFin = 14.3,
-	Elan = 14.3,
+	Cri = 13.55,
+	CriFin = 14.35,
+	Elan = 14.35,
 	Noir = Cinematique.Black,
 }
 
@@ -448,99 +369,284 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 		return list
 	end
 
-	local idle = MouiPose.compute({ phase = 0, walk = 0, run = 0, reach = 0, roar = 0, look = 0, time = 0 })
+	local eyes = MouiPose.Eyes
+	local OUT = { G = -1, D = 1 } -- côté de chaque main (X)
 
-	local function couche(t: number)
+	-- Pose de base assis sur le lit, mains à plat sur le matelas ; `spec` : la posture du dos et de
+	-- la tête ; `free` : bras qui ne s'appuie pas.
+	local function seated(t: number, body: CFrame, spec: { [string]: { number } }, free: string?): any
+		local pose = deg(spec)
+		local heave = math.sin(t * 5.2) -- il souffle comme un bœuf
+		pose.Poitrine = pose.Poitrine or { r = { 0, 0, 0 } }
+		pose.Poitrine.r[1] += rad(2.5) * heave
+		for _, side in { "G", "D" } do
+			pose["Epaule" .. side] = { r = { 0, 0, rad(OUT[side] * (5 + 2.5 * heave)) } }
+			MouiPose.hand(pose, side, 0.12)
+			if not (free and free:find(side)) then
+				local at = body:PointToObjectSpace(V(OUT[side] * 2.05, 2.66, 0.75))
+				local out = V(OUT[side], 0.1, 0.35)
+				MouiPose.grasp(pose, side, at, V(OUT[side] * 0.35, -0.25, -1), V(0, -1, 0), out, 1)
+			end
+		end
+		return pose
+	end
+
+	-- Couché : inconscient, les yeux révulsés ; il ne respire que par la machine. Puis l'œil
+	-- gauche se braque sur nous, la main droite tressaille, les poings se ferment.
+	local function couche(t: number, body: CFrame): any
 		local c = breath(t)
 		local twitch = bump(t, 4.9, 5.25) + 1.6 * bump(t, 6.1, 6.5)
-		return merge(
-			POSES.Couche,
-			deg({
-				BrasG = { -16, 0, ARMS_DOWN },
-				BrasD = { -16 + 8 * twitch, 0, -ARMS_DOWN },
-				AvantBrasD = { -4 + 18 * twitch, 0, 0 },
-				MainD = { 35 * twitch, 0, 0 }, -- sa main se soulève : elle tressaille
-				Poitrine = { -3 * c, 0, 0 },
-				Ventre = { -1.5 * c, 0, 0 },
-				Tete = { 10, -10 * bump(t, 6.2, 7.4), 0 },
-			})
+		local tense = smooth((t - 6.9) / 0.5)
+		local awake = if t < 5.3 then 0 else 1 - math.exp(-(t - 5.3) * 26)
+		local turn = smooth((t - 5.9) / 1.1)
+		local pose = deg({
+			Ventre = { 7 - 1.5 * c, 0, 0 },
+			Poitrine = { 10 + 3.5 * c + 4 * tense, 0, 0 },
+			Cou = { 20 - 4 * tense, 5 * turn, 0 },
+			Tete = { -26 + 3 * math.sin(t * 40) * bump(t, 5.2, 5.5), 15 * turn, 4 * turn },
+			Machoire = { -8 - 3 * c, 0, 0 },
+			EpauleG = { 0, 0, -3 * c - 6 * tense },
+			EpauleD = { 0, 0, 3 * c + 6 * tense },
+		})
+		for _, side in { "G", "D" } do
+			local jerk = if side == "D" then twitch else 0.3 * twitch
+			local at = V(OUT[side] * 2.15, 3.95 + 0.1 * jerk, 0.62 - 0.3 * jerk)
+			MouiPose.hand(pose, side, math.clamp(0.2 + 0.4 * jerk + 0.8 * tense, 0, 1))
+			MouiPose.grasp(
+				pose,
+				side,
+				at,
+				V(OUT[side] * 0.12, -1, -0.5 * jerk),
+				V(OUT[side] * -0.35, 0, 1),
+				V(OUT[side], 0, 0.2),
+				1
+			)
+		end
+		local lens = body:PointToObjectSpace(camera(t).Position)
+		for side in OUT do
+			local rolled = { rad(34 + 2 * math.sin(t * 23)), rad(if side == "G" then 6 else -8), 0 }
+			pose["Oeil" .. side] = { r = rolled }
+			MouiPose.eyeTo(pose, side, lens, rad(30), awake * (if side == "G" then 1 else 0.7))
+		end
+		return pose
+	end
+
+	-- Redressé d'un coup, bras projetés, bouche ouverte sous le masque.
+	local function sursaut(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -12, 0, 0 },
+			Poitrine = { -12, 0, 0 },
+			Cou = { 6, 0, 0 },
+			Tete = { 6, 0, 0 },
+			Machoire = { -22, 0, 0 },
+			BrasG = { 62, 0, -16 },
+			BrasD = { 70, 0, 20 },
+			AvantBrasG = { 34, 0, 0 },
+			AvantBrasD = { 26, 0, 0 },
+			MainG = { -18, 0, 0 },
+			MainD = { -18, 0, 0 },
+		}, "GD")
+		return pose
+	end
+
+	-- Repère de sa tête et point du masque, pour une pose dont le dos est réglé.
+	local function maskGoal(pose: any): (CFrame, Vector3)
+		local head = MouiPose.frameOf(pose, "Tete")
+		return head, head * (MASK_POINT - MouiPose.Rest.Tete)
+	end
+
+	-- La main droite empoigne le masque par le côté.
+	local function mainMasque(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -10, 0, 0 },
+			Poitrine = { -8, -6, 0 },
+			Cou = { 0, -4, 0 },
+			Tete = { -4 + 2 * math.sin(t * 31), -6, -5 },
+			Machoire = { -10, 0, 0 },
+		}, "D")
+		local head, at = maskGoal(pose)
+		MouiPose.hand(pose, "D", 0.42, 0.1)
+		local side = head.Rotation
+		MouiPose.grasp(
+			pose,
+			"D",
+			at + side * V(0.3, -0.05, -0.22),
+			side * V(-0.35, 0.9, -0.2),
+			side * V(-0.75, 0, 0.65),
+			V(0.9, -1, -0.1),
+			1
 		)
-	end
-	local function walking(t: number)
-		local phase = (t - 12.85) * 4.6 / MouiPose.Stride.Walk * 2 * math.pi
-		return MouiPose.compute({ phase = phase, walk = 1, run = 0, reach = 0, roar = 0, look = 0, time = t })
-	end
-	local function roaring(t: number)
-		local pose = MouiPose.compute({ phase = 0, walk = 0, run = 0, reach = 0, roar = 1, look = 0, time = t })
-		local shiver = rad(3) * math.sin(t * 57)
-		local function add(name: string, rx: number, ry: number, rz: number)
-			local r = pose[name].r
-			pose[name] = { r = { r[1] + rad(rx), r[2] + rad(ry), r[3] + rad(rz) }, o = pose[name].o }
-		end
-		add("Poitrine", 6, 0, 0)
-		add("Tete", 6, math.deg(shiver), 0)
-		add("BrasG", -10, 0, 34) -- bras moins écartés (le mur est tout près), griffes levées
-		add("BrasD", -10, 0, -34)
-		add("AvantBrasG", 30, 0, 0)
-		add("AvantBrasD", 30, 0, 0)
 		return pose
 	end
-	local function lunging(t: number)
-		local pose =
-			MouiPose.compute({ phase = math.pi / 2, walk = 1, run = 1, reach = 1, roar = 0, look = 0, time = t })
-		local function add(name: string, rx: number, rz: number)
-			local r = pose[name].r
-			pose[name] = { r = { r[1] + rad(rx), r[2], r[3] + rad(rz) }, o = pose[name].o }
-		end
-		add("Ventre", -10, 0)
-		add("BrasG", 0, 24)
-		add("BrasD", 0, -24)
+
+	-- Il l'arrache : le bras part loin sur sa droite, la tête part de l'autre côté.
+	local function arrache(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -6, -14, 0 },
+			Poitrine = { -2, -14, 0 },
+			Cou = { 6, 14, 6 },
+			Tete = { 4, 22, 8 },
+			Machoire = { -30, 0, 0 },
+		}, "D")
+		MouiPose.hand(pose, "D", 0.42, 0.1)
+		MouiPose.grasp(pose, "D", V(3.3, 6.5, -1.6), V(0.8, 0.5, -0.5), V(-0.2, -0.5, 0.8), V(0.4, -1, 0.3), 1)
 		return pose
 	end
-	local function static(pose: any)
-		return function(_: number)
+
+	-- Première bouffée d'air : la tête renversée, la bouche béante.
+	local function bouffee(t: number, body: CFrame): any
+		return seated(t, body, {
+			Ventre = { -4, 0, 0 },
+			Poitrine = { 6, 0, 0 },
+			Cou = { 6, 0, 0 },
+			Tete = { 14, 4, 5 },
+			Machoire = { -34, 0, 0 },
+		})
+	end
+
+	-- Voûté, il nous regarde par en dessous.
+	local function fixe(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -16, 0, 0 },
+			Poitrine = { -12, -6, 0 },
+			Cou = { 4, -12, 0 },
+			Tete = { 6, -18, -9 },
+			Machoire = { -12 - 3 * math.sin(t * 5.2), 0, 0 },
+		})
+		local lens = body:PointToObjectSpace(camera(t).Position)
+		for side in OUT do
+			MouiPose.eyeTo(pose, side, lens, rad(28), 1)
+		end
+		return pose
+	end
+
+	-- La main gauche se referme sur les électrodes.
+	local function mainPoitrine(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -14, 4, 0 },
+			Poitrine = { -10, 6, 0 },
+			Cou = { -8, 0, 0 },
+			Tete = { -14, 4, 4 },
+			Machoire = { -9, 0, 0 },
+			OeilG = { -22, -6, 0 },
+			OeilD = { -12, 0, 0 },
+		}, "G")
+		local function pad(i: number): Vector3
+			local name = PADS[i][1]
+			return MouiPose.frameOf(pose, name) * (PADS[i][2] - MouiPose.Rest[name])
+		end
+		local a, b = pad(1), pad(2)
+		local chest = MouiPose.frameOf(pose, "Poitrine").Rotation
+		MouiPose.hand(pose, "G", 0.45)
+		MouiPose.grasp(
+			pose,
+			"G",
+			(a + b) / 2 + chest * V(-0.1, 0, -0.14),
+			chest * V(0.95, 0.2, -0.05),
+			chest * V(0, 0, 1),
+			V(-1, -0.6, -0.5),
+			1
+		)
+		return pose
+	end
+
+	-- Il arrache les fils d'un revers.
+	local function arracheFils(t: number, body: CFrame): any
+		local pose = seated(t, body, {
+			Ventre = { -8, 14, 0 },
+			Poitrine = { -4, 14, 0 },
+			Cou = { 2, 8, 0 },
+			Tete = { 0, 12, -4 },
+			Machoire = { -26, 0, 0 },
+		}, "G")
+		MouiPose.hand(pose, "G", 0.75)
+		MouiPose.grasp(pose, "G", V(-3.4, 6, -1.7), V(-0.8, 0.2, -0.6), V(0.3, -0.6, 0.6), V(-0.4, -1, 0.3), 1)
+		return pose
+	end
+
+	-- Assis au bord du lit, puis penché en avant, mains crispées sur le matelas.
+	local function bord(lean: number)
+		return function(t: number, body: CFrame): any
+			local pose = deg({
+				Ventre = { -12 - 10 * lean, 0, 0 },
+				Poitrine = { -8 - 8 * lean + 2 * math.sin(t * 5.2), 0, 0 },
+				Cou = { 2 + 4 * lean, -8 * lean, 0 },
+				Tete = { 4 + 8 * lean, -16 * lean, -6 * lean },
+				Machoire = { -14, 0, 0 },
+				EpauleG = { 0, 0, -8 },
+				EpauleD = { 0, 0, 8 },
+			})
+			for _, side in { "G", "D" } do
+				MouiPose.hand(pose, side, 0.35)
+				local at = V(OUT[side] * 1.95, 0, 0.15) + V(0, MouiPose.Hip.Y - 0.56, 0)
+				MouiPose.grasp(pose, side, at, V(OUT[side] * 0.3, -0.35, -1), V(0, -1, 0), V(OUT[side], 0.2, 0.6), 1)
+			end
 			return pose
 		end
+	end
+
+	-- Debout : il se déplie, se tourne vers nous, se ramasse, hurle, puis charge.
+	local function debout(t: number, body: CFrame): any
+		local charge = smooth((t - 14.35) / 0.25)
+		local rise = 1 - smooth((t - 12.6) / 0.7)
+		local pose = MouiPose.compute({
+			phase = 1.2 + 4 * charge * (t - 14.35),
+			walk = charge,
+			run = charge,
+			time = t * 1.6,
+			wind = smooth((t - 13.3) / 0.14) * (1 - smooth((t - 13.5) / 0.1)) + 0.35 * rise,
+			roar = smooth((t - 13.5) / 0.12) * (1 - smooth((t - 14.3) / 0.2)),
+			reach = charge,
+		})
+		pose.Bassin.o[1], pose.Bassin.o[3] = 0, 0
+		if t > 12.9 then -- son regard ne nous lâche plus
+			local lens = body:PointToObjectSpace(camera(t).Position)
+			for side in OUT do
+				MouiPose.eyeTo(pose, side, lens, rad(26), 1)
+			end
+		end
+		return pose
 	end
 
 	local POSE_KEYS = {
 		{ t = 0, pose = couche },
 		{ t = 7.45, pose = couche },
-		{ t = 7.9, pose = static(POSES.Sursaut), ease = "jolt" },
-		{ t = 8.1, pose = static(POSES.Assis) },
-		{ t = 8.45, pose = static(POSES.MainMasque) },
-		{ t = GRAB_MASK, pose = static(POSES.MainMasque) },
-		{ t = RELEASE_MASK, pose = static(POSES.Arrache), ease = "smooth" },
-		{ t = 9.5, pose = static(POSES.Souffle) },
-		{ t = 10, pose = static(POSES.MainPoitrine) },
-		{ t = GRAB_PADS, pose = static(POSES.MainPoitrine) },
-		{ t = 10.75, pose = static(POSES.ArracheFils), ease = "smooth" },
-		{ t = 11, pose = static(POSES.Lache) },
-		{ t = 11.9, pose = static(POSES.Bord) },
-		{ t = 12.25, pose = static(POSES.Releve) },
-		{ t = 12.75, pose = static(idle) },
-		{ t = 12.85, pose = static(idle) },
-		{ t = 13.35, pose = walking },
-		{ t = 13.45, pose = roaring },
-		{ t = 14.3, pose = roaring },
-		{ t = 14.9, pose = lunging, ease = "out" },
-		{ t = Cinematique.Duration, pose = lunging },
+		{ t = 7.85, pose = sursaut, ease = "jolt" },
+		{ t = 8.05, pose = sursaut },
+		{ t = 8.45, pose = mainMasque },
+		{ t = GRAB_MASK, pose = mainMasque },
+		{ t = RELEASE_MASK, pose = arrache, ease = "jolt" },
+		{ t = 9.2, pose = bouffee },
+		{ t = 9.45, pose = bouffee },
+		{ t = 9.8, pose = fixe },
+		{ t = 10, pose = fixe },
+		{ t = 10.4, pose = mainPoitrine },
+		{ t = GRAB_PADS, pose = mainPoitrine },
+		{ t = 10.75, pose = arracheFils, ease = "jolt" },
+		{ t = 10.95, pose = arracheFils },
+		{ t = 11.8, pose = bord(0) },
+		{ t = 12.2, pose = bord(1) },
+		{ t = 12.7, pose = debout },
+		{ t = Cinematique.Duration, pose = debout },
 	}
 
+	-- Entre deux poses : chaque os tourne par le plus court chemin.
+	local NONE = { r = { 0, 0, 0 } }
 	local function blend(a: any, b: any, s: number): any
+		if s <= 0 then
+			return a
+		end
 		local pose = {}
 		for _, name in MouiPose.Bones do
-			local pa, pb = a[name], b[name]
-			local ra = if pa then pa.r else { 0, 0, 0 }
-			local rb = if pb then pb.r else { 0, 0, 0 }
-			local oa = if pa and pa.o then pa.o else nil
-			local ob = if pb and pb.o then pb.o else nil
-			local p: any = { r = { lerp(ra[1], rb[1], s), lerp(ra[2], rb[2], s), lerp(ra[3], rb[3], s) } }
+			local pa, pb = a[name] or NONE, b[name] or NONE
+			local from = CFrame.Angles(pa.r[1], pa.r[2], pa.r[3])
+			local x, y, z = from:Lerp(CFrame.Angles(pb.r[1], pb.r[2], pb.r[3]), s):ToEulerAnglesXYZ()
+			pose[name] = { r = { x, y, z } }
+			local oa, ob = pa.o, pb.o
 			if oa or ob then
-				local x, y = oa or { 0, 0, 0 }, ob or { 0, 0, 0 }
-				p.o = { lerp(x[1], y[1], s), lerp(x[2], y[2], s), lerp(x[3], y[3], s) }
+				local p, q = oa or { 0, 0, 0 }, ob or { 0, 0, 0 }
+				pose[name].o = { lerp(p[1], q[1], s), lerp(p[2], q[2], s), lerp(p[3], q[3], s) }
 			end
-			pose[name] = p
 		end
 		return pose
 	end
@@ -548,15 +654,21 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 	-- Placement de ses pieds (repère MouiPose) et pose des os à l'instant t.
 	function self.moui(t: number): (CFrame, any)
 		local a, b, s = between(BODY, t)
-		local hip = a.hip:Lerp(b.hip, s)
-		local pitch = lerp(a.pitch, b.pitch, s)
-		local yaw = lerp(a.yaw, b.yaw, s)
-		local body = CFrame.new(hip)
-			* CFrame.Angles(0, rad(yaw), 0)
-			* CFrame.Angles(rad(pitch), 0, 0)
+		local body = CFrame.new(a.hip:Lerp(b.hip, s))
+			* CFrame.Angles(0, rad(lerp(a.yaw, b.yaw, s)), 0)
+			* CFrame.Angles(rad(lerp(a.pitch, b.pitch, s)), 0, 0)
 			* CFrame.new(-MouiPose.Hip)
 		local ka, kb, ks = between(POSE_KEYS, t)
-		return body, blend(ka.pose(t), kb.pose(t), ks)
+		local pose = blend(ka.pose(t, body), if ks > 0 then kb.pose(t, body) else nil, ks)
+		for side, keys in FEET do
+			local fa, fb, fs = between(keys, t)
+			local at = fa.at:Lerp(fb.at, fs) + V(0, (fb.lift or 0) * math.sin(math.pi * fs), 0)
+			local foot = CFrame.Angles(0, rad(lerp(fa.yaw, fb.yaw, fs)), 0)
+				* CFrame.Angles(rad(lerp(fa.tilt, fb.tilt, fs)), 0, 0)
+			local pole = V(OUT[side] * 0.25, 0.6, -1)
+			MouiPose.legTo(pose, side, body:PointToObjectSpace(at), pole, body.Rotation:Inverse() * foot, 1)
+		end
+		return body, pose
 	end
 
 	-- Os résolus à l'instant t (gardés pour les appels suivants au même instant).
@@ -614,7 +726,7 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 
 	-- Électrodes dans sa paume gauche (repère de l'os MainG) : il les rassemble dans sa main
 	-- pendant qu'elle est sur sa poitrine, puis les arrache.
-	local palm = (MouiPose.Fingertips.G - MouiPose.Rest.MainG) * 0.5
+	local palm = (MouiPose.Rest.DoigtsG - MouiPose.Rest.MainG) * 0.75
 	local inHand = {
 		CFrame.new(palm + V(0.12, 0.05, -0.12)) * Y90,
 		CFrame.new(palm + V(-0.1, 0.08, -0.1)) * Y90,
@@ -693,27 +805,67 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 		return Infirmerie.Layout.Pole * CFrame.new(h) * CFrame.Angles(0, 0, rad(angle)) * CFrame.new(-h)
 	end
 
-	-- Sangles : chaque moitié part du bord du lit ; elles cèdent quand il se redresse et
-	-- retombent le long du lit.
+	-- Sangles : chaque moitié est une chaîne de maillons partant du bord du lit, posée par-dessus
+	-- lui ; elles cèdent quand il se redresse, claquent en l'air et retombent le long du lit.
+	local LINKS = Cinematique.StrapSegments
+	local chains = {}
+	for i, strap in STRAPS do
+		local over = {}
+		local total = 0
+		for k, p in strap.over do
+			over[k] = V(p[1], p[2], 0)
+			total += if k > 1 then (over[k] - over[k - 1]).Magnitude else 0
+		end
+		local len = total / LINKS
+		local function along(d: number): Vector3
+			for k = 2, #over do
+				local piece = (over[k] - over[k - 1]).Magnitude
+				if d <= piece or k == #over then
+					return over[k - 1]:Lerp(over[k], math.min(d / piece, 1))
+				end
+				d -= piece
+			end
+			return over[#over]
+		end
+		-- Angle de chaque maillon, tendu sur lui puis pendu (couché au sol s'il est trop long).
+		local tight, loose = {}, {}
+		local y = strap.over[1][2]
+		for k = 1, LINKS do
+			local d = along(k * len) - along((k - 1) * len)
+			tight[k] = math.atan2(d.Y, d.X)
+			local down = y - len > 0.1
+			loose[k] = if down then rad(-86 + 5 * math.sin(k * 2 + i)) else rad(6 * math.sin(k * 3))
+			y -= if down then len * math.sin(-loose[k]) else 0
+		end
+		chains[i] = { z = strap.z, from = over[1], len = len, tight = tight, loose = loose }
+	end
+
 	local function strapsAt(t: number): { Strap }
 		local list = {}
-		local s = EASE.out((t - STRAP_BREAK) / 0.45)
-		for _, strap in STRAPS do
+		for i, chain in chains do
 			for _, side in { 1, -1 } do
-				local anchor = V(side * 2.75, 2.5, strap.z)
-				local top = V(0, strap.top, strap.z)
-				local d0 = top - anchor
-				local a0 = math.atan2(d0.Y, d0.X)
-				local a1 = math.atan2(-1, side * 0.12)
-				if side < 0 then
-					a1 += 2 * math.pi -- par-dessus, vers l'extérieur du lit
+				local links = {}
+				local at = chain.from
+				for k = 1, LINKS do
+					-- Le bout suit avec du retard (coup de fouet), et rebondit un peu.
+					local u = t - STRAP_BREAK - 0.018 * k - (if side < 0 then 0.03 else 0) - 0.02 * i
+					local s = smooth(u / 0.38)
+					local whip = 0.5 * bump(u, 0.05, 0.42) * k / LINKS + 0.1 * bump(u, 0.38, 0.8)
+					local a = lerp(chain.tight[k], chain.loose[k], s) + whip
+					local d = V(math.cos(a), math.sin(a), 0)
+					local to = at + d * chain.len
+					to = V(to.X, math.max(to.Y, 0.05), 0)
+					local x = (to - at).Unit
+					local n = V(x.Y, -x.X, 0) -- le dessus du cuir
+					local middle = (at + to) / 2
+					links[k] = CFrame.fromMatrix(
+						V(middle.X * side, middle.Y, chain.z),
+						V(x.X * side, x.Y, 0),
+						V(n.X * side, n.Y, 0)
+					)
+					at = to
 				end
-				local a = lerp(a0, a1, s)
-				local len = lerp(d0.Magnitude, 2.3, s)
-				local dir = V(math.cos(a), math.sin(a), 0)
-				local center = anchor + dir * (len / 2)
-				local cf = CFrame.fromMatrix(center, dir, Vector3.zAxis:Cross(dir))
-				table.insert(list, { cf = cf, len = len })
+				table.insert(list, { links = links, len = chain.len })
 			end
 		end
 		return list
@@ -819,7 +971,7 @@ function Cinematique.new(MouiPose: any, Infirmerie: any)
 			blink = (t * 2) % 1 < 0.65,
 			alarm = alarm,
 			key = keyLight(t),
-			eye = (body * frames.Tete * (EYE_POINT - MouiPose.Rest.Tete)),
+			eye = (body * frames.Tete * (eyes.G - MouiPose.Rest.Tete)),
 			eyeLevel = smooth((t - 5.3) / 0.5),
 			shake = shakeAt(t),
 			fade = if t >= Cinematique.Black then 1 else 1 - smooth(t / 1.2),

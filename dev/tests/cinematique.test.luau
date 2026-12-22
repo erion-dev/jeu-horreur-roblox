@@ -1,6 +1,6 @@
 --[[
 	Cinématique du réveil (src/shared/Cinematique.luau) et matériel médical
-	(src/shared/Infirmerie.luau) : lune run dev/tests/cinematique.test.luau [dossier]
+	(src/shared/Infirmerie.luau) : lune run dev/tests/cinematique.test.luau
 
 	  - squelette de Moui (MouiPose.solve) : au repos, chaque os est à sa place ;
 	  - repère du lit = Plan.Infirmerie, position finale de Moui = Config.Moui.StartPosition ;
@@ -10,8 +10,7 @@
 	  - le matériel reste dans la pièce et au-dessus du sol, à chaque instant ;
 	  - après le réveil : chariot couché, cloche brisée, électrodes et masque par terre.
 
-	Avec un dossier en argument, exporte des images clés (pièces de l'infirmerie, matériel,
-	caméra, placement et pose de Moui, lumières) pour tools/apercu_cinematique.py.
+	Images : lune run dev/apercu/scene.luau sortie.json cinematique, puis tools/apercu_scene.py.
 ]]
 
 local fs = require("@lune/fs")
@@ -233,7 +232,7 @@ check("main gauche sur les électrodes", (palmG - padsCenter).Magnitude < 0.7, t
 local lying = timeline.sample(2)
 near(
 	"couché : son masque est sur son visage",
-	(lying.mask.Position - timeline.bone(2, "Tete", Vector3.new(0, 7.48, -0.8)).Position).Magnitude,
+	(lying.mask.Position - timeline.bone(2, "Tete", Cinematique.MaskPoint).Position).Magnitude,
 	0,
 	1e-3
 )
@@ -313,7 +312,7 @@ local function footsteps(): { any }
 	for name, h in history do
 		for i = 2, #h - 1 do
 			local y = h[i]
-			if y < floorY + 0.25 and y <= h[i - 1] and y < h[i + 1] - 1e-5 then
+			if y < floorY + 0.1 and h[i - 1] - y > 1e-4 and y <= h[i + 1] + 1e-4 then
 				-- hauteur d'où il redescend (sur 0,3 s) : force du pas
 				local peak = y
 				for k = math.max(1, i - 30), i do
@@ -422,135 +421,6 @@ if process.args[1] == "--sons" then
 	local path = process.args[2] or "sons.json"
 	fs.writeFile(path, serde.encode("json", data))
 	print(`Export de la bande-son : {path} ({#track} images, {#beats} bips, {#steps} pas)`)
-end
-
--- ------------------------------------------------------------------ export
-
-local out = if process.args[1] == "--sons" then nil else process.args[1]
-if out then
-	local function partEntry(p: BasePart): any
-		local cf = p.CFrame
-		return {
-			n = p.Name,
-			p = { cf.Position.X, cf.Position.Y, cf.Position.Z },
-			r = { cf.RightVector.X, cf.RightVector.Y, cf.RightVector.Z },
-			u = { cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z },
-			l = { cf.LookVector.X, cf.LookVector.Y, cf.LookVector.Z },
-			s = { p.Size.X, p.Size.Y, p.Size.Z },
-			c = { p.Color.R, p.Color.G, p.Color.B },
-			t = p.Transparency,
-			mat = p.Material.Name,
-			shape = if p:IsA("Part") then p.Shape.Name else "Block",
-		}
-	end
-	local function cframe(cf: CFrame): any
-		return {
-			p = { cf.Position.X, cf.Position.Y, cf.Position.Z },
-			r = { cf.RightVector.X, cf.RightVector.Y, cf.RightVector.Z },
-			u = { cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z },
-			l = { cf.LookVector.X, cf.LookVector.Y, cf.LookVector.Z },
-		}
-	end
-	local function lights(container: Instance, list: { any })
-		for _, l in container:GetDescendants() do
-			if l:IsA("Light") and l.Enabled and l.Brightness > 0.01 and l.Parent and l.Parent:IsA("BasePart") then
-				local part = l.Parent :: BasePart
-				local face = if l:IsA("SpotLight") or l:IsA("SurfaceLight") then (l :: any).Face.Name else nil
-				table.insert(list, {
-					kind = l.ClassName,
-					cf = cframe(part.CFrame),
-					size = { part.Size.X, part.Size.Y, part.Size.Z },
-					face = face,
-					c = { l.Color.R, l.Color.G, l.Color.B },
-					range = (l :: any).Range,
-					brightness = l.Brightness,
-					angle = if l:IsA("SpotLight") or l:IsA("SurfaceLight") then (l :: any).Angle else nil,
-				})
-			end
-		end
-	end
-	local static = {}
-	local staticLights = {}
-	for _, p in root:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 1 then
-			local q = p.CFrame.Position
-			if
-				p.Name == "Plafond"
-				or (q.X > room[1] - 3 and q.X < room[3] + 3 and q.Z > room[2] - 3 and q.Z < room[4] + 3)
-			then
-				table.insert(static, partEntry(p))
-			end
-		end
-	end
-	lights(root, staticLights)
-	local filtered = {}
-	for _, l in staticLights do
-		local q = l.cf.p
-		if q[1] > room[1] - 1 and q[1] < room[3] + 1 and q[3] > room[2] - 1 and q[3] < room[4] + 1 then
-			table.insert(filtered, l)
-		end
-	end
-	local times = {
-		1.5,
-		4,
-		5.8,
-		7.0,
-		7.7,
-		8.15,
-		8.52,
-		8.75,
-		9.2,
-		9.7,
-		10.1,
-		10.5,
-		10.9,
-		11.5,
-		12.2,
-		12.6,
-		13.0,
-		13.8,
-		14.6,
-		14.95,
-	}
-	if process.args[2] then
-		times = {}
-		for value in string.gmatch(process.args[2], "[^,]+") do
-			table.insert(times, tonumber(value))
-		end
-	end
-	local exported = {}
-	for _, time in times do
-		local f = timeline.sample(time)
-		Infirmerie.apply(set, f)
-		local props = {}
-		for _, p in set.model:GetDescendants() do
-			if p:IsA("BasePart") and p.Transparency < 1 then
-				table.insert(props, partEntry(p))
-			end
-		end
-		local propLights = {}
-		lights(set.model, propLights)
-		local pose = {}
-		for name, bp in f.pose do
-			pose[name] = { r = bp.r, o = bp.o }
-		end
-		table.insert(exported, {
-			t = time,
-			camera = cframe(O * f.camera),
-			fov = f.fov,
-			fade = f.fade,
-			moui = cframe(O * f.body),
-			pose = pose,
-			parts = props,
-			lights = propLights,
-		})
-	end
-	fs.writeDir(out)
-	fs.writeFile(
-		out .. "/cinematique.json",
-		serde.encode("json", { parts = static, lights = filtered, frames = exported })
-	)
-	print(`Export : {out}/cinematique.json ({#exported} images)`)
 end
 
 Check.finish("Cinématique")

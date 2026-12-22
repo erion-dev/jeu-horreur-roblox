@@ -1,31 +1,14 @@
 """
-Aperçu de la cinématique du réveil de Moui Barley (Blender en module).
+Pièces, lampes, caméra et étalonnage communs aux aperçus Blender de la carte (tools/apercu_scene.py,
+tools/gen_promo.py) : redessine des pièces Roblox exportées en JSON par dev/apercu/scene.luau.
 
-Rend en images les moments exportés par dev/tests/cinematique.test.luau : l'infirmerie
-(pièces de la carte), le matériel médical, Moui posé par son squelette (os et poids
-recalculés par tools/rig_moui.py) et la caméra de la cinématique. Sert à vérifier les
-poses et les cadrages sans ouvrir Roblox Studio.
-
-Usage :
-    lune run dev/tests/cinematique.test.luau <dossier> [temps,temps,...]
-    python3 tools/apercu_cinematique.py --json <dossier>/cinematique.json \\
-        --fbx assets/models/MouiBarley.fbx --out <dossier> [--res 960x540] [--only 3,5]
-
-Écrit image_XX.png pour chaque moment et planche.png (toutes les images, avec leur
-temps). Repères : Roblox (X est, Y haut, Z sud) -> Blender (x est, y nord, z haut).
+Repères : Roblox (X est, Y haut, Z sud) -> Blender (x est, y nord, z haut).
 """
 
-import argparse
-import json
 import math
-import os
-import sys
 
 import bpy
 from mathutils import Matrix, Vector
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rig_moui  # noqa: E402
 
 # Monde Roblox -> monde Blender.
 W2B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
@@ -201,39 +184,6 @@ def add_light(l, collection):
 	return obj
 
 
-# ------------------------------------------------------------------ Moui
-
-
-def load_moui(fbx):
-	bpy.ops.import_scene.fbx(filepath=os.path.abspath(fbx))
-	objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-	for o in objs:
-		mw = o.matrix_world.copy()
-		o.parent = None
-		o.matrix_world = mw
-		o.vertex_groups.clear()
-		for mod in list(o.modifiers):
-			o.modifiers.remove(mod)
-	for o in list(bpy.context.scene.objects):
-		if o.type != "MESH":
-			bpy.data.objects.remove(o)
-	bpy.ops.object.select_all(action="DESELECT")
-	for o in objs:
-		o.select_set(True)
-	bpy.context.view_layer.objects.active = objs[0]
-	bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-	arm = rig_moui.build_armature()
-	rig_moui.rig(objs, arm)
-	return arm
-
-
-def place_moui(arm, frame):
-	# Repère de Moui (X sa droite, Y haut, Z arrière) -> modèle Blender : TO_BLENDER.
-	m = roblox_matrix(frame["moui"]) @ rig_moui.TO_BLENDER.to_4x4()
-	arm.matrix_world = m
-	rig_moui.apply_pose(arm, frame["pose"])
-
-
 # ------------------------------------------------------------------ rendu
 
 
@@ -262,23 +212,6 @@ def setup(res):
 	return cam
 
 
-def contact_sheet(paths, times, out):
-	from PIL import Image, ImageDraw
-
-	cols = 4
-	thumbs = [Image.open(p) for p in paths]
-	w, h = thumbs[0].width // 2, thumbs[0].height // 2
-	rows = (len(thumbs) + cols - 1) // cols
-	sheet = Image.new("RGB", (cols * w, rows * h), (0, 0, 0))
-	draw = ImageDraw.Draw(sheet)
-	for i, (img, t) in enumerate(zip(thumbs, times)):
-		x, y = (i % cols) * w, (i // cols) * h
-		sheet.paste(img.resize((w, h)), (x, y))
-		draw.rectangle((x, y, x + 64, y + 18), fill=(0, 0, 0))
-		draw.text((x + 4, y + 3), f"{t:.2f} s", fill=(255, 255, 255))
-	sheet.save(out)
-
-
 def grade(path):
 	# Étalonnage du jeu (ColorCorrection de default.project.json) : désaturé, contrasté.
 	from PIL import Image, ImageEnhance
@@ -287,68 +220,3 @@ def grade(path):
 	img = ImageEnhance.Color(img).enhance(0.62)
 	img = ImageEnhance.Contrast(img).enhance(1.16)
 	img.save(path)
-
-
-def main():
-	argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
-	parser = argparse.ArgumentParser()
-	parser.add_argument("--json", required=True)
-	parser.add_argument("--fbx", default="assets/models/MouiBarley.fbx")
-	parser.add_argument("--out", required=True)
-	parser.add_argument("--res", default="960x540")
-	parser.add_argument("--only", help="indices des images à rendre (0, 1...)")
-	args = parser.parse_args(argv)
-
-	with open(args.json, encoding="utf-8") as f:
-		data = json.load(f)
-	os.makedirs(args.out, exist_ok=True)
-	res = tuple(int(x) for x in args.res.split("x"))
-
-	bpy.ops.wm.read_factory_settings(use_empty=True)
-	arm = load_moui(args.fbx)
-	cam = setup(res)
-	static = bpy.data.collections.new("Carte")
-	bpy.context.scene.collection.children.link(static)
-	for p in data["parts"]:
-		add_part(p, static)
-	for light in data["lights"]:
-		add_light(light, static)
-
-	frames = data["frames"]
-	indices = range(len(frames))
-	if args.only:
-		indices = [int(i) for i in args.only.split(",")]
-	paths, times = [], []
-	for i in indices:
-		frame = frames[i]
-		props = bpy.data.collections.new(f"Materiel_{i}")
-		bpy.context.scene.collection.children.link(props)
-		for p in frame["parts"]:
-			add_part(p, props)
-		for light in frame["lights"]:
-			add_light(light, props)
-		place_moui(arm, frame)
-		cam.matrix_world = roblox_matrix(frame["camera"])
-		cam.data.angle_y = math.radians(frame["fov"])
-		fade = frame.get("fade") or 0
-		bpy.context.scene.view_settings.exposure = math.log2(max(1 - fade, 0.002))
-		path = os.path.join(args.out, f"image_{i:02d}.png")
-		bpy.context.scene.render.filepath = path
-		bpy.ops.render.render(write_still=True)
-		grade(path)
-		paths.append(path)
-		times.append(frame["t"])
-		print(f"image {i} ({frame['t']} s) rendue", flush=True)
-		for obj in list(props.objects):
-			data_block = obj.data
-			bpy.data.objects.remove(obj)
-			if isinstance(data_block, bpy.types.Light):
-				bpy.data.lights.remove(data_block)
-		bpy.data.collections.remove(props)
-	if len(paths) > 1:
-		contact_sheet(paths, times, os.path.join(args.out, "planche.png"))
-		print("planche :", os.path.join(args.out, "planche.png"))
-
-
-if __name__ == "__main__":
-	main()

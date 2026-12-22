@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.475,
+  0.08,
+  0.42
+ ],
+ "centre": [
+  -0.013,
+  -0.051,
+  0.0
+ ],
+ "surfaces": {
+  "SangleBout_1": {
+   "couleur": "textures/decor/SangleBout_1_Couleur.jpg",
+   "rugosite": "textures/decor/SangleBout_1_Rugosite.jpg",
+   "metal": "textures/decor/SangleBout_1_Metal.jpg",
+   "relief": "textures/decor/SangleBout_1_Relief.jpg"
+  }
+ },
+ "triangles": 572,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}

@@ -10,7 +10,8 @@ Chaque caméra donne <nom>.png. « lamp » : la lampe torche du joueur (SpotLigh
 à droite et sous les yeux, comme en jeu) ; « fill » : lumière d'appoint douce pour voir
 les détails dans le noir (pas dans le jeu). « --clair » : lumière d'atelier uniforme pour juger les
 formes (pas l'ambiance du jeu). Réutilise les pièces, lampes et l'étalonnage
-de tools/apercu_cinematique.py.
+de tools/apercu_pieces.py. Une caméra peut aussi apporter ses propres pièces, modèles et lampes, et Moui
+dans une pose (« moui » : cinématique du réveil) ; « --planche » réunit toutes les images.
 """
 
 import argparse
@@ -23,9 +24,9 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import apercu_cinematique as base  # noqa: E402
-import atelier  # noqa: E402
-
+import apercu_moui
+import apercu_pieces as base
+import atelier
 
 DECALS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "decals")
 MODELS = os.path.join(os.path.dirname(DECALS), "models", "decor")
@@ -211,6 +212,38 @@ def add_mesh(entry, collection):
 	obj.matrix_world = base.roblox_matrix(entry["cf"]) @ Matrix.Translation(entry["center"]) @ axes @ fit
 
 
+def place_moui(arm, home, entry):
+	"""Moui posé : « cf » = repère de ses pieds, « pose » = rotations de MouiPose."""
+	arm.matrix_world = home
+	apercu_moui.poser(arm, entry["pose"])
+	arm.matrix_world = base.roblox_matrix(entry["cf"]) @ apercu_moui.VERS_BLENDER.transposed().to_4x4() @ home
+	bpy.context.view_layer.update()
+
+
+def clear(collection):
+	for obj in list(collection.objects):
+		light = obj.data if isinstance(obj.data, bpy.types.Light) else None
+		bpy.data.objects.remove(obj)
+		if light:
+			bpy.data.lights.remove(light)
+	bpy.data.collections.remove(collection)
+
+
+def contact_sheet(paths, names, out, cols=4):
+	from PIL import Image, ImageDraw
+
+	thumbs = [Image.open(p) for p in paths]
+	w, h = thumbs[0].size
+	sheet = Image.new("RGB", (cols * w, math.ceil(len(thumbs) / cols) * h))
+	draw = ImageDraw.Draw(sheet)
+	for i, (img, name) in enumerate(zip(thumbs, names)):
+		x, y = (i % cols) * w, (i // cols) * h
+		sheet.paste(img, (x, y))
+		draw.text((x + 5, y + 4), name, fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
+	sheet.save(out)
+	print("planche :", out)
+
+
 def main():
 	argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
 	parser = argparse.ArgumentParser()
@@ -223,6 +256,7 @@ def main():
 	)
 	parser.add_argument("--rayons", type=int, default=24, help="qualité (rayons par pixel, Cycles)")
 	parser.add_argument("--brut", action="store_true", help="sans étalonnage (pour apercu_filtre.py)")
+	parser.add_argument("--planche", action="store_true", help="réunit les images dans planche.png")
 	args = parser.parse_args(argv)
 	with open(args.json, encoding="utf-8") as f:
 		data = json.load(f)
@@ -257,9 +291,24 @@ def main():
 	if args.clair:
 		bpy.context.scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.55, 0.58, 1)
 	only = set(args.only.split(",")) if args.only else None
-	for c in data["cameras"]:
-		if only and c["name"] not in only:
-			continue
+	cameras = [c for c in data["cameras"] if not only or c["name"] in only]
+	arm = None
+	if any(c.get("moui") for c in cameras):
+		arm, _ = apercu_moui.charger()
+		home = arm.matrix_world.copy()
+	paths = []
+	for c in cameras:
+		own = bpy.data.collections.new("Propre")
+		scene.collection.children.link(own)
+		for p in c.get("parts", []):
+			add_part(p, own)
+		for entry in c.get("meshes", []):
+			add_mesh(entry, own)
+		for light in c.get("lights", []):
+			base.add_light(light, own)
+		if c.get("moui"):
+			place_moui(arm, home, c["moui"])
+		scene.view_settings.exposure = math.log2(max(1 - c.get("fade", 0), 0.002))
 		m = base.roblox_matrix(c["cf"])
 		cam.matrix_world = m
 		cam.data.angle_y = math.radians(c["fov"])
@@ -310,10 +359,14 @@ def main():
 			base.grade(path)
 		background.default_value = night
 		print("rendu :", path, flush=True)
+		paths.append(path)
+		clear(own)
 		for obj in extra:
 			light = obj.data
 			bpy.data.objects.remove(obj)
 			bpy.data.lights.remove(light)
+	if args.planche:
+		contact_sheet(paths, [c["name"] for c in cameras], os.path.join(args.out, "planche.png"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+{
+ "taille": [
+  0.531,
+  1.2,
+  0.531
+ ],
+ "centre": [
+  0.0,
+  -1.16,
+  0.0
+ ],
+ "surfaces": {
+  "FlaconPerfusion_1": {
+   "couleur": "textures/decor/FlaconPerfusion_1_Couleur.jpg",
+   "rugosite": "textures/decor/FlaconPerfusion_1_Rugosite.jpg",
+   "metal": "textures/decor/FlaconPerfusion_1_Metal.jpg",
+   "relief": "textures/decor/FlaconPerfusion_1_Relief.jpg"
+  }
+ },
+ "triangles": 2932,
+ "credit": "fabriqué par tools/gen_meubles.py, matières Poly Haven (CC0)"
+}
