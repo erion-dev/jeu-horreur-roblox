@@ -1,0 +1,216 @@
+{
+ "surfaces": {
+  "Visage": {
+   "couleur": "textures/moui/Moui_Visage_Couleur.jpg",
+   "relief": "textures/moui/Moui_Visage_Relief.jpg",
+   "rugosite": "textures/moui/Moui_Visage_Rugosite.jpg"
+  },
+  "Corps": {
+   "couleur": "textures/moui/Moui_Corps_Couleur.jpg",
+   "relief": "textures/moui/Moui_Corps_Relief.jpg",
+   "rugosite": "textures/moui/Moui_Corps_Rugosite.jpg"
+  },
+  "Pantalon": {
+   "couleur": "textures/moui/Moui_Pantalon_Couleur.jpg",
+   "relief": "textures/moui/Moui_Pantalon_Relief.jpg",
+   "rugosite": "textures/moui/Moui_Pantalon_Rugosite.jpg"
+  },
+  "Attirail": {
+   "couleur": "textures/moui/Moui_Attirail_Couleur.jpg",
+   "rugosite": "textures/moui/Moui_Attirail_Rugosite.jpg",
+   "metal": "textures/moui/Moui_Attirail_Metal.jpg",
+   "relief": "textures/moui/Moui_Attirail_Relief.jpg"
+  }
+ },
+ "os": {
+  "Bassin": [
+   -0.0,
+   4.086,
+   -0.292
+  ],
+  "Ventre": [
+   -0.0,
+   5.465,
+   0.136
+  ],
+  "Poitrine": [
+   -0.0,
+   5.838,
+   0.261
+  ],
+  "Cou": [
+   0.0,
+   7.144,
+   -0.75
+  ],
+  "Tete": [
+   -0.0,
+   7.41,
+   -1.122
+  ],
+  "Machoire": [
+   -0.0,
+   7.43,
+   -1.217
+  ],
+  "EpauleG": [
+   -0.141,
+   6.772,
+   -0.654
+  ],
+  "BrasG": [
+   -1.132,
+   6.659,
+   -0.558
+  ],
+  "AvantBrasG": [
+   -1.77,
+   5.611,
+   -0.063
+  ],
+  "MainG": [
+   -1.846,
+   4.441,
+   -0.614
+  ],
+  "DoigtsG": [
+   -1.826,
+   3.756,
+   -0.97
+  ],
+  "PhalangesG": [
+   -1.765,
+   3.507,
+   -1.006
+  ],
+  "PouceG": [
+   -1.492,
+   4.199,
+   -0.92
+  ],
+  "CuisseG": [
+   -0.883,
+   4.223,
+   -0.025
+  ],
+  "JambeG": [
+   -0.932,
+   2.597,
+   -0.155
+  ],
+  "PiedG": [
+   -1.193,
+   0.384,
+   -0.018
+  ],
+  "EpauleD": [
+   0.141,
+   6.772,
+   -0.654
+  ],
+  "BrasD": [
+   1.132,
+   6.659,
+   -0.558
+  ],
+  "AvantBrasD": [
+   1.77,
+   5.611,
+   -0.063
+  ],
+  "MainD": [
+   1.846,
+   4.441,
+   -0.614
+  ],
+  "DoigtsD": [
+   1.826,
+   3.756,
+   -0.97
+  ],
+  "PhalangesD": [
+   1.765,
+   3.507,
+   -1.006
+  ],
+  "PouceD": [
+   1.492,
+   4.199,
+   -0.92
+  ],
+  "CuisseD": [
+   0.883,
+   4.223,
+   -0.025
+  ],
+  "JambeD": [
+   0.932,
+   2.597,
+   -0.155
+  ],
+  "PiedD": [
+   1.193,
+   0.384,
+   -0.018
+  ],
+  "Cles": [
+   1.042,
+   3.768,
+   -0.85
+  ]
+ },
+ "parents": {
+  "Ventre": "Bassin",
+  "Poitrine": "Ventre",
+  "Cou": "Poitrine",
+  "Tete": "Cou",
+  "Machoire": "Tete",
+  "EpauleG": "Poitrine",
+  "BrasG": "EpauleG",
+  "AvantBrasG": "BrasG",
+  "MainG": "AvantBrasG",
+  "DoigtsG": "MainG",
+  "PhalangesG": "DoigtsG",
+  "PouceG": "MainG",
+  "CuisseG": "Bassin",
+  "JambeG": "CuisseG",
+  "PiedG": "JambeG",
+  "EpauleD": "Poitrine",
+  "BrasD": "EpauleD",
+  "AvantBrasD": "BrasD",
+  "MainD": "AvantBrasD",
+  "DoigtsD": "MainD",
+  "PhalangesD": "DoigtsD",
+  "PouceD": "MainD",
+  "CuisseD": "Bassin",
+  "JambeD": "CuisseD",
+  "PiedD": "JambeD",
+  "Cles": "Bassin"
+ },
+ "doigts": {
+  "G": [
+   -1.616,
+   3.127,
+   -1.048
+  ],
+  "D": [
+   1.616,
+   3.127,
+   -1.048
+  ]
+ },
+ "yeux": {
+  "G": [
+   -0.16,
+   7.549,
+   -1.667
+  ],
+  "D": [
+   0.16,
+   7.549,
+   -1.667
+  ]
+ },
+ "triangles": 50650,
+ "credit": "Moui Barley, design original. Corps d'après MakeHuman (CC0), dents d'après Human Base Meshes de Blender (CC0), matières Poly Haven (CC0)"
+}

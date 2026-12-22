@@ -714,13 +714,13 @@ def save_image(img, path, size=None, quality=90, grey=False):
 SUFFIX = {"couleur": "Couleur", "relief": "Relief", "rugosite": "Rugosite", "metal": "Metal"}
 
 
-def save_maps(name, images):
+def save_maps(name, images, folder=MAPS):
     paths = {}
     for kind, img in images.items():
-        path = os.path.join(MAPS, f"{name}_{SUFFIX[kind]}.jpg")
+        path = os.path.join(folder, f"{name}_{SUFFIX[kind]}.jpg")
         save_image(img, path, quality=92 if kind == "relief" else 88, grey=kind in ("rugosite", "metal"))
         paths[kind] = os.path.relpath(path, os.path.join(ROOT, "assets"))
-    stale = os.path.join(MAPS, f"{name}_Metal.jpg")
+    stale = os.path.join(folder, f"{name}_Metal.jpg")
     if "metal" not in images and os.path.exists(stale):
         os.remove(stale)
     return paths
