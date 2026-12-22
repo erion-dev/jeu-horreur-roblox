@@ -178,6 +178,21 @@ local function inCage(cage: Cage, root: BasePart): boolean
 	return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.Cage.GuardRadius and math.abs(d.Y - 3) <= 4
 end
 
+-- Un joueur est dans la cage ou dans sa porte.
+local function someoneInside(cage: Cage): boolean
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root then
+			local d = root.Position - cage.Inside
+			local out = d:Dot(cage.Facing) -- vers la porte
+			if Vector3.new(d.X, 0, d.Z).Magnitude < (if out > 2 then 7 else 5) and math.abs(d.Y - 3) < 5 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function setPrisoner(cage: Cage, player: Player?)
 	cage.Prisoner = player
 	cage.Prompt:SetAttribute("Active", player ~= nil)
@@ -228,6 +243,11 @@ local function free(cage: Cage, rescuer: Player?): boolean
 	swing(cage, OPEN_ANGLE)
 	local token = cage.Token
 	task.delay(Config.Cage.CloseDelay, function()
+		-- Tant que quelqu'un est dedans (ou dans la porte), elle reste ouverte : il s'y
+		-- retrouverait enfermé sans être prisonnier, sans aucune invite pour sortir.
+		while cage.Token == token and not cage.Prisoner and someoneInside(cage) do
+			task.wait(0.5)
+		end
 		if cage.Token == token and not cage.Prisoner then
 			swing(cage, 0)
 		end
@@ -436,30 +456,32 @@ function checkDefeat(leaving: Player?, final: boolean?)
 	conclude(kind, detail, inside)
 end
 
-function CageService.Reserve(player: Player, from: Vector3): Cage?
-	local taken = {}
+-- Réserve une cage pour un joueur attrapé en `from` : la plus proche à pied (`walk(from, but)` →
+-- longueur du chemin, MouiService). S'il y a déjà un prisonnier ailleurs : parmi celles qui ne
+-- demandent pas plus de Config.Moui.CarryDetour studs de plus, la plus loin des autres (il faudra
+-- choisir qui libérer d'abord). Cage déjà prise : seulement s'il n'y a plus rien d'autre.
+function CageService.Reserve(player: Player, from: Vector3, walk: (Vector3, Vector3) -> number): Cage?
+	local taken, free = {}, {}
 	for _, cage in cages do
-		if cage.Prisoner or cage.Reserved then
-			table.insert(taken, cage.Inside)
-		end
+		table.insert(if cage.Prisoner or cage.Reserved then taken else free, cage)
+	end
+	local list = if #free > 0 then free else cages
+	local far: { [Cage]: number } = {}
+	local nearest = math.huge
+	for _, cage in list do
+		far[cage] = walk(from, cage.Drop)
+		nearest = math.min(nearest, far[cage])
 	end
 	local best, bestScore = nil, -math.huge
-	for _, cage in cages do
-		local free = not cage.Prisoner and not cage.Reserved
-		local score
-		if #taken == 0 then
-			local d = cage.Inside - from
-			score = -(Vector3.new(d.X, 0, d.Z).Magnitude + math.abs(d.Y) * 3) -- la plus proche (même étage)
-		else
+	for _, cage in list do
+		local score = -far[cage]
+		if #free > 0 and #taken > 0 and far[cage] <= nearest + Config.Moui.CarryDetour then
 			score = math.huge
 			for _, other in taken do
-				score = math.min(score, (cage.Inside - other).Magnitude) -- loin des autres
+				score = math.min(score, (cage.Inside - other.Inside).Magnitude)
 			end
 		end
-		if not free then
-			score -= 10000 -- cage déjà prise : seulement s'il n'y a plus rien
-		end
-		if score > bestScore then
+		if best == nil or score > bestScore then
 			best, bestScore = cage, score
 		end
 	end

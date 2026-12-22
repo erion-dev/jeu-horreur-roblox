@@ -74,10 +74,24 @@ local function pousser(): boolean
 		return false
 	end)
 end
-for _ = 1, Config.Prison.Crochet.Tirages do
+-- Le serveur refuse un coup (ici : il exige 4 s entre deux) : l'épreuve se recale sur son compte et
+-- continue, au lieu de rester sur « La serrure cède ! » devant une cage fermée.
+local intervalle = Config.Prison.Intervalle
+Config.Prison.Intervalle = 4
+pousser()
+pousser()
+sim:run(0.2)
+check("coup refusé : l'épreuve continue", ecran.Enabled and moi:GetAttribute("Etat") == "Prisonnier")
+Config.Prison.Intervalle = intervalle
+sim:run(4)
+-- Puis il enchaîne, aussi vite que l'aiguille le permet.
+local coups = 0
+while moi:GetAttribute("Etat") == "Prisonnier" and coups < 5 do
+	coups += 1
 	pousser()
-	sim:run(Config.Prison.Intervalle + 0.1)
+	sim:step(1 / 60)
 end
+check("deux coups de plus ont suffi", coups == 2, tostring(coups))
 check("je me suis évadé", moi:GetAttribute("Etat") == nil, `{moi:GetAttribute("Etat")}`)
 check("l'épreuve se ferme", not ecran.Enabled)
 

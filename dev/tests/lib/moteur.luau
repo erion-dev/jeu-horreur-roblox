@@ -1243,6 +1243,11 @@ function Moteur.new(options: any?): any
 	end
 
 	-------------------------------------------------------------------------- monde
+	-- Groupes de collision (PhysicsService) : paires qui ne se touchent pas, « A|B ».
+	local apart: { [string]: boolean } = {}
+	local function collidable(a: string?, b: string?): boolean
+		return not apart[`{a or "Default"}|{b or "Default"}`]
+	end
 	local function newParams(kind: string)
 		return function()
 			return {
@@ -1269,6 +1274,9 @@ function Moteur.new(options: any?): any
 			return false
 		end
 		if params then
+			if params.CollisionGroup ~= "Default" and not collidable(part.CollisionGroup, params.CollisionGroup) then
+				return false
+			end
 			local inList = false
 			for _, root in params.FilterDescendantsInstances do
 				if part == root or part:IsDescendantOf(root) then
@@ -1465,10 +1473,12 @@ function Moteur.new(options: any?): any
 	function methods.RegisterCollisionGroup(_, name)
 		groups[name] = true
 	end
-	function methods.CollisionGroupSetCollidable(_, a, b)
+	function methods.CollisionGroupSetCollidable(_, a, b, on)
 		if not (groups[a] and groups[b]) then
 			error(`Groupe de collision inconnu : {a} / {b}`, 2)
 		end
+		apart[`{a}|{b}`] = not on or nil
+		apart[`{b}|{a}`] = not on or nil
 	end
 	function methods.IsStudio()
 		return options.studio ~= false
@@ -2066,6 +2076,7 @@ function Moteur.new(options: any?): any
 		character:PivotTo(root.CFrame.Rotation + (point + Vector3.new(0, HIP, 0)))
 		rawset(character.Humanoid, "_goal", nil)
 		rawset(root, "_v", Vector3.zero)
+		rawset(root, "_walk", nil)
 	end
 	function sim:face(player: any, point: any)
 		local root = self:root(player)
@@ -2121,17 +2132,21 @@ function Moteur.new(options: any?): any
 	---------------------------------------------------------------------- pas de temps
 	local groundParams = newParams("RaycastParams")()
 	groundParams.RespectCanCollide = true
+	-- Le vrai Humanoid:MoveTo s'arrête à environ 1 stud du point demandé (doc de Roblox) : un
+	-- code qui attend qu'on arrive pile dessus reste planté.
+	local MOVE_TO = 1
 	local function moveHumanoid(character: any, humanoid: any, root: any, dt: number)
 		if root.Anchored or humanoid.PlatformStand or humanoid.Health <= 0 then
 			return
 		end
 		groundParams.FilterDescendantsInstances = { character }
+		groundParams.CollisionGroup = root.CollisionGroup or "Default"
 		local at = root.Position
 		local goal = rawget(humanoid, "_goal")
 		local dir = rawget(humanoid, "_dir")
 		if goal then
 			local to = Vector3.new(goal.X - at.X, 0, goal.Z - at.Z)
-			if to.Magnitude < 0.6 then
+			if to.Magnitude < MOVE_TO then
 				rawset(humanoid, "_goal", nil)
 				emit(humanoid, "MoveToFinished", true)
 				dir = nil
@@ -2139,9 +2154,17 @@ function Moteur.new(options: any?): any
 				dir = to.Unit
 			end
 		end
-		local step = Vector3.zero
-		if dir and dir.Magnitude > 0.01 and humanoid.WalkSpeed > 0 then
-			step = dir.Unit * humanoid.WalkSpeed * dt
+		-- Élan : il lui faut un dixième de seconde pour tourner ou s'arrêter.
+		local want = if dir and dir.Magnitude > 0.01 then dir.Unit * humanoid.WalkSpeed else Vector3.zero
+		local velocity = rawget(root, "_walk") or Vector3.zero
+		velocity += (want - velocity) * (1 - math.exp(-dt * 12))
+		if velocity.Magnitude < 0.2 then
+			velocity = Vector3.zero
+		end
+		rawset(root, "_walk", velocity)
+		local step = velocity * dt
+		if velocity.Magnitude > 0 then
+			dir = velocity
 			-- Un mur devant (à hauteur de poitrine) l'arrête.
 			local hit = methods.Raycast(nil, at, dir.Unit * 1.2, groundParams)
 			if hit and math.abs(hit.Normal.Y) < 0.5 then

@@ -198,7 +198,7 @@ function forPlayer.Cage(_, player)
 		return false, NOT_FREE
 	end
 	HideService.ForceOut(player)
-	local cage = CageService.Reserve(player, root.Position)
+	local cage = CageService.Reserve(player, groundOf(player) or root.Position, MouiService.Walk)
 	if not cage then
 		return false, "aucune cage"
 	end

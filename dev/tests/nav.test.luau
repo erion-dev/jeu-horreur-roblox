@@ -30,8 +30,10 @@ local Plan = load("src/server/Map/Plan.luau")
 local Config = load("src/shared/Config.luau")
 local NavGrid = load("src/server/Moui/NavGrid.luau")
 local NavMap = load("src/server/Moui/NavMap.luau")
+local Marche = load("src/server/Moui/Marche.luau")
 
 local C = Config.Moui
+local WIDTH = 1.4 -- demi-largeur de son corps (3 × 2,6), avec l'élan pris dans les virages
 local BODY = 2 -- demi-diagonale de la HumanoidRootPart de Moui (3 × 2,6) : 1,98
 
 local root = Instance.new("Folder")
@@ -41,6 +43,7 @@ local descendants = root:GetDescendants()
 local options = Plan.navigation()
 options.cell = C.NavCell
 options.radius = C.NavRadius
+options.tight = C.NavTight
 options.height = C.NavHeight
 local started = os.clock()
 local map = NavMap.build(NavGrid, descendants, options)
@@ -148,27 +151,42 @@ local function pathClearance(from: Vector3, points: { Vector3 }): (number, strin
 	return worst, where
 end
 
--- Moui qui marche le long du chemin (comme MouiService : NavMap.advance à chaque image,
--- 60 images par seconde, vitesse de poursuite ; sur les marches, il suit la rampe) : son
--- centre ne doit jamais frôler un mur.
+-- Moui qui marche le long du chemin, comme en jeu : Moui/Marche à chaque image, vitesse de
+-- poursuite, avec de l'élan (il lui faut un dixième de seconde pour tourner) et, une fois sur
+-- deux, un serveur lent (20 images par seconde). Sur les marches, il suit la rampe. Il doit
+-- arriver sans jamais être « bloqué », sans détour, et son centre ne doit pas frôler un mur.
 local walkWorst, walkWhere = math.huge, ""
+local detourWorst, detourWhere = 0, ""
+local blockedAt: { string } = {}
+local walks = 0
 local function walk(name: string, from: Vector3, points: { Vector3 }): boolean
-	local position, index = from, 1
-	local speed, dt = C.Speeds.Poursuite, 1 / 60
+	walks += 1
+	local speed, dt = C.Speeds.Poursuite, if walks % 2 == 0 then 1 / 20 else 1 / 60
+	local position, velocity = from, Vector3.zero
 	local unstick = not NavMap.isFree(map, from)
-	for _ = 1, 60 * 90 do
-		local target
-		target, index = NavMap.advance(map, points, index, position, 1)
-		if not target then
+	local march = Marche.new(NavMap, map)
+	march:follow(points, points[#points])
+	local length, done = NavMap.length(from, points), 0
+	for _ = 1, 90 / dt do
+		local direction = march:step(position, speed, dt)
+		if march.arrived then
+			if done > detourWorst * length and length > 10 then
+				detourWorst, detourWhere = done / length, name
+			end
 			return true
 		end
-		local offset = Vector3.new(target.X - position.X, 0, target.Z - position.Z)
-		if offset.Magnitude > 1e-6 then
-			position += offset.Unit * math.min(offset.Magnitude, speed * dt)
+		if march:blocked() then
+			table.insert(blockedAt, `{name} {label(position)}`)
+			return false
 		end
+		velocity += ((direction or Vector3.zero) * speed - velocity) * (1 - math.exp(-dt * 12))
+		local target = march.target or position
+		position += velocity * dt
+		done += velocity.Magnitude * dt
 		-- Sa hauteur : la rampe s'il y est, le sol de l'étage du point visé une fois arrivé.
 		local y = groundY(position)
-		if offset.Magnitude <= speed * dt and math.abs(target.Y - y) > 0.5 and not NavMap.stairAt(map, position) then
+		local near = Vector3.new(target.X - position.X, 0, target.Z - position.Z).Magnitude
+		if near < 1.5 and math.abs(target.Y - y) > 0.5 and not NavMap.stairAt(map, position) then
 			y = target.Y
 		end
 		position = Vector3.new(position.X, y, position.Z)
@@ -341,12 +359,162 @@ check("zone fermée : réponse immédiate", os.clock() - t0 < 0.01, `{os.clock()
 check("ligne droite à travers un mur refusée", not NavGrid.lineFree(grid, v(-60, -24), v(-60, -44)))
 check("ligne droite dans le couloir acceptée", NavGrid.lineFree(grid, v(-60, -24), v(-20, -24)))
 
+check("en marchant, jamais bloqué", #blockedAt == 0, table.concat(blockedAt, " ; "))
 check(
-	"en marchant, jamais à moins de 2 studs d'un obstacle",
-	walkWorst >= BODY,
+	"en marchant, pas de détour",
+	detourWorst < 1.15,
+	`{math.round(detourWorst * 100)} % du chemin prévu : {detourWhere}`
+)
+check(
+	"en marchant, son corps ne touche jamais un obstacle",
+	walkWorst >= WIDTH,
 	`{math.round(walkWorst * 100) / 100} à {walkWhere}`
 )
 print(`Marche : au plus près, {math.round(walkWorst * 100) / 100} studs d'un obstacle.`)
+
+-- ------------------------------------------------------------------------------ marche
+
+do
+	-- Retenu sur place : « bloqué » en moins d'une seconde ; m:ahead le remet sur son chemin.
+	local a, b = v(-60, -24), v(-20, -24)
+	local march = Marche.new(NavMap, map)
+	march:follow({ b }, b)
+	local held = 0
+	while not march:blocked() and held < 5 do
+		march:step(a, 10, 1 / 30)
+		held += 1 / 30
+	end
+	check("retenu sur place : bloqué en moins d'une seconde", held < 1, `{held} s`)
+	local further = march:ahead(a, 2)
+	check("remis 2 studs plus loin", further ~= nil and math.abs((further - a).Magnitude - 2) < 0.01)
+	-- Il tourne en rond : il bouge, mais le but ne se rapproche pas.
+	march = Marche.new(NavMap, map)
+	march:follow({ b }, b)
+	local turning = 0
+	while not march:blocked() and turning < 10 do
+		march:step(a + Vector3.new(math.cos(turning * 5) * 2, 0, math.sin(turning * 5) * 2), 10, 1 / 30)
+		turning += 1 / 30
+	end
+	check("il tourne en rond : bloqué en 4 s au plus", turning < 4, `{turning} s`)
+	-- Un but qui fuit devant lui, à la même vitesse : ce n'est pas tourner en rond.
+	march = Marche.new(NavMap, map)
+	local flees = true
+	for i = 0, 100 do
+		local offset = Vector3.new(i * 0.33, 0, 0)
+		march:follow({ v(-50, -24) + offset }, v(-50, -24) + offset)
+		march:step(v(-66, -24) + offset, 10, 1 / 30)
+		flees = flees and not march:blocked()
+	end
+	check("un joueur qui fuit : pas bloqué", flees)
+	-- Un but contre un mur : arrivé au plus près.
+	march = Marche.new(NavMap, map)
+	march:follow({ a }, a)
+	check("arrivé", march:step(a, 10, 1 / 30) == nil and march.arrived == a and not march:blocked())
+end
+
+-- Endroits à fouiller : seulement ce qui est vraiment à côté à pied.
+do
+	local center = v(-60, -24)
+	local spots = NavMap.near(map, center, C.SearchRadius)
+	local far, blocked = 0, 0
+	for i, spot in spots do
+		if not NavMap.isFree(map, spot) then
+			blocked += 1
+		end
+		if i % 5 == 0 then
+			far = math.max(far, NavMap.distance(map, center, spot))
+		end
+	end
+	check("fouille : assez d'endroits", #spots >= 15, tostring(#spots))
+	check("fouille : tous libres", blocked == 0, tostring(blocked))
+	check("fouille : tous à côté, à pied", far <= C.SearchRadius * 1.3, `{far}`)
+end
+
+-- Longueur d'un chemin : celle du chemin qu'il suit, avec ou sans carte des distances.
+do
+	local a, b = v(-60, -24), v(-60, -24, 2)
+	local points = NavMap.findPath(map, a, b)
+	local d = NavMap.distance(map, a, b)
+	local field = NavMap.field(map, b)
+	check("distance d'un étage à l'autre", math.abs(d - NavMap.length(a, points)) < d * 0.15, `{d}`)
+	check("distance avec une carte", math.abs(NavMap.distance(map, a, b, field) - d) < d * 0.15)
+	check("pas de chemin : distance infinie", NavMap.distance(map, a, v(-64, 75)) == math.huge)
+end
+
+-- Sols : en jeu, Moui ne touche qu'eux. Il en faut un sous chaque endroit où il peut aller (sinon
+-- il tomberait), et aucun mur ne doit en faire partie (il le retiendrait).
+do
+	local ground = NavMap.ground(descendants, options)
+	local tiles: { [number]: { any } } = {}
+	local T = 6
+	local walls = {}
+	for _, part in ground do
+		local cf, size = part.CFrame, part.Size
+		local ex = (math.abs(cf.RightVector.X) * size.X + math.abs(cf.UpVector.X) * size.Y + math.abs(cf.LookVector.X) * size.Z) / 2
+		local ez = (math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z) / 2
+		if part.Name == "Mur" then
+			table.insert(walls, part.Name)
+		end
+		for i = math.floor((cf.X - ex) / T), math.floor((cf.X + ex) / T) do
+			for j = math.floor((cf.Z - ez) / T), math.floor((cf.Z + ez) / T) do
+				local key = i * 10000 + j
+				tiles[key] = tiles[key] or {}
+				table.insert(tiles[key], { x = cf.X, z = cf.Z, ex = ex, ez = ez, cf = cf, size = size })
+			end
+		end
+	end
+	-- Hauteur du sol sous (x, z), à moins de 1,2 stud de `y`.
+	local function under(x: number, z: number, y: number): boolean
+		for _, o in tiles[math.floor(x / T) * 10000 + math.floor(z / T)] or {} do
+			if math.abs(x - o.x) <= o.ex + 1e-3 and math.abs(z - o.z) <= o.ez + 1e-3 then
+				local up = o.cf.UpVector
+				local top
+				if math.abs(up.Y) > 0.999 then
+					top = o.cf.Y + o.size.Y / 2
+				else
+					local p = o.cf.Position + up * o.size.Y / 2 -- face du dessus d'une rampe
+					top = p.Y - (up.X * (x - p.X) + up.Z * (z - p.Z)) / up.Y
+				end
+				if math.abs(top - y) < 1.2 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local holes, cells = {}, 0
+	local inside = {} -- la partie de chaque étage où il marche (pas dehors, pas dans une cage)
+	for _, r in Plan.Patrol do
+		local g = map.grids[r[3] or 1]
+		inside[g] = buffer.readu16(g.zone, NavGrid.index(g, r[1], r[2]) * 2)
+	end
+	for level, g in map.grids do
+		for j = 0, g.nz - 1, 2 do
+			for i = 0, g.nx - 1, 2 do
+				local x, z = g.x1 + (i + 0.5) * g.cell, g.z1 + (j + 0.5) * g.cell
+				if buffer.readu16(g.zone, (j * g.nx + i) * 2) == inside[g] then
+					cells += 1
+					if not under(x, z, Plan.Levels[level].Y) then
+						table.insert(holes, label(v(x, z, level)))
+					end
+				end
+			end
+		end
+	end
+	for _, st in Plan.Stairs do
+		local bottom = Vector3.new(st.Bottom[1], Plan.Levels[st.From].Y, st.Bottom[2])
+		local top = Vector3.new(st.Top[1], Plan.Levels[st.To].Y, st.Top[2])
+		for i = 0, 40 do
+			local p = bottom:Lerp(top, i / 40)
+			if not under(p.X, p.Z, groundY(p)) then
+				table.insert(holes, `{st.Name} {i}/40`)
+			end
+		end
+	end
+	check("un sol sous chacun de ses pas", #holes == 0, `{#holes} trous : {table.concat(holes, " ; ", 1, math.min(6, #holes))}`)
+	check("aucun mur parmi les sols", #walls == 0, tostring(#walls))
+	print(`Sols : {#ground} pièces sous {cells} cases.`)
+end
 
 table.sort(timings)
 local total = 0

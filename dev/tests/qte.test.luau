@@ -41,6 +41,7 @@ for seed = 1, 200 do
 	local inside = q.Zone - q.Width / 2 >= 0 and q.Zone + q.Width / 2 <= 1
 	check(`zone {seed} dans la jauge`, inside)
 	check(`zone {seed} loin de l'aiguille`, math.abs(q.Zone - q.Needle) >= 0.3)
+	check(`zone {seed} : le temps de la voir`, Qte.travel(q, q.Zone) >= Qte.MinTravel)
 end
 
 -- Tirer au bon moment, G.Tirages fois : « Fini ».

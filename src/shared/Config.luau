@@ -31,7 +31,7 @@ Config.Moui = {
 		Fouille = 8,
 		Guet = 6,
 		Aveugle = 0,
-		Capture = 11,
+		Capture = 14, -- un joueur sur l'épaule (un ami qui court, à 21, le rattrape)
 	},
 	SightRange = 60, -- vue (studs), dans un cône devant lui
 	SightRangeLamp = 90, -- quand ta lampe est allumée
@@ -54,11 +54,13 @@ Config.Moui = {
 	GuetTime = { 9, 14 },
 	CatchRange = 5, -- distance pour t'attraper
 	IgnoreAfterCapture = 4, -- secondes sans voir personne après avoir enfermé un joueur
-	-- Joueur sur l'épaule : bloqué à moins de CarryNear studs de la cage, ou CarryStuckLimit
-	-- fois, ou après CarryTimeout secondes, il enferme le joueur directement.
-	CarryNear = 10,
-	CarryStuckLimit = 3,
-	CarryTimeout = 30,
+	-- Joueur sur l'épaule : il va à la cage libre la plus proche à pied ; s'il y a déjà un
+	-- prisonnier, il fait jusqu'à CarryDetour studs de plus pour les séparer. Secours : s'il met
+	-- 1,3 fois plus longtemps que prévu + CarryMargin secondes (CarryTimeout au plus), il enferme
+	-- le joueur directement.
+	CarryDetour = 30,
+	CarryMargin = 4,
+	CarryTimeout = 25,
 	ThinkInterval = 0.1, -- secondes entre deux décisions
 	-- Carte de navigation (Moui/NavGrid) : cases de NavCell studs ; son centre reste à
 	-- NavRadius studs des murs et des meubles (son corps fait 2 de demi-largeur, les portes
@@ -66,6 +68,7 @@ Config.Moui = {
 	-- qui est au-dessus de NavHeight.
 	NavCell = 0.5,
 	NavRadius = 2.5,
+	NavTight = 1.2, -- il se faufile (derniers studs vers un joueur réfugié entre deux meubles)
 	NavHeight = 8.5,
 }
 
@@ -151,7 +154,7 @@ Config.Sons = {
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
 Config.Cage = {
 	HoldDuration = 1.2, -- secondes à maintenir la touche
-	CloseDelay = 5, -- la porte se referme toute seule après ce délai
+	CloseDelay = 5, -- la porte se referme toute seule après ce délai (jamais sur quelqu'un)
 	Hold = 0.6, -- secondes ancré dans la cage avant de reprendre la main (le temps que son
 	-- client le voie dedans)
 	GuardInterval = 0.25, -- secondes entre deux vérifications des prisonniers
@@ -399,6 +402,7 @@ Config.Prison = {
 	Essais = 3, -- ratés avant que l'épingle casse
 	BruitRate = 28, -- la serrure grince
 	Intervalle = 0.3, -- secondes au moins entre deux essais (vérifié par le serveur)
+	Fuite = 3, -- secondes où Moui ne voit pas celui qui vient d'ouvrir sa cage
 	Espoir = 30,
 }
 
@@ -540,6 +544,7 @@ Config.Porte = {
 	Portee = 4.6, -- Moui cogne une porte fermée devant lui à moins de tant (studs)
 	Coup = 0.75, -- secondes entre deux coups d'épaule
 	Defonce = 3, -- secondes de coups avant qu'elle cède
+	DefonceEmporte = 0.4, -- avec un joueur sur l'épaule : il l'enfonce presque sans s'arrêter
 	BruitCoup = 34,
 	BruitCasse = 46,
 }

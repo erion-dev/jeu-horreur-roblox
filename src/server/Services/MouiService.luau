@@ -9,11 +9,15 @@
 	  proche, ouïe (NoiseService, deux fois moins loin à travers un mur).
 	  Déplacements : carte de navigation Moui/NavMap (une grille Moui/NavGrid par étage,
 	  construite d'après les vraies pièces de l'internat : son centre reste à NavRadius des
-	  murs et des meubles ; les escaliers relient les étages) : tout droit si la ligne est
+	  murs et des meubles, NavTight quand il se faufile jusqu'à un joueur réfugié entre deux
+	  lits ; les escaliers relient les étages) : tout droit si la ligne est
 	  libre, sinon un chemin (A*, ou carte des distances pour les dépôts des cages et la
-	  ronde ; d'un étage à l'autre par l'escalier le plus court), suivi à chaque image.
-	  Coincé contre un obstacle que la carte ne connaît pas, il se décale (openSpot) puis
-	  recalcule.
+	  ronde ; d'un étage à l'autre par l'escalier le plus court), suivi à chaque image par
+	  Moui/Marche (jamais Humanoid:MoveTo, qui s'arrête à 1 stud du point demandé).
+	  Son corps ne touche que le sol (groupe de collision « Sol » : NavMap.ground) : la carte de
+	  navigation suffit à le tenir loin des murs, et rien ne peut le retenir en route (porte de
+	  cage ouverte, objet posé, coéquipier dans l'encadrement). S'il n'avance pas quand même, il
+	  est remis un peu plus loin sur son chemin (unblock).
 	  Cachettes (HideService) : il ne voit pas un joueur caché. Il ouvre la cachette et
 	  l'en tire s'il l'a vu y entrer (il suit sa piste jusqu'au meuble), ou s'il passe
 	  tout près (CheckRange) alors qu'il vient d'y entendre respirer.
@@ -21,8 +25,9 @@
 	  (attribut Etat = « Emporte ») et l'emporte jusqu'à une cage (CageService). Le joueur
 	  est soudé à Moui (sans masse, sans collision) : un seul assemblage, piloté par le
 	  serveur, qui se déplace sans à-coups chez tout le monde. Il va jusqu'au point de dépôt
-	  de la cage (posé par la carte) ; bloqué en route, il enferme le joueur directement
-	  plutôt que de rester coincé (Config.Moui.Carry*).
+	  de la cage la plus proche à pied (posé par la carte), en enfonçant les portes d'un coup ;
+	  s'il met bien plus longtemps que prévu, il enferme le joueur directement
+	  (Config.Moui.Carry*).
 
 	Début de partie : il attend à côté de son lit de l'infirmerie pendant la cinématique de
 	son réveil (attribut « Reveil » de workspace = heure du serveur du départ, jouée par
@@ -50,6 +55,7 @@ local HideService = require(script.Parent:WaitForChild("HideService"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local NavGrid = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavGrid"))
 local NavMap = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("NavMap"))
+local Marche = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Marche"))
 local ModelService = require(script.Parent:WaitForChild("ModelService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -69,7 +75,6 @@ end
 local CARRY = CFrame.new(-1.3 * SCALE, 2.8 * SCALE, 0.2 * SCALE) * CFrame.Angles(math.rad(90), math.pi, 0)
 local LIFT = 0.45 -- secondes pour le hisser sur l'épaule
 local CLEAR_RADIUS = 2 * SCALE -- demi-largeur de Moui (et du joueur sur son épaule)
-local REACHED = 1 -- studs : point du chemin atteint, on passe au suivant
 local SLICE = 0.005 -- secondes de calcul par image, au plus, pour préparer la navigation
 local PLAN_INTERVAL = 0.4 -- secondes minimum entre deux calculs de chemin
 
@@ -78,6 +83,7 @@ local root: BasePart
 local humanoid: Humanoid
 local brain: any
 local nav: NavMap.Map
+local march: any -- Moui/Marche : le chemin qu'il suit
 local fields: { [string]: NavMap.Field } = {} -- cartes des distances (dépôts des cages, ronde)
 local sightParams = RaycastParams.new()
 local overlapParams = OverlapParams.new()
@@ -90,18 +96,14 @@ local READY_TIMEOUT = 15 -- secondes : on n'attend pas plus un client qui charge
 local ready: { [Player]: boolean } = {} -- clients prêts à jouer la cinématique (Remotes.Cinematique)
 local decision: any = { state = "Attente", speed = 0 }
 
--- Chemin en cours (NavMap) : points à suivre, suivis à chaque image.
-local route: { Vector3 }? = nil
-local routeIndex = 0
-local routeGoal: Vector3? = nil
 local lastPlan = 0
 local failedGoal: Vector3? = nil -- but sans chemin : on ne le recalcule pas tout de suite
 local failedUntil = 0
-local moveTarget: Vector3? = nil
-local moveTime = 0
-local stuck = false
-local progressAt = Vector3.zero
-local progressTime = 0
+local stuck = false -- pas de chemin vers son but, ou bloqué plusieurs fois : en changer
+local pushes = 0 -- fois où il a été remis sur son chemin sans avoir avancé tout seul entre-temps
+local pushedAt = 0
+local lowest = 0 -- hauteur du sol le plus bas
+local lastGood: Vector3? = nil -- dernier endroit où il était sur la carte (au sol)
 
 -- Joueur emporté.
 type Carry = {
@@ -115,7 +117,8 @@ type Carry = {
 	started: number,
 	from: CFrame, -- où il était, dans le repère de Moui
 	lifted: boolean, -- arrivé sur l'épaule
-	stuck: number, -- fois où il a été coincé (ou sans chemin) en l'emportant
+	limit: number, -- secondes, au plus, pour arriver à la cage (d'après la longueur du chemin)
+	lost: number, -- fois où il n'y avait pas de chemin
 }
 local carry: Carry? = nil
 local guard: ((Player) -> boolean)? = nil -- boutique : la médaille peut empêcher une capture
@@ -130,6 +133,7 @@ local bash: Bash? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
 local clouds: { Extincteur.Cloud } = {} -- nuages d'extincteur : il n'y voit pas à travers
 local rageUntil = 0 -- fou de rage après un jet d'extincteur : un peu plus rapide
+local spared: { [Player]: number } = {} -- joueurs qu'il ne voit pas encore (il vient de s'évader)
 local frozen = false -- panneau d'administration : statue jusqu'à nouvel ordre
 
 local function groundOf(position: Vector3, height: number): Vector3
@@ -140,9 +144,9 @@ local function mouiGround(): Vector3
 	return groundOf(root.Position, GROUND)
 end
 
--- Panneau d'administration : pour Moui, ce joueur n'existe pas.
+-- Pour Moui, ce joueur n'existe pas (panneau d'administration, ou il vient de s'évader).
 local function ignored(player: Player): boolean
-	return player:GetAttribute("Invisible") == true
+	return player:GetAttribute("Invisible") == true or os.clock() < (spared[player] or 0)
 end
 
 -- Personnage d'un joueur libre et vivant : (personnage, racine, humanoïde) ou nil.
@@ -182,15 +186,20 @@ end
 -- Corps
 
 local function registerGroups()
-	for _, name in { "Moui", "Emporte" } do
+	for _, name in { "Moui", "Emporte", "Sol" } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then
 			PhysicsService:RegisterCollisionGroup(name)
 		end
 	end
 	-- Un joueur emporté ne touche plus rien (il est tenu par Moui).
-	for _, other in { "Default", "Moui", "Emporte" } do
+	for _, other in { "Default", "Moui", "Emporte", "Sol" } do
 		PhysicsService:CollisionGroupSetCollidable("Emporte", other, false)
 	end
+	-- Moui ne touche que le sol (les planchers entrent dans le groupe « Sol » au démarrage) : ni
+	-- les murs (sa carte de navigation l'en tient loin), ni rien qui puisse le coincer.
+	PhysicsService:CollisionGroupSetCollidable("Moui", "Default", false)
+	PhysicsService:CollisionGroupSetCollidable("Moui", "Moui", false)
+	PhysicsService:CollisionGroupSetCollidable("Moui", "Sol", true)
 end
 
 -- Silhouette de remplacement si le modèle 3D n'est pas disponible.
@@ -426,21 +435,12 @@ local function keyOf(point: Vector3): string
 end
 
 local function stop()
-	route, routeIndex, routeGoal, moveTarget = nil, 0, nil, nil
+	march:stop()
 	humanoid:Move(Vector3.zero)
 end
 
--- MoveTo vers `target` (renouvelé chaque seconde : un MoveTo s'arrête seul au bout de 8 s).
-local function goTo(target: Vector3)
-	local now = os.clock()
-	if moveTarget ~= target or now - moveTime > 1 then
-		moveTarget, moveTime = target, now
-		humanoid:MoveTo(target)
-	end
-end
-
--- Un endroit dégagé à quelques pas, le plus possible du côté du but : pour se décoller
--- d'un obstacle que la carte de navigation ne connaît pas (porte de cage ouverte, joueur).
+-- Un endroit dégagé à quelques pas, le plus possible du côté de `goal` : là où il laisse tomber
+-- le joueur qu'il portait.
 local function openSpot(position: Vector3, goal: Vector3): Vector3?
 	local toGoal = Vector3.new(goal.X - position.X, 0, goal.Z - position.Z)
 	local forward = if toGoal.Magnitude > 0.1 then toGoal.Unit else Vector3.xAxis
@@ -474,12 +474,10 @@ local function openSpot(position: Vector3, goal: Vector3): Vector3?
 	return best
 end
 
-local escapeSpot: Vector3? = nil
-local escapeUntil = 0
-
-local function escape(position: Vector3, goal: Vector3)
-	escapeSpot = openSpot(position, goal)
-	escapeUntil = os.clock() + 1.2
+-- Longueur du chemin à pied jusqu'à `to` (math.huge : pas de chemin). Immédiate pour un but
+-- fixe (dépôt de cage, point de ronde).
+local function walkTo(from: Vector3, to: Vector3): number
+	return NavMap.distance(nav, from, to, fields[keyOf(to)])
 end
 
 -- Calcule le chemin vers `goal` : carte des distances si c'est un but fixe (dépôt de cage,
@@ -489,27 +487,42 @@ local function plan(position: Vector3, goal: Vector3): boolean
 	local field = fields[keyOf(goal)]
 	local points = if field then NavMap.followField(nav, field, position) else NavMap.findPath(nav, position, goal)
 	if not points then
-		route, routeGoal = nil, nil
+		march:stop()
 		failedGoal, failedUntil = goal, os.clock() + 2
 		return false
 	end
-	route, routeIndex, routeGoal = points, 1, goal
+	march:follow(points, goal)
 	return true
 end
 
--- À chaque image : avance le long du chemin, et coupe au point suivant dès que la ligne
--- droite est libre (jamais en frôlant un coin : la carte garde Moui loin des murs).
-local function follow()
-	local points = route
-	if not points then
-		return
+-- Il devrait avancer mais n'avance pas (ou tourne en rond) : on le remet un peu plus loin sur
+-- son chemin, là où il devrait être. Plusieurs fois de suite pour rien : le cerveau change de but.
+local function unblock(position: Vector3)
+	local now = os.clock()
+	pushes = if now - pushedAt < 4 then pushes + 1 else 1
+	pushedAt = now
+	-- (Jamais vu dans les tests : à lire dans la console du serveur, touche F9, si ça arrive.)
+	warn(string.format("[MouiService] Moui bloqué en (%.0f, %.0f, %.0f) : remis.", position.X, position.Y, position.Z))
+	local spot = march:ahead(position, 1.5 * pushes)
+	if spot then
+		root.CFrame = root.CFrame.Rotation + (spot + Vector3.new(0, GROUND + 0.1, 0))
 	end
-	local target
-	target, routeIndex = NavMap.advance(nav, points, routeIndex, mouiGround(), REACHED)
-	if target then
-		goTo(target)
-	else
-		route = nil
+	march:rest()
+	if pushes >= 4 then
+		pushes = 0
+		stuck = not carry
+	end
+end
+
+-- À chaque image : un pas le long du chemin.
+local function follow(dt: number)
+	local position = mouiGround()
+	local direction = march:step(position, humanoid.WalkSpeed, dt)
+	humanoid:Move(direction or Vector3.zero)
+	if march:lost() then
+		march:stop() -- (move recalculera un chemin depuis là où il est)
+	elseif humanoid.WalkSpeed > 0 and march:blocked() then
+		unblock(position)
 	end
 end
 
@@ -517,39 +530,22 @@ local function move(position: Vector3, goal: Vector3?, speed: number)
 	humanoid.WalkSpeed = speed
 	if not goal or speed <= 0 or Brain.flat(position, goal) < 1.5 then
 		stop()
-		progressAt, progressTime = position, os.clock() -- à l'arrêt, il n'est pas coincé
 		return
 	end
-	local now = os.clock()
-	local spot = escapeSpot
-	if spot and now < escapeUntil and Brain.flat(position, spot) > REACHED then
-		-- Il se décolle d'un obstacle avant de reprendre son chemin.
-		route = nil
-		goTo(spot)
-	else
-		-- Le but rattaché hors des murs (un joueur collé à un mur, le devant d'un meuble).
-		local target = NavMap.snap(nav, goal, 6) or goal
-		if NavMap.lineFree(nav, position, target) then
-			route, routeIndex, routeGoal = { target }, 1, goal -- tout droit, rien ne gêne
-		elseif route == nil or routeGoal == nil or Brain.flat(routeGoal, goal) > 3 then
-			local failed = failedGoal ~= nil and now < failedUntil and Brain.flat(failedGoal, goal) < 3
-			if failed then
-				stuck = true
-			elseif now - lastPlan > PLAN_INTERVAL and not plan(position, goal) then
-				stuck = true -- but inaccessible : le cerveau en choisira un autre
-			end
-		end
-		follow()
+	if march.arrived and Brain.flat(march.arrived, goal) < 1 then
+		return -- il y est, ou le plus près possible (le but est contre un mur, un meuble)
 	end
-
-	-- Coincé : presque pas bougé en 2,5 s alors qu'il devrait avancer.
-	if (position - progressAt).Magnitude > 1.5 then
-		progressAt, progressTime = position, now
-	elseif now - progressTime > 2.5 then
-		progressAt, progressTime = position, now
-		stuck = true
-		stop()
-		escape(position, goal)
+	local now = os.clock()
+	local points = NavMap.straight(nav, position, goal)
+	if points then
+		march:follow(points, goal) -- tout droit, rien ne gêne
+	elseif march.points == nil or Brain.flat(march.goal, goal) > 3 then
+		local failed = failedGoal ~= nil and now < failedUntil and Brain.flat(failedGoal, goal) < 3
+		if failed then
+			stuck = true
+		elseif now - lastPlan > PLAN_INTERVAL and not plan(position, goal) then
+			stuck = true -- but inaccessible : le cerveau en choisira un autre
+		end
 	end
 end
 
@@ -617,9 +613,14 @@ local function capture(player: Player)
 	if guard and guard(player) then
 		return -- la médaille porte-bonheur : il glisse entre ses mains (Moui étourdi)
 	end
-	local cage = CageService.Reserve(player, mouiGround())
+	local ground = mouiGround()
+	local cage = CageService.Reserve(player, ground, walkTo)
 	if not cage then
 		return -- pas de cage sur la carte
+	end
+	local length = walkTo(ground, cage.Drop)
+	if length == math.huge then
+		length = Brain.flat(ground, cage.Drop) * 1.5
 	end
 	player:SetAttribute("Etat", "Emporte")
 	-- Sur l'épaule : sans masse ni collision, soudé à Moui, son humanoïde ne lutte plus.
@@ -657,7 +658,8 @@ local function capture(player: Player)
 		started = os.clock(),
 		from = from,
 		lifted = false,
-		stuck = 0,
+		limit = math.min(C.CarryTimeout, length / C.Speeds.Capture * 1.3 + C.CarryMargin),
+		lost = 0,
 	}
 	brain:startCapture(player, cage.Drop)
 	stop()
@@ -726,6 +728,13 @@ end
 ---------------------------------------------------------------------------------------
 -- Boucle
 
+-- Au plus près de son but : un but contre un mur ou un meuble n'est jamais atteint pile, et il
+-- attendait devant pour rien.
+local function arrived(): boolean
+	local goal = decision.goal
+	return march.arrived ~= nil and goal ~= nil and Brain.flat(march.arrived, goal) < 1
+end
+
 local function think(dt: number)
 	if not active or frozen or CageService.IsDefeated() then
 		if humanoid.WalkSpeed ~= 0 then
@@ -757,14 +766,13 @@ local function think(dt: number)
 		if not (c.character.Parent and c.player.Character == c.character and c.player.Parent and c.weld.Parent) then
 			releaseCarry(false)
 		else
-			-- Arrivé devant la cage, ou bloqué en chemin (tout près de la cage, ou plusieurs
-			-- fois) : il enferme le joueur plutôt que de rester coincé avec lui.
-			local distance = Brain.flat(position, c.cage.Drop)
+			-- Arrivé devant la cage. Ou, au cas où : pas de chemin, ou bien plus long que prévu ;
+			-- il enferme le joueur plutôt que de rester coincé avec lui.
 			if stuck then
-				c.stuck += 1
+				c.lost += 1
 			end
-			local blocked = stuck and (distance < C.CarryNear or c.stuck >= C.CarryStuckLimit)
-			if distance < 3 or blocked or os.clock() - c.started > C.CarryTimeout then
+			local late = os.clock() - c.started > c.limit
+			if Brain.flat(position, c.cage.Drop) < 3 or c.lost >= 3 or late then
 				releaseCarry(true)
 			end
 		end
@@ -805,6 +813,7 @@ local function think(dt: number)
 		heard = heard,
 		targetPosition = targetPosition,
 		stuck = stuck,
+		arrived = arrived(),
 	})
 	stuck = false
 
@@ -824,7 +833,7 @@ local function think(dt: number)
 	if goal and decision.speed > 0 then
 		-- (En cognant, il s'arrête et oublie son chemin : on garde le point qu'il visait, sinon
 		-- une porte qui n'est pas en ligne droite vers le but ne céderait jamais.)
-		local toward = moveTarget or goal
+		local toward = march.target or goal
 		if bash and Brain.flat(bash.goal, goal) < 12 then
 			toward = bash.toward
 		end
@@ -844,12 +853,12 @@ local function think(dt: number)
 		humanoid.WalkSpeed = 0
 		stop()
 		decision.face = door.Center
-		progressAt, progressTime = position, now -- il n'est pas coincé, il cogne
 		if now - b.last >= Config.Porte.Coup then
 			b.last = now
 			DoorService.Hit(door)
 		end
-		if now - b.started >= Config.Porte.Defonce then
+		-- (Un joueur sur l'épaule : d'un coup d'épaule, sans s'attarder.)
+		if now - b.started >= (if carry then Config.Porte.DefonceEmporte else Config.Porte.Defonce) then
 			DoorService.Break(door, position)
 			bash = nil
 		end
@@ -889,8 +898,18 @@ local function onHeartbeat(dt: number)
 	if frozen then
 		return
 	end
-	if active and route then
-		follow()
+	if active then
+		-- Tombé hors de la carte (jamais vu, mais il disparaîtrait) : là où il était.
+		local ground = mouiGround()
+		if NavMap.isFree(nav, ground) and math.abs(MapService.FloorAt(ground.Y) - ground.Y) < 0.8 then
+			lastGood = ground
+		elseif lastGood and ground.Y < lowest - 6 then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = root.CFrame.Rotation + (lastGood + Vector3.new(0, GROUND, 0))
+		end
+		if march.points then
+			follow(dt)
+		end
 	end
 	-- Repéré : il se tourne vers le joueur pour crier.
 	local face = decision.face
@@ -938,7 +957,8 @@ local function begin()
 	stop()
 	stuck = false
 	failedGoal = nil
-	escapeSpot, escapeUntil = nil, 0
+	lastGood = nil
+	table.clear(spared)
 	placeAtStart()
 	decision = { state = "Attente", speed = 0 }
 	model:SetAttribute("Etat", "Attente")
@@ -970,7 +990,6 @@ local function begin()
 		end
 		task.wait(calm)
 		if gen == generation then
-			progressAt, progressTime = mouiGround(), os.clock()
 			awakeSince = os.clock()
 			active = true
 			if cinematic.Actif then
@@ -995,6 +1014,12 @@ function MouiService.Calm(seconds: number)
 	if brain then
 		brain.ignore = math.max(seconds, 0)
 	end
+end
+
+-- Pendant `seconds` secondes, il ne voit, n'entend ni n'attrape ce joueur-là (PrisonService : le
+-- temps de filer après avoir crocheté sa cage). Les autres ne sont pas à l'abri.
+function MouiService.Spare(player: Player, seconds: number)
+	spared[player] = os.clock() + seconds
 end
 
 -- Extincteur en pleine figure (ExtincteurService) : il lâche le joueur qu'il emporte, titube
@@ -1048,13 +1073,19 @@ function MouiService.Freeze(on: boolean)
 	if on then
 		model:SetAttribute("Etat", "Attente")
 		model:SetAttribute("Cible", nil)
-	else
-		progressAt, progressTime = mouiGround(), os.clock() -- (il n'était pas coincé)
+	elseif march then
+		march:rest() -- (il n'était pas coincé)
 	end
 end
 
 function MouiService.IsFrozen(): boolean
 	return frozen
+end
+
+-- Longueur du chemin à pied entre deux points au sol (à vol d'oiseau tant que la carte de
+-- navigation n'est pas prête ; math.huge : pas de chemin).
+function MouiService.Walk(from: Vector3, to: Vector3): number
+	return if nav then walkTo(from, to) else Brain.flat(from, to)
 end
 
 -- Vrai s'il est réveillé et que la partie n'est pas finie.
@@ -1110,9 +1141,19 @@ function MouiService.Start()
 	local options = MapService.GetNavigation()
 	options.cell = C.NavCell
 	options.radius = C.NavRadius
+	options.tight = C.NavTight
 	options.height = C.NavHeight
 	options.breathe = breathe
-	nav = NavMap.build(NavGrid, workspace:WaitForChild("Internat"):GetDescendants(), options)
+	local parts = workspace:WaitForChild("Internat"):GetDescendants()
+	-- Les sols d'abord : lui seul en dépend, et il ne bouge pas encore.
+	for _, part in NavMap.ground(parts, options) do
+		part.CollisionGroup = "Sol"
+	end
+	for _, level in options.levels do
+		lowest = math.min(lowest, level.y)
+	end
+	nav = NavMap.build(NavGrid, parts, options)
+	march = Marche.new(NavMap, nav)
 	print(
 		`[MouiService] Carte de navigation : {#nav.grids} étages, {#nav.stairs} escaliers, prête en {math.round(
 			(os.clock() - started) * 1000
@@ -1143,6 +1184,12 @@ function MouiService.Start()
 		return rng:NextNumber()
 	end)
 	-- Cachettes trop connues autour de l'endroit qu'il fouille : il ira y flairer.
+	-- Vraies distances à pied : sa ronde et ses fouilles ne le font pas passer par tout l'internat
+	-- pour un endroit juste derrière un mur.
+	brain.walk = walkTo
+	brain.around = function(center: Vector3, distance: number): { Vector3 }
+		return NavMap.near(nav, center, distance)
+	end
 	brain.suspects = function(center: Vector3): { Brain.Check }
 		local list = {}
 		for _, spot in HideService.Suspects(center, C.SearchRadius + 4, C.SniffMax) do
@@ -1157,6 +1204,7 @@ function MouiService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		seenAt[player] = nil
 		ready[player] = nil
+		spared[player] = nil
 	end)
 	print("[MouiService] Moui Barley est dans l'internat.")
 	while true do

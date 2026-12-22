@@ -14,7 +14,12 @@
 	             fouille autour de lui
 	  Capture    emporte un joueur jusqu'à une cage (piloté par MouiService)
 
-	MouiService lui donne à chaque instant ce que Moui perçoit (update) et applique la
+	MouiService lui donne aussi deux fonctions (facultatives : sans elles, à vol d'oiseau) :
+	  brain.walk(de, à) → longueur du chemin à pied (math.huge : aucun), pour sa ronde ;
+	  brain.around(centre, distance) → endroits atteignables à pied sans faire plus de `distance`
+	    studs, pour ses fouilles : il fouille la pièce et ce qui y mène, il ne fait pas le tour de
+	    l'internat pour un point au hasard derrière un mur.
+	À chaque instant, il lui donne ce que Moui perçoit (update) et applique la
 	décision : état, but à atteindre, vitesse, cible, point à regarder.
 	Aucun require : les positions sont des Vector3 au niveau du sol (Y = sol de l'étage).
 ]]
@@ -26,6 +31,7 @@ export type Input = {
 	heard: Vector3?, -- bruit le plus fort qu'il entend
 	targetPosition: Vector3?, -- vraie position de sa cible (pour suivre sa piste), nil si partie
 	stuck: boolean?, -- le but est inaccessible : en choisir un autre
+	arrived: boolean?, -- il est au plus près du but (qui est contre un mur, un meuble…)
 }
 export type Decision = {
 	state: string,
@@ -79,6 +85,9 @@ function Brain.new(config: any, patrol: { Vector3 }, rand: (() -> number)?)
 end
 
 function Brain:reset()
+	self.from = nil :: Vector3? -- d'où il venait à sa dernière étape de ronde
+	self.spots = {} :: { Vector3 } -- endroits à fouiller autour de `center`
+	self.searched = {} :: { Vector3 } -- ceux où il est déjà allé
 	self.state = "Ronde"
 	self.timer = 0
 	self.target = nil
@@ -101,7 +110,11 @@ function Brain:enter(state: string)
 	self.timer = 0
 end
 
--- Prochain point de ronde : au hasard parmi les 3 plus proches pas visités récemment.
+-- Prochain point de ronde : au hasard parmi les 3 plus proches (à pied) pas visités récemment,
+-- plutôt devant lui que d'où il vient : il parcourt l'internat au lieu de faire des allers-retours.
+local NEAR = 8 -- points dont on calcule le vrai chemin
+local TURN_BACK = 0.8 -- faire demi-tour compte comme 80 % de chemin en plus
+
 function Brain:nextPatrol(position: Vector3): Vector3?
 	local list = {}
 	for i, p in self.patrol do
@@ -116,10 +129,34 @@ function Brain:nextPatrol(position: Vector3): Vector3?
 		table.clear(self.recent)
 		return self:nextPatrol(position)
 	end
-	table.sort(list, function(a, b)
+	local function closer(a, b)
 		return a.d < b.d
-	end)
-	local pick = list[1 + math.floor(self.rand() * math.min(3, #list))]
+	end
+	table.sort(list, closer)
+	if self.walk then
+		list = table.move(list, 1, math.min(NEAR, #list), 1, {})
+		local came = self.from
+		local heading = if came then Vector3.new(position.X - came.X, 0, position.Z - came.Z) else Vector3.zero
+		for _, item in list do
+			local p = self.patrol[item.i]
+			item.d = self.walk(position, p)
+			local to = Vector3.new(p.X - position.X, 0, p.Z - position.Z)
+			if heading.Magnitude > 1 and to.Magnitude > 1 then
+				item.d *= 1 + TURN_BACK * (1 - heading.Unit:Dot(to.Unit)) / 2
+			end
+		end
+		table.sort(list, closer)
+		self.from = position
+	end
+	-- (Jamais bien plus loin que le plus proche : pas de grande traversée pour rien.)
+	local count = 1
+	while count < math.min(3, #list) and list[count + 1].d <= list[1].d * 2 + 10 do
+		count += 1
+	end
+	if not self.walk then
+		count = math.min(3, #list)
+	end
+	local pick = list[1 + math.min(count - 1, math.floor(self.rand() * count))]
 	table.insert(self.recent, pick.i)
 	while #self.recent > math.min(8, #self.patrol - 1) do
 		table.remove(self.recent, 1)
@@ -127,7 +164,25 @@ function Brain:nextPatrol(position: Vector3): Vector3?
 	return self.patrol[pick.i]
 end
 
-function Brain:searchPoint(): Vector3
+-- Prochain endroit à fouiller : parmi quelques-uns tirés au hasard, le plus loin de ceux qu'il a
+-- déjà vus (il fait le tour de la pièce, il ne piétine pas).
+function Brain:searchPoint(position: Vector3?): Vector3
+	local spots = self.spots
+	if #spots > 0 then
+		local best, bestScore = spots[1], -1
+		for _ = 1, 6 do
+			local spot = spots[1 + math.min(#spots - 1, math.floor(self.rand() * #spots))]
+			local score = if position then math.min(flat(spot, position), 12) else 12
+			for _, seen in self.searched do
+				score = math.min(score, flat(spot, seen))
+			end
+			if score > bestScore then
+				best, bestScore = spot, score
+			end
+		end
+		table.insert(self.searched, best)
+		return best
+	end
 	local c = self.center or Vector3.zero
 	local angle = self.rand() * 2 * math.pi
 	local r = self.config.SearchRadius * (0.3 + 0.7 * self.rand())
@@ -141,7 +196,9 @@ function Brain:startSearch(center: Vector3)
 	-- suspects(centre) : cachettes proches dont il se méfie, données par MouiService.
 	self.checks = if self.suspects then self.suspects(center) else {}
 	self.sniffing = nil
-	self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint()
+	self.spots = if self.around then self.around(center, self.config.SearchRadius) else {}
+	self.searched = {}
+	self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint(center)
 end
 
 -- MouiService : aspergé en pleine figure, il ne perçoit plus rien pendant `seconds` secondes.
@@ -161,9 +218,13 @@ function Brain:leaveSearch(position: Vector3)
 		self:enter("Guet")
 		self.waiting = nil
 		self.waitFor = c.GuetTime[1] + (c.GuetTime[2] - c.GuetTime[1]) * self.rand()
-		local angle = self.rand() * 2 * math.pi
-		self.goal = (self.center or position)
-			+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.SearchRadius * (0.8 + 0.4 * self.rand())
+		if #self.spots > 0 then
+			self.goal = self:searchPoint(position)
+		else
+			local angle = self.rand() * 2 * math.pi
+			self.goal = (self.center or position)
+				+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.SearchRadius * (0.8 + 0.4 * self.rand())
+		end
 	else
 		self:enter("Ronde")
 		self.goal = self:nextPatrol(position)
@@ -217,6 +278,7 @@ function Brain:update(dt: number, input: Input): Decision
 	end
 
 	-- Un joueur en vue : on le repère (ou on continue de le poursuivre).
+	local there = input.arrived == true
 	local seen = if self.ignore > 0 then {} else input.seen
 	if #seen > 0 then
 		local best = seen[1]
@@ -246,7 +308,7 @@ function Brain:update(dt: number, input: Input): Decision
 			self.lost += dt
 			if self.lost < c.TrackTime and input.targetPosition then
 				self.lastSeen = input.targetPosition -- il sent encore sa piste
-			elseif not self.lastSeen or flat(pos, self.lastSeen) < 3 or input.stuck or self.lost > c.TrackTime + 8 then
+			elseif not self.lastSeen or flat(pos, self.lastSeen) < 3 or there or input.stuck or self.lost > c.TrackTime + 8 then
 				self:startSearch(self.lastSeen or pos)
 			end
 		end
@@ -254,7 +316,7 @@ function Brain:update(dt: number, input: Input): Decision
 		self:enter("Alerte")
 		self.goal = input.heard
 	elseif state == "Alerte" then
-		if not self.goal or flat(pos, self.goal) < 3 or input.stuck or self.timer > 25 then
+		if not self.goal or flat(pos, self.goal) < 3 or there or input.stuck or self.timer > 25 then
 			self:startSearch(self.goal or pos)
 		end
 	elseif state == "Fouille" then
@@ -264,7 +326,7 @@ function Brain:update(dt: number, input: Input): Decision
 			local sniffing = self.sniffing
 			if sniffing then
 				self.sniffing = sniffing + dt
-			elseif flat(pos, check.front) < 2.5 then
+			elseif flat(pos, check.front) < 2.5 or there then
 				self.sniffing = 0
 				self.goal = nil
 			end
@@ -272,12 +334,12 @@ function Brain:update(dt: number, input: Input): Decision
 				table.remove(self.checks, 1)
 				self.sniffing = nil
 				self.timer = math.min(self.timer, c.SearchTime * 0.6)
-				self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint()
+				self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint(pos)
 			end
 		elseif self.timer >= c.SearchTime then
 			self:leaveSearch(pos)
-		elseif not self.goal or flat(pos, self.goal) < 2.5 or input.stuck then
-			self.goal = self:searchPoint()
+		elseif not self.goal or flat(pos, self.goal) < 2.5 or there or input.stuck then
+			self.goal = self:searchPoint(pos)
 		end
 	elseif state == "Guet" then
 		local waiting = self.waiting
@@ -287,12 +349,12 @@ function Brain:update(dt: number, input: Input): Decision
 				self:enter("Ronde")
 				self.goal = self:nextPatrol(pos)
 			end
-		elseif not self.goal or flat(pos, self.goal) < 2.5 or input.stuck or self.timer > 5 then
+		elseif not self.goal or flat(pos, self.goal) < 2.5 or there or input.stuck or self.timer > 5 then
 			self.waiting = 0
 			self.goal = nil
 		end
 	else
-		if not self.goal or flat(pos, self.goal) < 3 or input.stuck then
+		if not self.goal or flat(pos, self.goal) < 3 or there or input.stuck then
 			self.goal = self:nextPatrol(pos)
 		end
 	end

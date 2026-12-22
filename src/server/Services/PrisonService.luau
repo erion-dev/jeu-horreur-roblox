@@ -4,8 +4,11 @@
 	    Moui, loin des amis encore libres ;
 	  - crocheter la serrure (invite « SerrureInvite », E) avec une épingle à cheveux trouvée
 	    dans l'internat : l'épreuve d'adresse de Shared/Qte chez lui (RemoteEvent Remotes.Prison :
-	    « Ouvrir » + largeur de zone, « Fermer » vers le client ; « Essai » + réussi, « Lacher »
-	    vers le serveur, qui vérifie le rythme et compte). Trop de ratés : l'épingle casse.
+	    « Ouvrir » + largeur de zone, « Fermer », « Compte » + réussites vers le client ;
+	    « Essai » + réussi, « Lacher » vers le serveur, qui vérifie le rythme et compte). Trop
+	    de ratés : l'épingle casse. Le rythme se vérifie depuis le début de l'épreuve (`Ready`),
+	    pas d'un coup à l'autre : une connexion qui hoquette livre deux coups d'un seul bloc, et
+	    refuser le second laissait le joueur devant une serrure « ouverte » qui ne s'ouvrait pas.
 	  Tout le monde en cage et une épingle en poche : la défaite attend (CageService.SetHope).
 
 	Épingles : quelques-unes posées à chaque partie sur les places « PlaceEpingle », attribut du
@@ -23,12 +26,14 @@ local Objets = require(ReplicatedStorage.Shared.Objets)
 local Son = require(ReplicatedStorage.Shared.Son)
 local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
+local MouiService = require(script.Parent:WaitForChild("MouiService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
 local P = Config.Prison
 local S = Config.Sons
 
-type Attempt = { Cage: CageService.Cage, Hits: number, Misses: number, Last: number, Pause: number }
+-- Ready : heure (os.clock) avant laquelle le prochain coup est impossible sans tricher.
+type Attempt = { Cage: CageService.Cage, Hits: number, Misses: number, Ready: number }
 
 local PrisonService = {}
 
@@ -96,7 +101,7 @@ local function begin(cage: CageService.Cage, player: Player)
 	if cage.Prisoner ~= player or pins(player) <= 0 or attempts[player] then
 		return
 	end
-	attempts[player] = { Cage = cage, Hits = 0, Misses = 0, Last = 0, Pause = 0 }
+	attempts[player] = { Cage = cage, Hits = 0, Misses = 0, Ready = os.clock() }
 	remote:FireClient(player, "Ouvrir", night().Qte)
 end
 
@@ -109,27 +114,28 @@ local function try(player: Player, hit: boolean)
 		stopAttempt(player, true)
 		return
 	end
-	local now = os.clock()
-	if now - a.Last < P.Intervalle or now < a.Pause then
-		return -- trop vite
+	if os.clock() < a.Ready then
+		remote:FireClient(player, "Compte", a.Hits) -- trop vite : son épreuve se recale
+		return
 	end
-	a.Last = now
+	a.Ready += if hit then P.Intervalle else P.Crochet.Pause * 0.8
 	local at = a.Cage.Prompt.Parent :: Attachment
 	if hit then
 		a.Hits += 1
 		Son.play("CrochetClic", at, S.CrochetClic, 40, 0.9 + 0.1 * a.Hits)
 		if a.Hits >= P.Crochet.Tirages then
 			stopAttempt(player, true)
-			player:SetAttribute("Epingles", pins(player) - 1) -- elle reste dans la serrure
 			Son.play("CageDebloque", at, S.CageDebloque, S.CageDistance)
+			MouiService.Spare(player, P.Fuite)
 			CageService.Escape(player)
+			-- (après : encore prisonnier, son client croirait qu'elle a cassé)
+			player:SetAttribute("Epingles", pins(player) - 1) -- elle reste dans la serrure
 			BulletinService.Count(player, "Evade")
 		end
 		return
 	end
 	a.Hits = 0
 	a.Misses += 1
-	a.Pause = now + P.Crochet.Pause * 0.8
 	NoiseService.Emit(at.WorldPosition, P.BruitRate, 0.6)
 	if a.Misses >= P.Essais then
 		Son.play("CrochetCasse", at, S.CrochetCasse, 60)

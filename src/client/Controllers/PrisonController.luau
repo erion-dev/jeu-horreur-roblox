@@ -147,9 +147,11 @@ function PrisonController.Start()
 			remote:FireServer("Lacher")
 		end,
 	})
-	remote.OnClientEvent:Connect(function(action: string, scale: number?)
+	remote.OnClientEvent:Connect(function(action: string, value: number?)
 		if action == "Ouvrir" then
-			qte.open(scale)
+			qte.open(value)
+		elseif action == "Compte" and typeof(value) == "number" then
+			qte.sync(value)
 		elseif action == "Fermer" then
 			qte.close()
 		end

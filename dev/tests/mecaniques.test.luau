@@ -312,8 +312,25 @@ do
 	sim:send(alice, "Prison", "Essai", true)
 	sim:send(alice, "Prison", "Essai", true)
 	check("pas plus vite que la main", alice:GetAttribute("Etat") == "Prisonnier")
+	check("son épreuve se recale", sim:received(alice, "Prison", "Compte") ~= nil)
 	sim:run(0.5)
-	try(alice, { false, true, true, true })
+	try(alice, { false, true, true })
+	-- Porte qui se referme : jamais sur celle qui est encore dedans.
+	sim:send(alice, "Prison", "Essai", true)
+	local cage = nil
+	for _, c in CageService.GetCages() do
+		if (sim:feet(alice) - c.Inside).Magnitude < 4 then
+			cage = c
+		end
+	end
+	sim:run(1)
+	check("la porte s'ouvre", cage ~= nil and cage.Door:GetAttribute("Ouverte") == true and cage.Angle > 90)
+	sim:run(Config.Cage.CloseDelay + 2)
+	check("elle attend qu'elle soit sortie", cage.Door:GetAttribute("Ouverte") == true)
+	sim:teleport(bob, cage.Inside + cage.Facing * 12 - Vector3.new(2, cage.Inside.Y, 0))
+	sim:teleport(alice, cage.Inside + cage.Facing * 12 - Vector3.new(0, cage.Inside.Y, 0))
+	sim:run(1.5)
+	check("puis se referme", cage.Door:GetAttribute("Ouverte") == false)
 	check("elle s'évade", alice:GetAttribute("Etat") == nil and compte("Evade") == 1, `{alice:GetAttribute("Etat")}`)
 	check("l'épingle est restée dans la serrure", alice:GetAttribute("Epingles") == 0)
 
@@ -323,7 +340,12 @@ do
 	lockUp(bob)
 	check("dernière chance", workspace_attr("Espoir") ~= nil and not CageService.IsDefeated())
 	sim:use(bob, mine("SerrureInvite", bob), true)
-	try(bob, { true, true, true })
+	-- Une connexion qui hoquette livre les trois coups d'un seul bloc : ils comptent quand même.
+	sim:run(2)
+	for _ = 1, 3 do
+		sim:send(bob, "Prison", "Essai", true)
+	end
+	sim:run(0.1)
 	check("Bob sauve la partie", bob:GetAttribute("Etat") == nil and workspace_attr("Espoir") == nil)
 	check("la partie continue", not CageService.IsDefeated())
 	jeu:faire(

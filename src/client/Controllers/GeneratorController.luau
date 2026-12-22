@@ -218,6 +218,8 @@ function GeneratorController.Start()
 	remote.OnClientEvent:Connect(function(action, value)
 		if action == "Ouvrir" then
 			qte.open(value)
+		elseif action == "Compte" and typeof(value) == "number" then
+			qte.sync(value)
 		elseif action == "Fermer" then
 			qte.close()
 		end

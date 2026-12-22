@@ -159,6 +159,49 @@ b.waiting, b.waitFor, b.goal = 0, M.GuetTime[2], nil
 d, pos = walk(b, M.GuetTime[2] + 0.3, pos)
 check("il finit par s'en aller", d.state == "Ronde", d.state)
 
+-- Vraies distances à pied : un point tout proche mais derrière un mur n'est pas choisi, et il ne
+-- fait pas demi-tour sans raison.
+do
+	local row = {}
+	for i = 1, 8 do
+		row[i] = Vector3.new(i * 10, 0, 0)
+	end
+	table.insert(row, Vector3.new(10, 0, 6)) -- à 6 studs du premier, mais de l'autre côté d'un mur
+	local g = Brain.new(M, row, function()
+		return 0
+	end)
+	g.walk = function(from: Vector3, to: Vector3): number
+		return (to - from).Magnitude + (if to.Z ~= from.Z then 200 else 0)
+	end
+	local at, order = Vector3.new(0, 0, 0), {}
+	for _ = 1, 8 do
+		at = g:nextPatrol(at)
+		table.insert(order, at.X / 10)
+	end
+	check("ronde : tout droit, sans aller-retour", table.concat(order, " ") == "1 2 3 4 5 6 7 8", table.concat(order, " "))
+	-- Fouille : seulement les endroits donnés, et pas deux fois le même.
+	g.around = function()
+		return { Vector3.new(2, 0, 0), Vector3.new(12, 0, 0), Vector3.new(0, 0, 12) }
+	end
+	g.rand = rand
+	g:startSearch(Vector3.new(0, 0, 0))
+	local seen = { [g.goal] = true }
+	for _ = 1, 2 do
+		seen[g:searchPoint(g.goal)] = true
+	end
+	local n = 0
+	for spot in seen do
+		n += 1
+		check("fouille : un endroit atteignable", table.find(g.spots, spot) ~= nil)
+	end
+	check("fouille : il change d'endroit", n >= 2, tostring(n))
+	-- Un but contre un mur : arrivé au plus près, il n'attend pas devant.
+	g:enter("Alerte")
+	g.goal = Vector3.new(30, 0, 0)
+	local after = g:update(0.1, { position = Vector3.new(25, 0, 0), seen = {}, arrived = true })
+	check("au plus près du bruit : il fouille", after.state == "Fouille", after.state)
+end
+
 -- Aveuglé : rien vu, rien entendu, immobile ; puis il fouille autour de lui.
 b = Brain.new(M, patrol, rand)
 b:blind(5)

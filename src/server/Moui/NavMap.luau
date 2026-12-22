@@ -10,11 +10,20 @@
 	    pied, étage `from`) à `top` (sur le palier, étage `to`) ; `rect` est son emprise au
 	    sol (rampe et marches).
 	  Mêmes fonctions que NavGrid, pour des positions à n'importe quel étage : isFree,
-	    lineFree, snap, findPath, field, followField, advance.
+	    lineFree, reach, snap, near, findPath, field, followField.
 	    Sur un même étage, c'est le chemin de la grille. Sinon, Dijkstra sur les bouts des
 	    escaliers : les distances entre eux viennent de cartes des distances calculées une
 	    fois (NavGrid.field), chaque morceau du chemin se suit comme sur une grille, et sur
 	    la rampe on va tout droit d'un bout à l'autre.
+	  NavMap.distance(carte, départ, but, champ?) → longueur (studs) du vrai chemin à pied, par les
+	    portes et les escaliers, ou math.huge ; immédiate avec le champ du but (NavMap.field).
+	  NavMap.ground(pièces, options) → les pièces sur lesquelles il marche (planchers, rampes des
+	    escaliers) : les seules qu'il touche en jeu (MouiService).
+	  Le chemin se suit avec Moui/Marche.
+	  Endroits étroits (options.tight) : une deuxième grille par étage, au rayon plus petit, sert
+	    seulement pour les derniers studs (un joueur entre deux lits) ou pour en ressortir ; tout
+	    le reste du chemin garde ses distances. NavMap.squeeze(carte, a, b) : en ligne droite,
+	    quitte à frôler les meubles. NavMap.straight(carte, départ, but) : chemin sans détour, ou nil.
 	  NavMap.levelOf(carte, y) → numéro de l'étage d'une hauteur ; NavMap.stairAt(carte, p,
 	    écart?) → l'escalier où se trouve p, ou nil : sur sa rampe (entre ses deux étages),
 	    ou à moins de `écart` de l'axe de l'escalier entre son pied et la première marche (en
@@ -32,6 +41,7 @@ export type Options = {
 	bounds: { number },
 	cell: number?,
 	radius: number,
+	tight: number?, -- rayon de la carte fine : là où il se faufile quand il n'y a pas d'autre moyen
 	height: number,
 	step: number?,
 	levels: { Level },
@@ -42,6 +52,8 @@ export type Map = {
 	nav: any,
 	levels: { Level },
 	grids: { any },
+	fine: { any }, -- grilles fines (rayon `tight`), ou les mêmes que `grids`
+	main: { number }, -- zone de chaque grille reliée au reste de l'internat (0 : n'importe laquelle)
 	stairs: { any },
 	ends: { any },
 }
@@ -52,6 +64,7 @@ local NavMap = {}
 local LEVEL_MARGIN = 1.5 -- un point compte pour l'étage dont le sol est à moins de ça en dessous
 local ON_STAIR = 0.15 -- sur la rampe : plus haut que le sol du bas, plus bas que celui du haut
 local NEAR_END = 1.5 -- à moins de ça de l'axe d'un escalier, près d'un bout : sur l'escalier
+local SLAB = 3 -- épaisseur, au plus, d'un plancher (un mur qui finit au ras du sol n'en est pas un)
 local AXIS = 0.5 -- pour aller tout droit d'un bout à l'autre : bien dans l'axe (pas en biais)
 
 local function flat(a: Vector3, b: Vector3): number
@@ -61,20 +74,25 @@ end
 
 function NavMap.build(nav: any, parts: { Instance }, options: Options): Map
 	local levels = options.levels
-	local grids = {}
+	local grids, fine, main = {}, {}, {}
 	for i, level in levels do
-		grids[i] = nav.build(parts, {
-			bounds = level.bounds or options.bounds,
-			cell = options.cell,
-			radius = options.radius,
-			height = options.height,
-			step = options.step,
-			floor = level.y,
-			voids = level.voids,
-			breathe = options.breathe,
-		})
+		local function build(radius: number): any
+			return nav.build(parts, {
+				bounds = level.bounds or options.bounds,
+				cell = options.cell,
+				radius = radius,
+				height = options.height,
+				step = options.step,
+				floor = level.y,
+				voids = level.voids,
+				breathe = options.breathe,
+			})
+		end
+		grids[i] = build(options.radius)
+		fine[i] = if options.tight then build(options.tight) else grids[i]
+		main[i] = 0
 	end
-	local map: Map = { nav = nav, levels = levels, grids = grids, stairs = {}, ends = {} }
+	local map: Map = { nav = nav, levels = levels, grids = grids, fine = fine, main = main, stairs = {}, ends = {} }
 	local specs: { StairSpec } = options.stairs or {}
 	for _, spec in specs do
 		local bottom = Vector3.new(spec.bottom[1], levels[spec.from].y, spec.bottom[2])
@@ -109,6 +127,11 @@ function NavMap.build(nav: any, parts: { Instance }, options: Options): Map
 		table.insert(map.stairs, stair)
 		table.insert(map.ends, low)
 		table.insert(map.ends, high)
+		for _, e in { low, high } do
+			if main[e.level] == 0 then
+				main[e.level] = nav.zoneAt(grids[e.level], e.point) -- là où mènent les escaliers
+			end
+		end
 	end
 	-- Carte des distances de chaque bout d'escalier, puis distances entre bouts d'un étage.
 	for _, e in map.ends do
@@ -193,6 +216,74 @@ function NavMap.lineFree(map: Map, a: Vector3, b: Vector3): boolean
 	return sa ~= nil and sa == NavMap.stairAt(map, a, AXIS) and sa == sb and sb == NavMap.stairAt(map, b, AXIS)
 end
 
+function NavMap.reach(map: Map, a: Vector3, b: Vector3): boolean
+	if NavMap.stairAt(map, a) or NavMap.stairAt(map, b) then
+		return NavMap.lineFree(map, a, b)
+	end
+	local level = NavMap.levelOf(map, a.Y)
+	return level == NavMap.levelOf(map, b.Y) and map.nav.reach(map.grids[level], a, b)
+end
+
+-- Tout droit de a à b en se faufilant (grille fine).
+function NavMap.squeeze(map: Map, a: Vector3, b: Vector3): boolean
+	if NavMap.stairAt(map, a) or NavMap.stairAt(map, b) then
+		return NavMap.lineFree(map, a, b)
+	end
+	local level = NavMap.levelOf(map, a.Y)
+	return level == NavMap.levelOf(map, b.Y) and map.nav.reach(map.fine[level], a, b)
+end
+
+local function zoneOf(map: Map, level: number): number?
+	local zone = map.main[level]
+	return if zone ~= 0 then zone else nil
+end
+
+local CLOSE_BY = 3 -- un but à moins de ça de la grille : on s'arrête là, inutile de se faufiler
+local JOIN = 16 -- studs, au plus, à se faufiler
+local RUSH = 10 -- studs : but tout près, il y va tout droit en se faufilant
+
+-- Raccord de p à la grille de son étage : { …, point de la zone principale } (p exclu s'il y est
+-- déjà : la liste ne contient que p), ou nil. Pas pour un point sur un escalier.
+local function join(map: Map, p: Vector3): { Vector3 }?
+	local level = NavMap.levelOf(map, p.Y)
+	local grid, zone = map.grids[level], zoneOf(map, level)
+	local spot = map.nav.snap(grid, p, CLOSE_BY, zone)
+	if spot then
+		return { spot }
+	end
+	if map.fine[level] ~= grid and zone then
+		local points = map.nav.join(map.fine[level], grid, zone, p, JOIN)
+		if points then
+			local start = map.nav.snap(map.fine[level], p, 4)
+			if start and flat(start, points[1]) > 0.1 then
+				table.insert(points, 1, start)
+			end
+			return points
+		end
+	end
+	spot = map.nav.snap(grid, p, 6, zone)
+	return if spot then { spot } else nil
+end
+
+function NavMap.straight(map: Map, from: Vector3, to: Vector3): { Vector3 }?
+	if NavMap.reach(map, from, to) or (flat(from, to) < RUSH and NavMap.squeeze(map, from, to)) then
+		return { to }
+	end
+	if NavMap.stairAt(map, to) then
+		return nil
+	end
+	-- Le but est contre un mur ou un meuble : on s'arrête juste devant.
+	local level = NavMap.levelOf(map, to.Y)
+	local spot = map.nav.snap(map.grids[level], to, CLOSE_BY, zoneOf(map, level))
+	return if spot and NavMap.reach(map, from, spot) then { spot } else nil
+end
+
+-- Endroits atteignables à pied autour de p, sur son étage.
+function NavMap.near(map: Map, p: Vector3, distance: number): { Vector3 }
+	local spots = join(map, p)
+	return if spots then map.nav.near(map.grids[NavMap.levelOf(map, p.Y)], spots[#spots], distance) else {}
+end
+
 function NavMap.snap(map: Map, p: Vector3, distance: number): Vector3?
 	if NavMap.stairAt(map, p) then
 		return p
@@ -214,27 +305,17 @@ local function optionsOf(map: Map, p: Vector3): ({ any }, any)
 	return { { level = NavMap.levelOf(map, p.Y), point = p, cost = 0 } }, nil
 end
 
--- Chemin de `from` à `to` (le dernier point est le but), ou nil. `goalField` : carte des
--- distances du but (NavMap.field), s'il en a une.
-function NavMap.findPath(map: Map, from: Vector3, to: Vector3, goalField: Field?): { Vector3 }?
+-- Dijkstra sur les bouts des escaliers : → longueur, dernier bout avant le but, but choisi,
+-- bout d'avant de chacun, départ de chacun (math.huge s'il n'y a pas de chemin).
+local function byStairs(
+	map: Map,
+	from: Vector3,
+	to: Vector3,
+	starts: { any },
+	goals: { any },
+	goalField: Field?
+): (number, any, any, { [any]: any }, { [any]: any })
 	local nav, grids = map.nav, map.grids
-	local starts, fromStair = optionsOf(map, from)
-	local goals, toStair = optionsOf(map, to)
-	if fromStair and fromStair == toStair then
-		return { to } -- sur la même rampe : tout droit
-	end
-	-- Même étage, hors des escaliers : le chemin de la grille.
-	if not fromStair and not toStair and starts[1].level == goals[1].level then
-		local level = starts[1].level
-		local points = if goalField and goalField.level == level
-			then nav.followField(grids[level], goalField.field, from)
-			else nav.findPath(grids[level], from, to)
-		if points then
-			return points
-		end
-	end
-
-	-- Dijkstra sur les bouts des escaliers.
 	local ends = map.ends
 	local dist: { [any]: number } = {}
 	local prev: { [any]: any } = {}
@@ -298,6 +379,99 @@ function NavMap.findPath(map: Map, from: Vector3, to: Vector3, goalField: Field?
 			end
 		end
 	end
+	return bestTotal, bestEnd, bestGoal, prev, first
+end
+
+-- Longueur d'un chemin (points à suivre depuis `from`).
+function NavMap.length(from: Vector3, points: { Vector3 }): number
+	local total, at = 0, from
+	for _, p in points do
+		total += flat(at, p)
+		at = p
+	end
+	return total
+end
+
+-- Raccorde le départ et l'arrivée à la grille : → départ, points à suivre avant, arrivée, points à
+-- suivre après ; nil si l'un des deux est inaccessible.
+local function ends(
+	map: Map,
+	from: Vector3,
+	to: Vector3,
+	goalField: Field?
+): (Vector3?, { Vector3 }, Vector3, { Vector3 })
+	local before, after = {}, {}
+	local start, goal = from, to
+	if not NavMap.stairAt(map, from) then
+		local points = join(map, from)
+		if not points then
+			return nil, before, goal, after
+		end
+		start = points[#points]
+		if start ~= from then
+			before = points
+		end
+	end
+	if not goalField and not NavMap.stairAt(map, to) then
+		local points = join(map, to)
+		if not points then
+			return nil, before, goal, after
+		end
+		goal = points[#points]
+		for i = #points - 1, 1, -1 do
+			table.insert(after, points[i])
+		end
+	end
+	return start, before, goal, after
+end
+
+function NavMap.distance(map: Map, from: Vector3, to: Vector3, goalField: Field?): number
+	local start, before, goal, after = ends(map, from, to, goalField)
+	if not start then
+		return math.huge
+	end
+	local extra = NavMap.length(from, before) + NavMap.length(goal, after)
+	from, to = start, goal
+	local starts, fromStair = optionsOf(map, from)
+	local goals, toStair = optionsOf(map, to)
+	if fromStair and fromStair == toStair then
+		return (to - from).Magnitude + extra
+	end
+	if not fromStair and not toStair and starts[1].level == goals[1].level then
+		local level = starts[1].level
+		local d
+		if goalField and goalField.level == level then
+			d = map.nav.fieldDistance(map.grids[level], goalField.field, from)
+		else
+			local points = map.nav.findPath(map.grids[level], from, to)
+			d = if points then NavMap.length(from, points) else math.huge
+		end
+		if d < math.huge then
+			return d + extra
+		end
+	end
+	return (byStairs(map, from, to, starts, goals, goalField)) + extra
+end
+
+-- Chemin entre deux points de la grille (ou d'un escalier).
+local function between(map: Map, from: Vector3, to: Vector3, goalField: Field?): { Vector3 }?
+	local nav, grids = map.nav, map.grids
+	local starts, fromStair = optionsOf(map, from)
+	local goals, toStair = optionsOf(map, to)
+	if fromStair and fromStair == toStair then
+		return { to } -- sur la même rampe : tout droit
+	end
+	-- Même étage, hors des escaliers : le chemin de la grille.
+	if not fromStair and not toStair and starts[1].level == goals[1].level then
+		local level = starts[1].level
+		local points = if goalField and goalField.level == level
+			then nav.followField(grids[level], goalField.field, from)
+			else nav.findPath(grids[level], from, to)
+		if points then
+			return points
+		end
+	end
+	local _, bestEnd, bestGoal, prev, first = byStairs(map, from, to, starts, goals, goalField)
 	if not bestEnd then
 		return nil
 	end
@@ -345,6 +519,23 @@ function NavMap.findPath(map: Map, from: Vector3, to: Vector3, goalField: Field?
 	return points
 end
 
+-- Chemin de `from` à `to` (le dernier point est le but, ou le plus près possible), ou nil.
+-- `goalField` : carte des distances du but (NavMap.field), s'il en a une.
+function NavMap.findPath(map: Map, from: Vector3, to: Vector3, goalField: Field?): { Vector3 }?
+	local start, before, goal, after = ends(map, from, to, goalField)
+	local middle = if start then between(map, start, goal, goalField) else nil
+	if not middle then
+		return nil
+	end
+	local points = before
+	for _, list in { middle, after } do
+		for _, p in list do
+			table.insert(points, p)
+		end
+	end
+	return points
+end
+
 -- Carte des distances d'un but fixe (dépôt d'une cage, point de ronde), sur son étage.
 function NavMap.field(map: Map, to: Vector3, breathe: (() -> ())?): Field?
 	local level = NavMap.levelOf(map, to.Y)
@@ -359,35 +550,56 @@ function NavMap.followField(map: Map, field: Field, from: Vector3): { Vector3 }?
 	return NavMap.findPath(map, from, field.goal, field)
 end
 
--- Suivi d'un chemin, comme NavGrid.advance : le point à viser depuis `position` et son
--- numéro (nil : arrivé). On passe au point suivant dès que la ligne droite est libre (d'un
--- étage à l'autre : seulement le long d'un escalier, une fois à son pied).
-function NavMap.advance(
-	map: Map,
-	points: { Vector3 },
-	index: number,
-	position: Vector3,
-	reached: number
-): (Vector3?, number)
-	local target = points[index]
-	while target do
-		local distance = flat(target, position)
-		local after = points[index + 1]
-		local onward = after == nil or distance < 0.3 or NavMap.lineFree(map, position, after)
-		if distance >= reached or not onward then
-			break
+-- Pièces sur lesquelles Moui marche : planchers (et ce qui dépasse à peine : seuils, plinthes),
+-- et rampes des escaliers. `options` : les mêmes que NavMap.build.
+function NavMap.ground(parts: { Instance }, options: Options): { BasePart }
+	local step = options.step or 0.6
+	local list = {}
+	for _, inst in parts do
+		if not inst:IsA("BasePart") then
+			continue
 		end
-		index += 1
-		target = points[index]
+		local part = inst :: BasePart
+		if not part.CanCollide then
+			continue
+		end
+		local cf, size = part.CFrame, part.Size
+		local up = math.abs(cf.UpVector.Y)
+		local half = math.abs(cf.RightVector.Y) * size.X / 2 + up * size.Y / 2 + math.abs(cf.LookVector.Y) * size.Z / 2
+		local pos = cf.Position
+		local keep = false
+		if half * 2 <= SLAB then
+			for _, level in options.levels do
+				local top = pos.Y + half - level.y
+				if top >= -step and top <= step then
+					keep = true
+					break
+				end
+			end
+		end
+		if not keep and up > 0.5 and up < 0.999 then
+			local stairs: { StairSpec } = options.stairs or {}
+			for _, s in stairs do
+				local r = s.rect
+				if
+					pos.X > r[1]
+					and pos.X < r[3]
+					and pos.Z > r[2]
+					and pos.Z < r[4]
+					and size.X * size.Z > 20 -- la rampe, pas une main courante
+					and pos.Y > options.levels[s.from].y - 1
+					and pos.Y < options.levels[s.to].y + 1
+				then
+					keep = true
+					break
+				end
+			end
+		end
+		if keep then
+			table.insert(list, part)
+		end
 	end
-	if not target then
-		return nil, index
-	end
-	local after = points[index + 1]
-	if after and NavMap.lineFree(map, position, after) then
-		return after, index + 1
-	end
-	return target, index
+	return list
 end
 
 return NavMap

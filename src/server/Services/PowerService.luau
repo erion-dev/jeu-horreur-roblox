@@ -53,8 +53,9 @@ local rng = Random.new()
 -- Joueur qui tire le cordon (un seul à la fois).
 local operator: Player? = nil
 local hits = 0
-local lastPull = 0
-local pauseUntil = 0
+-- Heure avant laquelle le prochain tirage est impossible sans tricher : comptée depuis le début du
+-- QTE, pas d'un message à l'autre (une connexion qui hoquette en livre deux d'un coup).
+local readyAt = 0
 
 local function show()
 	workspace:SetAttribute("Courant", on)
@@ -146,8 +147,7 @@ local function begin(player: Player)
 	end
 	operator = player
 	hits = 0
-	lastPull = 0
-	pauseUntil = 0
+	readyAt = os.clock()
 	show()
 	remote:FireClient(player, "Ouvrir", night().Qte)
 end
@@ -160,11 +160,11 @@ local function pull(player: Player, hit: boolean)
 		release("Loin")
 		return
 	end
-	local now = os.clock()
-	if now - lastPull < G.Intervalle or now < pauseUntil then
-		return -- trop vite, ou moteur encore étouffé
+	if os.clock() < readyAt then
+		remote:FireClient(player, "Compte", hits) -- trop vite : son QTE se recale
+		return
 	end
-	lastPull = now
+	readyAt += if hit then G.Intervalle else G.Pause * 0.8
 	if hit then
 		hits += 1
 		Son.play("GenerateurTirage", starter, S.GenerateurTirage, S.GenerateurDistance, 0.9 + 0.08 * hits)
@@ -175,7 +175,6 @@ local function pull(player: Player, hit: boolean)
 		end
 	else
 		hits = 0
-		pauseUntil = now + G.Pause
 		Son.play("GenerateurRate", starter, S.GenerateurRate, S.GenerateurDistance)
 		NoiseService.Emit(starter.Position, G.BruitRate, 1)
 		if generator then

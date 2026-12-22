@@ -8,8 +8,16 @@
 	    `height` de haut : on enjambe les flaques, pas les lits). La couche « solide » marque
 	    les obstacles eux-mêmes (pour ne jamais rattacher un point de l'autre côté d'un mur).
 	  NavGrid.lineFree(grille, a, b) → vrai si Moui peut aller tout droit de a à b.
-	  NavGrid.snap(grille, p, distance) → p, ou le point libre le plus proche (sans traverser
-	    de mur), ou nil.
+	  NavGrid.reach(grille, a, b) → pareil, même si a frôle un mur (élan pris dans un virage) :
+	    les premiers studs peuvent être sur des cases bloquées, jamais à travers un obstacle.
+	  NavGrid.near(grille, p, distance) → endroits où l'on arrive à pied depuis p sans faire plus
+	    de `distance` studs (un tous les 2 studs) : pas ce qui est derrière un mur.
+	  NavGrid.snap(grille, p, distance, zone?) → p, ou le point libre le plus proche (sans
+	    traverser de mur, sauf si p est dedans), ou nil. `zone` : seulement dans cette zone.
+	  NavGrid.zoneAt(grille, p) → numéro de la zone libre où se trouve p (0 : bloqué, dehors).
+	  NavGrid.join(fine, grille, zone, p, distance) → chemin de p jusqu'à la zone `zone` de
+	    `grille` à travers une grille plus fine (moins de rayon) : { point de départ, …, point de la
+	    zone }, ou nil. Pour se faufiler entre deux lits.
 	  NavGrid.findPath(grille, départ, but) → points à suivre (le dernier est le but), ou nil.
 	    A* sur 8 directions (jamais en coupant un coin), puis lissage : on ne garde que les
 	    points où il faut tourner. Les zones fermées (intérieur d'une cage) sont repérées à
@@ -17,7 +25,6 @@
 	  NavGrid.field(grille, but) / NavGrid.followField(grille, carte, départ) : pour un but
 	    fixe (dépôt d'une cage, point de ronde), une carte des distances calculée une fois,
 	    puis un chemin depuis n'importe où sans recherche.
-	  NavGrid.advance(grille, points, n, position, rayon) → le point à viser (suivi du chemin).
 
 	Les positions sont des Vector3 ; seuls X et Z comptent (Y est recopié).
 	Une grille par étage (Moui/NavMap les relie par les escaliers) : `floor` est la hauteur
@@ -251,10 +258,29 @@ function NavGrid.lineFree(grid: Grid, a: Vector3, b: Vector3): boolean
 	return segmentFree(grid, grid.blocked, a.X, a.Z, b.X, b.Z, 0)
 end
 
-function NavGrid.snap(grid: Grid, p: Vector3, distance: number): Vector3?
-	if NavGrid.isFree(grid, p) then
+local LEAVE = 2 -- studs, au plus, pour sortir d'une case bloquée
+
+function NavGrid.reach(grid: Grid, a: Vector3, b: Vector3): boolean
+	if NavGrid.isFree(grid, a) then
+		return NavGrid.lineFree(grid, a, b)
+	end
+	return segmentFree(grid, grid.blocked, a.X, a.Z, b.X, b.Z, LEAVE)
+		and segmentFree(grid, grid.solid, a.X, a.Z, b.X, b.Z, 0)
+end
+
+function NavGrid.zoneAt(grid: Grid, p: Vector3): number
+	local k = index(grid, p.X, p.Z)
+	return if k then buffer.readu16(grid.zone, k * 2) else 0
+end
+
+function NavGrid.snap(grid: Grid, p: Vector3, distance: number, zone: number?): Vector3?
+	local here = NavGrid.zoneAt(grid, p)
+	if here ~= 0 and (zone == nil or here == zone) then
 		return p
 	end
+	-- Dans un mur (ça ne devrait pas arriver) : n'importe quel côté fera l'affaire.
+	local at = index(grid, p.X, p.Z)
+	local inside = at ~= nil and buffer.readu8(grid.solid, at) ~= 0
 	local cell = grid.cell
 	local ci = math.floor((p.X - grid.x1) / cell)
 	local cj = math.floor((p.Z - grid.z1) / cell)
@@ -263,10 +289,11 @@ function NavGrid.snap(grid: Grid, p: Vector3, distance: number): Vector3?
 	for j = math.max(0, cj - r), math.min(grid.nz - 1, cj + r) do
 		for i = math.max(0, ci - r), math.min(grid.nx - 1, ci + r) do
 			local k = j * grid.nx + i
-			if buffer.readu8(grid.blocked, k) == 0 then
+			local z = buffer.readu16(grid.zone, k * 2)
+			if z ~= 0 and (zone == nil or z == zone) then
 				local cx, cz = centerOf(grid, k)
 				local d = (cx - p.X) ^ 2 + (cz - p.Z) ^ 2
-				if d < bestD and segmentFree(grid, grid.solid, p.X, p.Z, cx, cz, cell * 0.75) then
+				if d < bestD and (inside or segmentFree(grid, grid.solid, p.X, p.Z, cx, cz, cell * 0.75)) then
 					best, bestD = k, d
 				end
 			end
@@ -277,6 +304,48 @@ function NavGrid.snap(grid: Grid, p: Vector3, distance: number): Vector3?
 	end
 	local cx, cz = centerOf(grid, best)
 	return Vector3.new(cx, p.Y, cz)
+end
+
+function NavGrid.near(grid: Grid, p: Vector3, distance: number): { Vector3 }
+	local start = NavGrid.snap(grid, p, 6)
+	if not start then
+		return {}
+	end
+	local nx, nz = grid.nx, grid.nz
+	local first = index(grid, start.X, start.Z) :: number
+	local reach = distance / grid.cell
+	local every = math.max(1, math.round(2 / grid.cell))
+	local found = {}
+	local queue, dist = { first }, { [first] = 0 }
+	local head = 1
+	while head <= #queue do
+		local k = queue[head]
+		head += 1
+		local d = dist[k]
+		local i, j = k % nx, k // nx
+		if i % every == 0 and j % every == 0 then
+			local x, z = centerOf(grid, k)
+			table.insert(found, Vector3.new(x, p.Y, z))
+		end
+		-- (Largeur d'abord, 4 directions : au plus 1,4 fois plus long qu'en diagonale.)
+		if d + 1 > reach * 1.2 then
+			continue
+		end
+		for _, nk in
+			{
+				if i > 0 then k - 1 else -1,
+				if i < nx - 1 then k + 1 else -1,
+				if j > 0 then k - nx else -1,
+				if j < nz - 1 then k + nx else -1,
+			}
+		do
+			if nk >= 0 and dist[nk] == nil and buffer.readu8(grid.blocked, nk) == 0 then
+				dist[nk] = d + 1
+				table.insert(queue, nk)
+			end
+		end
+	end
+	return found
 end
 
 -- Tas binaire (plus petit f en haut) pour l'A*.
@@ -438,6 +507,52 @@ local function smooth(grid: Grid, from: Vector3, start: Vector3, goal: Vector3, 
 	return result
 end
 
+function NavGrid.join(fine: Grid, grid: Grid, zone: number, p: Vector3, distance: number): { Vector3 }?
+	local start = NavGrid.snap(fine, p, 4)
+	if not start then
+		return nil
+	end
+	local nx, nz = fine.nx, fine.nz
+	local first = index(fine, start.X, start.Z) :: number
+	local reach = distance / fine.cell
+	local from, dist = { [first] = first }, { [first] = 0 }
+	local queue = { first }
+	local head = 1
+	while head <= #queue do
+		local k = queue[head]
+		head += 1
+		-- (Mêmes cases dans les deux grilles : même taille, même origine.)
+		if buffer.readu16(grid.zone, k * 2) == zone then
+			local cells = { k }
+			while from[k] ~= k do
+				k = from[k]
+				table.insert(cells, 1, k)
+			end
+			local x, z = centerOf(fine, cells[#cells])
+			return smooth(fine, start, start, Vector3.new(x, p.Y, z), cells)
+		end
+		local d = dist[k]
+		if d >= reach then
+			continue
+		end
+		local i, j = k % nx, k // nx
+		for _, nk in
+			{
+				if i > 0 then k - 1 else -1,
+				if i < nx - 1 then k + 1 else -1,
+				if j > 0 then k - nx else -1,
+				if j < nz - 1 then k + nx else -1,
+			}
+		do
+			if nk >= 0 and dist[nk] == nil and buffer.readu8(fine.blocked, nk) == 0 then
+				dist[nk], from[nk] = d + 1, k
+				table.insert(queue, nk)
+			end
+		end
+	end
+	return nil
+end
+
 function NavGrid.findPath(grid: Grid, from: Vector3, to: Vector3): { Vector3 }?
 	local start = NavGrid.snap(grid, from, 4)
 	local goal = NavGrid.snap(grid, to, 6)
@@ -593,38 +708,6 @@ function NavGrid.followField(grid: Grid, field: Field, from: Vector3): { Vector3
 		table.insert(cells, k)
 	end
 	return nil
-end
-
--- Suivi d'un chemin, à chaque image : le point à viser depuis `position` et son numéro.
--- On passe au point suivant dès que la ligne droite jusqu'à lui est libre (à moins de
--- `reached` studs du point visé, ou plus tôt), sinon une fois le point atteint : jamais en
--- coupant un coin. nil : arrivé au bout.
-function NavGrid.advance(
-	grid: Grid,
-	points: { Vector3 },
-	index: number,
-	position: Vector3,
-	reached: number
-): (Vector3?, number)
-	local target = points[index]
-	while target do
-		local distance = Vector3.new(target.X - position.X, 0, target.Z - position.Z).Magnitude
-		local after = points[index + 1]
-		local onward = after == nil or distance < 0.3 or NavGrid.lineFree(grid, position, after)
-		if distance >= reached or not onward then
-			break
-		end
-		index += 1
-		target = points[index]
-	end
-	if not target then
-		return nil, index
-	end
-	local after = points[index + 1]
-	if after and NavGrid.lineFree(grid, position, after) then
-		return after, index + 1
-	end
-	return target, index
 end
 
 return NavGrid
