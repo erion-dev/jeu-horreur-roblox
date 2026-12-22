@@ -949,6 +949,15 @@ function MouiService.Daze(seconds: number)
 	end
 end
 
+-- Il arrête sa traque et ne cherche personne pendant `seconds` secondes (0 : il redevient
+-- lui-même tout de suite). Contrairement à Daze, remplace la durée en cours.
+function MouiService.Calm(seconds: number)
+	huntUntil = 0
+	if brain then
+		brain.ignore = math.max(seconds, 0)
+	end
+end
+
 -- Boutique (médaille porte-bonheur) : fn(joueur) rend vrai pour empêcher sa capture (fn
 -- étourdit Moui elle-même avec MouiService.Daze).
 function MouiService.SetGuard(fn: (Player) -> boolean)
