@@ -10,7 +10,7 @@
 	    milieu d'une volée, il finit de monter ou de descendre ;
 	  - en suivant ces chemins, son corps ne touche jamais un mur ni un meuble de son étage :
 	    on mesure la vraie distance aux pièces tout le long de chaque segment, et le long de
-	    sa marche simulée (NavMap.advance à chaque image, comme en jeu ; sur les marches, sa
+	    sa marche simulée (Marche, avec son élan, comme en jeu ; sur les marches, sa
 	    hauteur suit la rampe) ;
 	  - collé à un mur, il s'en décolle d'abord ; un but hors de l'internat n'a pas de chemin ;
 	  - temps de calcul d'un chemin.
@@ -430,6 +430,57 @@ do
 	check("fouille : tous à côté, à pied", far <= C.SearchRadius * 1.3, `{far}`)
 end
 
+-- Un joueur est plus mince que Moui : où qu'il se réfugie (entre deux lits, au fond d'une réserve),
+-- Moui s'approche assez pour l'attraper.
+do
+	local safe, tried, narrow = {}, 0, 0
+	for level, l in options.levels do
+		local mine = map.grids[level]
+		local player = NavGrid.build(descendants, {
+			bounds = l.bounds or options.bounds,
+			cell = C.NavCell,
+			radius = 1.1,
+			height = 5,
+			floor = l.y,
+			voids = l.voids,
+		})
+		local main = map.main[level]
+		local zone, home = nil, nil
+		for _, r in Plan.Patrol do
+			if (r[3] or 1) == level then
+				home = r
+				zone = NavGrid.zoneAt(player, Vector3.new(r[1], l.y, r[2]))
+				break
+			end
+		end
+		for j = 0, player.nz - 1, 3 do
+			for i = 0, player.nx - 1, 3 do
+				if buffer.readu16(player.zone, (j * player.nx + i) * 2) ~= zone then
+					continue
+				end
+				tried += 1
+				local p = Vector3.new(player.x1 + (i + 0.5) * player.cell, l.y, player.z1 + (j + 0.5) * player.cell)
+				if NavGrid.snap(mine, p, C.CatchRange - 1, main) then
+					continue
+				end
+				narrow += 1
+				local start = Vector3.new(home[1], l.y, home[2])
+				local path = NavMap.findPath(map, start, p)
+				local gap = if path then (path[#path] - p).Magnitude else math.huge
+				if gap > C.CatchRange - 0.5 then
+					table.insert(safe, `{label(p)} ({math.round(gap * 10) / 10})`)
+				end
+			end
+		end
+	end
+	check(
+		"aucun recoin où Moui n'attrape personne",
+		#safe == 0,
+		`{#safe} : {table.concat(safe, " ; ", 1, math.min(12, #safe))}`
+	)
+	print(`Recoins : {tried} endroits de joueur, {narrow} où il doit se faufiler.`)
+end
+
 -- Longueur d'un chemin : celle du chemin qu'il suit, avec ou sans carte des distances.
 do
 	local a, b = v(-60, -24), v(-60, -24, 2)
@@ -450,8 +501,16 @@ do
 	local walls = {}
 	for _, part in ground do
 		local cf, size = part.CFrame, part.Size
-		local ex = (math.abs(cf.RightVector.X) * size.X + math.abs(cf.UpVector.X) * size.Y + math.abs(cf.LookVector.X) * size.Z) / 2
-		local ez = (math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z) / 2
+		local ex = (
+			math.abs(cf.RightVector.X) * size.X
+			+ math.abs(cf.UpVector.X) * size.Y
+			+ math.abs(cf.LookVector.X) * size.Z
+		) / 2
+		local ez = (
+			math.abs(cf.RightVector.Z) * size.X
+			+ math.abs(cf.UpVector.Z) * size.Y
+			+ math.abs(cf.LookVector.Z) * size.Z
+		) / 2
 		if part.Name == "Mur" then
 			table.insert(walls, part.Name)
 		end
@@ -511,7 +570,11 @@ do
 			end
 		end
 	end
-	check("un sol sous chacun de ses pas", #holes == 0, `{#holes} trous : {table.concat(holes, " ; ", 1, math.min(6, #holes))}`)
+	check(
+		"un sol sous chacun de ses pas",
+		#holes == 0,
+		`{#holes} trous : {table.concat(holes, " ; ", 1, math.min(6, #holes))}`
+	)
 	check("aucun mur parmi les sols", #walls == 0, tostring(#walls))
 	print(`Sols : {#ground} pièces sous {cells} cases.`)
 end

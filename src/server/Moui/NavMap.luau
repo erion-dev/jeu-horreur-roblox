@@ -239,8 +239,9 @@ local function zoneOf(map: Map, level: number): number?
 end
 
 local CLOSE_BY = 3 -- un but à moins de ça de la grille : on s'arrête là, inutile de se faufiler
-local JOIN = 16 -- studs, au plus, à se faufiler
+local JOIN = 40 -- studs, au plus, à se faufiler (le passage derrière les tables du réfectoire)
 local RUSH = 10 -- studs : but tout près, il y va tout droit en se faufilant
+local TUNNEL = 30 -- la même chose quand il est déjà dans un passage étroit
 
 -- Raccord de p à la grille de son étage : { …, point de la zone principale } (p exclu s'il y est
 -- déjà : la liste ne contient que p), ou nil. Pas pour un point sur un escalier.
@@ -266,7 +267,12 @@ local function join(map: Map, p: Vector3): { Vector3 }?
 end
 
 function NavMap.straight(map: Map, from: Vector3, to: Vector3): { Vector3 }?
-	if NavMap.reach(map, from, to) or (flat(from, to) < RUSH and NavMap.squeeze(map, from, to)) then
+	if NavMap.reach(map, from, to) then
+		return { to }
+	end
+	local here = NavMap.levelOf(map, from.Y)
+	local inTunnel = map.main[here] ~= 0 and map.nav.zoneAt(map.grids[here], from) ~= map.main[here]
+	if flat(from, to) < (if inTunnel then TUNNEL else RUSH) and NavMap.squeeze(map, from, to) then
 		return { to }
 	end
 	if NavMap.stairAt(map, to) then

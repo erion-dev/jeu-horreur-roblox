@@ -55,7 +55,7 @@ REPÈRES TECHNIQUES
 - Outils (Rokit, voir `rokit.toml`) : `rojo serve` pour la synchro Studio,
   `selene src` (lint ; dans le cloud, `selene` ne peut pas télécharger l'API de Roblox à
   cause du certificat du proxy), `tools/format.sh` (StyLua), `tools/test.sh` (tous les tests
-  Lune de `dev/tests`). Vérification des types : `rojo sourcemap default.project.json
+  Lune de `dev/tests`, 4 à la fois ; seuls les échecs s'affichent). Vérification des types : `rojo sourcemap default.project.json
   -o sourcemap.json` puis `luau-lsp analyze --definitions=globalTypes.d.luau
   --sourcemap=sourcemap.json src` (binaire GitHub JohnnyMorganz/luau-lsp, définitions
   `scripts/globalTypes.d.luau` du même dépôt).
@@ -113,19 +113,29 @@ REPÈRES TECHNIQUES
   sinon le client renvoie son ancienne position et le prisonnier reste dehors ; un gardien
   (`Config.Cage.Guard*`) remet dans sa cage un prisonnier qui en est sorti ; point de
   dépôt = attachement `Depot` du socle, posé par `Builder:cage`, que `map.test.luau` vérifie
-  accessible avec le rayon de chemin de Moui). En portant un joueur, bloqué, Moui se décale
-  (`openSpot`) puis enferme le joueur directement (`Config.Moui.Carry*`).
+  accessible avec le rayon de chemin de Moui). `CageService.Reserve(joueur, départ, distance)`
+  prend la cage la plus proche à pied (`MouiService.Walk`, `Config.Moui.CarryDetour`) ; après une
+  évasion, `MouiService.Spare(joueur, s)` empêche de le reprendre aussitôt. Trajet trop long
+  (`CarryMargin`, `CarryTimeout`) : Moui enferme le joueur directement.
   Déplacements de Moui : `src/server/Moui/NavGrid.luau` (pur, sans require), une grille
   construite d'après les vraies pièces de `workspace.Internat` (son centre reste à
   `Config.Moui.NavRadius` des murs et meubles ; options `floor` et `voids` pour un étage
   et ses trémies), et `src/server/Moui/NavMap.luau` (pur : une grille par étage reliée par
   les escaliers, `NavMap.build(NavGrid, pièces, MapService.GetNavigation() + réglages)`,
-  `findPath`, `field`, `followField`, `advance`, `lineFree`, `stairAt`). Ligne droite si elle
+  `findPath`, `field`, `followField`, `straight`, `reach`, `lineFree`, `stairAt`, `distance` = longueur
+  à pied, `near` = endroits atteignables autour, `ground` = pièces de sol). Ligne droite si elle
   est libre (sur un escalier : seulement le long de son axe), sinon A* (cartes des
-  distances précalculées pour les dépôts des cages et la ronde), suivi à chaque image par
-  `NavMap.advance`. Plus de PathfindingService (ses chemins frôlaient les murs). Le test
-  `dev/tests/nav.test.luau` simule la marche de Moui (en montant les marches) et mesure sa
-  vraie distance aux pièces. Les positions données à Moui sont au sol de leur étage
+  distances précalculées pour les dépôts des cages et la ronde). Une deuxième grille plus fine
+  (`Config.Moui.NavTight`) ne sert que dans les endroits étroits (derniers studs vers un joueur entre
+  deux meubles). Suivi image par image par `src/server/Moui/Marche.luau` (pur : `follow`, `step` →
+  direction pour `Humanoid:Move`, `blocked`, `lost`, `ahead`) : JAMAIS `Humanoid:MoveTo`, qui s'arrête
+  à 1 stud du point (il restait planté à chaque virage). Moui (groupe de collision « Moui ») ne
+  touche que le groupe « Sol » (`NavMap.ground`). Distances de `Brain` : toujours à pied
+  (`brain.walk`, `brain.around`), jamais à vol d'oiseau. Si `[MouiService] Moui bloqué en (…)`
+  apparaît dans la console du serveur (F9), c'est un cas que les tests ne voient pas. Plus de
+  PathfindingService (ses chemins frôlaient les murs). Tests : `nav.test.luau` (marche simulée avec
+  élan, vraie distance aux pièces, aucun recoin hors d'atteinte, un sol partout),
+  `captures.test.luau` (chaque trajet vers une cage), `poursuite.test.luau` (poursuites). Les positions données à Moui sont au sol de leur étage
   (`MapService.FloorAt`). Attribut
   `Etat` du Player : nil, « Emporte », « Prisonnier », « Sorti » ou « Attente » (au
   parloir). RemoteEvents de
@@ -617,7 +627,8 @@ REPÈRES TECHNIQUES
   `entrer`, `commencer`, `faire`, `attraper`, `enCage` ; `sim:run(s)`, `sim:press`,
   `sim.errors`). Toute nouvelle mécanique y est jouée : `partie.test.luau` (partie complète),
   `mecaniques.test.luau` (serveur), `client.test.luau` (client et serveur). Simplifiés :
-  physique, sons, mise en page ; les modèles 3D n'y chargent pas.
+  physique, sons, mise en page ; les modèles 3D n'y chargent pas. `Humanoid:MoveTo` s'y arrête à
+  1 stud du point et la marche a de l'élan, comme dans Roblox ; les groupes de collision comptent.
 - Extincteurs (`Config.Extincteur`) : `Shared/Extincteur.luau` (pur : modèle, cône du jet,
   nuage), places `PlaceExtincteur`, `ExtincteurService` (invite `ExtincteurInvite`, attribut du
   Player `ExtincteurEnMain`, RemoteEvent `Remotes.Extincteur` « Vaporiser » → « Jet »),
@@ -639,6 +650,11 @@ REPÈRES TECHNIQUES
   `LampeCouleur`), `Builder:honourBoard` (étiquette `TableauHonneur`, invite
   `BulletinInvite`), `Ui/BulletinView`, `BulletinController`. Les récompenses ne changent que
   l'apparence.
+- Épreuves d'adresse (serrure, groupe électrogène) : le serveur compte les coups et vérifie le
+  rythme depuis le début de l'épreuve, jamais l'écart entre deux messages (le réseau en livre
+  parfois deux d'un coup). Coup refusé = « Compte » + n vers le client, qui se recale
+  (`Qte.sync`) ; sans réponse après le dernier coup, l'épreuve repart. `Qte.MinTravel` : temps
+  minimal avant la zone suivante.
 - Signaux (`Config.Signal`) : `Shared/Signaux.luau` (pur : `pick`, `allow`), `SignalService`
   (RemoteEvent `Remotes.Signal` ; le serveur choisit ce qui est montré), `Ui/SignalView`,
   `SignalController`. Nouvel objet du jeu à montrer : un genre dans `Config.Signal.Genres`.

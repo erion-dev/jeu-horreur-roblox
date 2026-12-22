@@ -371,6 +371,33 @@ do
 	)
 end
 
+-- ------------------------------------------------------------------- groupe électrogène
+do
+	local PowerService = jeu:service("PowerService")
+	local G = sim:config().Generateur
+	local dora = jeu:entrer("Dora")
+	dora:SetAttribute("Etat", nil)
+	PowerService.Cut()
+	sim:run(0.5)
+	local start = jeu:invite("GenerateurInvite")
+	check("coupure : on peut le relancer", start ~= nil and not PowerService.IsOn())
+	jeu:faire(dora, start)
+	check("le QTE s'ouvre", sim:received(dora, "Generateur", "Ouvrir") ~= nil)
+	sim:send(dora, "Generateur", "Tirer", true)
+	for _ = 1, G.Tirages do
+		sim:send(dora, "Generateur", "Tirer", true)
+	end
+	check("pas plus vite que la main", not PowerService.IsOn())
+	check("son QTE se recale", sim:received(dora, "Generateur", "Compte") ~= nil)
+	-- Une connexion qui hoquette livre les tirages d'un seul bloc : ils comptent quand même.
+	sim:run(G.Intervalle * (G.Tirages + 1))
+	for _ = 1, G.Tirages do
+		sim:send(dora, "Generateur", "Tirer", true)
+	end
+	sim:run(0.1)
+	check("le courant revient", PowerService.IsOn())
+end
+
 check("pas d'erreur du jeu", #sim.errors == 0, sim.errors[1])
 
 Check.finish("Mécaniques simulées")

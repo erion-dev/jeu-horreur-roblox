@@ -30,9 +30,9 @@ Enfermé dans un internat lugubre, tu meurs de faim. Ta mission : te faufiler ju
   - Il y a **plusieurs cages** réparties dans l'internat.
   - Moui Barley met les joueurs capturés dans des **cages différentes**, pour rendre les sauvetages plus difficiles.
   - **Capture :** s'il arrive à portée de bras (5 studs) pendant une poursuite, il prend le joueur **sur son épaule** et marche jusqu'à une cage. Pendant ce temps, il ne voit et n'entend plus personne.
-  - **Choix de la cage :** la plus éloignée des autres prisonniers ; pour le premier, la plus proche.
-  - **Trajet jusqu'à la cage :** il suit un chemin calculé loin des murs jusqu'à un **point de dépôt** devant la porte (toujours dégagé des meubles, vérifié par les tests de la carte). Jamais de raccourci en frôlant un mur.
-  - **Déplacements de Moui (partout) :** il se repère sur une carte de navigation construite d'après les vrais murs et meubles de l'internat. Son centre reste toujours à 2,5 studs des obstacles (il passe les portes bien au milieu) et il ne coupe jamais un coin. Il ne longe donc plus les murs. S'il se coince quand même, il se décale puis réessaie ; bloqué près de la cage ou plusieurs fois, il **enferme le joueur directement** : la partie ne reste jamais bloquée. La caméra du joueur emporté ne passe pas à travers les murs.
+  - **Choix de la cage :** la plus proche **à pied** (en comptant les murs et les escaliers). S'il y a déjà un prisonnier, il en prend une plus loin des autres, mais jamais pour plus de **30 studs** de marche en plus.
+  - **Trajet jusqu'à la cage :** il suit un chemin calculé loin des murs jusqu'à un **point de dépôt** devant la porte (toujours dégagé des meubles, vérifié par les tests de la carte). Il marche vite (**14 studs/s**), sans s'arrêter : en moyenne 7 secondes. Une porte fermée sur son chemin cède en **0,4 s** (au lieu de 3 s). Pour sauver un ami, il faut donc agir tout de suite (extincteur) ou le libérer ensuite.
+  - **Déplacements de Moui (partout) :** il se repère sur une carte de navigation construite d'après les vrais murs et meubles de l'internat. Son centre reste toujours à 2,5 studs des obstacles (il passe les portes bien au milieu) et il ne coupe jamais un coin. Il ne longe donc plus les murs. Son corps ne se cogne **qu'au sol** : ni un mur, ni un meuble, ni un objet ne peut le retenir, c'est sa carte qui le guide. Si un joueur se réfugie dans un endroit étroit (entre deux lits, derrière les tables), il se **faufile** pour les derniers pas : aucun recoin de l'internat n'est hors de portée. S'il n'avance plus pendant 0,8 s, ou s'il tourne en rond 3 s, il est remis un peu plus loin sur son chemin ; en dernier recours, il **enferme le joueur directement** : la partie ne reste jamais bloquée. La caméra du joueur emporté ne passe pas à travers les murs.
   - **Dépôt dans la cage :** le serveur pose le prisonnier dans la cage et le **tient immobile 0,6 s**, puis lui rend la main. Avant, il lui rendait la main tout de suite : l'ordinateur du joueur renvoyait son ancienne position (à côté de Moui) et le prisonnier se retrouvait libre dehors, ignoré par Moui. Un **gardien** vérifie aussi 4 fois par seconde que chaque prisonnier est bien dans sa cage, sinon il l'y remet (message « remis dedans » dans la sortie de Studio).
   - **Libérer :** un joueur libre **maintient E** (1,2 s) devant la porte. La porte s'ouvre vers l'extérieur et se referme toute seule 5 s plus tard. Un prisonnier ne peut pas s'ouvrir lui-même. S'il se réinitialise, il réapparaît dans sa cage.
   - Après avoir enfermé quelqu'un, Moui ignore tout le monde pendant 4 s (le temps de fuir).
@@ -81,11 +81,11 @@ Plan de référence : tableau FigJam du plan de l'internat (1er étage et grenie
 Schéma de référence : section « IA de Moui Barley » du tableau FigJam du plan. Réglages dans `Config.Moui`.
 
 - **Début de partie :** la cinématique de son réveil (voir ci-dessous). Ensuite, pendant 25 s, il se dirige vers le joueur libre le plus proche (pas caché), à 12 studs/s, comme s'il l'entendait : il « part à notre poursuite ». Dès qu'il voit quelqu'un, il redevient normal (repéré, poursuite…), sinon il reprend sa ronde au bout des 25 s. Sans la cinématique (`Config.Cinematique.Actif = false`), il attend 15 s dans l'infirmerie.
-- **Ronde (vitesse 7) :** il marche de point en point, au hasard parmi les 3 plus proches qu'il n'a pas visités récemment.
+- **Ronde (vitesse 7) :** il marche de point en point, au hasard parmi les plus proches **à pied** qu'il n'a pas visités récemment. Il évite les demi-tours et ne fait pas le grand tour du bâtiment pour un point qui est juste derrière un mur.
 - **Alerte (10) :** il entend un bruit et va voir. Un mur entre lui et le bruit divise la distance d'écoute par deux. Les prisonniers ne l'attirent pas.
 - **Repéré (0) :** il voit un joueur : il s'arrête, se tourne vers lui et crie pendant 0,8 s (le temps de réagir).
 - **Poursuite (16) :** plus rapide qu'un joueur qui marche (12), moins qu'un joueur qui court (21) : il faut gérer son endurance. S'il te perd de vue, il suit encore ta piste 2,5 s, puis va au dernier endroit où il t'a vu.
-- **Fouille (8) :** il cherche autour de ce dernier endroit pendant 8 s, puis reprend sa ronde.
+- **Fouille (8) :** il cherche autour de ce dernier endroit pendant 8 s, puis reprend sa ronde. Il ne va qu'à des endroits vraiment à côté à pied, et jamais deux fois au même.
 - **Vue :** cône de 120° devant lui, 60 studs (90 si ta lampe est allumée, 40 % de moins si tu es accroupi), bloquée par les murs. Il sent aussi un joueur tout proche (7 studs), même dans son dos.
 
 ## Signaux de danger
@@ -325,7 +325,7 @@ Décision du créateur : fermer une porte derrière soi ralentit Moui, qui la d�
 - **Battants :** chaque passage ordinaire (7 de large) a une porte en bois à panneaux moulurés (31 portes). Elles commencent ouvertes, plaquées du côté de la pièce, sans gêner le passage ni traverser un meuble.
 - **E pour fermer / ouvrir.** Debout, on **claque** la porte : on l'entend à 26 studs, donc Moui aussi. **Accroupi**, on la referme doucement (7 studs). On ne peut pas fermer une porte sur quelqu'un.
 - **Fermée**, elle bloque les joueurs, Moui, sa vue, et réduit le bruit comme un mur.
-- **Moui défonce :** quand une porte fermée lui barre le chemin, il s'arrête et la cogne à l'épaule (gros bruit à chaque coup, le battant tremble). Au bout de **3 secondes**, elle cède avec fracas et tombe à plat. Elle reste cassée jusqu'à la partie suivante.
+- **Moui défonce :** quand une porte fermée lui barre le chemin, il s'arrête et la cogne à l'épaule (gros bruit à chaque coup, le battant tremble). Au bout de **3 secondes**, elle cède avec fracas et tombe à plat. Elle reste cassée jusqu'à la partie suivante. S'il porte quelqu'un, un seul coup d'épaule suffit (0,4 s).
 - Stratégie : une porte claquée fait gagner 3 secondes, mais elle s'entend. Accroupi, c'est discret mais lent.
 
 ## Le courant et le groupe électrogène
@@ -528,7 +528,8 @@ Réglages dans `Config.Extincteur`. Jusque-là, on ne pouvait que fuir ou se cac
 Réglages dans `Config.Prison`. Être en cage n'est plus une attente.
 
 - **Taper sur les barreaux** (T) : un vacarme (70 studs) qui attire Moui loin des amis. Toutes les 12 s.
-- **Crocheter sa serrure** (E) avec une **épingle à cheveux** : 4 épingles posées par partie, 2 au plus en poche, gardées en cage. Épreuve d'adresse en 3 coups, de plus en plus serrés ; un raté grince (28 studs), trois ratés cassent l'épingle.
+- **Crocheter sa serrure** (E) avec une **épingle à cheveux** : 4 épingles posées par partie, 2 au plus en poche, gardées en cage. Épreuve d'adresse en 3 coups, de plus en plus serrés ; un raté grince (28 studs), trois ratés cassent l'épingle. Trois coups réussis ouvrent **toujours** la cage : si la connexion hoquette, le serveur et l'écran se remettent d'accord au lieu de rester bloqués.
+- **Après l'évasion :** la porte ne se referme jamais sur quelqu'un encore dans la cage, et Moui ne peut pas le reprendre pendant **3 s**.
 - **Dernière chance** : si tout le monde est en cage mais que quelqu'un a encore une épingle, la défaite attend **30 s**. On peut donc gagner une partie perdue, même seul.
 
 ## Moui apprend
