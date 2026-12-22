@@ -740,6 +740,12 @@ local function furnishGround(b: any)
 	b:shelf(at(72 - IN - 1.05, 11.5, "W"), 5, "Bocaux")
 	b:curtain(at(60.5, 8.4, "N"), 7, 0.5)
 	b:wheelchair(at(55.9, 12.5, "E"))
+	b:object(
+		"Bequilles",
+		at(64.4, 18 - IN - 0.55, "N") * CFrame.Angles(math.rad(-6), 0, 0),
+		Vector3.new(1.1, 4.4, 0.3),
+		C.Bois
+	)
 	b:page(at(60.5, 0.5, "N") * CFrame.Angles(0, math.rad(-31), 0), 0, 5) -- fiche tombée par terre
 
 	-- Hall d'entrée : bancs, panneau d'affichage, loge du concierge, sortie au sud ; le
@@ -754,6 +760,9 @@ local function furnishGround(b: any)
 	b:plant(at(-71, 58.5, "N"))
 	b:plant(at(-76, 33, "N"))
 	b:wardrobe(at(-44 - IN - 1.55, 33.75, "W"))
+	-- Le poste de radio du concierge, resté allumé trop longtemps ; un arrosoir oublié.
+	b:object("Radio", at(-57, 48, "W") * CFrame.new(-2.2, 3.15, 0.1), Vector3.new(1.8, 0.8, 1.2), C.Fonte)
+	b:object("Arrosoir", at(-73.5, 58.6, "N"), Vector3.new(0.8, 0.9, 2), C.Fonte)
 
 	-- Bureau du surveillant (Moui)
 	b:desk(at(-26, 53, "N"))
@@ -782,6 +791,15 @@ local function furnishGround(b: any)
 	b:shelf(at(48 - IN - 1.05, 37, "W"), 10, "Caisses")
 	b:crate(at(40, 58, "N"), 2.4)
 	b:crate(at(43, 57.5, "N"), 1.8)
+	-- Le vaisselier, un bidon de lait, un tonneau ; vaisselle sur l'îlot, un rat le long du mur.
+	b:object("Vaisselier", at(21.9, 30 + IN + 1.4, "S"), Vector3.new(6.7, 7.2, 2.2), C.BoisSombre, true)
+	b:object("Broc", at(26.9, 33.6, "S"), Vector3.new(1.5, 2.1, 1.5), C.Fonte, false, 1.75)
+	b:object("Tonneau", at(45.4, 60, "N"), Vector3.new(2.3, 2.7, 2.3), C.BoisSombre, true)
+	b:object("LampePetrole", at(45.4, 60, "N") * CFrame.new(0, 2.7, 0), Vector3.new(0.6, 1.6, 0.6), C.Fonte)
+	b:object("Tabouret", at(18, 42.4, "N"), Vector3.new(1.5, 1.6, 1.5), C.Bois, true)
+	b:object("Casserole", at(16, 46, "N") * CFrame.new(4.2, 3.1, 0.2), Vector3.new(0.9, 0.9, 0.9), C.Fonte)
+	b:object("Bouilloire", at(16, 46, "N") * CFrame.new(5.7, 3.1, -0.3), Vector3.new(1, 0.9, 0.8), C.Fonte)
+	b:object("Rat", at(45.6, 44.5, "N"), Vector3.new(0.3, 0.3, 1.4), C.Fonte)
 	b:puddle(10, 40, 3, 2)
 
 	-- Chambre froide : murs en tôle, étagères, carcasses, et la nourriture au fond.
@@ -818,6 +836,7 @@ local function furnishFirst(b: any)
 	b:desk(at(-76, -46, "E"))
 	b:clockSpot(at(-76, -46, "E") * CFrame.new(-2.2, 0, -0.5) * CFrame.Angles(0, math.rad(14), 0), 3.15)
 	b:chair(at(-79.2, -46, "E"))
+	b:object("Microscope", at(-76, -46, "E") * CFrame.new(2.3, 3.15, -0.2), Vector3.new(0.4, 1.2, 0.6), C.Fonte)
 	for _, x in { -68, -60, -46, -38 } do
 		for _, z in { -54, -47, -40 } do
 			b:schoolDesk(at(x, z, "W"))
@@ -894,6 +913,8 @@ local function furnishFirst(b: any)
 		b:bench(at(x, 11, "E"), 8)
 	end
 	b:altar(at(32, 0, "W"))
+	b:object("Calices", at(32, 0, "W") * CFrame.new(0, 3.78, 1.85), Vector3.new(1.1, 0.6, 0.7), C.Laiton)
+	b:object("Statue", at(33, 15, "W"), Vector3.new(3.6, 4.5, 3.6), C.Fonte, true, 0.88)
 	b:page(at(32, 0, "W") * CFrame.new(0, 0, 0.7) * CFrame.Angles(0, math.rad(6), 0), 3.78, 7)
 	b:rug(18, 0, 22, 4)
 	b:portrait(at(36 - IN - 0.1, -10, "W"), 6.5)
@@ -904,6 +925,7 @@ local function furnishFirst(b: any)
 	b:clothesline(at(54, 7, "N"), 16)
 	b:washtub(at(36 + IN + 1.4, -10, "E"))
 	b:washtub(at(36 + IN + 1.4, -4, "E"))
+	b:object("TabouretBas", at(40.5, -7, "W"), Vector3.new(1.6, 1.1, 1.1), C.Bois, true)
 	b:wardrobe(at(72 - IN - 1.55, -9, "W"))
 	b:wardrobe(at(72 - IN - 1.55, 9, "W"))
 	b:shelf(at(44, 18 - IN - 1.05, "N"), 8, "Caisses")
@@ -926,6 +948,9 @@ local function furnishFirst(b: any)
 	b:armchair(at(-72, 56, "N"))
 	b:armchair(at(-64, 56, "N"))
 	b:rug(-66, 46, 12, 14)
+	b:object("Lustre", at(-66, 46, "N") * CFrame.new(0, 12 - 3.4, 0), Vector3.new(1.6, 3.4, 1.6), C.Laiton)
+	b:object("TableBasse", at(-68, 56.4, "N"), Vector3.new(2.5, 1, 2.5), C.BoisSombre, true, 0.62)
+	b:object("Chandeliers", at(-68, 56.4, "N") * CFrame.new(0, 1, 0), Vector3.new(1.2, 0.9, 0.4), C.Laiton)
 	b:wardrobe(at(-84 + IN + 1.55, 34, "E"))
 
 	-- Bureau du directeur : une des places possibles de la clé (sur le bureau).
@@ -937,6 +962,7 @@ local function furnishFirst(b: any)
 	b:cabinet(at(-44 + IN + 1.15, 38, "E"))
 	b:cabinet(at(-44 + IN + 1.15, 41, "E"))
 	b:portrait(at(-26, 62 - IN - 0.1, "N"), 6.8)
+	b:object("LampePetrole", at(-26, 52, "N") * CFrame.new(2.6, 3.15, -0.4), Vector3.new(0.6, 1.6, 0.6), C.Fonte)
 	b:window(at(-15, 62 - IN, "N"))
 	b:armchair(at(-14, 40, "W"))
 	b:rug(-26, 42, 12, 9)
@@ -965,6 +991,15 @@ local function furnishFirst(b: any)
 	b:wardrobe(at(48 + IN + 1.55, 46, "E"))
 	b:armchair(at(78, 38, "W"))
 	b:coatRack(at(80.5, 58, "N"))
+	b:object("Commode", at(75.6, 62 - IN - 1, "N"), Vector3.new(3.1, 3.2, 1.5), C.BoisSombre, true)
+	b:object(
+		"Pendulette",
+		at(75.6, 62 - IN - 1, "N") * CFrame.new(0, 3.2, 0),
+		Vector3.new(1.6, 1.2, 0.8),
+		C.Bois,
+		false,
+		0.8
+	)
 	b:rug(66, 49, 10, 6)
 	b:portrait(at(48 + IN + 0.1, 54, "E"))
 	b:window(at(84 - IN, 46, "W"))
@@ -973,6 +1008,7 @@ end
 -- Grenier : meubles oubliés sous des draps, caisses, une malle (place possible de la clé).
 local function furnishAttic(b: any)
 	local at = b.at
+	local C = b.Colors
 	b:wardrobe(at(20 + IN + 1.55, -40, "E"))
 	b:wardrobe(at(20 + IN + 1.55, -50, "E"))
 	b:bed(at(36, -62 + IN + 3.7, "S"))
@@ -991,6 +1027,18 @@ local function furnishAttic(b: any)
 	b:clockSpot(at(64, -34, "N") * CFrame.Angles(0, math.rad(-30), 0), 2.6)
 	b:crate(at(62, -59, "S"), 2.4)
 	b:puddle(48, -42, 3, 2)
+	-- Un coin de chambre d'enfant : la chaise à bascule face au cheval de bois, le rouet.
+	b:object("ChaiseBascule", at(54, -50, "E"), Vector3.new(2.4, 3.4, 2.9), C.BoisSombre, true)
+	b:object("Cheval", at(57.6, -49.2, "W"), Vector3.new(0.7, 1.4, 1.1), C.Bois)
+	b:object("Rouet", at(48.5, -48.5, "S"), Vector3.new(1.8, 3.6, 3.8), C.BoisSombre, true)
+	b:object("Carton", at(81.6, -38, "S"), Vector3.new(1.7, 1.5, 2.2), C.Bois, true)
+	b:object("Carton", at(34, -33.2, "E"), Vector3.new(1.7, 1.5, 2.2), C.Bois, true)
+	b:object(
+		"Hache",
+		at(62, -59, "S") * CFrame.new(0.2, 4.75, 0) * CFrame.Angles(0, 0, math.rad(180 - 14)),
+		Vector3.new(0.2, 2.2, 0.5),
+		C.Bois
+	)
 	b:window(at(20 + IN, -46, "E"))
 	b:window(at(84 - IN, -46, "W"))
 	b:window(at(44, -62 + IN, "S"))
@@ -1000,17 +1048,22 @@ end
 -- Sous-sol : la chaufferie (chaudière, groupe électrogène, casiers) et la cave (étagères de bocaux).
 local function furnishCellar(b: any)
 	local at = b.at
+	local C = b.Colors
 	-- Chaufferie
 	b:boiler(at(4, 62 - IN - 2.2, "N"))
 	b:generator(at(-8 + IN + 1.35, 41, "E"))
 	b:lockers(at(10, 30 + IN + 1.15, "S"), 2)
 	b:shelf(at(-2, 30 + IN + 1.05, "S"), 6, "Caisses")
 	b:crate(at(15, 58, "N"), 2.2)
+	b:brazier(at(17.2, 50.5, "N"))
 	b:puddle(6, 50, 3, 2)
 	-- Cave
 	b:shelf(at(27, 30 + IN + 1.05, "S"), 10, "Bocaux")
 	b:shelf(at(25.5, 62 - IN - 1.05, "N"), 10, "Bocaux")
 	b:crate(at(23, 36, "N"), 1.8)
+	b:object("Tonneau", at(45.8, 47.4, "E"), Vector3.new(2.3, 2.7, 2.3), C.BoisSombre, true)
+	b:object("Tonneau", at(45.8, 44.9, "N"), Vector3.new(2.3, 2.7, 2.3), C.BoisSombre, true)
+	b:object("Rat", at(43.4, 46, "W") * CFrame.Angles(0, 0.5, 0), Vector3.new(0.3, 0.3, 1.4), C.Fonte)
 end
 
 local FURNISH = { furnishGround, furnishFirst, furnishAttic, furnishCellar }
@@ -1176,11 +1229,22 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	b:portrait(at(x1 + IN + 0.1, -141, "E"), 7)
 	b:portrait(at(x1 + IN + 0.1, -132, "E"), 7)
 	b:armchair(at(x1 + IN + 1.6, -136.5, "E"))
+	b:object("Commode", at(x1 + IN + 1, -141, "E"), Vector3.new(3.1, 3.2, 1.5), b.Colors.BoisSombre, true)
+	b:object(
+		"Pendulette",
+		at(x1 + IN + 1, -141, "E") * CFrame.new(0, 3.2, 0),
+		Vector3.new(1.6, 1.2, 0.8),
+		b.Colors.Bois,
+		false,
+		0.8
+	)
 	b:coatRack(at(x1 + IN + 1.2, P.Front - IN - 1.6, "E"))
 	-- À l'est : le canapé sous les portraits des anciens directeurs, un banc, un fauteuil.
 	b:portrait(at(x2 - IN - 0.1, -148, "W"), 7)
 	b:portrait(at(x2 - IN - 0.1, -134, "W"), 7)
 	b:sofa(at(x2 - IN - 1.35, -141, "W"))
+	b:object("TableBasse", at(27.2, -141, "W"), Vector3.new(4, 1.6, 4), b.Colors.BoisSombre, true)
+	b:object("Radio", at(27.2, -141, "W") * CFrame.new(-0.4, 1.6, 0), Vector3.new(1.8, 0.8, 1.2), b.Colors.Fonte)
 	b:armchair(at(x2 - IN - 1.6, -150.5, "W"))
 	b:bench(at(x2 - IN - 0.8, -121, "W"), 7)
 	-- Fenêtres condamnées des deux côtés.
@@ -1192,6 +1256,14 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 		b:pillar(c[1], c[2], p.Height)
 	end
 	b:rug(0, -142, 14, 30)
+	for _, z in { -145.5, -126 } do
+		b:object(
+			"Lustre",
+			at(0, z, "N") * CFrame.new(0, p.Height - 3.4, 0),
+			Vector3.new(1.6, 3.4, 1.6),
+			b.Colors.Laiton
+		)
+	end
 	for _, s in p.Spawns do
 		b:spawn(s[1], s[2], "S")
 	end

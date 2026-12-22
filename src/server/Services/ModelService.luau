@@ -8,7 +8,7 @@
 	assets/models/decor) : chaque pièce est remise dans le repère du meuble, à sa taille en studs,
 	et reçoit ses textures (couleur, relief, rugosité, métal : SurfaceAppearance du même nom rangée
 	dans ServerStorage.Surfaces, qui vient du fichier du jeu car un script ne peut pas la remplir).
-	Les personnages de HEIGHTS sont seulement remis à leur hauteur.
+	Les personnages de HEIGHTS sont remis à leur hauteur, et habillés de même s'ils ont des textures.
 	Ceux de CLIENT sont aussi copiés dans ReplicatedStorage.ModelesClient : les contrôleurs
 	les montrent chez un seul joueur (la fillette de FrissonController).
 ]]
@@ -44,6 +44,24 @@ local function parts(model: Instance): { BasePart }
 	return list
 end
 
+-- Textures d'un modèle (ServerStorage.Surfaces, écrites par upload_assets.py) sur ses maillages.
+local function dress(list: { BasePart }, name: string)
+	local surfaces = ServerStorage:FindFirstChild("Surfaces")
+	local surface = surfaces and surfaces:FindFirstChild(name)
+	if not surface then
+		return
+	end
+	for _, part in list do
+		if part:IsA("MeshPart") then
+			local old = part:FindFirstChildOfClass("SurfaceAppearance")
+			if old then
+				old:Destroy()
+			end
+			surface:Clone().Parent = part
+		end
+	end
+end
+
 -- Modèle du décor : pièces dans le repère du meuble (à l'origine du monde), inertes, habillées
 -- de leurs textures.
 local function furnish(model: Model, name: string)
@@ -53,8 +71,6 @@ local function furnish(model: Model, name: string)
 	for i, part in list do
 		pieces[i] = { CFrame = part.CFrame, Size = part.Size }
 	end
-	local surfaces = ServerStorage:FindFirstChild("Surfaces")
-	local surface = surfaces and surfaces:FindFirstChild(name)
 	for i, piece in Pose3D.normalize(pieces, sheet.Taille, sheet.Centre) do
 		local part = list[i]
 		part.Anchored = true
@@ -63,14 +79,8 @@ local function furnish(model: Model, name: string)
 		part.CanTouch = false
 		part.Size = piece.Size
 		part.CFrame = piece.CFrame
-		if surface and part:IsA("MeshPart") then
-			local old = part:FindFirstChildOfClass("SurfaceAppearance")
-			if old then
-				old:Destroy()
-			end
-			surface:Clone().Parent = part
-		end
 	end
+	dress(list, name)
 	model.PrimaryPart = nil
 	model.WorldPivot = CFrame.identity
 end
@@ -106,6 +116,7 @@ local function load(name: string, id: number)
 		if size.Y > 0 then
 			model:ScaleTo(model:GetScale() * height / size.Y)
 		end
+		dress(parts(model), name)
 	end
 	model.Parent = folder
 	if CLIENT[name] then

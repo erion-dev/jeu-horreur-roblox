@@ -19,18 +19,18 @@ local Fantome = {}
 Fantome.Bones = { "Racine", "Buste", "Cou", "Tete" }
 -- Os et yeux au repos, en studs, pour la hauteur 4,1 (Config.Frisson.Silhouette.Hauteur).
 Fantome.Rest = {
-	Racine = Vector3.new(0.001, 2.162, 0.037),
-	Buste = Vector3.new(0.001, 2.408, 0.089),
-	Cou = Vector3.new(0.001, 3.371, 0.083),
-	Tete = Vector3.new(0.001, 3.611, -0.038),
+	Racine = Vector3.new(0.032, 2.167, 0.061),
+	Buste = Vector3.new(0.032, 2.414, 0.112),
+	Cou = Vector3.new(0.032, 3.379, 0.107),
+	Tete = Vector3.new(0.032, 3.62, -0.015),
 }
-Fantome.Eyes = { Vector3.new(-0.103, 3.59, -0.302), Vector3.new(0.068, 3.615, -0.315) }
+Fantome.Eyes = { Vector3.new(-0.072, 3.599, -0.28), Vector3.new(0.1, 3.623, -0.292) }
 
 -- Part de la rotation prise par chaque os.
 local SHARE = { Buste = 0.18, Cou = 0.34, Tete = 0.48 }
 Fantome.MaxYaw = math.rad(82) -- au-delà, le cou se tordrait trop
 Fantome.MaxPitch = math.rad(28)
-local RAISE = math.rad(16) -- la tête, baissée au repos, se relève jusqu'à regarder droit devant
+local RAISE = math.rad(24) -- la tête, baissée au repos, se relève jusqu'à regarder droit devant
 
 export type Settings = {
 	Attente: number, -- secondes immobile avant de bouger

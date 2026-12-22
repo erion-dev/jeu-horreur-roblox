@@ -63,7 +63,7 @@ MORPH = [
     ("universal-female-baby-averagemuscle-averageweight", (1 - CHILD) * (1 - THIN)),
     ("universal-female-baby-averagemuscle-minweight", (1 - CHILD) * THIN),
 ]
-MAX_TRIS = {"Peau": 5200, "Chemise": 4600, "Cheveux": 9400, "Yeux": 300}  # 20 000 au plus en tout
+MAX_TRIS = {"Peau": 5200, "Chemise": 5200, "Cheveux": 9400, "Yeux": 300}  # 20 000 au plus en tout
 # Matière (tools/atelier.py), couleur, réglages.
 LOOK = {
     "Peau": ("marbre", (150, 148, 142), {"scale": 0.35, "rough": 0.62, "wear": 0, "dirt": 1.6, "bump": 0.06}),
@@ -271,34 +271,84 @@ class Builder:
         self.faces.extend([[base + i for i in f] for f in faces])
 
 
-def skirt(body, rig, r_top, y_top, y_hem, rng):
-    """Jupe en cloche autour du bassin : anneaux elliptiques de plus en plus larges, plis,
-    ourlet effiloché."""
-    near = body[np.abs(body[:, 1] - y_top) < 0.25]
+def skirt(body, neck, y_top, y_waist, y_hem, rng):
+    """Chemise de nuit ample : elle tombe de la poitrine jusqu'aux mollets sans suivre le corps
+    (fronces en haut, plis qui s'ouvrent vers le bas, ourlet effiloché)."""
+    near = body[(body[:, 1] < y_top + 0.1) & (body[:, 1] > y_waist - 0.4)]
     cx, cz = (near[:, 0].min() + near[:, 0].max()) / 2, (near[:, 2].min() + near[:, 2].max()) / 2
-    rx = (near[:, 0].max() - near[:, 0].min()) / 2 + r_top
-    rz = (near[:, 2].max() - near[:, 2].min()) / 2 + r_top
-    segs, rings = 56, 16
-    folds = [(7, rng.uniform(0, 6.28), 0.05), (13, rng.uniform(0, 6.28), 0.025)]
-    ragged = [1 - rng.uniform(0, 0.07) for _ in range(segs)]
+    rx = (near[:, 0].max() - near[:, 0].min()) / 2 + 0.14
+    rz = (near[:, 2].max() - near[:, 2].min()) / 2 + 0.2
+    segs, rings = 60, 22
+    folds = [(7, rng.uniform(0, 6.28), 0.055), (13, rng.uniform(0, 6.28), 0.03)]
+    ragged = [1 - rng.uniform(0, 0.045) for _ in range(segs)]
+    waist = (y_top - y_waist) / (y_top - y_hem)
     verts, faces = [], []
+    # Empiècement : du col aux aisselles, en couvrant les épaules.
+    ny, nr = neck[1], 0.62
+    yoke = 7
+    for k in range(yoke):
+        t = k / yoke
+        wide, y = t**0.62, ny + (y_top - ny) * t**1.25
+        for j in range(segs):
+            a = 2 * math.pi * j / segs
+            r = 1 + 0.02 * math.sin(26 * a) * t
+            x0, z0 = neck[0] + math.sin(a) * nr, neck[2] + math.cos(a) * nr
+            x1, z1 = cx + math.sin(a) * rx * 0.9 * r, cz + math.cos(a) * rz * 0.9 * r
+            verts.append([x0 + (x1 - x0) * wide, y, z0 + (z1 - z0) * wide])
     for k in range(rings + 1):
         t = k / rings
         for j in range(segs):
             a = 2 * math.pi * j / segs
             tj = t * ragged[j]
             y = y_top + (y_hem - y_top) * tj
-            grow = 1 + 0.62 * tj**1.25
-            wave = 1 + sum(amp * tj * math.sin(n * a + ph) for n, ph, amp in folds)
+            low = max(0.0, (tj - waist) / (1 - waist))
+            grow = (0.9 + 0.1 * min(1.0, t * 6)) * (1 + 0.55 * low**1.15)
+            wave = 1 + sum(amp * (0.25 + 0.75 * tj) * math.sin(n * a + ph) for n, ph, amp in folds)
+            wave += 0.018 * math.sin(26 * a) * (1 - min(1.0, t * 3))  # fronces
             r = grow * wave
             verts.append([cx + math.sin(a) * rx * r, y, cz + math.cos(a) * rz * r])
-    for k in range(rings):
+    for k in range(yoke + rings):
         for j in range(segs):
             a, b = k * segs + j, k * segs + (j + 1) % segs
             c, d = (k + 1) * segs + (j + 1) % segs, (k + 1) * segs + j
             faces.append([a, d, c, b])  # dehors
-            faces.append([a, b, c, d])  # dedans (on voit sous la jupe)
+            if k > yoke + rings // 2:
+                faces.append([a, b, c, d])  # dedans (on voit sous la jupe)
+    # Col rond froncé, posé sur l'empiècement.
+    base = len(verts)
+    for k, (out, drop) in enumerate(((0.0, -0.16), (0.3, 0.0), (0.62, 0.3))):
+        for j in range(segs):
+            a = 2 * math.pi * j / segs
+            r = nr + out + 0.05 * k * math.sin(15 * a)
+            y = ny - drop * 0.8 + 0.06 + 0.04 * k * math.sin(15 * a + 1)
+            verts.append([neck[0] + math.sin(a) * r, y, neck[2] + math.cos(a) * r])
+    for k in range(2):
+        for j in range(segs):
+            a, b = base + k * segs + j, base + k * segs + (j + 1) % segs
+            c, d = base + (k + 1) * segs + (j + 1) % segs, base + (k + 1) * segs + j
+            faces += [[a, d, c, b], [a, b, c, d]]
     return verts, faces
+
+
+def soften(verts, faces, rounds):
+    """Lisse une surface (tissu) : chaque sommet va vers la moyenne de ses voisins ; les bords
+    restent en place."""
+    verts = np.array(verts, float)
+    around, edges = {}, {}
+    for f in faces:
+        for i, v in enumerate(f):
+            w = f[(i + 1) % len(f)]
+            around.setdefault(v, set()).add(w)
+            around.setdefault(w, set()).add(v)
+            key = (min(v, w), max(v, w))
+            edges[key] = edges.get(key, 0) + 1
+    fixed = {v for key, n in edges.items() if n == 1 for v in key}
+    move = [(v, list(near)) for v, near in around.items() if v not in fixed]
+    for _ in range(rounds):
+        old = verts.copy()
+        for v, near in move:
+            verts[v] = old[v] * 0.4 + old[near].mean(0) * 0.6
+    return verts
 
 
 def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
@@ -336,7 +386,7 @@ def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
         rel = root - center
         front = float(np.dot(unit(rel), forward))
         across = float(np.dot(rel, right))
-        if front > 0.2 and abs(across) < 0.62:
+        if front > 0.3 and abs(across) < 0.3:
             continue  # la raie au milieu : les yeux se voient entre les mèches
         normal = unit(rel)
         length = rng.uniform(4.6, 5.6) if front < 0.2 else rng.uniform(3.4, 4.4)
@@ -361,8 +411,13 @@ def hair(rig, body_posed, cap_faces, posed, n_strands, rng):
             if p[1] > shoulders:
                 # Sur la tête et le cou : la mèche reste posée (ni dedans, ni décollée).
                 p = co + unit(away) * margin
-            elif dist < margin:
-                p = co + unit(away) * margin
+            elif dist < margin * 1.4:
+                p = co + unit(away) * margin * 1.4
+            # Devant le visage, les mèches s'écartent : on voit les yeux.
+            rel_p = p - center
+            sideways = float(np.dot(rel_p, right))
+            if np.dot(rel_p, forward) > 0 and p[1] > shoulders and abs(sideways) < 0.52:
+                p = p + right * (math.copysign(0.52, across) - sideways)
             pts.append(p.copy())
             if k > 0:
                 d = unit(pts[-1] - pts[-2])
@@ -476,6 +531,11 @@ def build():
     # Chemise : buste et manches gonflés (manches évasées vers le poignet), jupe.
     gown = Builder()
     shirt_faces = [f for f in body_faces if all(kinds[v] == "corps" for v in f)]
+    arms = ("upperarm", "lowerarm", "shoulder", "clavicle")
+    y_top = rig.place("upperarm01.L", H["upperarm01.L"])[1] - floor - 0.55  # sous les bras
+    shirt_faces = [
+        f for f in shirt_faces if any(main[v].startswith(arms[:2]) or posed[v][1] > y_top - 0.25 for v in f)
+    ]
     _, sf, sused = compact(posed, shirt_faces)
     puffed = []
     for i, v in enumerate(sused):
@@ -487,12 +547,11 @@ def build():
             wrist = rig.place(wrist_b, H[wrist_b])
             t = np.clip(np.dot(posed[v] - elbow, unit(wrist - elbow)) / np.linalg.norm(wrist - elbow), 0, 1)
             extra = 0.22 * t**1.5
-        puffed.append(posed[v] + normals[v] * (0.09 + extra))
-    gown.add(puffed, sf)
+        puffed.append(posed[v] + normals[v] * (0.13 + extra))
+    gown.add(soften(puffed, sf, 14), sf)
     hip = rig.place("upperleg01.L", H["upperleg01.L"])[1] - floor
     knee = rig.place("lowerleg01.L", H["lowerleg01.L"])[1] - floor
     ankle = rig.place("foot.L", H["foot.L"])[1] - floor
-    y_top = hip + 0.9
     y_hem = knee - 0.62 * (knee - ankle)
     # Peau : ce qui dépasse de la chemise (tête, cou, mains, bas des jambes).
     pv, _, _ = compact(posed, body_faces)
@@ -504,13 +563,23 @@ def build():
     ]
     objects = {"Peau": compact(posed, seen)[:2]}
     torso = posed[(kinds == "corps") & np.array([not main[v].startswith(("upperarm", "lowerarm", "shoulder", "clavicle")) for v in range(len(posed))])]
-    gown.add(*skirt(torso, rig, 0.16, y_top, y_hem, rng))
+    neck = rig.place("neck01", H["neck01"]) - np.array([0.0, floor, 0.0]) + np.array([0.0, 0.12, 0.0])
+    # Rien du buste ne se voit : la chemise passe devant, le haut ne garde que les épaules.
+    gown.add(*skirt(torso, neck, y_top, hip + 0.5, y_hem, rng))
     objects["Chemise"] = (gown.verts, gown.faces)
 
     # Cheveux : calotte gonflée et mèches.
     cap = groups["helper-hair"]
     cap_normals = vertex_normals(posed, cap)
     head_center = posed[[i for i, b in enumerate(main) if b == "head"]].mean(0)
+    # Le visage reste découvert (l'aide de MakeHuman passe aussi devant).
+    ahead, above = (rig.R["head"] @ np.array(axis) for axis in ([0.0, 0.0, 1.0], [0.0, 1.0, 0.0]))
+
+    def on_face(f):
+        rel = posed[list(f)].mean(0) - head_center
+        return np.dot(rel, ahead) > 0.15 and np.dot(rel, above) < 0.42
+
+    cap = [f for f in cap if not on_face(f)]
     _, cf, cused = compact(posed, cap)
     lifted = []
     for i, v in enumerate(cused):
@@ -635,7 +704,9 @@ def export(objects, guide):
     made = {name: make_object(a, name, v, f) for name, (v, f) in objects.items()}
     report = {}
     for name, obj in made.items():
+        full = triangles(obj)
         report[name] = limit(obj, MAX_TRIS[name])
+        print(f"{name} : {full} triangles, réduits à {report[name]}", flush=True)
         for p in obj.data.polygons:
             p.use_smooth = True
         # Poids calculés avant la mise à l'échelle (Blender → repère de MakeHuman).
@@ -726,7 +797,8 @@ def bend(arm, turns):
 def preview(folder, arm, only=None):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 48
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
     scene.cycles.device = "CPU"
     scene.render.resolution_x, scene.render.resolution_y = 560, 840
     lo = Vector((1e9, 1e9, 1e9))
@@ -771,7 +843,7 @@ def preview(folder, arm, only=None):
         scene.render.filepath = os.path.join(folder, f"fillette_{name}.png")
         bpy.ops.render.render(write_still=True)
     # La tête tournée vers le joueur (vue de trois quarts, puis de face).
-    bend(arm, {"Buste": (0, 14, 0), "Cou": (8, 24, 0), "Tete": (12, 34, 16)})
+    bend(arm, {"Buste": (0, 14, 0), "Cou": (10, 24, 5), "Tete": (15, 34, 12)})
     for name, yaw, zoom in (("tournee", -72, 1.0), ("tournee_tete", -72, 0.42), ("tournee_corps", 0, 1.0)):
         if only and name not in only:
             continue

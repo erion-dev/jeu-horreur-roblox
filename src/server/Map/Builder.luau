@@ -41,6 +41,7 @@ local C = {
 	Faience = Color3.fromRGB(170, 176, 168),
 	Inox = Color3.fromRGB(150, 154, 156),
 	Fonte = Color3.fromRGB(40, 40, 42),
+	Laiton = Color3.fromRGB(150, 120, 60),
 	Viande = Color3.fromRGB(112, 34, 34),
 	Gras = Color3.fromRGB(196, 170, 140),
 	Carton = Color3.fromRGB(132, 104, 70),
@@ -419,6 +420,17 @@ function Builder:modules(m: Instance, key: string, cf: CFrame, length: number, s
 	for i = 1, n do
 		self:meshSpot(m, key, cf * CFrame.new((i - (n + 1) / 2) * w, 0, 0), true, Vector3.new(w, 0, 0))
 	end
+end
+
+-- Objet fait d'un seul modèle 3D (tools/gen_decor_models.py) : son ébauche est un pavé de sa
+-- taille `size`, posé sur cf (sol, ou dessus d'un meuble). `solid` : il bloque le passage ; sinon
+-- c'est un bibelot qu'on traverse. `scale` agrandit le modèle.
+function Builder:object(key: string, cf: CFrame, size: Vector3, color: Color3, solid: boolean?, scale: number?): Model
+	local m = self:furniture(key)
+	local props = if solid then nil else withDetail()
+	self:box(m, "Corps", cf, size, 0, size.Y / 2, 0, M.WoodPlanks, color, props)
+	self:meshSpot(m, key, cf, true, scale)
+	return m
 end
 
 -- ------------------------------------------------------------------ structure
@@ -2791,6 +2803,32 @@ function Builder:shroud(cf: CFrame, w: number, h: number, d: number)
 	-- Le drap du modèle le plus proche de cette forme, ajusté à la taille du meuble.
 	local key = if h > w then "DrapHaut" elseif w >= 5 then "DrapTable" else "DrapFauteuil"
 	self:meshSpot(m, key, cf, true, Vector3.new(w + 0.4, h, d + 0.4))
+	return m
+end
+
+-- Vieux fût percé où couvent des braises (chaufferie) : une lueur rouge au ras du sol.
+function Builder:brazier(cf: CFrame)
+	local m = self:object("PoeleFonte", cf, Vector3.new(2.7, 4, 2.7), C.Rouille, true)
+	local embers = self:cylinder(
+		m,
+		"Braises",
+		cf,
+		0.2,
+		2.2,
+		0,
+		2.4,
+		0,
+		M.Neon,
+		Color3.fromRGB(190, 62, 18),
+		{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	Builder.keep(embers)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 110, 45)
+	light.Range = 12
+	light.Brightness = 0.9
+	light.Shadows = true
+	light.Parent = embers
 	return m
 end
 

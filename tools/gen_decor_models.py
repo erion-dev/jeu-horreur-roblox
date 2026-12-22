@@ -166,12 +166,14 @@ def freeze(options):
     # Vitres : une fois cuites elles seraient opaques, on voit le cadran ou la flamme sans elles.
     trash = options.get("jette", ("glass", "Glass"))
     out = [i for i, m in enumerate(obj.data.materials) if m and any(t in m.name for t in trash)]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
     if out:
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in out], context="FACES")
-        bm.to_mesh(obj.data)
-        bm.free()
+    # Sommets dédoublés à l'export glTF : on les recolle (sinon chaque triangle est à part).
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bm.to_mesh(obj.data)
+    bm.free()
     used = sorted({p.material_index for p in obj.data.polygons})
     materials = [obj.data.materials[i] for i in used]
     # Une seule matière par nom d'image : on ne garde que celles qui servent.
@@ -309,6 +311,26 @@ def direct(mat, options, tex):
     return out
 
 
+def constant(socket):
+    """Couleur fixe (sRGB) qui multiplie la texture d'une entrée, blanc s'il n'y en a pas."""
+    out = np.ones(3, dtype=np.float32)
+    for _ in range(6):
+        if not socket.is_linked:
+            break
+        node = socket.links[0].from_node
+        if node.type not in ("MIX", "MIX_RGB"):
+            break
+        colors = [i for i in node.inputs if i.type == "RGBA" and i.enabled]
+        for i in colors:
+            if not i.is_linked:
+                out *= np.clip(np.array(i.default_value[:3], dtype=np.float32), 0, 1) ** (1 / 2.2)
+        linked = [i for i in colors if i.is_linked and i.links[0].from_node.type != "VERTEX_COLOR"]
+        if not linked:
+            break
+        socket = linked[0]
+    return out
+
+
 def hook(mat, options):
     """Prépare une matière importée pour la cuisson de l'atelier (nœuds « couleur »...)."""
     tree = mat.node_tree
@@ -332,10 +354,12 @@ def hook(mat, options):
     if found and found[0].name not in done:
         done.add(found[0].name)
         px = grade(pixels(found[0], 2048), options, tint)
-        fresh = make_image(found[0].name + "_teinte", px)
-        for node in tree.nodes:
-            if node.type == "TEX_IMAGE" and node.image == found[0]:
-                node.image = fresh
+        # Reliée directement : l'import la multiplie par une couleur de sommets qu'on a retirée.
+        node, uv = new("ShaderNodeTexImage"), new("ShaderNodeUVMap")
+        node.image = make_image(found[0].name + "_teinte", px * constant(bsdf.inputs["Base Color"]))
+        uv.uv_map = "UVMap"
+        link(uv.outputs[0], node.inputs["Vector"])
+        link(node.outputs[0], bsdf.inputs["Base Color"])
     elif not bsdf.inputs["Base Color"].is_linked:
         c = np.array(bsdf.inputs["Base Color"].default_value[:3], dtype=np.float32)
         srgb = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055)

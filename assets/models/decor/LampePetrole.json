@@ -1,8 +1,8 @@
 {
  "taille": [
-  0.604,
+  0.918,
   2.2,
-  0.604
+  0.918
  ],
  "centre": [
   0.0,
@@ -17,6 +17,6 @@
    "relief": "textures/decor/LampePetrole_1_Relief.jpg"
   }
  },
- "triangles": 5000,
+ "triangles": 4999,
  "credit": "Basé sur \"vintage_oil_lamp\" (Poly Haven), CC0"
 }

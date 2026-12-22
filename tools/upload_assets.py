@@ -155,6 +155,14 @@ for _path in sorted(glob.glob(os.path.join(ASSETS, "models", "decor", "*.json"))
     for _kind, _rel in _maps.items():
         FILES[f"{_key}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_key} ({_kind}).")
 
+# Le fantôme (tools/gen_fantome.py) : personnage à os, donc hors de Modeles.luau, mais habillé lui
+# aussi d'une SurfaceAppearance.
+with open(os.path.join(ASSETS, "models", "Fillette.json"), encoding="utf-8") as _file:
+    PEOPLE = {"Fillette": json.load(_file)}
+for _key, _sheet in PEOPLE.items():
+    for _kind, _rel in _sheet["surfaces"][_key].items():
+        FILES[f"{_key}/{_kind}"] = (_rel, "surface", f"Moui Barley : texture de {_key} ({_kind}).")
+
 # Matériaux des murs, des sols et du dehors (tools/gen_materiaux.py) : MaterialVariant décrits par
 # assets/textures/materiaux/materiaux.json. « defaut » : remplace le matériau de base partout ;
 # sinon seules les pièces qui le nomment (BasePart.MaterialVariant) le portent.
@@ -164,8 +172,6 @@ for _name, _material in MATERIALS.items():
     for _kind, _rel in _material["maps"].items():
         _source = f"Basé sur « {_material['source']} » (Poly Haven), CC0."
         FILES[f"{_name}/{_kind}"] = (_rel, "material", f"Moui Barley : matériau {_name} ({_kind}). {_source}")
-
-
 
 
 def sha256(path):
@@ -293,10 +299,11 @@ def write_models(manifest):
         "",
         "return {",
     ]
-    children = []
     for key, sheet in SHEETS.items():
         size, center = (", ".join(f"{v:g}" for v in sheet[name]) for name in ("taille", "centre"))
         lines.append(f"\t{key} = {{ Taille = v({size}), Centre = v({center}) }},")
+    children = []
+    for key, sheet in {**PEOPLE, **SHEETS}.items():
         maps = next(iter(sheet["surfaces"].values()))
         ids = {SURFACES[kind]: (manifest.get(f"{key}/{kind}") or {}).get("id") for kind in maps}
         if all(ids.values()):
@@ -411,6 +418,12 @@ def main():
             write_models(manifest)
             write_materials(manifest)
             sys.exit(f"Échec pour {len(failures)} fichier(s) (relancer la commande) : {', '.join(failures)}")
+    gone = [key for key in manifest if key not in FILES]
+    if gone:
+        for key in gone:
+            del manifest[key]
+        save_manifest(manifest)
+        print(f"retirés du manifeste (fichiers disparus) : {', '.join(gone)}")
     write_luau(manifest)
     write_models(manifest)
     write_materials(manifest)

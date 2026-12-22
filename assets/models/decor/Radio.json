@@ -1,13 +1,13 @@
 {
  "taille": [
-  1.849,
-  1.401,
-  1.333
+  1.85,
+  1.4,
+  1.331
  ],
  "centre": [
+  -0.0,
   0.0,
-  -0.001,
-  0.001
+  0.0
  ],
  "surfaces": {
   "Radio_1": {
@@ -17,6 +17,6 @@
    "relief": "textures/decor/Radio_1_Relief.jpg"
   }
  },
- "triangles": 12000,
+ "triangles": 11999,
  "credit": "Basé sur \"vintage_radio_transceiver\" (Poly Haven), CC0"
 }
