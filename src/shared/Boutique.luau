@@ -49,6 +49,7 @@ export type Context = {
 	LampePleine: number, -- part de LampeMax au-dessus de laquelle la lampe est « pleine »
 	Reserve: number, -- paquets de piles au plus dans le sac
 	ReveilEnMain: boolean?,
+	ExtincteurEnMain: boolean?,
 	Actifs: { [string]: boolean }?, -- effets en cours (Chaussons, Sels, Medaille ; Plan : équipe)
 	Courant: boolean?, -- attribut « Courant » de workspace (nil = le courant passe)
 	Objectifs: number?, -- choses que le plan montrerait (nil = inconnu)
@@ -226,6 +227,9 @@ function Boutique.usable(config, key: string, ctx: Context): (boolean, string?)
 		end
 		if ctx.ReveilEnMain then
 			return false, "Tu as déjà un réveil en main."
+		end
+		if ctx.ExtincteurEnMain then
+			return false, "Tu as déjà un extincteur en main."
 		end
 	elseif key == "Chaussons" then
 		if ctx.Etat ~= nil then

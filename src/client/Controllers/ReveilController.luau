@@ -123,7 +123,7 @@ local function refreshBinding()
 end
 
 local function refreshPrompts()
-	local full = carrying()
+	local full = carrying() or player:GetAttribute("ExtincteurEnMain") == true
 	for _, prompt in CollectionService:GetTagged("ReveilInvite") do
 		if prompt:IsA("ProximityPrompt") then
 			prompt.Enabled = free()
@@ -239,7 +239,7 @@ function ReveilController.Start()
 		return
 	end
 	remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Reveil") :: RemoteEvent
-	for _, name in { "Etat", "Cache" } do
+	for _, name in { "Etat", "Cache", "ExtincteurEnMain" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshPrompts)
 	end
 	player:GetAttributeChangedSignal("ReveilEnMain"):Connect(onCarry)

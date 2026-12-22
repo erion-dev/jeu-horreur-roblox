@@ -41,6 +41,7 @@ local RunService = game:GetService("RunService")
 local Cinematique = require(ReplicatedStorage.Shared.Cinematique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
+local Extincteur = require(ReplicatedStorage.Shared.Extincteur)
 local Brain = require(script.Parent.Parent:WaitForChild("Moui"):WaitForChild("Brain"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local DoorService = require(script.Parent:WaitForChild("DoorService"))
@@ -123,6 +124,8 @@ local anger = 1
 -- Porte fermée qu'il est en train de défoncer.
 local bash: { door: any, started: number, last: number }? = nil
 local seenAt: { [Player]: number } = {} -- dernière fois que Moui a vu chaque joueur
+local clouds: { Extincteur.Cloud } = {} -- nuages d'extincteur : il n'y voit pas à travers
+local rageUntil = 0 -- fou de rage après un jet d'extincteur : un peu plus rapide
 
 local function groundOf(position: Vector3, height: number): Vector3
 	return Vector3.new(position.X, position.Y - height, position.Z)
@@ -359,7 +362,7 @@ local function sense(position: Vector3): ({ any }, Vector3?)
 				* night().Vue
 			if distance <= range and Brain.inCone(eye, look, hrp.Position, C.SightAngle) then
 				for _, target in targets do
-					if clear(eye, target) then
+					if clear(eye, target) and not Extincteur.blocked(clouds, eye, target, os.clock()) then
 						visible = true
 						break
 					end
@@ -729,6 +732,7 @@ local function think(dt: number)
 			level += 1
 		end
 	end
+	brain.anger = level
 	if level ~= anger then
 		anger = level
 		model:SetAttribute("Colere", anger)
@@ -845,6 +849,9 @@ local function think(dt: number)
 	if hunting and decision.state == "Alerte" then
 		speed = math.max(speed, C.TraqueSpeed)
 	end
+	if now < rageUntil then
+		speed *= Config.Extincteur.Rage
+	end
 	move(position, decision.goal, Difficulte.speed(Config.Difficulte, speed * Config.Colere.Vitesse[anger], night()))
 
 	model:SetAttribute("Etat", decision.state)
@@ -896,6 +903,9 @@ local function begin()
 	end
 	brain:reset()
 	table.clear(seenAt)
+	table.clear(clouds)
+	rageUntil = 0
+	HideService.Forget()
 	stop()
 	stuck = false
 	failedGoal = nil
@@ -956,6 +966,46 @@ function MouiService.Calm(seconds: number)
 	if brain then
 		brain.ignore = math.max(seconds, 0)
 	end
+end
+
+-- Extincteur en pleine figure (ExtincteurService) : il lâche le joueur qu'il emporte, titube
+-- `seconds` secondes sans rien voir ni entendre, puis repart plus vite pendant un moment.
+-- → le joueur lâché, s'il y en avait un ; faux s'il n'est pas réveillé.
+function MouiService.Blind(seconds: number): (boolean, Player?)
+	if not active or CageService.IsDefeated() then
+		return false, nil
+	end
+	local c = carry
+	local dropped = c and c.player
+	releaseCarry(false)
+	if c and c.root.Parent then
+		-- Debout, à côté de lui, du côté où il y a de la place.
+		local ground = mouiGround()
+		local spot = openSpot(ground, ground - root.CFrame.LookVector * 4) or ground
+		local up = c.humanoid.HipHeight + c.root.Size.Y / 2
+		c.root.CFrame = CFrame.new(spot + Vector3.new(0, up, 0)) * root.CFrame.Rotation
+		c.root.AssemblyLinearVelocity = Vector3.zero
+	end
+	bash = nil
+	model:SetAttribute("Defonce", nil)
+	brain:blind(seconds)
+	stop()
+	decision = brain:decide()
+	model:SetAttribute("Etat", "Aveugle")
+	model:SetAttribute("Cible", nil)
+	rageUntil = os.clock() + seconds + Config.Extincteur.RageDuree
+	return true, dropped
+end
+
+-- Nuage opaque pendant `seconds` secondes : Moui ne voit personne à travers.
+function MouiService.AddCloud(position: Vector3, radius: number, seconds: number)
+	local now = os.clock()
+	for i = #clouds, 1, -1 do
+		if now >= clouds[i].Ends then
+			table.remove(clouds, i)
+		end
+	end
+	table.insert(clouds, { Position = position, Radius = radius, Ends = now + seconds })
 end
 
 -- Boutique (médaille porte-bonheur) : fn(joueur) rend vrai pour empêcher sa capture (fn
@@ -1031,6 +1081,14 @@ function MouiService.Start()
 	brain = Brain.new(C, MapService.GetPatrolPoints(), function()
 		return rng:NextNumber()
 	end)
+	-- Cachettes trop connues autour de l'endroit qu'il fouille : il ira y flairer.
+	brain.suspects = function(center: Vector3): { Brain.Check }
+		local list = {}
+		for _, spot in HideService.Suspects(center, C.SearchRadius + 4, C.SniffMax) do
+			table.insert(list, { front = spot.Front, at = spot.Part.Position })
+		end
+		return list
+	end
 	CageService.OnDefeat(begin)
 	begin()
 

@@ -227,6 +227,7 @@ local function context(player: Player): Boutique.Context
 		LampePleine = L.Pleine,
 		Reserve = L.Reserve,
 		ReveilEnMain = player:GetAttribute("ReveilEnMain") == true,
+		ExtincteurEnMain = player:GetAttribute("ExtincteurEnMain") == true,
 		Actifs = {
 			Chaussons = running(player:GetAttribute("Feutre")),
 			Sels = running(player:GetAttribute("Sels")),

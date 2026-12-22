@@ -40,6 +40,7 @@ local params = {
 	carry = 0,
 	bash = 0,
 	blow = 0,
+	blind = 0,
 }
 local state: any = nil -- état en cours, et depuis quand
 local since = 0
@@ -113,6 +114,7 @@ local function update(frame: number)
 	end
 	ease("look", look, 4)
 	ease("sniff", if state == "Fouille" then 1 else 0, 3)
+	ease("blind", if state == "Aveugle" then 1 else 0, 9)
 	ease("carry", if state == "Capture" then 1 else 0, 8)
 	-- Porte qui lui barre le chemin : un coup d'épaule toutes les Config.Porte.Coup secondes.
 	if r.model:GetAttribute("Defonce") then

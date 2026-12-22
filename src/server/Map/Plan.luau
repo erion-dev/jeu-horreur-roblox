@@ -572,6 +572,19 @@ Plan.Piles = {
 	{ 26, 42, 4 }, -- cave
 }
 
+-- Crochets d'extincteur (Builder:extinguisherSpot, ExtincteurService) : { x, z, étage, côté où
+-- il regarde }, sur l'axe d'un mur, dans un passage dégagé.
+Plan.Extincteurs = {
+	{ -8, -18, 1, "N" }, -- couloir nord
+	{ -72, 10, 1, "W" }, -- couloir ouest
+	{ 44, 30, 1, "N" }, -- couloir sud
+	{ -8, 52, 1, "E" }, -- cuisine
+	{ 40, -18, 2, "N" }, -- couloir nord du 1er
+	{ -36, 30, 2, "N" }, -- couloir sud du 1er
+	{ 72, 10, 2, "E" }, -- couloir est du 1er
+	{ -8, 52, 4, "E" }, -- chaufferie
+}
+
 -- Infirmerie : centre du lit de Moui au sol (tête au nord, contre le mur). La cinématique
 -- du réveil (Shared/Cinematique, même point) et le matériel médical s'y rapportent.
 Plan.Infirmerie = { X = 63, Z = -11.5 }
@@ -1373,6 +1386,11 @@ function Plan.build(Builder: any, root: Instance): number
 		for _, spot in Plan.Verres do
 			if spot[3] == i then
 				b:glassSpot(spot[1], spot[2], spot[4], 11, 3)
+			end
+		end
+		for _, spot in Plan.Extincteurs do
+			if spot[3] == i then
+				b:extinguisherSpot(b.at(spot[1], spot[2], spot[4]) * CFrame.new(0, 0, -IN))
 			end
 		end
 		for _, n in Plan.Noisy do

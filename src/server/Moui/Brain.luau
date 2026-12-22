@@ -6,7 +6,12 @@
 	  Alerte     va voir l'endroit d'un bruit
 	  Repere     vient de voir un joueur : s'arrête et crie (RoarTime)
 	  Poursuite  fonce sur le joueur ; s'il le perd de vue, suit encore sa piste (TrackTime)
-	  Fouille    cherche autour du dernier endroit (SearchTime), puis reprend sa ronde
+	  Fouille    cherche autour du dernier endroit (SearchTime), puis reprend sa ronde. Il va
+	             d'abord flairer (SniffTime) devant les cachettes dont il se méfie (`suspects`)
+	  Guet       énervé, il fait parfois semblant de partir après une fouille : quelques pas,
+	             puis il attend sans un bruit (GuetTime) que quelqu'un sorte
+	  Aveugle    aspergé par un extincteur (blind) : il ne voit ni n'entend plus rien, puis
+	             fouille autour de lui
 	  Capture    emporte un joueur jusqu'à une cage (piloté par MouiService)
 
 	MouiService lui donne à chaque instant ce que Moui perçoit (update) et applique la
@@ -29,6 +34,8 @@ export type Decision = {
 	target: any?,
 	face: Vector3?,
 }
+
+export type Check = { front: Vector3, at: Vector3 } -- devant la cachette, et la cachette
 
 local Brain = {}
 Brain.__index = Brain
@@ -81,6 +88,12 @@ function Brain:reset()
 	self.goal = nil :: Vector3?
 	self.ignore = 0
 	self.recent = {}
+	self.anger = 1 -- niveau de colère (MouiService)
+	self.checks = {} :: { Check } -- cachettes à flairer pendant cette fouille
+	self.sniffing = nil :: number? -- depuis combien de temps il flaire celle devant lui
+	self.blindFor = 0
+	self.waiting = nil :: number? -- guet : depuis combien de temps il attend, immobile
+	self.waitFor = 0
 end
 
 function Brain:enter(state: string)
@@ -125,7 +138,36 @@ function Brain:startSearch(center: Vector3)
 	self.center = center
 	self.target = nil
 	self:enter("Fouille")
-	self.goal = self:searchPoint()
+	-- suspects(centre) : cachettes proches dont il se méfie, données par MouiService.
+	self.checks = if self.suspects then self.suspects(center) else {}
+	self.sniffing = nil
+	self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint()
+end
+
+-- MouiService : aspergé en pleine figure, il ne perçoit plus rien pendant `seconds` secondes.
+function Brain:blind(seconds: number)
+	self.target = nil
+	self.goal = nil
+	self.blindFor = seconds
+	self.ignore = math.max(self.ignore, seconds)
+	self:enter("Aveugle")
+end
+
+-- Fin d'une fouille sans personne : il reprend sa ronde, ou fait semblant.
+function Brain:leaveSearch(position: Vector3)
+	local c = self.config
+	local chance = if c.GuetChance then c.GuetChance[self.anger] or 0 else 0
+	if chance > 0 and self.rand() < chance then
+		self:enter("Guet")
+		self.waiting = nil
+		self.waitFor = c.GuetTime[1] + (c.GuetTime[2] - c.GuetTime[1]) * self.rand()
+		local angle = self.rand() * 2 * math.pi
+		self.goal = (self.center or position)
+			+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.SearchRadius * (0.8 + 0.4 * self.rand())
+	else
+		self:enter("Ronde")
+		self.goal = self:nextPatrol(position)
+	end
 end
 
 -- MouiService : Moui vient d'attraper `target` et l'emporte vers `drop` (devant une cage).
@@ -145,12 +187,18 @@ end
 
 function Brain:decide(): Decision
 	local chasing = self.state == "Poursuite" or self.state == "Repere" or self.state == "Capture"
+	local face = if self.state == "Repere" then self.lastSeen else nil
+	if self.state == "Fouille" and self.sniffing and self.checks[1] then
+		face = self.checks[1].at -- le nez sur la cachette
+	elseif self.state == "Guet" and self.waiting then
+		face = self.center -- tourné vers là où il a perdu sa proie
+	end
 	return {
 		state = self.state,
 		goal = self.goal,
 		speed = self.config.Speeds[self.state] or 0,
 		target = if chasing then self.target else nil,
-		face = if self.state == "Repere" then self.lastSeen else nil,
+		face = face,
 	}
 end
 
@@ -160,6 +208,11 @@ function Brain:update(dt: number, input: Input): Decision
 	self.timer += dt
 	self.ignore = math.max(0, self.ignore - dt)
 	if self.state == "Capture" then
+		return self:decide()
+	elseif self.state == "Aveugle" then
+		if self.timer >= self.blindFor then
+			self:startSearch(pos)
+		end
 		return self:decide()
 	end
 
@@ -205,11 +258,38 @@ function Brain:update(dt: number, input: Input): Decision
 			self:startSearch(self.goal or pos)
 		end
 	elseif state == "Fouille" then
-		if self.timer >= c.SearchTime then
-			self:enter("Ronde")
-			self.goal = self:nextPatrol(pos)
+		local check = self.checks[1]
+		if check then
+			-- Une cachette dont il se méfie : il s'y plante et flaire, puis passe à la suite.
+			local sniffing = self.sniffing
+			if sniffing then
+				self.sniffing = sniffing + dt
+			elseif flat(pos, check.front) < 2.5 then
+				self.sniffing = 0
+				self.goal = nil
+			end
+			if (self.sniffing or 0) >= c.SniffTime or input.stuck or self.timer > c.SearchTime * 2 then
+				table.remove(self.checks, 1)
+				self.sniffing = nil
+				self.timer = math.min(self.timer, c.SearchTime * 0.6)
+				self.goal = if self.checks[1] then self.checks[1].front else self:searchPoint()
+			end
+		elseif self.timer >= c.SearchTime then
+			self:leaveSearch(pos)
 		elseif not self.goal or flat(pos, self.goal) < 2.5 or input.stuck then
 			self.goal = self:searchPoint()
+		end
+	elseif state == "Guet" then
+		local waiting = self.waiting
+		if waiting then
+			self.waiting = waiting + dt
+			if waiting + dt >= self.waitFor then
+				self:enter("Ronde")
+				self.goal = self:nextPatrol(pos)
+			end
+		elseif not self.goal or flat(pos, self.goal) < 2.5 or input.stuck or self.timer > 5 then
+			self.waiting = 0
+			self.goal = nil
 		end
 	else
 		if not self.goal or flat(pos, self.goal) < 3 or input.stuck then

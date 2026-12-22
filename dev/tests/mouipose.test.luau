@@ -35,6 +35,7 @@ local POSES = {
 	fouille = params({ look = 1, sniff = 1, time = 2 }),
 	porte_elan = params({ bash = 1, blow = 0.7 }),
 	porte_choc = params({ bash = 1, blow = 0 }),
+	aveugle = params({ blind = 1, time = 0.4 }),
 	emporte = params({ phase = 2, walk = 1, run = 0.3, carry = 1 }),
 }
 

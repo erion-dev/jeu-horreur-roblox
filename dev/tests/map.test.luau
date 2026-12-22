@@ -802,6 +802,53 @@ do
 	end
 end
 
+-- Extincteurs (ExtincteurService) : chaque crochet est contre un mur plein, rien ne traverse
+-- l'extincteur, et le joueur l'atteint.
+do
+	local spots = tagged("PlaceExtincteur")
+	check("places des extincteurs", #spots == #Plan.Extincteurs and #spots >= 6, tostring(#spots))
+	local floors = {}
+	for _, spot in spots do
+		local cf, size = (spot :: BasePart).CFrame, (spot :: BasePart).Size
+		local p = cf.Position
+		local level = Plan.levelAt(p.Y - 3)
+		floors[level] = true
+		local name = `extincteur ({math.round(p.X)}, {math.round(p.Z)}, étage {level})`
+		check(`{name} : dans une pièce`, Plan.roomAt(p.X, p.Z, p.Y) ~= nil)
+		-- Derrière lui (Z local +), un mur ; dans son volume, rien d'autre que son crochet.
+		local wall, hit = {}, nil
+		local box = Builder.aabb(cf, size)
+		for _, part in parts do
+			local q = part :: BasePart
+			local b = boxes[q]
+			if q.Transparency >= 1 or (q.Parent :: Instance).Name == "CrochetExtincteur" then
+				continue
+			end
+			for _, y in { -1.6, 0, 1.6 } do
+				local back = (cf * CFrame.new(0, y, 0.9)).Position
+				local inside = back.X > b[1] and back.X < b[4] and back.Y > b[2] and back.Y < b[5]
+				if inside and back.Z > b[3] and back.Z < b[6] and q.CanCollide then
+					wall[y] = true
+				end
+			end
+			if
+				box[1] + 0.05 < b[4]
+				and box[4] - 0.05 > b[1]
+				and box[2] < b[5]
+				and box[5] > b[2]
+				and box[3] + 0.05 < b[6]
+				and box[6] - 0.05 > b[3]
+			then
+				hit = q
+			end
+		end
+		check(`{name} : contre un mur plein`, wall[-1.6] and wall[0] and wall[1.6] == true)
+		check(`{name} : rien ne le traverse`, hit == nil, if hit then hit:GetFullName() else "")
+		check(`joueur : {name}`, reaches(playerGrids[level], p.X, p.Z, 3))
+	end
+	check("extincteurs sur trois étages", floors[1] and floors[2] and floors[4] == true)
+end
+
 -- Pages de l'internat (NoteService) : une page par texte de Shared/Pages, chacune à plat sur
 -- un meuble ou par terre, dans une pièce, sans rien qui la traverse, à portée du joueur.
 do
@@ -1366,7 +1413,18 @@ do
 	local Habillage = load("src/server/Map/Habillage.luau")
 	-- Places et zones du jeu, avant l'habillage : rien du décor ne doit les toucher.
 	local reserved = {}
-	for _, tag in { "PlacePile", "PlaceProvision", "PlaceCle", "PlaceReveil", "PlaceVerre", "SolBruyant", "Page" } do
+	for _, tag in
+		{
+			"PlacePile",
+			"PlaceProvision",
+			"PlaceCle",
+			"PlaceReveil",
+			"PlaceVerre",
+			"PlaceExtincteur",
+			"SolBruyant",
+			"Page",
+		}
+	do
 		for _, inst in tagged(tag) do
 			local list = if inst:IsA("BasePart") then { inst } else inst:GetDescendants()
 			for _, d in list do

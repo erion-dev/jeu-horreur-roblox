@@ -163,12 +163,14 @@ end
 function Partie:attraper(player: any): boolean
 	local MouiService = self:service("MouiService")
 	MouiService.Calm(0)
-	for _ = 1, 40 do
+	for i = 1, 40 do
 		if player:GetAttribute("Etat") == "Emporte" then
 			break
 		end
 		local feet = self.sim:feet(player)
-		self:placer(feet + Vector3.new(2, 0, 0))
+		-- (d'un côté puis de l'autre : il y a peut-être un mur)
+		local angle = math.floor((i - 1) / 4) * math.pi / 2
+		self:placer(feet + Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2)
 		self.sim:face(player, feet + Vector3.new(-5, 0, 0))
 		self.sim:run(0.5)
 	end

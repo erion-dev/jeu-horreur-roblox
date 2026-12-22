@@ -33,6 +33,8 @@ local BREATH = {
 	Repere = { 0.5, 1.2 },
 	Poursuite = { 1.3, 1.3 },
 	Capture = { 1.1, 1.15 },
+	Aveugle = { 1.4, 1.35 },
+	Guet = { 0, 0.9 }, -- il retient son souffle : seul le cœur du joueur le trahit
 }
 
 type Voice = {
@@ -154,6 +156,9 @@ local function onState(v: Voice, state: string?)
 	elseif state == "Alerte" and now - v.LastGrowl >= GROWL_GAP then
 		v.LastGrowl = now
 		playOnce(v.Growl, S.MouiGrogne, rng:NextNumber(0.95, 1.08))
+	elseif state == "Aveugle" then
+		v.LastScream = now
+		playOnce(v.Scream, S.MouiCri * 0.8, 1.18)
 	elseif state == "Capture" then
 		v.LastGrowl = now
 		playOnce(v.Growl, S.MouiGrogne, 0.8)

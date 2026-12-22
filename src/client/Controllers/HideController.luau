@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MessageController = require(script.Parent.MessageController)
 
 local HideController = {}
 
@@ -216,6 +217,11 @@ local function onCache()
 	local kind = player:GetAttribute("Cache")
 	if typeof(kind) == "string" then
 		enter(kind)
+		if player:GetAttribute("Connue") then
+			MessageController.Note(
+				"Moui commence à connaître cette cachette. S’il s’arrête devant, retiens ton souffle."
+			)
+		end
 	elseif hidden then
 		leave()
 	end

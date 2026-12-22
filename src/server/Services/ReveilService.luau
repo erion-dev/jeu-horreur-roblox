@@ -176,7 +176,7 @@ function pickUp(model: Model, player: Player)
 	if model.Parent ~= folder or model:GetAttribute("Reveil") ~= "Pose" then
 		return
 	end
-	if not free(player) or player:GetAttribute("ReveilEnMain") then
+	if not free(player) or player:GetAttribute("ReveilEnMain") or player:GetAttribute("ExtincteurEnMain") then
 		return
 	end
 	local root = rootOf(player)
@@ -192,7 +192,7 @@ end
 
 -- Boutique (« Réveil remonté ») : un réveil dans la main d'un joueur libre qui n'en tient pas.
 function ReveilService.Give(player: Player): boolean
-	if not free(player) or player:GetAttribute("ReveilEnMain") then
+	if not free(player) or player:GetAttribute("ReveilEnMain") or player:GetAttribute("ExtincteurEnMain") then
 		return false
 	end
 	player:SetAttribute("ReveilEnMain", true)

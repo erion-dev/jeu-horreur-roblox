@@ -121,6 +121,53 @@ local first = d.goal
 d = b:update(0.1, input(patrol[1], { stuck = true }))
 check("but inaccessible remplacé", d.goal ~= first)
 
+-- Fouille : il va d'abord flairer les cachettes dont il se méfie, une par une.
+b = Brain.new(M, patrol, rand)
+local devant, meuble = Vector3.new(6, 0, 0), Vector3.new(9, 3, 0)
+b.suspects = function(center)
+	check("suspectes demandées autour de l'endroit fouillé", center == Vector3.new(0, 0, 0))
+	return { { front = devant, at = meuble } }
+end
+b:startSearch(Vector3.new(0, 0, 0))
+d = b:update(0.1, input(Vector3.new(0, 0, 0)))
+check("fouille : va à la cachette suspecte", d.state == "Fouille" and d.goal == devant)
+pos = devant
+d = b:update(0.1, input(pos))
+d = b:update(0.1, input(pos))
+check("devant : il s'arrête et la regarde", d.goal == nil and d.face == meuble)
+d, pos = walk(b, M.SniffTime + 0.2, pos)
+check("puis il cherche ailleurs", d.state == "Fouille" and d.goal ~= nil and d.face == nil)
+
+-- Guet : énervé, il fait semblant de partir, puis attend sans bouger.
+b = Brain.new(M, patrol, function()
+	return 0.1 -- (sous la chance de guet)
+end)
+b.anger = 1
+b:startSearch(Vector3.new(0, 0, 0))
+d, pos = walk(b, M.SearchTime + 0.3, Vector3.new(0, 0, 0))
+check("calme : il reprend sa ronde", d.state == "Ronde", d.state)
+b.anger = 3
+b:startSearch(Vector3.new(0, 0, 0))
+d, pos = walk(b, M.SearchTime + 0.3, Vector3.new(0, 0, 0))
+check("en colère : il fait semblant de partir", d.state == "Guet" and d.goal ~= nil, d.state)
+d, pos = walk(b, 5.5, pos)
+check("puis il attend, tourné vers sa proie", d.state == "Guet" and d.goal == nil and d.face ~= nil)
+d = b:update(0.1, input(pos, { seen = { { id = "A", position = Vector3.new(3, 0, 0) } } }))
+check("qui sort trop tôt est vu", d.state == "Repere" or d.state == "Poursuite", d.state)
+b:enter("Guet")
+b.waiting, b.waitFor, b.goal = 0, M.GuetTime[2], nil
+d, pos = walk(b, M.GuetTime[2] + 0.3, pos)
+check("il finit par s'en aller", d.state == "Ronde", d.state)
+
+-- Aveuglé : rien vu, rien entendu, immobile ; puis il fouille autour de lui.
+b = Brain.new(M, patrol, rand)
+b:blind(5)
+local tout = { seen = { { id = "A", position = Vector3.new(3, 0, 0) } }, heard = Vector3.new(3, 0, 0) }
+d, pos = walk(b, 4.8, Vector3.new(0, 0, 0), tout)
+check("aveuglé : il ne voit plus personne", d.state == "Aveugle" and d.speed == 0, d.state)
+d = walk(b, 0.6, pos)
+check("il revoit et fouille", d.state == "Fouille", d.state)
+
 -- Sens : cône de vue et portée.
 local eye, look = Vector3.new(0, 7, 0), Vector3.new(0, 0, -1)
 check("devant : vu", Brain.inCone(eye, look, Vector3.new(0, 4, -20), M.SightAngle))

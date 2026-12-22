@@ -34,6 +34,7 @@ export type Params = {
 	carry: number?, -- 0 → 1 victime sur l'épaule gauche
 	bash: number?, -- 0 → 1 il enfonce une porte
 	blow: number?, -- 0 → 1 entre deux coups d'épaule (0 = le choc)
+	blind: number?, -- 0 → 1 aveuglé : un bras devant les yeux, l'autre qui fauche l'air
 }
 
 export type BonePose = { r: { number }, o: { number }? }
@@ -299,6 +300,9 @@ function MouiPose.compute(p: Params): Pose
 	local reach, look, sniff = p.reach or 0, p.look or 0, p.sniff or 0
 	local wind, roar, carry = p.wind or 0, p.roar or 0, p.carry or 0
 	local bash, blow = p.bash or 0, p.blow or 0
+	local blind = p.blind or 0
+	local reel = blind * sin(time * 2.3) -- il titube
+	local swat = blind * sin(time * 4.1) -- le bras libre balaie devant lui
 	local still = 1 - walk
 
 	local waves = {}
@@ -334,7 +338,7 @@ function MouiPose.compute(p: Params): Pose
 	local height = -walk * lerp(DROP.Walk, DROP.Run, run) + walk * lerp(-0.09, 0.16, run) * beat
 	height -= walk * lerp(0.1, 0.06, run) * settle(since)
 	height += 0.03 * still * breath - 0.05 * still
-	height -= 0.5 * wind + 0.22 * roar + 0.22 * sniff + 0.25 * bash + 0.1 * reach
+	height -= 0.5 * wind + 0.22 * roar + 0.22 * sniff + 0.25 * bash + 0.1 * reach + 0.3 * blind
 	local side = walk * lerp(0.2, 0.1, run) * cos(phase) + 0.09 * still * sin(time * 0.55)
 	local forward = -0.12 * reach - 0.35 * roar + 0.3 * wind - 0.85 * hit + 0.35 * arm - 0.15 * sniff
 	bone(
@@ -347,15 +351,23 @@ function MouiPose.compute(p: Params): Pose
 	-- Dos : voûté, penché sur sa proie en courant ; il se ramasse puis se déploie pour crier.
 	bone(
 		"Ventre",
-		-4 * walk - 9 * run - 9 * reach - 14 * wind - 8 * roar - 13 * sniff - 6 * hit - 2.2 * walk * settle(since),
-		9 * look + 17 * hit - 13 * arm,
-		1.5 * shake
+		-4 * walk
+			- 9 * run
+			- 9 * reach
+			- 14 * wind
+			- 8 * roar
+			- 13 * sniff
+			- 6 * hit
+			- 9 * blind
+			- 2.2 * walk * settle(since),
+		9 * look + 17 * hit - 13 * arm + 8 * swat,
+		1.5 * shake + 5 * reel
 	)
 	bone(
 		"Poitrine",
-		1.8 * chest - 3 * run - 5 * reach - 10 * wind + 9 * roar - 6 * sniff,
-		10 * look + 10 * hit - 10 * arm,
-		2 * tic2 * still
+		1.8 * chest - 3 * run - 5 * reach - 10 * wind + 9 * roar - 6 * sniff - 6 * blind,
+		10 * look + 10 * hit - 10 * arm + 10 * swat,
+		2 * tic2 * still + 4 * reel
 	)
 	-- Tête : basse, elle reste braquée devant lui pendant que le corps bouge ; tics ; flair.
 	local nose = sniff * math.max(0, sin(time * 11)) * (if sin(time * 1.1) > 0.2 then 1 else 0)
@@ -407,9 +419,10 @@ function MouiPose.compute(p: Params): Pose
 				- 24 * wind
 				- 27 * roar
 				- 14 * sniff * right
-				+ bash * lerp(18, 34, right),
+				+ bash * lerp(18, 34, right)
+				+ blind * right * 58,
 			s * (-10 * reach - 4 * roar),
-			s * (-5 - 4 * walk + 3 * reach - 21 * roar - 9 * wind) + 3 * shake,
+			s * (-5 - 4 * walk + 3 * reach - 21 * roar - 9 * wind) + 3 * shake + right * (14 * blind + 34 * swat),
 			arms
 		)
 		bone(
@@ -490,6 +503,15 @@ function MouiPose.compute(p: Params): Pose
 		local at = MouiPose.Shoulder + Vector3.new(side, height, forward)
 		MouiPose.armTo(pose, "G", at + Vector3.new(-0.7, 0.1, -1.15), Vector3.new(-1, -0.5, 0.2), carry)
 		MouiPose.hand(pose, "G", lerp(0.2, 0.62, carry))
+	end
+
+	-- Aveuglé : l'avant-bras gauche plaqué devant les yeux.
+	if blind > 0 then
+		local head = frameOf(pose, "Tete")
+		local eyes = head * ((MouiPose.Eyes.G + MouiPose.Eyes.D) / 2 - Rest.Tete)
+		local out = head.Rotation
+		MouiPose.armTo(pose, "G", eyes + out * Vector3.new(0.5, -0.05, -0.55), Vector3.new(-1, -0.35, -0.3), blind)
+		MouiPose.hand(pose, "G", lerp(0.2, 0.8, blind))
 	end
 	return pose
 end

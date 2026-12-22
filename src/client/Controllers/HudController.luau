@@ -38,6 +38,8 @@ local LIT = { [0] = 0, [1] = 1, [2] = 3, [3] = 5 } -- barres allumées par nivea
 -- Avec un réveil en main, une touche de plus (ReveilController).
 local CLOCK_HINT = { Clavier = { "CLIC", "Lancer le réveil" }, Manette = { "R2", "Lancer le réveil" } }
 
+local SPRAY_HINT = { Clavier = { "CLIC", "Vaporiser" }, Manette = { "R2", "Vaporiser" } }
+
 local HINTS = {
 	Clavier = {
 		move = { { "MAJ", "Courir" }, { "C", "S’accroupir" }, { "F", "Lampe torche" } },
@@ -190,6 +192,10 @@ local function update(dt: number)
 		list = table.clone(list)
 		table.insert(list, clock)
 		key ..= "+reveil"
+	elseif not hidden and SPRAY_HINT[kind] and player:GetAttribute("ExtincteurEnMain") then
+		list = table.clone(list)
+		table.insert(list, SPRAY_HINT[kind])
+		key ..= "+extincteur"
 	end
 	HudView.setHints(Kit, view, key, list)
 	local hintGoal = if not free then 0 elseif hidden then 0.9 elseif os.clock() < hintUntil then 1 else 0
@@ -223,12 +229,14 @@ function HudController.Start()
 	player.CharacterAdded:Connect(function()
 		hintUntil = os.clock() + HINT_TIME
 	end)
-	-- Un réveil ramassé : le rappel des touches revient (avec « Lancer le réveil »).
-	player:GetAttributeChangedSignal("ReveilEnMain"):Connect(function()
-		if player:GetAttribute("ReveilEnMain") then
-			hintUntil = os.clock() + HINT_TIME
-		end
-	end)
+	-- Un réveil ou un extincteur en main : le rappel des touches revient (« Lancer le réveil »).
+	for _, name in { "ReveilEnMain", "ExtincteurEnMain" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if player:GetAttribute(name) then
+				hintUntil = os.clock() + HINT_TIME
+			end
+		end)
+	end
 	hintUntil = os.clock() + HINT_TIME
 
 	RunService.RenderStepped:Connect(update)

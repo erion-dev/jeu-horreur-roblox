@@ -23,7 +23,16 @@ Config.Moui = {
 	-- l'entendait) pendant Traque secondes, ou jusqu'à ce qu'il voie quelqu'un.
 	Traque = 25,
 	TraqueSpeed = 12, -- studs par seconde (le joueur qui court lui échappe)
-	Speeds = { Ronde = 7, Alerte = 10, Repere = 0, Poursuite = 16, Fouille = 8, Capture = 11 },
+	Speeds = {
+		Ronde = 7,
+		Alerte = 10,
+		Repere = 0,
+		Poursuite = 16,
+		Fouille = 8,
+		Guet = 6,
+		Aveugle = 0,
+		Capture = 11,
+	},
 	SightRange = 60, -- vue (studs), dans un cône devant lui
 	SightRangeLamp = 90, -- quand ta lampe est allumée
 	CrouchSight = 0.6, -- accroupi : il te voit de moins loin
@@ -35,6 +44,14 @@ Config.Moui = {
 	TrackTime = 2.5, -- il suit encore ta piste quand il ne te voit plus
 	SearchTime = 8, -- fouille avant de reprendre sa ronde
 	SearchRadius = 14, -- rayon de la fouille autour du dernier endroit
+	-- Cachettes trop connues (Config.Cachette.Connue...) : pendant une fouille, il va les
+	-- flairer. Qui retient son souffle pendant qu'il est devant n'est pas trouvé.
+	SniffTime = 1.4, -- secondes devant chaque cachette
+	SniffMax = 2, -- cachettes flairées par fouille, au plus
+	-- Guet : chance, par niveau de colère, de faire semblant de partir après une fouille puis
+	-- d'attendre immobile et muet (secondes, au hasard entre les deux).
+	GuetChance = { 0, 0.4, 0.55 },
+	GuetTime = { 9, 14 },
 	CatchRange = 5, -- distance pour t'attraper
 	IgnoreAfterCapture = 4, -- secondes sans voir personne après avoir enfermé un joueur
 	-- Joueur sur l'épaule : bloqué à moins de CarryNear studs de la cage, ou CarryStuckLimit
@@ -114,6 +131,9 @@ Config.Sons = {
 	HorlogeCoups = 1, -- l'horloge de la galerie qui sonne treize coups (3D)
 	HorlogeDistance = 170,
 	SouffleNuque = 0.9, -- un souffle dans le cou (3D, juste derrière la tête)
+	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
+	ExtincteurJet = 1, -- le jet (3D)
+	ExtincteurDistance = 110,
 }
 
 -- Cages : un coéquipier maintient E pour ouvrir. Tout le monde en cage = défaite.
@@ -169,6 +189,11 @@ Config.Cachette = {
 	WarnRange = 22, -- Moui plus près que ça : « Retiens ton souffle ! »
 	CheckRange = 5, -- Moui ouvre la cachette à cette distance de son devant...
 	BreathMemory = 1.5, -- ...s'il y a entendu respirer il y a moins de tant de secondes
+	-- Moui apprend : une cachette où l'on est entré Connue fois dans la partie (par n'importe
+	-- qui), ou un genre de meuble (lits, casiers, placards) utilisé ConnueGenre fois, et il va
+	-- y flairer pendant ses fouilles.
+	Connue = 2,
+	ConnueGenre = 5,
 	SeenGrace = 0.6, -- il t'a vu (moins de tant de secondes avant) y entrer : il vient te sortir
 	LookYaw = 40, -- on peut tourner la tête de tant de degrés dans la cachette
 	LookPitch = 22,
@@ -220,6 +245,24 @@ Config.Reveil = {
 	Ecrase = 6.5, -- Moui écrase un réveil qui sonne à cette distance (à plat)
 	Reste = 12, -- secondes avant que le réveil cassé disparaisse
 	VolMax = 4, -- secondes de vol au plus (ensuite il est considéré comme tombé)
+}
+
+-- Extincteurs (ExtincteurService) : accrochés aux murs de l'internat, un seul usage. On en
+-- décroche un (E), on vise Moui et on appuie (clic, R2, bouton JET) : aveuglé, il lâche
+-- le joueur qu'il emporte et titube ; le nuage cache tout le monde un moment. Mais ça
+-- s'entend, et il en sort fou de rage.
+Config.Extincteur = {
+	Actif = true,
+	Nombre = 3, -- accrochés à chaque partie, au hasard parmi les places « PlaceExtincteur »
+	Portee = 15, -- studs
+	Angle = 50, -- ouverture du jet (degrés)
+	Aveugle = 5.5, -- secondes sans rien voir ni entendre
+	Rage = 1.12, -- puis sa vitesse est multipliée...
+	RageDuree = 12, -- ...pendant ce temps
+	Bruit = 40, -- rayon où il entend le jet (s'il n'est pas touché)
+	NuageRayon = 6, -- le nuage cache ce qui est derrière et dedans
+	NuageDuree = 7,
+	Delai = 0.6, -- secondes entre le moment où on le décroche et le premier jet
 }
 
 -- Joueur : vitesses en studs par seconde (Roblox par défaut : 16).
@@ -534,7 +577,7 @@ Config.Spectateur = {
 -- Difficulté de la partie, votée au parloir sur le tableau « Quelle nuit ? » (LobbyService,
 -- Shared/Difficulte). Égalité ou aucun vote : Defaut. Chaque niveau multiplie la vitesse, la
 -- vue et l'ouïe de Moui, les paliers de sa colère (plus petit = plus tôt), la durée de la
--- lampe et le délai entre deux coupures de courant ; Piles, Reveils et Verres s'ajoutent
+-- lampe et le délai entre deux coupures de courant ; Piles, Reveils, Extincteurs et Verres s'ajoutent
 -- (ou s'enlèvent) aux nombres normaux (Config.Lampe.Paquets, Config.Reveil.Nombre,
 -- Config.Verre.Nombre).
 Config.Difficulte = {
@@ -553,6 +596,7 @@ Config.Difficulte = {
 			Qte = 1.3, -- zone verte du groupe électrogène plus large
 			Piles = 2,
 			Reveils = 2,
+			Extincteurs = 1,
 			Verres = -1,
 		},
 		Normal = {
@@ -565,6 +609,7 @@ Config.Difficulte = {
 			Qte = 1,
 			Piles = 0,
 			Reveils = 0,
+			Extincteurs = 0,
 			Verres = 0,
 		},
 		Cauchemar = {
@@ -577,6 +622,7 @@ Config.Difficulte = {
 			Qte = 0.8, -- zone verte plus étroite
 			Piles = -2,
 			Reveils = -2,
+			Extincteurs = -1,
 			Verres = 2,
 		},
 	},

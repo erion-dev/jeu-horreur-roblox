@@ -54,6 +54,9 @@ local function itemsOf(p: Player): string
 	if p:GetAttribute("ReveilEnMain") then
 		table.insert(items, "RÉVEIL")
 	end
+	if p:GetAttribute("ExtincteurEnMain") then
+		table.insert(items, "EXTINCTEUR")
+	end
 	return table.concat(items, " · ")
 end
 
@@ -89,7 +92,7 @@ local function add(p: Player)
 	p:GetAttributeChangedSignal("Etat"):Connect(function()
 		onEtat(p)
 	end)
-	for _, name in { "Cache", "Cle", "Nourriture", "ReveilEnMain" } do
+	for _, name in { "Cache", "Cle", "Nourriture", "ReveilEnMain", "ExtincteurEnMain" } do
 		p:GetAttributeChangedSignal(name):Connect(function()
 			refresh(p)
 		end)

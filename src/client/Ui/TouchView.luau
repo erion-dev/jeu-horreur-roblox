@@ -12,8 +12,10 @@ local TouchView = {}
 -- 1 à gauche (sous le pouce), 2 en haut à gauche, 3 au-dessus ; 4 (LANCER, réveil en main)
 -- sur un anneau extérieur, entre 1 et 2 (Figma « Mobile — réveil en main ») ; 5 (PILES,
 -- changer les piles) sur l'anneau extérieur, entre 2 et 3.
+-- Un bouton facultatif garde toujours sa place (Slots), même si l'autre n'est pas là.
 TouchView.Angles = { 180, 225, 270, 202, 248 }
 TouchView.Rings = { 1, 1, 1, 1.85, 1.85 } -- distance au bouton de saut (1 = premier anneau)
+TouchView.Slots = { Lancer = 4, Vaporiser = 4, Piles = 5 } :: { [string]: number }
 
 function TouchView.build(Kit, parent: Instance?)
 	-- Pas d'UIScale ici : la taille suit celle du bouton de saut de Roblox.
@@ -68,7 +70,8 @@ function TouchView.place(view, jumpCenter: Vector2, jumpSize: number, names: { s
 	local size = TouchView.sizeFor(jumpSize)
 	local radius = jumpSize / 2 + size / 2 + 26
 	local shown = {}
-	for i, name in names do
+	for index, name in names do
+		local i = TouchView.Slots[name] or index
 		local button = view.Buttons[name]
 		local angle = math.rad(TouchView.Angles[i] or 180)
 		local r = radius * (TouchView.Rings[i] or 1)

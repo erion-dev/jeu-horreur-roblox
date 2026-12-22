@@ -27,6 +27,7 @@ export type Level = {
 	Qte: number,
 	Piles: number,
 	Reveils: number,
+	Extincteurs: number,
 	Verres: number,
 }
 

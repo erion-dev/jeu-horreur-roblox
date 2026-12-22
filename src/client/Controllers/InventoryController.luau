@@ -6,8 +6,8 @@
 	    (attribut « ChangePiles ») ;
 	  - objets portés (attribut « Sac » du Player, ObjectiveService) : clé, sac de provisions,
 	    conserves, pain ; on les voit en 3D (modèles de Shared/Objets) ;
-	  - le réveil tenu en main (attribut « ReveilEnMain ») : « EN MAIN », il reste à usage
-	    unique (on le lance, ReveilController).
+	  - le réveil ou l'extincteur tenu en main (attributs « ReveilEnMain », « ExtincteurEnMain ») :
+	    « EN MAIN », à usage unique (ReveilController, ExtincteurController).
 	Caché quand on n'est pas libre (emporté, en cage, dehors, au parloir) et pendant la
 	cinématique.
 ]]
@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Extincteur = require(ReplicatedStorage.Shared.Extincteur)
 local Objets = require(ReplicatedStorage.Shared.Objets)
 local Reveil = require(ReplicatedStorage.Shared.Reveil)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
@@ -50,6 +51,8 @@ end
 local function makeModel(kind: string): Model?
 	if kind == "Reveil" then
 		return Reveil.build({ Scale = 1, Anchored = true, Name = "Reveil" })
+	elseif kind == "Extincteur" then
+		return Extincteur.build({ Anchored = true })
 	end
 	return Objets.build(kind, nil, true)
 end
@@ -113,6 +116,9 @@ local function slots(): { InventoryView.Slot }
 	end
 	if player:GetAttribute("ReveilEnMain") then
 		table.insert(list, { Kind = "Reveil", Held = true })
+	end
+	if player:GetAttribute("ExtincteurEnMain") then
+		table.insert(list, { Kind = "Extincteur", Held = true })
 	end
 	return list
 end

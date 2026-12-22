@@ -10,7 +10,8 @@ local D = Config.Difficulte
 -- Réglages : trois niveaux complets, du plus facile au plus dur.
 check("trois niveaux dans l'ordre", #D.Ordre == 3 and D.Ordre[1] == "Facile" and D.Ordre[3] == "Cauchemar")
 check("défaut connu", D.Niveaux[D.Defaut] ~= nil)
-local keys = { "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Qte", "Piles", "Reveils", "Verres" }
+local keys =
+	{ "Vitesse", "Vue", "Ouie", "Colere", "Lampe", "Coupure", "Qte", "Piles", "Reveils", "Extincteurs", "Verres" }
 for _, name in D.Ordre do
 	local level = D.Niveaux[name]
 	local complete = level ~= nil

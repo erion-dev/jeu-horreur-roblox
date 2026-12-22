@@ -3483,6 +3483,46 @@ function Builder:clockSpot(cf: CFrame, y: number)
 	return p
 end
 
+-- Crochet d'extincteur contre un mur (`cf` au sol, au ras du mur, devant vers -Z) : plaque
+-- émaillée « INCENDIE », support et sangle. Le repère invisible (étiquette PlaceExtincteur)
+-- a la taille de l'extincteur : ExtincteurService en accroche quelques-uns à chaque partie.
+function Builder:extinguisherSpot(cf: CFrame)
+	local m = self:furniture("CrochetExtincteur")
+	local red = Color3.fromRGB(120, 24, 20)
+	local plate = self:detail(m, "Plaque", cf, Vector3.new(1.7, 0.5, 0.05), 0, 5.75, -0.03, M.Metal, red)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Inscription"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.MaxDistance = Builder.GuiDistance
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 1
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromScale(0.06, 0.14)
+	label.Size = UDim2.fromScale(0.88, 0.72)
+	label.Text = "INCENDIE"
+	label.TextColor3 = Color3.fromRGB(222, 214, 190)
+	label.TextScaled = true
+	label.FontFace = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+	label.Parent = gui
+	gui.Parent = plate
+	self:detail(m, "Fond", cf, Vector3.new(0.5, 2.1, 0.3), 0, 3.9, -0.14, M.Metal, red)
+	self:detail(m, "Crochet", cf, Vector3.new(0.16, 0.12, 0.5), 0, 4.72, -0.28, M.Metal, C.Fonte)
+	self:detail(m, "Butee", cf, Vector3.new(0.6, 0.08, 0.9), 0, 2.62, -0.45, M.Metal, C.Fonte)
+	local p = self:part(
+		self:group("Reperes"),
+		"PlaceExtincteur",
+		Vector3.new(0.9, 2.5, 1.1),
+		cf * CFrame.new(0, 3.94, -0.78),
+		M.SmoothPlastic,
+		Color3.fromRGB(200, 40, 30),
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	)
+	p:AddTag("PlaceExtincteur")
+	return p
+end
+
 -- Page de l'internat n° `n` (Shared/Pages, NoteService) posée à plat sur un meuble ou par terre,
 -- `y` = hauteur du dessus qui la porte : une feuille jaunie, des lignes tapées à la machine, la
 -- marge rouge, et une faible lueur pour la repérer dans le noir. Rien ne la touche.

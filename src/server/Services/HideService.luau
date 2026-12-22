@@ -13,6 +13,10 @@
 	  bruit ; en retenant son souffle, aucun. Attributs du Player : Souffle (0 à 100) et
 	  Respiration (« Respire », « Retient », « Halete »).
 
+	Moui apprend (Config.Cachette.Connue, ConnueGenre) : HideService.Suspects(centre, rayon, n)
+	donne les cachettes trop utilisées de cette partie (Forget les oublie) ; attribut du Player
+	« Connue » quand il entre dans l'une d'elles.
+
 	MouiService : HideService.Get(player) (cachette, devant, heure d'entrée, dernière
 	respiration) pour décider d'ouvrir une cachette, ForceOut(player) pour en tirer le joueur.
 ]]
@@ -37,6 +41,7 @@ export type Spot = {
 	Front: Vector3, -- devant la cachette, au sol (Moui s'y place pour l'ouvrir)
 	Exit: CFrame, -- où ressort le joueur
 	Occupant: Player?,
+	Uses: number, -- entrées pendant cette partie (Moui finit par la connaître)
 }
 
 export type Hidden = {
@@ -55,6 +60,7 @@ local HideService = {}
 local spots: { Spot } = {}
 local hidden: { [Player]: Hidden } = {}
 local lastAction: { [Player]: number } = {}
+local kinds: { [string]: number } = {} -- entrées par genre de meuble pendant cette partie
 
 local ACTION = { Placard = "Se cacher", Casier = "Se cacher", Lit = "Se glisser dessous" }
 local OBJECT = { Placard = "Placard", Casier = "Casier", Lit = "Lit" }
@@ -112,6 +118,7 @@ local function setup(model: Model)
 	prompt:AddTag("EntreeCachette")
 	spot.Prompt = prompt
 	spot.Occupant = nil
+	spot.Uses = 0
 	prompt.Triggered:Connect(function(player)
 		HideService.Enter(player, spot)
 	end)
@@ -159,6 +166,7 @@ local function clearAttributes(player: Player)
 	player:SetAttribute("VueCachette", nil)
 	player:SetAttribute("Souffle", nil)
 	player:SetAttribute("Respiration", nil)
+	player:SetAttribute("Connue", nil)
 end
 
 -- Sort le joueur de sa cachette (place = false : le personnage disparaît de toute façon).
@@ -177,6 +185,39 @@ local function leave(player: Player, place: boolean)
 		h.Root.AssemblyLinearVelocity = Vector3.zero
 		h.Root.Anchored = false
 		pcall(h.Root.SetNetworkOwner, h.Root, player) -- il reprend la main sur son personnage
+	end
+end
+
+-- Moui se méfie-t-il de cette cachette ? Trop utilisée, ou d'un genre trop utilisé.
+local function known(spot: Spot): boolean
+	return spot.Uses >= C.Connue or (kinds[spot.Kind] or 0) >= C.ConnueGenre
+end
+
+-- MouiService : les cachettes dont il se méfie autour de `center` (même étage), les plus
+-- utilisées d'abord, `limit` au plus.
+function HideService.Suspects(center: Vector3, radius: number, limit: number): { Spot }
+	local list = {}
+	for _, spot in spots do
+		local d = spot.Front - center
+		if math.abs(d.Y) < 6 and Vector3.new(d.X, 0, d.Z).Magnitude <= radius and known(spot) then
+			table.insert(list, { Spot = spot, Score = spot.Uses * 100 - Vector3.new(d.X, 0, d.Z).Magnitude })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.Score > b.Score
+	end)
+	local result = {}
+	for i = 1, math.min(limit, #list) do
+		result[i] = list[i].Spot
+	end
+	return result
+end
+
+-- Nouvelle partie : Moui a tout oublié.
+function HideService.Forget()
+	table.clear(kinds)
+	for _, spot in spots do
+		spot.Uses = 0
 	end
 end
 
@@ -200,6 +241,8 @@ function HideService.Enter(player: Player, spot: Spot)
 	lastAction[player] = now
 	spot.Occupant = player
 	spot.Prompt:SetAttribute("Occupe", true)
+	spot.Uses += 1
+	kinds[spot.Kind] = (kinds[spot.Kind] or 0) + 1
 	lampOff(character)
 	character:SetAttribute("Accroupi", false)
 	local saved = vanish(character)
@@ -219,6 +262,7 @@ function HideService.Enter(player: Player, spot: Spot)
 	player:SetAttribute("VueCachette", spot.View)
 	player:SetAttribute("Souffle", C.BreathMax)
 	player:SetAttribute("Respiration", "Respire")
+	player:SetAttribute("Connue", if known(spot) then true else nil) -- (HideController prévient)
 	player:SetAttribute("Cache", spot.Kind)
 end
 
