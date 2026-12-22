@@ -335,7 +335,7 @@ Config.Rendu = {
 	Grain = 0.82, -- grain de pellicule animé
 	GrainDanger = 0.62, -- plus fort quand Moui te poursuit ou t'emporte
 	GrainFps = 24, -- le grain change autant de fois par seconde
-	Vignette = 0.3, -- coins assombris
+	Vignette = 0.24, -- coins assombris
 	VignetteDanger = 0.12,
 	Tremblement = 0.025, -- la lumière du film tremble un peu (transparence des coins)
 	-- Bande de parasites qui descend l'écran de temps en temps ; en danger, elle revient sans
