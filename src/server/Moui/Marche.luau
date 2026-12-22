@@ -115,9 +115,7 @@ function Marche:step(position: Vector3, speed: number, dt: number): Vector3?
 	end
 
 	-- (Le chemin est dégagé d'un point au suivant : s'il est dessus, il voit toujours le point visé.)
-	self.astray = if nav.reach(map, position, target) or nav.squeeze(map, position, target)
-		then 0
-		else self.astray + dt
+	self.astray = if nav.reach(map, position, target) or nav.squeeze(map, position, target) then 0 else self.astray + dt
 
 	-- Progrès : le chemin qui reste doit baisser, et il doit bouger.
 	local left = flat(position, target)

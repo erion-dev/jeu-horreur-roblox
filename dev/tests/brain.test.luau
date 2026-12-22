@@ -178,7 +178,11 @@ do
 		at = g:nextPatrol(at)
 		table.insert(order, at.X / 10)
 	end
-	check("ronde : tout droit, sans aller-retour", table.concat(order, " ") == "1 2 3 4 5 6 7 8", table.concat(order, " "))
+	check(
+		"ronde : tout droit, sans aller-retour",
+		table.concat(order, " ") == "1 2 3 4 5 6 7 8",
+		table.concat(order, " ")
+	)
 	-- Fouille : seulement les endroits donnés, et pas deux fois le même.
 	g.around = function()
 		return { Vector3.new(2, 0, 0), Vector3.new(12, 0, 0), Vector3.new(0, 0, 12) }

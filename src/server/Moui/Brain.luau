@@ -308,7 +308,13 @@ function Brain:update(dt: number, input: Input): Decision
 			self.lost += dt
 			if self.lost < c.TrackTime and input.targetPosition then
 				self.lastSeen = input.targetPosition -- il sent encore sa piste
-			elseif not self.lastSeen or flat(pos, self.lastSeen) < 3 or there or input.stuck or self.lost > c.TrackTime + 8 then
+			elseif
+				not self.lastSeen
+				or flat(pos, self.lastSeen) < 3
+				or there
+				or input.stuck
+				or self.lost > c.TrackTime + 8
+			then
 				self:startSearch(self.lastSeen or pos)
 			end
 		end
