@@ -55,6 +55,8 @@ TAGLINES = {
     "pt": "Ele ouve você respirar.",
 }
 
+TAG_WIDTH = 0.355  # largeur libre de l'accroche (part de l'image)
+
 # Couloir (unités = studs, repère Blender : x est, y nord, z haut). Le joueur regarde le nord.
 HALF = 6.0  # demi-largeur (couloirs de 12 studs)
 HEIGHT = 12.0
@@ -1312,7 +1314,11 @@ def draw_title(img, rng, box, title_px, tagline=None, tag_px=0, align="left", sp
     # Tache de sang qui coule de deux lettres.
     img = img * (1 - a[..., None]) + np.clip(color, 0, 1) * a[..., None]
     if tagline:
-        tfont = ImageFont.truetype(font_file("Special Elite", 400), tag_px)
+        # Une accroche trop longue rétrécit : elle ne dépasse pas le bras de Moui.
+        elite = font_file("Special Elite", 400)
+        length = ImageFont.truetype(elite, tag_px).getlength(tagline)
+        tag_px = int(tag_px * min(1.0, w * TAG_WIDTH / length))
+        tfont = ImageFont.truetype(elite, tag_px)
         tl = Image.new("L", (w, h), 0)
         td = ImageDraw.Draw(tl)
         tw = td.textlength(tagline, font=tfont)
