@@ -23,7 +23,8 @@ aucune adresse.
   sous licence **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/). Tant que la page du jeu
   montre une image de l'ancien Moui, sa description garde ce nom.
 
-> Texte à recopier dans la description du jeu sur Roblox :
+> Texte à recopier dans la description du jeu sur Roblox (descriptions complètes dans les
+> quatre langues : `assets/promo/DESCRIPTIONS.md`) :
 > « Mouvements de Moui d'après "The 100STYLE Dataset" d'Ian Mason, licence CC-BY-4.0. »
 
 ### Décor (Khronos glTF Sample Assets)
