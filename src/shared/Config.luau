@@ -134,6 +134,7 @@ Config.Sons = {
 	ExtincteurPrend = 0.6, -- on décroche un extincteur (3D)
 	ExtincteurJet = 1, -- le jet (3D)
 	ExtincteurDistance = 110,
+	BulletinTampon = 0.8, -- le cachet tombe sur le bulletin (2D)
 	Cloche = 0.8, -- la cloche du couvre-feu (2D)
 	Barreaux = 1, -- un prisonnier tape sur ses barreaux (3D)
 	CrochetClic = 0.7, -- une goupille se met en place (3D, tout près)
@@ -274,38 +275,103 @@ Config.Consignes = {
 	Liste = {
 		{
 			Cle = "Brouillard",
-			Nom = "Le brouillard",
+			Nom = "le brouillard",
 			Texte = "La brume est entrée dans l’internat. Tu vois mal… et Moui aussi.",
 			Vue = 0.6,
 			Brume = true,
 		},
 		{
 			Cle = "Panne",
-			Nom = "La panne",
+			Nom = "la panne",
 			Texte = "Plus de courant. Le groupe électrogène est à la cave, et tu as des piles de rechange.",
 			Vue = 0.9,
 			Panne = true,
 		},
 		{
 			Cle = "OreilleFine",
-			Nom = "L’oreille fine",
+			Nom = "l’oreille fine",
 			Texte = "Cette nuit, Moui entend tout. Marche accroupi : il voit moins bien.",
 			Ouie = 1.45,
 			Vue = 0.75,
 		},
 		{
 			Cle = "CouvreFeu",
-			Nom = "Le couvre-feu",
+			Nom = "le couvre-feu",
 			Texte = "Quand la cloche sonne, cache-toi ou ne bouge plus.",
 			Cloche = true,
 		},
 		{
 			Cle = "Cadenas",
-			Nom = "Les cadenas",
+			Nom = "les cadenas",
 			Texte = "Le directeur a fait fermer la moitié des cachettes.",
 			Cadenas = 0.5,
 			Ouie = 0.85,
 		},
+	},
+}
+
+-- Bulletin de la nuit (BulletinService, calculs Shared/Bulletin) : notes, bons points, grades
+-- et défis du jour. Les bons points se gagnent en jouant, jamais en payant ni en aimant le jeu.
+Config.Bulletin = {
+	Actif = true,
+	Magasin = "BulletinInternat", -- DataStore (points, parties, série, défis)
+	Honneur = "TableauHonneur", -- OrderedDataStore (points), pour le tableau du parloir
+	Lignes = 8, -- élèves au tableau d'honneur
+	Rafraichir = 120, -- secondes entre deux lectures du tableau
+	DureeMini = 60, -- secondes : une partie plus courte ne rapporte rien
+	Presence = 10,
+	ParNote = 3, -- points par point de moyenne (20 de moyenne : 60)
+	Evasion = 25, -- sorti de l'internat
+	Victoire = 25, -- toutes les provisions sont sorties
+	Difficulte = { Facile = 0.8, Normal = 1, Cauchemar = 1.4 },
+	PremiereDuJour = 25,
+	ParJourDeSuite = 5, -- par jour d'affilée, jusqu'à SerieMax jours
+	SerieMax = 6,
+	DefisParJour = 3,
+	ParDefi = 30,
+	Mentions = {
+		{ 16, "FÉLICITATIONS" },
+		{ 14, "TABLEAU D’HONNEUR" },
+		{ 12, "ENCOURAGEMENTS" },
+		{ 10, "PASSABLE" },
+		{ 7, "ÉLÈVE DISSIPÉ" },
+		{ 0, "AVERTISSEMENT" },
+	},
+	Grades = {
+		{ Points = 0, Nom = "Nouveau" },
+		{ Points = 120, Nom = "Externe" },
+		{ Points = 350, Nom = "Demi-pensionnaire" },
+		{ Points = 750, Nom = "Pensionnaire" },
+		{ Points = 1400, Nom = "Chef de chambrée" },
+		{ Points = 2300, Nom = "Délégué" },
+		{ Points = 3500, Nom = "Préfet de nuit" },
+		{ Points = 5200, Nom = "Ancien" },
+		{ Points = 7500, Nom = "Insaisissable" },
+		{ Points = 11000, Nom = "Légende de l’internat" },
+	},
+	-- Ampoules de la lampe torche (couleur seulement : même portée, même force).
+	Lampes = {
+		{ Cle = "Blanche", Nom = "blanche", Grade = 1, Couleur = Color3.fromRGB(255, 236, 205) },
+		{ Cle = "Ambre", Nom = "ambrée", Grade = 2, Couleur = Color3.fromRGB(255, 196, 120) },
+		{ Cle = "Froide", Nom = "froide", Grade = 3, Couleur = Color3.fromRGB(206, 226, 255) },
+		{ Cle = "Verte", Nom = "verte", Grade = 5, Couleur = Color3.fromRGB(190, 255, 190) },
+		{ Cle = "Rose", Nom = "rose", Grade = 6, Couleur = Color3.fromRGB(255, 190, 210) },
+		{ Cle = "Violette", Nom = "violette", Grade = 8, Couleur = Color3.fromRGB(214, 186, 255) },
+		{ Cle = "Rouge", Nom = "rouge sang", Grade = 10, Couleur = Color3.fromRGB(255, 130, 116) },
+	},
+	Defis = {
+		{ Fait = "Sorti", But = 1, Texte = "Échappe-toi de l’internat" },
+		{ Fait = "Provision", But = 3, Texte = "Sors 3 provisions" },
+		{ Fait = "Aveugle", But = 1, Texte = "Aveugle Moui avec un extincteur" },
+		{ Fait = "Reveil", But = 2, Texte = "Fais sonner 2 réveils" },
+		{ Fait = "Courant", But = 1, Texte = "Relance le groupe électrogène" },
+		{ Fait = "Cle", But = 1, Texte = "Trouve la clé du cadenas" },
+		{ Fait = "Evade", But = 1, Texte = "Crochète la serrure de ta cage" },
+		{ Fait = "Partie", But = 3, Texte = "Joue 3 parties" },
+		{ Fait = "Page", But = 2, Texte = "Lis 2 pages cachées dans l’internat" },
+		{ Fait = "Libere", But = 2, Texte = "Libère 2 coéquipiers", Equipe = true },
+		{ Fait = "Sauve", But = 1, Texte = "Fais lâcher un ami à Moui", Equipe = true },
+		{ Fait = "Barreaux", But = 2, Texte = "Tape 2 fois sur tes barreaux", Equipe = true },
 	},
 }
 

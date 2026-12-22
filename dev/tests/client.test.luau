@@ -81,5 +81,25 @@ end
 check("je me suis évadé", moi:GetAttribute("Etat") == nil, `{moi:GetAttribute("Etat")}`)
 check("l'épreuve se ferme", not ecran.Enabled)
 
+-- Fin de partie : le bulletin s'ouvre au parloir, puis se ferme.
+local BulletinService = jeu:service("BulletinService")
+BulletinService.Count(moi, "Provision", 3)
+MouiService.Calm(3600)
+check("Bob est pris", jeu:attraper(bob) and jeu:enCage(bob))
+check("moi aussi", jeu:attraper(moi) and jeu:enCage(moi))
+local feuille = gui:FindFirstChild("Bulletin")
+check(
+	"le bulletin s'ouvre après l'écran de fin",
+	sim:untilTrue(25, function()
+		return feuille.Enabled
+	end)
+)
+sim:run(2)
+check("mes notes sont écrites", string.find(feuille:FindFirstChild("Ligne4", true).Valeur.Text, "/ 20") ~= nil)
+check("la mention est tamponnée", feuille:FindFirstChild("Cachet", true).Visible)
+sim:press(KeyCode.E)
+sim:release(KeyCode.E)
+check("[E] le ferme", not feuille.Enabled)
+
 check("pas d'erreur du jeu", #sim.errors == 0, sim.errors[1])
 Check.finish("Client simulé")

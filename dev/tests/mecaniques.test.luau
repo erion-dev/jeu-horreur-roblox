@@ -178,14 +178,10 @@ end
 do
 	local P = Config.Prison
 	local CageService = jeu:service("CageService")
-	local PrisonService = jeu:service("PrisonService")
-	local evades, coups = 0, 0
-	PrisonService.OnEscape(function()
-		evades += 1
-	end)
-	PrisonService.OnBang(function()
-		coups += 1
-	end)
+	local BulletinService = jeu:service("BulletinService")
+	local function compte(fact: string): number
+		return BulletinService.Facts(alice)[fact] or 0
+	end
 	check("épingles posées", #jeu:tagged("EpingleInvite") == P.Epingles, tostring(#jeu:tagged("EpingleInvite")))
 	check("Alice en ramasse une", jeu:faire(alice, jeu:invite("EpingleInvite")) and alice:GetAttribute("Epingles") == 1)
 	local function mine(tag: string, player: any): any
@@ -215,9 +211,9 @@ do
 	check("elle peut taper sur ses barreaux", bars ~= nil)
 	sim:use(alice, bars, true)
 	sim:use(alice, bars, true)
-	check("un seul vacarme à la fois", coups == 1, tostring(coups))
+	check("un seul vacarme à la fois", compte("Barreaux") == 1, tostring(compte("Barreaux")))
 	sim:use(bob, bars, true)
-	check("pas depuis l'extérieur", coups == 1)
+	check("pas depuis l'extérieur", compte("Barreaux") == 1 and not BulletinService.Facts(bob).Barreaux)
 	-- Serrure : deux ratés, puis trois réussites.
 	try(alice, { true, true, true })
 	check("rien sans ouvrir l'épreuve", alice:GetAttribute("Etat") == "Prisonnier")
@@ -229,7 +225,7 @@ do
 	check("pas plus vite que la main", alice:GetAttribute("Etat") == "Prisonnier")
 	sim:run(0.5)
 	try(alice, { false, true, true, true })
-	check("elle s'évade", alice:GetAttribute("Etat") == nil and evades == 1, `{alice:GetAttribute("Etat")}`)
+	check("elle s'évade", alice:GetAttribute("Etat") == nil and compte("Evade") == 1, `{alice:GetAttribute("Etat")}`)
 	check("l'épingle est restée dans la serrure", alice:GetAttribute("Epingles") == 0)
 
 	-- Tout le monde en cage, une épingle en poche : la défaite attend.

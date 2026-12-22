@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Son = require(ReplicatedStorage.Shared.Son)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -169,6 +170,7 @@ local function pull(player: Player, hit: boolean)
 		Son.play("GenerateurTirage", starter, S.GenerateurTirage, S.GenerateurDistance, 0.9 + 0.08 * hits)
 		NoiseService.Emit(starter.Position, G.BruitTirage, 1)
 		if hits >= G.Tirages then
+			BulletinService.Count(player, "Courant")
 			PowerService.Restore()
 		end
 	else

@@ -11,7 +11,6 @@
 	            être caché est entendu de très loin (RemoteEvent Remotes.Consigne « Bouge » /
 	            « Sage » vers ce joueur).
 	  Brume   : ConsigneController épaissit la brume chez chacun.
-	ConsigneService.OnQuiet(fn(joueur)) : couvre-feu respecté.
 ]]
 
 local Players = game:GetService("Players")
@@ -19,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Consignes = require(ReplicatedStorage.Shared.Consignes)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local HideService = require(script.Parent:WaitForChild("HideService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
@@ -33,7 +33,6 @@ local remote: RemoteEvent
 local rng = Random.new()
 local last: string? = nil
 local token = 0
-local quiet: { (Player) -> () } = {}
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -79,9 +78,7 @@ local function silence()
 	for player in places do
 		if not moved[player] then
 			remote:FireClient(player, "Sage")
-			for _, fn in quiet do
-				task.spawn(fn, player)
-			end
+			BulletinService.Count(player, "CouvreFeu")
 		end
 	end
 end
@@ -145,10 +142,6 @@ local function begin()
 	end)
 	last = key or last
 	ConsigneService.Apply(key)
-end
-
-function ConsigneService.OnQuiet(fn: (Player) -> ())
-	table.insert(quiet, fn)
 end
 
 function ConsigneService.Init()

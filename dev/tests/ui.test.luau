@@ -15,6 +15,7 @@ local load = require("./lib/load")
 
 local check, near = Check.check, Check.near
 local Instance, Vector2 = roblox.Instance, roblox.Vector2
+local Color3 = roblox.Color3
 
 local Kit = load("src/client/Ui/Kit.luau")
 local HudView = load("src/client/Ui/HudView.luau")
@@ -25,6 +26,7 @@ local MessagesView = load("src/client/Ui/MessagesView.luau")
 local TouchView = load("src/client/Ui/TouchView.luau")
 local LobbyView = load("src/client/Ui/LobbyView.luau")
 local NoteView = load("src/client/Ui/NoteView.luau")
+local BulletinView = load("src/client/Ui/BulletinView.luau")
 local SpectateView = load("src/client/Ui/SpectateView.luau")
 local InventoryView = load("src/client/Ui/InventoryView.luau")
 local QteView = load("src/client/Ui/QteView.luau")
@@ -303,6 +305,28 @@ NoteView.setKeys(Kit, note, true)
 check("page : flèches au téléphone", (note.Prev.Key :: any).Lettre.Text == "‹")
 NoteView.setKeys(Kit, note, false)
 check("page : touches au clavier", string.find((note.Close.Key :: any).Lettre.Text, "E", 1, true) ~= nil)
+
+-- Bulletin de la nuit (BulletinView).
+do
+	local v = BulletinView.build(Kit, root)
+	BulletinView.set(Kit, v, {
+		Repere = "R",
+		Titre = "T",
+		Lignes = { { "Grade", "Externe" }, { "Bons points", 12 } },
+		Texte = "Rien",
+		Grade = "Externe",
+		Compte = "12 / 20",
+		Avance = 7,
+		Defis = { { Texte = "D", Fait = 2, But = 2 } },
+	})
+	check("bulletin : lignes en trop cachées", v.Rows[2].Frame.Visible and not v.Rows[3].Frame.Visible)
+	check("bulletin : défi fait", v.Challenges[1].Value.Text == "fait" and not v.Challenges[2].Frame.Visible)
+	check("bulletin : barre bornée", v.Bar.Size.X.Scale == 1)
+	check("bulletin : pas de cachet au dossier", not v.Stamp.Visible)
+	BulletinView.setLamp(Kit, v, "blanche", Color3.new(1, 1, 1), false)
+	check("bulletin : une seule ampoule", not v.Prev.Frame.Visible)
+	BulletinView.setKeys(Kit, v, true)
+end
 
 -- Mode spectateur (SpectateView).
 local spec = SpectateView.build(Kit, root)
@@ -959,6 +983,45 @@ if out then
 		NoteView.setKeys(Kit, v, false)
 		return nil
 	end)
+
+	local SHEET = {
+		Repere = "INTERNAT MOUI BARLEY  ·  1963",
+		Titre = "Bulletin de la nuit",
+		Lignes = {
+			{ "Discrétion", "12 / 20" },
+			{ "Camaraderie", "17 / 20" },
+			{ "Courage", "20 / 20" },
+			{ "Butin", "14 / 20" },
+			{ "Moyenne", "15,8 / 20" },
+		},
+		Cachet = "TABLEAU D’HONNEUR",
+		Texte = "« A vidé un extincteur sur Moui pour sauver un camarade. J’hésite entre la punition et la médaille. »",
+		Signature = "Le directeur",
+		Gain = "+ 142 bons points",
+		Detail = "partie +82, jour +25, série de 2 jours +5, défis +30",
+		Grade = "Demi-pensionnaire",
+		Suivant = "Pensionnaire",
+		Compte = "512 / 750",
+		Avance = 0.4,
+		Defis = {
+			{ Texte = "Aveugle Moui avec un extincteur", Fait = 1, But = 1 },
+			{ Texte = "Lis 2 pages cachées dans l’internat", Fait = 1, But = 2 },
+			{ Texte = "Libère 2 coéquipiers", Fait = 0, But = 2 },
+		},
+	}
+	local function bulletinScene(name: string, width: number, height: number, fit: number)
+		scene(name, width, height, function(holder)
+			local v = BulletinView.build(Kit, holder)
+			v.Gui.Enabled = true
+			BulletinView.set(Kit, v, SHEET)
+			BulletinView.setLamp(Kit, v, "ambrée", Color3.fromRGB(255, 196, 120), true)
+			BulletinView.setKeys(Kit, v, fit < 1)
+			BulletinView.setFit(v, fit)
+			return nil
+		end)
+	end
+	bulletinScene("pc_bulletin", 1280, 720, 1)
+	bulletinScene("mobile_bulletin", 844, 390, 0.68)
 
 	scene("mobile_page", 844, 390, function(holder)
 		local v = NoteView.build(Kit, holder)

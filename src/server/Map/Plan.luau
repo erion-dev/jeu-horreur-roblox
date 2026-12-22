@@ -1271,7 +1271,7 @@ function Plan.buildLobby(Builder: any, root: Instance): number
 	b:coatRack(at(x1 + IN + 1.2, P.Front - IN - 1.6, "E"))
 	-- À l'est : le canapé sous les portraits des anciens directeurs, un banc, un fauteuil.
 	b:portrait(at(x2 - IN - 0.1, -148, "W"), 7)
-	b:portrait(at(x2 - IN - 0.1, -134, "W"), 7)
+	b:honourBoard(at(x2 - IN - 0.1, -132.5, "W"), 8) -- (Config.Bulletin.Lignes)
 	b:sofa(at(x2 - IN - 1.35, -141, "W"))
 	b:object("TableBasse", at(27.2, -141, "W"), Vector3.new(4, 1.6, 4), b.Colors.BoisSombre, true)
 	b:object("Radio", at(27.2, -141, "W") * CFrame.new(-0.4, 1.6, 0), Vector3.new(1.8, 0.8, 1.2), b.Colors.Fonte)

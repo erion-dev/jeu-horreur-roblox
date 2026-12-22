@@ -24,6 +24,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pages = require(ReplicatedStorage.Shared.Pages)
 
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
+
 local P = Config.Pages
 
 local NoteService = {}
@@ -148,6 +150,7 @@ local function read(player: Player, n: number)
 		saveSoon(player)
 	end
 	remote:FireClient(player, "Lire", n, new)
+	BulletinService.Once(player, "Page", tostring(n))
 end
 
 local function makePrompt(parent: BasePart, action: string, object: string, tag: string): ProximityPrompt

@@ -27,6 +27,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Reveil = require(ReplicatedStorage.Shared.Reveil)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -37,6 +38,7 @@ local HAND_SCALE = 0.55
 type Thrown = {
 	Model: Model,
 	Body: BasePart,
+	Player: Player,
 	Started: number,
 	Slow: number,
 	Hit: boolean,
@@ -268,6 +270,7 @@ local function throw(player: Player, look: unknown)
 	local thrown: Thrown = {
 		Model = model,
 		Body = body,
+		Player = player,
 		Started = now,
 		Slow = 0,
 		Hit = false,
@@ -300,6 +303,7 @@ local function startRinging(t: Thrown)
 		s:Play()
 	end
 	table.insert(ringing, t)
+	BulletinService.Count(t.Player, "Reveil")
 end
 
 local function stopSound(t: Thrown)

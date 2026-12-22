@@ -11,7 +11,6 @@
 	Épingles : quelques-unes posées à chaque partie sur les places « PlaceEpingle », attribut du
 	Player « Epingles » (Config.Prison.Reserve au plus), gardées en cage.
 	Attribut de chaque invite : Prisonnier = UserId (PrisonController la montre à lui seul).
-	PrisonService.OnEscape(fn(joueur)) : évadé tout seul ; OnBang(fn(joueur)) : a tapé.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -22,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Objets = require(ReplicatedStorage.Shared.Objets)
 local Son = require(ReplicatedStorage.Shared.Son)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -36,8 +36,6 @@ local folder: Folder
 local remote: RemoteEvent
 local attempts: { [Player]: Attempt } = {}
 local lastBang: { [Player]: number } = {}
-local escapes: { (Player) -> () } = {}
-local bangs: { (Player) -> () } = {}
 local rng = Random.new()
 
 local function night(): Difficulte.Level
@@ -79,9 +77,7 @@ local function bang(cage: CageService.Cage, player: Player, at: Vector3)
 	player:SetAttribute("BarreauxFin", workspace:GetServerTimeNow() + P.Barreaux.Delai)
 	Son.play("Barreaux", cage.Prompt.Parent :: Instance, S.Barreaux, S.CageDistance * 1.3)
 	NoiseService.Emit(at, P.Barreaux.Bruit, 1.2)
-	for _, fn in bangs do
-		task.spawn(fn, player)
-	end
+	BulletinService.Count(player, "Barreaux")
 end
 
 ---------------------------------------------------------------------------------------
@@ -127,9 +123,7 @@ local function try(player: Player, hit: boolean)
 			player:SetAttribute("Epingles", pins(player) - 1) -- elle reste dans la serrure
 			Son.play("CageDebloque", at, S.CageDebloque, S.CageDistance)
 			CageService.Escape(player)
-			for _, fn in escapes do
-				task.spawn(fn, player)
-			end
+			BulletinService.Count(player, "Evade")
 		end
 		return
 	end
@@ -236,14 +230,6 @@ function PrisonService.Reset()
 			model.Parent = folder
 		end
 	end
-end
-
-function PrisonService.OnEscape(fn: (Player) -> ())
-	table.insert(escapes, fn)
-end
-
-function PrisonService.OnBang(fn: (Player) -> ())
-	table.insert(bangs, fn)
 end
 
 function PrisonService.Init()

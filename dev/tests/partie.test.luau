@@ -83,6 +83,15 @@ check("Alice est sortie", alice:GetAttribute("Etat") == "Sorti", `{alice:GetAttr
 sim:teleport(bob, Vector3.new(-64, 0, 66))
 sim:run(1)
 check("victoire", sim:received(bob, "Partie", "Victoire") ~= nil)
+-- Bulletin de la nuit : noté, payé, gardé.
+sim:run(1)
+local courrier = sim:received(alice, "Bulletin", "Bulletin")
+local bulletin = courrier and courrier[3]
+check("Alice reçoit son bulletin", bulletin ~= nil)
+check("butin : très bien noté", bulletin and bulletin.Notes.Butin >= 16, bulletin and tostring(bulletin.Notes.Butin))
+check("défaite puis victoire : deux parties", alice:GetAttribute("Parties") == 2, `{alice:GetAttribute("Parties")}`)
+check("bons points gagnés", bulletin and bulletin.Gain.Total > 0 and alice:GetAttribute("Points") == bulletin.Points)
+check("dossier gardé", sim.stores.BulletinInternat[`Joueur_{alice.UserId}`].Points == alice:GetAttribute("Points"))
 sim:run(10)
 check("retour au parloir après la victoire", bob:GetAttribute("Etat") == "Attente")
 check("pas d'erreur du jeu", #sim.errors == 0, sim.errors[1])

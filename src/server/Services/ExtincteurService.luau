@@ -13,7 +13,6 @@
 	jet et le nuage (« Jet » + joueur, départ, direction, centre du nuage).
 
 	Attrapé par Moui, le joueur lâche son extincteur sur place.
-	ExtincteurService.OnHit(fn(joueur, ami lâché ou nil)) : quand Moui est touché.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -24,6 +23,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulte = require(ReplicatedStorage.Shared.Difficulte)
 local Extincteur = require(ReplicatedStorage.Shared.Extincteur)
 local Son = require(ReplicatedStorage.Shared.Son)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local MouiService = require(script.Parent:WaitForChild("MouiService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
@@ -41,7 +41,6 @@ local remote: RemoteEvent
 local spots: { CFrame } = {}
 local takenAt: { [Player]: number } = {}
 local lastGround: { [Player]: Vector3 } = {}
-local listeners: { (Player, Player?) -> () } = {}
 local rng = Random.new()
 
 local function rootOf(player: Player): (BasePart?, Humanoid?)
@@ -209,16 +208,13 @@ local function spray(player: Player, look: unknown)
 		hit, saved = MouiService.Blind(E.Aveugle)
 	end
 	if hit then
-		for _, fn in listeners do
-			task.spawn(fn, player, saved)
+		BulletinService.Count(player, "Aveugle")
+		if saved then
+			BulletinService.Count(player, "Sauve")
 		end
 	else
 		NoiseService.Emit(eye, E.Bruit, 0.6) -- manqué : il a tout entendu
 	end
-end
-
-function ExtincteurService.OnHit(fn: (Player, Player?) -> ())
-	table.insert(listeners, fn)
 end
 
 -- Nouvelle partie : tout le monde les mains vides, et d'autres places tirées au hasard.

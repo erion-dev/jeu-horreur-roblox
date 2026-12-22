@@ -49,6 +49,17 @@ function PlayerService.Spawn(player: Player)
 	player:LoadCharacterAsync()
 end
 
+-- Couleur de son ampoule (attribut « LampeCouleur », BulletinService).
+local function lampColor(player: Player): Color3
+	local key = player:GetAttribute("LampeCouleur")
+	for _, lamp in Config.Bulletin.Lampes do
+		if lamp.Cle == key then
+			return lamp.Couleur
+		end
+	end
+	return Config.Flashlight.Color
+end
+
 -- La lampe de ce personnage (posée dans sa tête si elle n'y est pas). `on` : son état si elle
 -- doit être (re)posée ; `newHead` : la tête qui vient remplacer l'ancienne.
 local function ensureFlashlight(player: Player, character: Model, on: boolean?, newHead: Instance?): SpotLight?
@@ -73,7 +84,7 @@ local function ensureFlashlight(player: Player, character: Model, on: boolean?, 
 	light.Range = Config.Flashlight.Range
 	light.Angle = Config.Flashlight.Angle
 	light.Brightness = Config.Flashlight.Brightness
-	light.Color = Config.Flashlight.Color
+	light.Color = lampColor(player)
 	light.Shadows = true
 	light.Enabled = on == true
 	light.Parent = attachment
@@ -121,6 +132,15 @@ local function onCharacter(player: Player, character: Model)
 end
 
 local function onPlayer(player: Player)
+	player:GetAttributeChangedSignal("LampeCouleur"):Connect(function()
+		local character = player.Character
+		local head = character and character:FindFirstChild("Head")
+		local attachment = head and head:FindFirstChild("LampeTorche")
+		local light = attachment and attachment:FindFirstChild("Faisceau")
+		if light and light:IsA("SpotLight") then
+			light.Color = lampColor(player)
+		end
+	end)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
 	end)

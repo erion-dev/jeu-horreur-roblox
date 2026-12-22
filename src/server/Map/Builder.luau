@@ -3656,6 +3656,46 @@ function Builder:pageBoard(cf: CFrame)
 	return m
 end
 
+-- Tableau d'honneur du parloir (BulletinService, étiquette « TableauHonneur ») : cadre de bois
+-- sombre, panneau d'ardoise, titre de laiton et une ligne par élève (« Ligne1 »...), à la craie.
+function Builder:honourBoard(cf: CFrame, lines: number)
+	local m = self:furniture("TableauHonneur")
+	local W, H, Y = 6.6, 5, 5.4
+	self:box(m, "Cadre", cf, Vector3.new(W + 0.5, H + 0.5, 0.16), 0, Y, 0, M.Wood, C.BoisSombre)
+	local board =
+		self:detail(m, "Panneau", cf, Vector3.new(W, H, 0.08), 0, Y, -0.1, M.Slate, Color3.fromRGB(28, 32, 30))
+	board:AddTag("TableauHonneur")
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Craie"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.MaxDistance = Builder.GuiDistance
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 0.2
+	local function line(name: string, text: string, top: number, height: number, color: Color3, font: string)
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.fromScale(0.05, top)
+		label.Size = UDim2.fromScale(0.9, height)
+		label.Text = text
+		label.TextColor3 = color
+		label.TextScaled = true
+		label.TextXAlignment = if name == "Titre" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		label.FontFace = Font.new(`rbxasset://fonts/families/{font}.json`)
+		label.Parent = gui
+	end
+	line("Titre", "TABLEAU D’HONNEUR", 0.05, 0.12, Color3.fromRGB(222, 192, 120), "Merriweather")
+	for i = 1, lines do
+		local step = 0.76 / lines
+		line(`Ligne{i}`, `{i}.  …`, 0.2 + (i - 1) * step, step * 0.72, Color3.fromRGB(214, 214, 204), "SpecialElite")
+	end
+	gui.Parent = board
+	Builder.keep(board)
+	self:meshSpot(m, "CadreSimple", cf * CFrame.new(0, Y, -0.06), true, Vector3.new(W + 0.7, H + 0.7, 0))
+	return m
+end
+
 -- Plaque des crédits (auteurs et licences des modèles CC-BY repris dans le jeu), contre un
 -- mur (dos au mur, +Z local) : planchette de noyer moulurée, plaque de laiton gravée (titre,
 -- filet, texte ; la gravure a un liseré clair en bas à droite), quatre vis à tête bombée.

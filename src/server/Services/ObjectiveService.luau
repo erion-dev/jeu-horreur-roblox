@@ -30,6 +30,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Objets = require(ReplicatedStorage.Shared.Objets)
+local BulletinService = require(script.Parent:WaitForChild("BulletinService"))
 local CageService = require(script.Parent:WaitForChild("CageService"))
 local NoiseService = require(script.Parent:WaitForChild("NoiseService"))
 
@@ -149,6 +150,7 @@ local function pickUp(item: Item, player: Player)
 		updateFood()
 	else
 		setState(item.Taken, true)
+		BulletinService.Once(player, "Cle", "cadenas")
 	end
 end
 
@@ -367,6 +369,7 @@ local function setupExit(door: Model)
 		updateCarry(player)
 		NoiseService.Emit(padlock.Position, O.UnlockNoise, 1.5)
 		openDoor()
+		BulletinService.Count(player, "Sortie")
 	end)
 end
 
@@ -419,6 +422,8 @@ local function escape(player: Player)
 		end
 	end
 	updateFood()
+	BulletinService.Count(player, "Provision", count)
+	BulletinService.Once(player, "Sorti", "dehors") -- avant la fin de la partie, qui note tout le monde
 	remote:FireAllClients("Sorti", player.DisplayName, count > 0)
 	CageService.CheckEnd()
 end
