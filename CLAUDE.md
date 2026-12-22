@@ -648,8 +648,20 @@ REPÈRES TECHNIQUES
   `MedailleInvite` ; attributs de workspace `CoffreCode` « 7?3 », `CoffreOuvert`),
   `ObjectiveService.SpareKey(cf)`, `Ui/CoffreView`, `CoffreController`. Aperçu : preset
   `coffre [angle]` de `dev/apercu/scene.luau`.
-- Touches déjà prises : E, F, C, Maj, Espace, R, Q, B, T, G, clic, 1, 2 ; manette : X, Y, B, L3,
-  R2, LB, RB, croix haut, bas et gauche, SELECT. Boutons tactiles : places 1 à 6 de `TouchView`.
+- Panneau d'administration (`Config.Admin`) : `Shared/Admin.luau` (pur : `allowed` = qui y a droit,
+  `actions` = la liste des boutons, commune au serveur et au client, `targets`), `AdminService`
+  (RemoteEvent `Remotes.Admin` : « Faire », clé, « Moi » / « Tous » / UserId ; droit revérifié à
+  chaque demande ; attribut du Player `Admin` = son client montre le panneau, rien de plus),
+  `Ui/AdminView`, `AdminController`. Attributs : Player `Invisible` (ignoré par Moui), modèle de Moui
+  `Fige`, workspace `PartieTest` (ni bons points ni badges : `BulletinService`, `BadgesService`).
+  Fonctions faites pour lui : `Give` (Extincteur, Prison, Objective), `ShopService.Grant` / `Apply` /
+  `ClearLimits`, `MouiService.Freeze` / `SetAnger`, `CageService.ForceEnd`,
+  `ObjectiveService.OpenExit`, `CoffreService.Reveal`, `BulletinService.Preview`. Nouveau bouton :
+  une ligne dans `Shared/Admin` et une fonction `forPlayer` ou `forGame` dans `AdminService` ;
+  nouvel objet du jeu : l'y ajouter. Tests : `admin.test.luau` (chaque bouton, en ligne),
+  `admin_client.test.luau` ; scènes `pc_admin`, `mobile_admin` de `ui.test.luau`.
+- Touches déjà prises : E, F, C, Maj, Espace, R, Q, B, T, G, P, clic, 1, 2 ; manette : X, Y, B, L3,
+  R2, LB, RB, croix (4 directions), SELECT. Boutons tactiles : places 1 à 6 de `TouchView`.
 - Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
   - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto
     Condensed via `Font.new`), éléments communs (touche, étiquette, anneau de progression,

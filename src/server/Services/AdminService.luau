@@ -430,7 +430,7 @@ local function run(admin: Player, action: Admin.Action, value: unknown): (boolea
 		local on = toggleInvisible(targets)
 		markTest()
 		local who = if #targets == 1 then nameOf(admin, targets[1]) else "tout le monde"
-		return true, if on then `Invisible pour Moui → {who}` else `De nouveau visible → {who}`
+		return true, if on then `Moui ne voit plus : {who}.` else `Moui voit de nouveau : {who}.`
 	end
 	if value == "Tous" and (action.Cle == "Venir" or action.Cle == "Cage") then
 		local me = table.find(targets, admin)
@@ -469,11 +469,11 @@ local function run(admin: Player, action: Admin.Action, value: unknown): (boolea
 	end
 	if #done == 0 then
 		local who = if #targets == 1 then nameOf(admin, targets[1]) else "personne"
-		return false, `{action.Nom} → {who} : {reason or "impossible"}.`
+		return false, `{action.Nom}, pour {who} : {reason or "impossible"}.`
 	elseif #targets == 1 then
-		return true, `{action.Nom} → {nameOf(admin, done[1])}`
+		return true, `Fait pour {nameOf(admin, done[1])} : {action.Nom}.`
 	end
-	return true, `{action.Nom} → {#done} joueurs sur {#targets}`
+	return true, `Fait pour {#done} joueurs sur {#targets} : {action.Nom}.`
 end
 
 local function onAsk(player: Player, kind: unknown, key: unknown, value: unknown)

@@ -576,6 +576,20 @@ Réglages dans `Config.Coffre`. Un objectif **facultatif**, qui récompense l'ex
 - Dedans : le **double de la clé du cadenas** (un second chemin vers la sortie) et une **médaille porte-bonheur** (la même que celle de l'économat).
 - Un mauvais code grince (34 studs) et bloque la molette 1,4 s : avec deux chiffres trouvés, on peut tenter le troisième, au risque d'attirer Moui.
 
+## Le panneau d'administration (pour essayer le jeu)
+
+- Réservé au créateur : touche **P** (manette : croix droite) ou petit bouton « ADMIN » tout en haut de l'écran. Les autres joueurs ne voient rien. Dans Studio, tout le monde l'a. D'autres comptes peuvent y avoir droit (`Config.Admin.Invites`, vide pour l'instant).
+- C'est le **serveur** qui vérifie chaque demande : modifier son jeu chez soi ne donne aucun droit.
+- En haut, à qui servent les boutons : **moi**, **tout le monde**, ou **un joueur** choisi avec les flèches. Six onglets :
+  - **Fournitures** : les 9 articles payants de l'économat, gratuitement (+1 par clic, ou +5 de chaque) ; ils restent dans le stock du joueur. « Limites à zéro » permet de les resservir dans la même partie ;
+  - **Objets** : extincteur, réveil, piles, épingle, clé, provision, et les effets de la médaille, des chaussons et des sels ;
+  - **Joueur** : libérer, mettre en cage, rendre invisible pour Moui, faire venir, aller voir, essayer un grade (sans rien enregistrer) ;
+  - **Lieux** : arriver dans 12 pièces ;
+  - **Moui** : figer, étourdir, aveugler, attirer, changer sa colère ;
+  - **Partie** : courant, règle de la nuit, code du coffre, sortie, plan, gagner ou perdre tout de suite.
+- **Partie de test** : dès qu'un essai change la partie en cours, elle ne donne plus ni bons points ni badges, à personne (le bulletin s'affiche mais le dit). Le tableau d'honneur reste honnête. Offrir des fournitures n'en fait pas une partie de test.
+- Un joueur en cage ou dans les bras de Moui doit d'abord être libéré avant d'être déplacé.
+
 ## Idées et ajustements à venir
 
 *(À compléter au fil des échanges.)*

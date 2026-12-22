@@ -1341,7 +1341,7 @@ if out then
 			"Fournitures",
 			"Autre",
 			{ ["Stock:Trousseau"] = "En stock : 6", ["Stock:Medaille"] = "En stock : 1" },
-			"Trousseau du surveillant → Lucas",
+			"Fait pour Lucas : Trousseau du surveillant.",
 			true,
 			{ "P", "Q", "R" }
 		)
@@ -1360,7 +1360,7 @@ if out then
 		return nil
 	end)
 	scene("mobile_admin", 844, 390, function(holder)
-		adminAt(holder, "Lieux", "Moi", {}, "Chaufferie → toi", true, { "", "", "" })
+		adminAt(holder, "Lieux", "Moi", {}, "Fait pour toi : Chaufferie.", true, { "", "", "" })
 		return nil
 	end)
 	scene("pc_admin_bouton", 1280, 720, function(holder)
