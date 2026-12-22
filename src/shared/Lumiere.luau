@@ -4,6 +4,8 @@
 	  - Lumiere.mood(ambiances, y, lobby) : étalonnage du lieu (cave, rez-de-chaussée, étage,
 	    grenier, parloir) d'après la hauteur du regard ;
 	  - Lumiere.toward(actuel, voulu, k) : glisse d'un étalonnage à l'autre ;
+	  - Lumiere.texel(hauteur) : agrandissement (entier) de la trame et du grain pour cet écran ;
+	  - Lumiere.band(phase, dt, danger, réglages) : place de la bande de parasites ;
 	  - Lumiere.bounce(distance, portée) : force du rebond de la lampe torche sur ce qu'elle vise ;
 	  - Lumiere.eyes(niveau, dt, sombre, réglages) : l'œil s'habitue lentement au noir et
 	    s'éblouit vite.
@@ -46,6 +48,31 @@ function Lumiere.toward(from: Mood, to: Mood, k: number): Mood
 		Contrast = from.Contrast + (to.Contrast - from.Contrast) * k,
 		Brightness = from.Brightness + (to.Brightness - from.Brightness) * k,
 	}
+end
+
+-- Un pixel de la trame couvre un nombre entier de pixels de l'écran (sinon : moiré).
+function Lumiere.texel(height: number): number
+	return math.max(1, math.floor(height / 1080 + 0.5))
+end
+
+export type Band = { Haut: number, Traverse: { number }, Pause: { number } }
+
+--[[
+	Bande de parasites : `phase` va de 0 à 1 le temps de la traversée, puis de 1 à 2 pendant la
+	pause. Renvoie la nouvelle phase et la place du haut de la bande (part de l'écran), nil
+	pendant la pause.
+]]
+function Lumiere.band(phase: number, dt: number, danger: number, settings: Band): (number, number?)
+	local times = if phase < 1 then settings.Traverse else settings.Pause
+	local duration = times[1] + (times[2] - times[1]) * math.clamp(danger, 0, 1)
+	phase += dt / duration
+	if phase >= 2 then
+		phase = 0
+	end
+	if phase >= 1 then
+		return phase, nil
+	end
+	return phase, -settings.Haut + phase * (1 + settings.Haut)
 end
 
 -- Part de lumière que renvoie la surface visée : pleine de près, nulle au bout du faisceau.

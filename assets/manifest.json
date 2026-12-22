@@ -5,8 +5,8 @@
     "file": "models/MouiBarley.fbx"
   },
   "Grain": {
-    "id": "80477222682707",
-    "sha256": "5b368c8026b3305e91d05a1f09932105c714fdedb56b8744126a380d16c426fc",
+    "id": "85187552352091",
+    "sha256": "2ec733737014988bcdd94b832bbc7ed7076ac9f9bc5c3c7c7e659acc4836876c",
     "file": "textures/Grain.png"
   },
   "Vignette": {
@@ -4178,5 +4178,15 @@
     "id": "86517651449263",
     "sha256": "55587408b8938061bdf48007886851a7252d659fd24061c96e1b9f72d333e770",
     "file": "sounds/Telephone.ogg"
+  },
+  "Trame": {
+    "id": "99283935846702",
+    "sha256": "9bd8f8d482506909eab59d02ca7d0b9c8e08d7923da82ae7a6a2b57f5e11802c",
+    "file": "textures/Trame.png"
+  },
+  "Bande": {
+    "id": "100753145551743",
+    "sha256": "30fdc9409cd1eca871f46178e78a69d60427b73191bc6ee7ca130a6006ba32da",
+    "file": "textures/Bande.png"
   }
 }

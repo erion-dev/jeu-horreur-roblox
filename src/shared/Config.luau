@@ -330,33 +330,46 @@ Config.Courant = {
 -- les images sont dans Assets.Images.
 Config.Rendu = {
 	Actif = true,
-	Grain = 0.93, -- grain de pellicule très fin (l'image reste nette)
-	GrainDanger = 0.8, -- plus fort quand Moui te poursuit ou t'emporte
-	GrainTaille = 256, -- taille d'une tuile de grain (pixels d'écran)
-	GrainFps = 20, -- le grain change autant de fois par seconde
-	Vignette = 0.45, -- coins assombris
-	VignetteDanger = 0.2,
+	Trame = 0.55, -- lignes de balayage et points de couleur d'un vieil écran
+	TramePetit = 0.7, -- plus discrets sur un petit écran (téléphone)
+	Grain = 0.82, -- grain de pellicule animé
+	GrainDanger = 0.62, -- plus fort quand Moui te poursuit ou t'emporte
+	GrainFps = 24, -- le grain change autant de fois par seconde
+	Vignette = 0.3, -- coins assombris
+	VignetteDanger = 0.12,
+	Tremblement = 0.025, -- la lumière du film tremble un peu (transparence des coins)
+	-- Bande de parasites qui descend l'écran de temps en temps ; en danger, elle revient sans
+	-- arrêt et des lignes sautent.
+	Bande = {
+		Calme = 0.96, -- transparence
+		Danger = 0.9,
+		Haut = 0.3, -- hauteur (part de l'écran)
+		Traverse = { 5, 1.6 }, -- secondes pour traverser l'écran (calme, danger)
+		Pause = { 9, 0.3 }, -- secondes entre deux passages
+		Saut = 0.1, -- en danger, chance par image de grain qu'une ligne saute
+	},
 	-- Pendant une poursuite, l'image se durcit (ajouté à l'étalonnage de Lighting).
 	Danger = { Contrast = 0.12, Saturation = -0.2, TintColor = Color3.fromRGB(255, 226, 220) },
-	-- Étalonnage de chaque lieu (ajouté à celui de Lighting), d'après la hauteur du regard.
+	-- Étalonnage de chaque lieu, ajouté à celui de Lighting (une nuance : le filtre reste le même
+	-- partout), d'après la hauteur du regard.
 	Ambiances = {
 		Cave = {
 			MinY = -100,
-			Tint = Color3.fromRGB(222, 240, 226),
-			Saturation = -0.08,
-			Contrast = 0.05,
+			Tint = Color3.fromRGB(238, 248, 240),
+			Saturation = -0.04,
+			Contrast = 0.03,
 			Brightness = 0,
 		},
-		Rez = { MinY = -1, Tint = Color3.fromRGB(246, 250, 244), Saturation = 0, Contrast = 0, Brightness = 0 },
-		Etage = { MinY = 12, Tint = Color3.fromRGB(255, 244, 228), Saturation = 0.04, Contrast = 0, Brightness = 0 },
+		Rez = { MinY = -1, Tint = Color3.fromRGB(255, 255, 255), Saturation = 0, Contrast = 0, Brightness = 0 },
+		Etage = { MinY = 12, Tint = Color3.fromRGB(255, 250, 241), Saturation = 0.02, Contrast = 0, Brightness = 0 },
 		Grenier = {
 			MinY = 25,
-			Tint = Color3.fromRGB(236, 240, 252),
-			Saturation = -0.1,
-			Contrast = 0.04,
+			Tint = Color3.fromRGB(244, 247, 255),
+			Saturation = -0.05,
+			Contrast = 0.02,
 			Brightness = 0,
 		},
-		Parloir = { Tint = Color3.fromRGB(255, 243, 224), Saturation = 0.08, Contrast = 0, Brightness = 0.005 },
+		Parloir = { Tint = Color3.fromRGB(255, 249, 239), Saturation = 0.04, Contrast = 0, Brightness = 0 },
 	},
 	Glisse = 1.2, -- vitesse du passage d'un étalonnage à l'autre
 	-- Rebond de la lampe torche : ce qu'elle éclaire renvoie un peu de lumière autour.

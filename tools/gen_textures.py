@@ -1,7 +1,9 @@
 """
 Images des effets d'écran et de lumière, générées par script (numpy + Pillow) :
 
+  - Trame : lignes de balayage et points de couleur d'un vieil écran (RenduController) ;
   - Grain : grain de pellicule (RenduController), raccordable ;
+  - Bande : bande de parasites qui défile (RenduController) ;
   - Vignette : bords et coins assombris (RenduController) ;
   - Halo : lumière dans la brume, sous les lampes et devant les fenêtres (LumiereController) ;
   - Goutte : goutte de pluie (particule de OrageController).
@@ -57,15 +59,54 @@ def save(name, data, mode="RGB"):
     written.append(path)
 
 
+def trame():
+    """Trame de vieil écran : une ligne sombre sur trois au bord adouci, et des colonnes de points
+    rouges, verts et bleus très sombres (les luminophores). Un pixel de l'image = un pixel de
+    l'écran (RenduController ne l'agrandit que d'un nombre entier : pas de moiré)."""
+    n = 48  # multiple de 3 (lignes, couleurs) et de 4 (décalage des points)
+    yy, xx = np.mgrid[0:n, 0:n]
+    lines = np.array([0.02, 0.09, 0.32])[yy % 3]
+    # Une colonne de points sur deux est décalée, comme les briques d'un mur.
+    dots = np.where((yy // 3 + xx // 3) % 2 == 0, 0.07, 0.0)
+    colors = np.array([[0.30, 0.02, 0.04], [0.02, 0.24, 0.05], [0.03, 0.05, 0.34]])[xx % 3]
+    # La ligne sombre reste noire ; les points ne colorent que les lignes claires.
+    share = (dots / np.maximum(lines + dots, 1e-6))[..., None]
+    save("Trame", np.concatenate([colors * share, (lines + dots)[..., None]], -1), "RGBA")
+
+
 def grain():
-    """Grain de pellicule : points noirs et points blancs plus discrets, semi-transparents
-    (les points blancs éclaircissent les noirs : moins forts, l'ombre reste profonde)."""
-    n = 256
-    noise = rng(81).standard_normal((n, n))
-    noise = noise * 0.75 + blur(noise, 0.7) * 0.6
+    """Grain de pellicule : grains fins, à peine fondus entre eux, un peu plus serrés par
+    endroits. Points noirs, et points blancs bien plus discrets : ils éclaircissent les noirs, et
+    trop forts ils feraient de la poussière qui cache les détails dans l'ombre."""
+    n = 512
+    r = rng(81)
+    fine = blur(r.standard_normal((n, n)), 0.45)
+    # Amplitude qui varie doucement : le grain n'est pas un voile parfaitement régulier.
+    patch = blur(r.standard_normal((n, n)), 5)
+    noise = fine / fine.std() * (1 + 0.18 * patch / patch.std())
     level = np.where(noise > 0, 1.0, 0.0)
-    alpha = np.clip(np.abs(noise) * np.where(noise > 0, 0.3, 0.45), 0, 1)
-    save("Grain", np.stack([level, level, level, alpha], -1), "RGBA")
+    alpha = np.clip(np.abs(noise) * np.where(noise > 0, 0.17, 0.42), 0, 1)
+    # Points clairs un peu chauds, comme sur une vieille pellicule.
+    save("Grain", np.stack([level, level * 0.97, level * 0.9, alpha], -1), "RGBA")
+
+
+def bande():
+    """Bande de parasites (vieille télévision) : lueur douce, hachée de fines lignes, étirée sur
+    toute la largeur de l'écran."""
+    h, w = 256, 256
+    r = rng(103)
+    v = (np.arange(h) + 0.5) / h
+    # Monte lentement, retombe plus vite : la bande semble tirer l'image vers le bas.
+    bell = smooth(0, 0.72, v) * (1 - smooth(0.78, 1, v))
+    lines = 0.55 + 0.45 * r.random(h)
+    streaks = blur(r.standard_normal((h, w)), 0.1)
+    streaks = np.real(
+        np.fft.ifft(np.fft.fft(streaks, axis=1) * np.exp(-((np.fft.fftfreq(w) * 60) ** 2)), axis=1)
+    )
+    streaks = np.clip(0.75 + streaks / streaks.std() * 0.22, 0, 1)
+    alpha = bell[:, None] * lines[:, None] * streaks
+    tint = np.array([0.86, 1.0, 0.92])
+    save("Bande", np.concatenate([np.broadcast_to(tint, (h, w, 3)), alpha[..., None]], -1), "RGBA")
 
 
 def halo():
@@ -108,7 +149,7 @@ def goutte():
 def main():
     args = sys.argv[1:]
     os.makedirs(OUT, exist_ok=True)
-    makers = (grain, vignette, halo, goutte)
+    makers = (trame, grain, bande, vignette, halo, goutte)
     if "--seulement" in args:
         names = args[args.index("--seulement") + 1].split(",")
         makers = tuple(m for m in makers if m.__name__ in names)

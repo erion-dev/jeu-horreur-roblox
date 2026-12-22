@@ -42,8 +42,16 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "Ambient": [0.05, 0.051, 0.056],
-        "OutdoorAmbient": [0.05, 0.054, 0.072],
+        "Ambient": [
+          0.05,
+          0.051,
+          0.056
+        ],
+        "OutdoorAmbient": [
+          0.05,
+          0.054,
+          0.072
+        ],
         "Brightness": 0,
         "ClockTime": 0,
         "GlobalShadows": true,
@@ -65,8 +73,16 @@
         "$properties": {
           "Density": 0.34,
           "Offset": 0.1,
-          "Color": [0.08, 0.08, 0.09],
-          "Decay": [0.03, 0.03, 0.04],
+          "Color": [
+            0.08,
+            0.08,
+            0.09
+          ],
+          "Decay": [
+            0.03,
+            0.03,
+            0.04
+          ],
           "Glare": 0,
           "Haze": 0
         }
@@ -74,26 +90,30 @@
       "Etalonnage": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": -0.16,
-          "Contrast": 0.13,
-          "Brightness": -0.006,
-          "TintColor": [0.98, 0.985, 0.95]
+          "Saturation": -0.38,
+          "Contrast": 0.15,
+          "Brightness": 0.018,
+          "TintColor": [
+            0.95,
+            0.98,
+            0.92
+          ]
         }
       },
       "Halo": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.7,
-          "Size": 42,
-          "Threshold": 1.15
+          "Intensity": 0.9,
+          "Size": 32,
+          "Threshold": 1.25
         }
       },
       "Flou": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FarIntensity": 0.14,
-          "FocusDistance": 12,
-          "InFocusRadius": 50,
+          "FarIntensity": 0.18,
+          "FocusDistance": 10,
+          "InFocusRadius": 45,
           "NearIntensity": 0
         }
       }

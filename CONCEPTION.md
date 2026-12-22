@@ -114,17 +114,21 @@ Maquettes Figma, page « UI v2 — Registre » (voir « L'interface » plus bas)
 
 ## Rendu (« shaders »)
 
-Demande du créateur : « améliore le filtre qui rend la qualité plus belle, rends les textures plus détaillées, rends vraiment tout plus beau ». L'ancien rendu rétro (lignes de balayage, gros grain) est remplacé par une image **propre et réaliste, dans l'esprit d'un film d'époque** : Roblox n'a pas de vrais shaders, on combine donc lumière, matières et calques légers.
+Demandes du créateur : « rends les textures plus détaillées, rends vraiment tout plus beau », puis « remets le filtre qu'il y avait, essaye juste de l'améliorer ». Le décor est donc réaliste (vrais modèles, matières scannées, belle lumière), vu à travers **le filtre rétro du jeu** : une vieille pellicule sur un vieil écran. Ne pas retirer ce filtre. Roblox n'a pas de vrais shaders : on combine lumière, matières et calques sur l'écran.
 
 - **Éclairage « réaliste » de Roblox** (LightingStyle Realistic, qualité de lumière prioritaire) : ombres douces, matières qui réagissent à la lampe torche, reflets sur le parquet ciré et le carrelage.
-- **Étalonnage :** couleurs ternes un peu vertes, contraste doux, halo fin autour des lampes, léger flou au loin qui se fond dans la brume. **Chaque étage a sa teinte** (`Config.Rendu.Ambiances`) : cave plus chaude et rouillée, étage plus froid, grenier bleu nuit, parloir plus doré ; on glisse de l'une à l'autre en changeant d'étage.
+- **Étalonnage :** couleurs ternes, contraste fort et teinte vert-de-gris de néon d'hôpital, halo marqué autour des lampes, léger flou au loin. Les noirs sont un peu débouchés pour garder les détails dans l'ombre. **Chaque étage a une nuance** (`Config.Rendu.Ambiances`) : cave plus verte, dortoirs un peu plus chauds, grenier plus bleu, parloir plus doré.
 - **La lumière vit** (`LumiereController`, calculs dans `Shared/Lumiere`) :
   - la lampe torche **rebondit** : le mur ou le sol éclairé renvoie un peu de sa couleur sur la pièce ;
   - **les yeux s'habituent au noir** : quand la lampe est éteinte, on distingue peu à peu les formes tout près de soi ;
   - un **halo de poussière** sous les lampes allumées, et des **rayons de lune** à travers les fenêtres.
 - **Matières scannées** (Poly Haven, CC0) : 24 matériaux pris sur de vrais murs et de vrais sols. Plâtre usé, écaillé ou abîmé et papier peint selon les pièces, parquet en point de Hongrie, planches, carrelage usé, damier, tomettes, dalles de pierre, béton sale, vieux mur de pierre à la cave et autour du parc, brique, ardoises, pavés, terre et feuilles mortes dehors, tôle, marbre, lambris, tapis, lin. La couleur de chaque pièce les teinte, donc l'ambiance d'avant reste.
-- **Calques sur l'écran (sous le HUD) :** un grain de pellicule très fin (20 images par seconde) et des coins assombris, sans lignes de balayage.
-- **En poursuite :** le grain s'épaissit, les coins se resserrent, l'image se durcit et rougit un peu, en plus de la vignette rouge.
+- **Calques du filtre (sous le HUD) :**
+  - des lignes de balayage et de minuscules points rouges, verts et bleus de vieil écran, nets sur tous les écrans (doublés en 4K, plus discrets sur téléphone) ;
+  - un grain fin qui bouge 24 fois par seconde ;
+  - une bande de parasites à peine visible qui descend l'écran toutes les 14 secondes environ ;
+  - des coins assombris qui tremblent très légèrement, comme la lampe d'un projecteur.
+- **En poursuite :** le grain s'épaissit, les coins se resserrent, la bande revient sans arrêt, des lignes sautent, l'image se durcit et rougit un peu, en plus de la vignette rouge.
 - Tous les réglages sont dans `Config.Rendu`.
 
 ## Les cachettes

@@ -41,6 +41,36 @@ check("glisse : départ", Lumiere.toward(a, b, 0).Saturation == a.Saturation)
 check("glisse : arrivée", math.abs(Lumiere.toward(a, b, 1).Contrast - b.Contrast) < 1e-6)
 check("glisse : jamais au-delà", math.abs(Lumiere.toward(a, b, 5).Contrast - b.Contrast) < 1e-6)
 
+for _, height in { 320, 390, 720, 1080, 1440, 2160, 4320 } do
+	local k = Lumiere.texel(height)
+	check(`trame : agrandissement entier à {height}`, k >= 1 and k == math.floor(k), k)
+end
+check("trame : 1 à 1 en Full HD", Lumiere.texel(1080) == 1 and Lumiere.texel(720) == 1)
+check("trame : doublée en 4K", Lumiere.texel(2160) == 2)
+
+-- Bande de parasites : traverse tout l'écran, puis se cache le temps de la pause.
+local B = Config.Rendu.Bande
+for danger = 0, 1 do
+	local phase, shown, hidden, first, last = 0, 0, 0, nil, nil
+	local previous = -math.huge
+	repeat
+		local top
+		phase, top = Lumiere.band(phase, 1 / 60, danger, B)
+		if top and hidden == 0 then
+			check("bande : descend toujours", phase < 1 / 60 or top > previous, top)
+			first, last, previous = first or top, top, top
+			shown += 1 / 60
+		elseif not top then
+			hidden += 1 / 60
+		end
+	until hidden > 0 and top
+	check(`bande : part d'au-dessus (danger {danger})`, first < -B.Haut + 0.05, first)
+	check(`bande : sort par le bas (danger {danger})`, last > 0.95, last)
+	check(`bande : durée (danger {danger})`, math.abs(shown - B.Traverse[danger + 1]) < 0.1, shown)
+	check(`bande : pause (danger {danger})`, math.abs(hidden - B.Pause[danger + 1]) < 0.1, hidden)
+end
+check("bande : discrète au calme", B.Calme >= 0.9 and B.Danger < B.Calme)
+
 local R = Config.Flashlight.Range
 check("rebond : rien au bout", Lumiere.bounce(R, R) == 0 and Lumiere.bounce(R + 5, R) == 0)
 check("rebond : plus fort de près", Lumiere.bounce(5, R) > Lumiere.bounce(20, R))

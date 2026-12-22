@@ -574,9 +574,11 @@ REPÈRES TECHNIQUES
     écrit les MaterialVariant dans le nœud `MaterialService` de `default.project.json` (généré : ne
     pas le modifier à la main ; leurs textures ne se règlent pas par script, `MaterialPattern` si :
     `MapService` le pose d'après l'attribut `Motif`).
-  - Calques d'écran : `RenduController` (Grain et Vignette de `Assets.Images`, étalonnage
-    `EtalonnageLieu` par étage, réglages `Config.Rendu`). Images Grain, Vignette, Halo, Goutte :
-    `python3 tools/gen_textures.py [--seulement goutte]`.
+  - Filtre rétro d'écran (à garder : demande du créateur) : `RenduController` (Trame, Grain, Bande et
+    Vignette de `Assets.Images`, étalonnages `EtalonnageLieu` et `EtalonnageDanger`, réglages
+    `Config.Rendu`). Images : `python3 tools/gen_textures.py [--seulement trame,grain]`. Aperçu :
+    `tools/apercu_scene.py --brut --res 1920x1080` puis
+    `python3 tools/apercu_filtre.py --image brute.png --out filtre.png [--danger 1] [--bande 0.4]`.
   - `LumiereController` (rebond de la lampe torche, yeux qui s'habituent au noir, halos en Beam sous
     les lampes et rayons de lune aux fenêtres) ; calculs purs `Shared/Lumiere.luau`, testés par
     `dev/tests/lumiere.test.luau`.

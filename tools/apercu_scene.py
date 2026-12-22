@@ -222,6 +222,7 @@ def main():
 		"--clair", action="store_true", help="éclairage d'atelier uniforme (juger les formes, pas l'ambiance)"
 	)
 	parser.add_argument("--rayons", type=int, default=24, help="qualité (rayons par pixel, Cycles)")
+	parser.add_argument("--brut", action="store_true", help="sans étalonnage (pour apercu_filtre.py)")
 	args = parser.parse_args(argv)
 	with open(args.json, encoding="utf-8") as f:
 		data = json.load(f)
@@ -305,7 +306,8 @@ def main():
 		path = os.path.join(args.out, c["name"] + ".png")
 		bpy.context.scene.render.filepath = path
 		bpy.ops.render.render(write_still=True)
-		base.grade(path)
+		if not args.brut:
+			base.grade(path)
 		background.default_value = night
 		print("rendu :", path, flush=True)
 		for obj in extra:

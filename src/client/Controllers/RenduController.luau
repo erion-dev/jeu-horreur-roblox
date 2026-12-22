@@ -1,14 +1,17 @@
 --[[
-	Image du jeu (Roblox n'a pas de shaders : des calques sur l'écran, sous le HUD et la vignette
-	de danger, et des étalonnages locaux ajoutés à celui de Lighting) :
-	  - grain de pellicule très fin qui bouge (image Grain) ;
-	  - coins assombris (image Vignette) ;
-	  - « EtalonnageLieu » : chaque étage a sa couleur (cave froide et verdâtre, dortoirs plus
-	    chauds, grenier bleu, parloir doré : Config.Rendu.Ambiances, Shared/Lumiere) ;
+	Filtre « vieille pellicule » du jeu, dans l'esprit des jeux d'horreur rétro (Roblox n'a pas de
+	shaders : des calques sur l'écran, sous le HUD et la vignette de danger, et des étalonnages
+	locaux ajoutés à celui de Lighting) :
+	  - lignes de balayage et points de couleur d'un vieil écran (image Trame, pixels nets,
+	    agrandis d'un nombre entier selon l'écran, plus discrets sur un téléphone) ;
+	  - grain de pellicule qui bouge 24 fois par seconde (image Grain) ;
+	  - bande de parasites qui descend l'écran de temps en temps (image Bande) ;
+	  - coins assombris qui tremblent à peine, comme la lampe d'un projecteur (image Vignette) ;
+	  - « EtalonnageLieu » : une nuance de couleur par étage (Config.Rendu.Ambiances) ;
 	  - « EtalonnageDanger » : pendant une poursuite (ou quand Moui t'emporte), le grain et les
-	    coins s'épaississent et l'image se durcit.
-	Le reste du rendu (étalonnage général, halo, flou lointain, matériaux) est dans
-	default.project.json ; les lumières ajoutées dans LumiereController. Une image pas encore
+	    coins s'épaississent, l'image se durcit, la bande revient sans arrêt et des lignes sautent.
+	Le reste du filtre (couleurs ternes, halo, flou lointain) est dans default.project.json ; les
+	lumières ajoutées dans LumiereController, les calculs dans Shared/Lumiere. Une image pas encore
 	envoyée (id 0) est simplement ignorée.
 ]]
 
@@ -28,13 +31,22 @@ local RenduController = {}
 local player = Players.LocalPlayer
 local settings = Config.Rendu
 
+local GRAIN = 512 -- côté de l'image Grain (pixels)
+local TRAME = 48 -- côté de l'image Trame
+local SMALL = 500 -- hauteur d'un écran de téléphone (pixels)
+
+local trame: ImageLabel? = nil
 local grain: ImageLabel? = nil
+local bande: ImageLabel? = nil
+local saut: ImageLabel? = nil
 local vignette: ImageLabel? = nil
 local danger: ColorCorrectionEffect
 local place: ColorCorrectionEffect
 local mood: Lumiere.Mood = settings.Ambiances.Rez
 local level = 0 -- 0 = calme, 1 = poursuite
 local nextGrain = 0
+local grainSize = GRAIN
+local phase = 1 -- place de la bande de parasites (Lumiere.band), d'abord une pause
 
 local function image(name: string): string?
 	local id = (Assets.Images :: { [string]: number })[name]
@@ -66,17 +78,29 @@ local function build(parent: Instance)
 	gui.DisplayOrder = -2 -- sous la vignette de danger (-1) et le HUD (0)
 	gui.Parent = parent
 
+	local bandImage = image("Bande")
+	if bandImage then
+		local props = { ScaleType = Enum.ScaleType.Stretch, Visible = false }
+		bande = layer("Bande", bandImage, props, gui)
+		saut = layer("Saut", bandImage, props, gui)
+	end
+
 	local grainImage = image("Grain")
 	if grainImage then
-		local size = settings.GrainTaille
-		-- Plus grand que l'écran d'une tuile de chaque côté : on peut le décaler sans trou.
 		grain = layer("Grain", grainImage, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, size * 2, 1, size * 2),
 			ScaleType = Enum.ScaleType.Tile,
-			TileSize = UDim2.fromOffset(size, size),
+			ResampleMode = Enum.ResamplerMode.Pixelated,
 			ImageTransparency = settings.Grain,
+		}, gui)
+	end
+
+	local trameImage = image("Trame")
+	if trameImage then
+		trame = layer("Trame", trameImage, {
+			ScaleType = Enum.ScaleType.Tile,
+			ResampleMode = Enum.ResamplerMode.Pixelated,
 		}, gui)
 	end
 
@@ -87,6 +111,24 @@ local function build(parent: Instance)
 			ImageTransparency = settings.Vignette,
 		}, gui)
 	end
+
+	-- Trame et grain à la taille de l'écran (fenêtre agrandie, téléphone tourné).
+	local function fit()
+		local height = gui.AbsoluteSize.Y
+		local texel = Lumiere.texel(height)
+		if trame then
+			trame.TileSize = UDim2.fromOffset(TRAME * texel, TRAME * texel)
+			trame.ImageTransparency = if height < SMALL then settings.TramePetit else settings.Trame
+		end
+		if grain then
+			grainSize = GRAIN * texel
+			grain.TileSize = UDim2.fromOffset(grainSize, grainSize)
+			-- Plus grand que l'écran d'une tuile de chaque côté : on peut le décaler sans trou.
+			grain.Size = UDim2.new(1, grainSize * 2, 1, grainSize * 2)
+		end
+	end
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 end
 
 local function inDanger(): boolean
@@ -124,18 +166,39 @@ local function update(dt: number)
 		end
 	end
 
-	if vignette then
-		vignette.ImageTransparency = settings.Vignette + (settings.VignetteDanger - settings.Vignette) * level
-	end
-	if grain then
-		local now = os.clock()
-		if now >= nextGrain then
-			nextGrain = now + 1 / settings.GrainFps
-			local size = settings.GrainTaille
-			grain.Position = UDim2.new(0.5, math.random(-size, size), 0.5, math.random(-size, size))
-			grain.Rotation = if math.random() < 0.5 then 0 else 180
+	if bande then
+		local B = settings.Bande
+		local top: number?
+		phase, top = Lumiere.band(phase, dt, level, B)
+		bande.Visible = top ~= nil
+		if top then
+			bande.Position = UDim2.fromScale(0, top)
+			bande.Size = UDim2.fromScale(1, B.Haut)
+			bande.ImageTransparency = B.Calme + (B.Danger - B.Calme) * level
 		end
+	end
+
+	local now = os.clock()
+	if now < nextGrain then
+		return
+	end
+	nextGrain = now + 1 / settings.GrainFps
+	if grain then
+		grain.Position = UDim2.new(0.5, math.random(-grainSize, grainSize), 0.5, math.random(-grainSize, grainSize))
+		grain.Rotation = if math.random() < 0.5 then 0 else 180
 		grain.ImageTransparency = settings.Grain + (settings.GrainDanger - settings.Grain) * level
+	end
+	if vignette then
+		local base = settings.Vignette + (settings.VignetteDanger - settings.Vignette) * level
+		vignette.ImageTransparency = base + (math.random() - 0.5) * 2 * settings.Tremblement
+	end
+	if saut then
+		saut.Visible = level > 0.3 and math.random() < settings.Bande.Saut
+		if saut.Visible then
+			saut.Position = UDim2.fromScale(0, math.random())
+			saut.Size = UDim2.new(1, 0, 0, math.random(2, 9))
+			saut.ImageTransparency = 0.72
+		end
 	end
 end
 

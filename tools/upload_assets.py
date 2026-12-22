@@ -59,6 +59,8 @@ FILES = {
         "Moui Barley : le fantôme de la petite fille. Corps d'après MakeHuman (CC0).",
     ),
     "Grain": ("textures/Grain.png", "image", "Moui Barley : grain de pellicule (rendu)."),
+    "Trame": ("textures/Trame.png", "image", "Moui Barley : trame de vieil écran (rendu)."),
+    "Bande": ("textures/Bande.png", "image", "Moui Barley : bande de parasites (rendu)."),
     "Halo": ("textures/Halo.png", "image", "Moui Barley : halo de lumière dans la brume (rendu)."),
     "Vignette": ("textures/Vignette.png", "image", "Moui Barley : vignettage (rendu)."),
     "Goutte": ("textures/Goutte.png", "image", "Moui Barley : goutte de pluie (particule de l'orage)."),
