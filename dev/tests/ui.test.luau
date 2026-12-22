@@ -1318,6 +1318,7 @@ if out then
 	-- Panneau d'administration : fournitures pour un autre joueur, puis réglages de Moui.
 	local function adminAt(holder, tabKey: string, choice: string?, on, note: string, ok: boolean, keys)
 		local v = AdminView.build(Kit, holder)
+		AdminView.setVersion(v, 76)
 		AdminView.setTabs(Kit, v, Admin.Tabs, tabKey)
 		AdminView.setTarget(Kit, v, choice, "Lucas · EN CAGE")
 		local cells = {}

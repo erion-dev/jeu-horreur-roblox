@@ -17,6 +17,7 @@ local Epreuve = require(script.Parent.Parent:WaitForChild("Epreuve"))
 local Etiquettes = require(script.Parent.Parent:WaitForChild("Etiquettes"))
 local Kit = require(script.Parent.Parent:WaitForChild("Ui").Kit)
 local MessageController = require(script.Parent.MessageController)
+local SpectateController = require(script.Parent.SpectateController)
 
 local PrisonController = {}
 
@@ -44,7 +45,8 @@ local function refresh()
 	local state = player:GetAttribute("Etat")
 	for prompt in picks do
 		local mine = state == "Prisonnier" and prompt:GetAttribute("Prisonnier") == player.UserId
-		prompt.Enabled = mine
+		-- (pendant la seconde chance, sans épingle : la touche X revient au trousseau)
+		prompt.Enabled = mine and (pins() > 0 or workspace:GetAttribute("Sursis") == nil)
 		prompt:SetAttribute("Bloque", pins() <= 0)
 		prompt.ActionText = if pins() > 0 then "Crocheter" else "Il faut une épingle"
 	end
@@ -149,6 +151,7 @@ function PrisonController.Start()
 	})
 	remote.OnClientEvent:Connect(function(action: string, value: number?)
 		if action == "Ouvrir" then
+			SpectateController.Home()
 			qte.open(value)
 		elseif action == "Compte" and typeof(value) == "number" then
 			qte.sync(value)
@@ -167,6 +170,7 @@ function PrisonController.Start()
 		refresh()
 		task.delay(P.Barreaux.Delai + 0.2, refresh)
 	end)
+	workspace:GetAttributeChangedSignal("Sursis"):Connect(refresh)
 	workspace:GetAttributeChangedSignal("Espoir"):Connect(function()
 		task.spawn(onHope)
 	end)

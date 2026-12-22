@@ -10,7 +10,6 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -21,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pages = require(ReplicatedStorage.Shared.Pages)
 local Son = require(ReplicatedStorage.Shared.Son)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
+local Touches = require(script.Parent.Parent:WaitForChild("Touches"))
 local Kit = require(Ui.Kit)
 local NoteView = require(Ui.NoteView)
 local Scale = require(Ui.Scale)
@@ -99,9 +99,9 @@ local function close()
 	closedAt = { page = current, time = os.clock() }
 	current = nil
 	view.Gui.Enabled = false
-	ContextActionService:UnbindAction("PageFermer")
-	ContextActionService:UnbindAction("PagePrecedente")
-	ContextActionService:UnbindAction("PageSuivante")
+	Touches.unbind("PageFermer")
+	Touches.unbind("PagePrecedente")
+	Touches.unbind("PageSuivante")
 end
 
 local function turn(step: number)
@@ -115,20 +115,6 @@ local function turn(step: number)
 		show(target)
 		Son.play("PageFeuillette", SoundService, Config.Sons.Page * 0.7)
 	end
-end
-
-local function onAction(name: string, state: Enum.UserInputState, _: InputObject): Enum.ContextActionResult
-	if state ~= Enum.UserInputState.Begin then
-		return Enum.ContextActionResult.Sink
-	end
-	if name == "PageFermer" then
-		close()
-	elseif name == "PagePrecedente" then
-		turn(-1)
-	elseif name == "PageSuivante" then
-		turn(1)
-	end
-	return Enum.ContextActionResult.Sink
 end
 
 local function open(n: number, new: boolean)
@@ -150,34 +136,14 @@ local function open(n: number, new: boolean)
 	TweenService:Create(view.Veil, info, { BackgroundTransparency = 0.28 }):Play()
 	TweenService:Create(view.Page, info, { Position = UDim2.new(0.5, 0, 0.5, -30) }):Play()
 	local priority = Enum.ContextActionPriority.High.Value + 10
-	ContextActionService:BindActionAtPriority(
-		"PageFermer",
-		onAction,
-		false,
-		priority,
-		Enum.KeyCode.E,
-		Enum.KeyCode.Escape,
-		Enum.KeyCode.Backspace,
-		Enum.KeyCode.ButtonB
-	)
-	ContextActionService:BindActionAtPriority(
-		"PagePrecedente",
-		onAction,
-		false,
-		priority,
-		Enum.KeyCode.Q,
-		Enum.KeyCode.Left,
-		Enum.KeyCode.ButtonL1
-	)
-	ContextActionService:BindActionAtPriority(
-		"PageSuivante",
-		onAction,
-		false,
-		priority,
-		Enum.KeyCode.R,
-		Enum.KeyCode.Right,
-		Enum.KeyCode.ButtonR1
-	)
+	local K = Enum.KeyCode
+	Touches.bind("PageFermer", priority, close, K.E, K.Escape, K.Backspace, K.ButtonB)
+	Touches.bind("PagePrecedente", priority, function()
+		turn(-1)
+	end, K.Q, K.Left, K.ButtonL1)
+	Touches.bind("PageSuivante", priority, function()
+		turn(1)
+	end, K.R, K.Right, K.ButtonR1)
 end
 
 -- Les pages déjà trouvées ne luisent plus (on voit d'un coup d'œil celles qui manquent).

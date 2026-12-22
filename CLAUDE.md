@@ -655,6 +655,13 @@ REPÈRES TECHNIQUES
   parfois deux d'un coup). Coup refusé = « Compte » + n vers le client, qui se recale
   (`Qte.sync`) ; sans réponse après le dernier coup, l'épreuve repart. `Qte.MinTravel` : temps
   minimal avant la zone suivante.
+- Touches et invites : dans Roblox, une ProximityPrompt AFFICHÉE garde sa touche pour elle ; aucune
+  action de ContextActionService sur la même touche ne la reçoit, quelle que soit sa priorité (seul
+  UserInputService la voit). Un écran qui se sert de E (X à la manette) passe donc TOUJOURS par
+  `src/client/Touches.luau` (`bind(nom, priorité, fn, touches...)`, `unbind`, `quiet`) : il efface les
+  invites (`ProximityPromptService.Enabled`, que personne d'autre ne touche) et écoute aussi
+  UserInputService. Le simulateur a le même défaut (`sim:press` : l'invite d'abord) :
+  `touches.test.luau` joue ces écrans au clavier.
 - Signaux (`Config.Signal`) : `Shared/Signaux.luau` (pur : `pick`, `allow`), `SignalService`
   (RemoteEvent `Remotes.Signal` ; le serveur choisit ce qui est montré), `Ui/SignalView`,
   `SignalController`. Nouvel objet du jeu à montrer : un genre dans `Config.Signal.Genres`.
@@ -676,7 +683,7 @@ REPÈRES TECHNIQUES
   une ligne dans `Shared/Admin` et une fonction `forPlayer` ou `forGame` dans `AdminService` ;
   nouvel objet du jeu : l'y ajouter. Tests : `admin.test.luau` (chaque bouton, en ligne),
   `admin_client.test.luau` ; scènes `pc_admin`, `mobile_admin` de `ui.test.luau`.
-- Touches déjà prises : E, F, C, Maj, Espace, R, Q, B, T, G, P, clic, 1, 2 ; manette : X, Y, B, L3,
+- Touches déjà prises : E, F, C, Maj, Espace, R, Q, B, T, G, P, V, clic, 1, 2 ; manette : X, Y, B, L3,
   R2, LB, RB, croix (4 directions), SELECT. Boutons tactiles : places 1 à 6 de `TouchView`.
 - Interface (« Registre de l'internat », maquettes Figma page « UI v2 — Registre ») :
   - `src/client/Ui/Kit.luau` : couleurs, polices (Merriweather, Special Elite, Roboto

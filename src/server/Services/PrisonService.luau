@@ -125,9 +125,9 @@ local function try(player: Player, hit: boolean)
 		Son.play("CrochetClic", at, S.CrochetClic, 40, 0.9 + 0.1 * a.Hits)
 		if a.Hits >= P.Crochet.Tirages then
 			stopAttempt(player, true)
-			Son.play("CageDebloque", at, S.CageDebloque, S.CageDistance)
+			CageService.Escape(player) -- d'abord la porte : rien de ce qui suit ne peut la retenir
 			MouiService.Spare(player, P.Fuite)
-			CageService.Escape(player)
+			Son.play("CageDebloque", at, S.CageDebloque, S.CageDistance)
 			-- (après : encore prisonnier, son client croirait qu'elle a cassé)
 			player:SetAttribute("Epingles", pins(player) - 1) -- elle reste dans la serrure
 			BulletinService.Count(player, "Evade")

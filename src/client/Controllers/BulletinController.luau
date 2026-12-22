@@ -9,7 +9,6 @@
 	Le grade de chacun flotte au-dessus de sa tête, au parloir seulement.
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -20,6 +19,7 @@ local Bulletin = require(ReplicatedStorage.Shared.Bulletin)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Son = require(ReplicatedStorage.Shared.Son)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
+local Touches = require(script.Parent.Parent:WaitForChild("Touches"))
 local BulletinView = require(Ui.BulletinView)
 local Kit = require(Ui.Kit)
 local Scale = require(Ui.Scale)
@@ -127,19 +127,8 @@ local function close()
 	token += 1
 	view.Gui.Enabled = false
 	for _, name in { "BulletinFermer", "BulletinAvant", "BulletinApres" } do
-		ContextActionService:UnbindAction(name)
+		Touches.unbind(name)
 	end
-end
-
-local function onAction(name: string, state: Enum.UserInputState): Enum.ContextActionResult
-	if state == Enum.UserInputState.Begin then
-		if name == "BulletinFermer" then
-			close()
-		else
-			changeLamp(if name == "BulletinAvant" then -1 else 1)
-		end
-	end
-	return Enum.ContextActionResult.Sink
 end
 
 local function open(sheet: BulletinView.Sheet, from: number)
@@ -180,11 +169,14 @@ local function open(sheet: BulletinView.Sheet, from: number)
 	end
 	isOpen = true
 	local priority = Enum.ContextActionPriority.High.Value + 10
-	local bind = ContextActionService.BindActionAtPriority
 	local K = Enum.KeyCode
-	bind(ContextActionService, "BulletinFermer", onAction, false, priority, K.E, K.Escape, K.Backspace, K.ButtonB)
-	bind(ContextActionService, "BulletinAvant", onAction, false, priority, K.Q, K.Left, K.ButtonL1)
-	bind(ContextActionService, "BulletinApres", onAction, false, priority, K.R, K.Right, K.ButtonR1)
+	Touches.bind("BulletinFermer", priority, close, K.E, K.Escape, K.Backspace, K.ButtonB)
+	Touches.bind("BulletinAvant", priority, function()
+		changeLamp(-1)
+	end, K.Q, K.Left, K.ButtonL1)
+	Touches.bind("BulletinApres", priority, function()
+		changeLamp(1)
+	end, K.R, K.Right, K.ButtonR1)
 end
 
 local function endSheet(data: any): (BulletinView.Sheet, number)

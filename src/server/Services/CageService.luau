@@ -55,6 +55,7 @@ export type Cage = {
 	Model: Model,
 	Door: Model,
 	DoorRest: CFrame,
+	DoorSolid: { BasePart }, -- pièces de la porte qui arrêtent les joueurs (fermée)
 	Hinge: CFrame,
 	Inside: Vector3,
 	Facing: Vector3,
@@ -123,12 +124,23 @@ local function swing(cage: Cage, target: number, instant: boolean?)
 	cage.Token += 1
 	local token = cage.Token
 	cage.Door:SetAttribute("Ouverte", target > 0)
+	-- Ouverte (ou en train de bouger), elle ne touche personne : on ne reste pas coincé derrière
+	-- le battant, et il ne pousse personne à travers les barreaux.
+	local function solid(on: boolean)
+		for _, part in cage.DoorSolid do
+			if part.Parent then
+				part.CanCollide = on
+			end
+		end
+	end
+	solid(false)
 	local function set(angle: number)
 		cage.Angle = angle
 		cage.Door:PivotTo(cage.Hinge * CFrame.Angles(0, math.rad(angle), 0) * cage.Hinge:Inverse() * cage.DoorRest)
 	end
 	if instant then
 		set(target)
+		solid(target <= 0)
 		return
 	end
 	task.spawn(function()
@@ -137,6 +149,7 @@ local function swing(cage: Cage, target: number, instant: boolean?)
 			local t = math.min(1, (os.clock() - started) / 0.5)
 			set(start + (target - start) * (t * t * (3 - 2 * t)))
 			if t >= 1 then
+				solid(target <= 0)
 				break
 			end
 			RunService.Heartbeat:Wait()
@@ -297,9 +310,19 @@ local function setup(model: Model)
 	local drop = if depot and depot:IsA("Attachment")
 		then depot.WorldPosition
 		else (cf * CFrame.new(1.3, 0, -6.5)).Position
+	-- Pivot figé : sans lui, celui d'un modèle suit ses pièces (le modèle 3D arrive après) et la
+	-- porte tournerait autour d'un autre point.
+	door.WorldPivot = door:GetPivot()
+	local doorSolid = {}
+	for _, part in door:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			table.insert(doorSolid, part)
+		end
+	end
 	local cage: Cage = {
 		Model = model,
 		Door = door,
+		DoorSolid = doorSolid,
 		DoorRest = door:GetPivot(),
 		Hinge = cf * CFrame.new(-0.25, 0, -3),
 		Inside = (cf * CFrame.new(0, 0.3, 0.5)).Position,

@@ -3,6 +3,8 @@
 	N'existe que chez un joueur dont l'attribut « Admin » est vrai (posé par le serveur, qui
 	revérifie chaque demande : le changer chez soi ne donne rien).
 	  - [P] (manette : croix droite, ou le bouton « ADMIN » tout en haut) ouvre ou ferme ;
+	  - à côté du titre, la version du jeu sur ce serveur (après une mise à jour, un serveur déjà
+	    ouvert garde l'ancienne jusqu'à ce que tout le monde en sorte) ;
 	  - en haut, à qui servent les boutons : moi, tout le monde, ou un joueur ;
 	  - Q / R (LB / RB) changent d'onglet ;
 	  - chaque bouton envoie sa clé ; le résultat revient en bas du panneau. Un autre joueur à qui
@@ -271,6 +273,7 @@ end
 
 local function start()
 	view = AdminView.build(Kit, player:WaitForChild("PlayerGui"))
+	AdminView.setVersion(view, game.PlaceVersion)
 	Scale.attach(view.Gui)
 	view.Chip.Activated:Connect(function()
 		setOpen(true)

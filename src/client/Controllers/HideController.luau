@@ -23,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MessageController = require(script.Parent.MessageController)
+local Touches = require(script.Parent.Parent:WaitForChild("Touches"))
 
 local HideController = {}
 
@@ -165,13 +166,6 @@ function HideController.SetHolding(on: boolean)
 	end
 end
 
-local function onExit(_: string, state: Enum.UserInputState): Enum.ContextActionResult
-	if state == Enum.UserInputState.Begin then
-		HideController.Exit()
-	end
-	return Enum.ContextActionResult.Sink
-end
-
 local function onHold(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin then
 		HideController.SetHolding(true)
@@ -190,14 +184,7 @@ local function enter(kind: string)
 		mask.Visible = name == kind
 	end
 	local priority = Enum.ContextActionPriority.High.Value + 10
-	ContextActionService:BindActionAtPriority(
-		"SortirCachette",
-		onExit,
-		false,
-		priority,
-		Enum.KeyCode.E,
-		Enum.KeyCode.ButtonX
-	)
+	Touches.bind("SortirCachette", priority, HideController.Exit, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 	ContextActionService:BindActionAtPriority(
 		"RetenirSouffle",
 		onHold,
@@ -212,7 +199,7 @@ end
 local function leave()
 	hidden = false
 	setHolding(false)
-	ContextActionService:UnbindAction("SortirCachette")
+	Touches.unbind("SortirCachette")
 	ContextActionService:UnbindAction("RetenirSouffle")
 	for _, mask in masks do
 		mask.Visible = false

@@ -185,7 +185,7 @@ Refaite en s'inspirant des grands jeux d'horreur, sans les copier : très peu d'
   - la jauge d'endurance (fine, avec « À BOUT DE SOUFFLE » et le repère des 30 % en rouge), qui s'efface quand elle est pleine ; dans une cachette, elle devient la jauge de souffle (RETENU, TU HALÈTES) ;
   - le bruit en 5 barres : Silence, Discret, Marche, Course (en rouge) ; dans une cachette : Silence, Respiration, Halètement ;
   - le rappel des touches en touches dessinées ([MAJ] Courir…), 12 s après l'apparition et tant qu'on est caché.
-- **Invites (E) :** un anneau avec la touche au centre, posé sur l'objet, qui se remplit quand on maintient ; à côté, le nom de l'objet et l'action. En rouge quand c'est impossible (« Il faut la clé »). Sur téléphone, on touche l'invite.
+- **Invites (E) :** un anneau avec la touche au centre, posé sur l'objet, qui se remplit quand on maintient ; à côté, le nom de l'objet et l'action. En rouge quand c'est impossible (« Il faut la clé »). Sur téléphone, on touche l'invite. **Elles s'effacent** dès qu'un écran a besoin des touches (épreuve de la serrure ou du groupe électrogène, page, bulletin, coffre, cachette) : une seule chose à la fois répond à E.
 - **Boutons tactiles :** des ronds d'encre cerclés autour du bouton de saut, pleins quand l'action est en cours : COURIR, ACCROUPI, LAMPE (et LANCER, plus loin, avec un réveil en main) ; dans une cachette : SOUFFLE, SORTIR.
 - **Écran de fin :** « REGISTRE DE L'INTERNAT », puis **ATTRAPÉS** (rouge) ou **ÉCHAPPÉS** (laiton), une phrase, le détail et « LA PARTIE RECOMMENCE DANS 8 ».
 - **Carte d'introduction** au début de chaque partie : « MOUI BARLEY — L'internat, 23 h 47. Tu meurs de faim. »
@@ -427,7 +427,7 @@ Décision du créateur : en cage ou sorti, on regarde ses coéquipiers au lieu d
 
 - **2,5 s** après être mis en cage (ou sorti de l'internat), la caméra passe toute seule sur un coéquipier encore dans l'internat (libre ou sur l'épaule de Moui).
 - **Caméra :** derrière lui, un peu au-dessus (7 studs), elle revient doucement dans son dos quand on ne la tourne plus ; elle s'approche quand un mur est entre lui et elle. On la tourne à la souris, au stick droit ou en glissant le doigt. Caché, on voit **ce qu'il voit depuis sa cachette**. On entend autour de lui (les pas de Moui, son souffle).
-- **Carte en bas de l'écran :** « TU REGARDES · 1 / 2 », son nom, son état (LIBRE, EN CACHETTE, SUR SON ÉPAULE, EN CAGE), [Q] / [R] pour changer de coéquipier, [E] pour revenir à sa propre vue (ou « Regarder tes coéquipiers »). Manette : LB, RB, Y. Téléphone : boutons ‹ › × sur la carte. Le bandeau « DANS UNE CAGE » reste en haut.
+- **Carte en bas de l'écran :** « TU REGARDES · 1 / 2 », son nom, son état (LIBRE, EN CACHETTE, SUR SON ÉPAULE, EN CAGE), [Q] / [R] pour changer de coéquipier, [V] pour revenir à sa propre vue (ou « Regarder tes coéquipiers » ; pas E, qui sert à crocheter la serrure). Manette : LB, RB, Y. Téléphone : boutons ‹ › × sur la carte. Le bandeau « DANS UNE CAGE » reste en haut.
 - S'il est mis en cage, on le voit encore 1,5 s, puis on passe au suivant ; plus personne : retour à sa propre vue. En solo, rien ne change.
 
 ## Les badges Roblox
@@ -528,8 +528,9 @@ Réglages dans `Config.Extincteur`. Jusque-là, on ne pouvait que fuir ou se cac
 Réglages dans `Config.Prison`. Être en cage n'est plus une attente.
 
 - **Taper sur les barreaux** (T) : un vacarme (70 studs) qui attire Moui loin des amis. Toutes les 12 s.
-- **Crocheter sa serrure** (E) avec une **épingle à cheveux** : 4 épingles posées par partie, 2 au plus en poche, gardées en cage. Épreuve d'adresse en 3 coups, de plus en plus serrés ; un raté grince (28 studs), trois ratés cassent l'épingle. Trois coups réussis ouvrent **toujours** la cage : si la connexion hoquette, le serveur et l'écran se remettent d'accord au lieu de rester bloqués.
-- **Après l'évasion :** la porte ne se referme jamais sur quelqu'un encore dans la cage, et Moui ne peut pas le reprendre pendant **3 s**.
+- **Crocheter sa serrure** (E) avec une **épingle à cheveux** : 4 épingles posées par partie, 2 au plus en poche, gardées en cage. Épreuve d'adresse en 3 coups, de plus en plus serrés ; un raté grince (28 studs), trois ratés cassent l'épingle. Trois coups réussis ouvrent **toujours** la cage : si la connexion hoquette, le serveur et l'écran se remettent d'accord au lieu de rester bloqués. On pousse chaque goupille avec **E ou un clic** ; l'invite « Crocheter » disparaît pendant l'épreuve (elle gardait la touche E pour elle : l'aiguille ne s'arrêtait jamais et la cage restait fermée).
+- **Une épingle en poche**, la caméra reste avec lui au lieu de partir chez un coéquipier : il a sa serrure à crocheter.
+- **Après l'évasion :** la porte ouverte ne gêne plus le passage, elle ne se referme jamais sur quelqu'un encore dans la cage, et Moui ne peut pas le reprendre pendant **3 s**.
 - **Dernière chance** : si tout le monde est en cage mais que quelqu'un a encore une épingle, la défaite attend **30 s**. On peut donc gagner une partie perdue, même seul.
 
 ## Moui apprend
@@ -590,6 +591,7 @@ Réglages dans `Config.Coffre`. Un objectif **facultatif**, qui récompense l'ex
   - **Partie** : courant, règle de la nuit, code du coffre, sortie, plan, gagner ou perdre tout de suite.
 - **Partie de test** : dès qu'un essai change la partie en cours, elle ne donne plus ni bons points ni badges, à personne (le bulletin s'affiche mais le dit). Le tableau d'honneur reste honnête. Offrir des fournitures n'en fait pas une partie de test.
 - Un joueur en cage ou dans les bras de Moui doit d'abord être libéré avant d'être déplacé.
+- À côté du titre, la **version du jeu** qui tourne sur ce serveur : après une mise à jour, un serveur déjà ouvert garde l'ancienne jusqu'à ce que tout le monde en sorte.
 
 ## Idées et ajustements à venir
 

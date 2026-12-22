@@ -30,7 +30,6 @@ local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -44,6 +43,7 @@ local Lumiere = require(Shared:WaitForChild("Lumiere"))
 local MouiPose = require(Shared:WaitForChild("MouiPose"))
 local Client = script.Parent.Parent
 local MouiRig = require(Client:WaitForChild("MouiRig"))
+local Touches = require(Client:WaitForChild("Touches"))
 local Ui = Client:WaitForChild("Ui")
 local Kit = require(Ui:WaitForChild("Kit"))
 local Scale = require(Ui:WaitForChild("Scale"))
@@ -438,7 +438,7 @@ local function finish(s: Session)
 			gui.Enabled = true
 		end
 	end
-	ProximityPromptService.Enabled = true
+	Touches.quiet("Cinematique", false)
 	local c = getControls()
 	if c then
 		c:Enable()
@@ -593,7 +593,7 @@ local function play(start: number)
 			table.insert(s.guis, gui)
 		end
 	end
-	ProximityPromptService.Enabled = false
+	Touches.quiet("Cinematique", true)
 	local c = getControls()
 	if c then
 		c:Disable()

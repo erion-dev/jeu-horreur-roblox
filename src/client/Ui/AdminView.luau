@@ -159,6 +159,14 @@ function AdminView.build(Kit, parent: Instance?)
 		TextSize = 24,
 		Text = "Administration",
 	}, panel)
+	view.Version = Kit.label({
+		Name = "Version",
+		Position = UDim2.fromOffset(M + 196, 22),
+		FontFace = F.Normal,
+		TextSize = 13,
+		TextColor3 = C.OsPale,
+		Text = "",
+	}, panel)
 	local close = Kit.button("Fermer", Vector2.new(104, 28), C.Os, false, panel)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -18, 0, 14)
@@ -333,6 +341,11 @@ end
 function AdminView.setNote(Kit, view, text: string, ok: boolean)
 	put(view.Note, "Text", text)
 	put(view.Note, "TextColor3", if ok then Kit.Colors.Laiton else Kit.Colors.SangVif)
+end
+
+-- Version du jeu qui tourne sur ce serveur (un serveur déjà ouvert garde l'ancienne).
+function AdminView.setVersion(view: any, n: number)
+	view.Version.Text = if n > 0 then `version {n}` else "Studio"
 end
 
 function AdminView.setTest(view, test: boolean)

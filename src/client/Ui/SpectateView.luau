@@ -120,7 +120,7 @@ function SpectateView.build(Kit, parent: Instance?)
 		BackgroundTransparency = 1,
 	}, card)
 	Kit.list(foot, true, 14, { VerticalAlignment = Enum.VerticalAlignment.Center })
-	view.Toggle = action(Kit, foot, 1, "E", "Revenir à toi")
+	view.Toggle = action(Kit, foot, 1, "V", "Revenir à toi")
 	view.Help = Kit.label({
 		Name = "Aide",
 		LayoutOrder = 2,
@@ -170,7 +170,7 @@ function SpectateView.set(Kit, view: any, info: Info)
 	view.Help.Text = HELP[view.Kind] or HELP.Clavier
 end
 
--- Au clavier : Q, R, E ; à la manette : LB, RB, Y ; au téléphone : des flèches et une croix
+-- Au clavier : Q, R, V ; à la manette : LB, RB, Y ; au téléphone : des flèches et une croix
 -- (ou » pour se mettre à regarder).
 function SpectateView.setKeys(Kit, view: any, kind: string)
 	view.Kind = kind
@@ -178,7 +178,7 @@ function SpectateView.setKeys(Kit, view: any, kind: string)
 	local keys = if kind == "Tactile"
 		then { "‹", "›", if watching then "×" else "»" }
 		elseif kind == "Manette" then { "LB", "RB", "Y" }
-		else { "Q", "R", "E" }
+		else { "Q", "R", "V" }
 	for i, a in { view.Prev, view.Next, view.Toggle } do
 		local letter = a.Key and a.Key:FindFirstChild("Lettre")
 		if letter then

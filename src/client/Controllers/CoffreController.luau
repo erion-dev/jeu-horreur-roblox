@@ -7,7 +7,6 @@
 	  - Notes : chiffre noté par un coéquipier, coffre ouvert, médaille prise.
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Son = require(ReplicatedStorage.Shared.Son)
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local Etiquettes = require(script.Parent.Parent:WaitForChild("Etiquettes"))
+local Touches = require(script.Parent.Parent:WaitForChild("Touches"))
 local CoffreView = require(Ui.CoffreView)
 local Kit = require(Ui.Kit)
 local Scale = require(Ui.Scale)
@@ -76,7 +76,7 @@ local function close()
 		running = nil
 	end
 	view.Gui.Enabled = false
-	ContextActionService:UnbindAction("CoffreAgir")
+	Touches.unbind("CoffreAgir")
 end
 
 local function try()
@@ -87,10 +87,7 @@ local function try()
 	remote:FireServer("Essai", Coffre.value(digits))
 end
 
-local function onAction(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
-	if state ~= Enum.UserInputState.Begin then
-		return Enum.ContextActionResult.Sink
-	end
+local function onKey(input: InputObject)
 	local key = input.KeyCode
 	local KC = Enum.KeyCode
 	local digit = digitKeys[key.Name]
@@ -114,7 +111,6 @@ local function onAction(_: string, state: Enum.UserInputState, input: InputObjec
 	else
 		close()
 	end
-	return Enum.ContextActionResult.Sink
 end
 
 local function inputKind(): string
@@ -192,7 +188,7 @@ local function open(at: Vector3)
 		table.insert(keys, (Enum.KeyCode :: any)[name])
 	end
 	local priority = Enum.ContextActionPriority.High.Value + 20
-	ContextActionService:BindActionAtPriority("CoffreAgir", onAction, false, priority, table.unpack(keys))
+	Touches.bind("CoffreAgir", priority, onKey, table.unpack(keys))
 	running = RunService.RenderStepped:Connect(update)
 end
 

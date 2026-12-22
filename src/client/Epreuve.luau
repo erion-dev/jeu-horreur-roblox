@@ -15,16 +15,17 @@
 	  e.open(échelle?) ; e.close() ; e.isOpen() ; e.sync(réussis) : le compte du serveur, quand il
 	    a refusé un coup. Le serveur ferme l'épreuve réussie ; sans nouvelles de lui, on la
 	    recommence plutôt que de rester bloqué dessus (Config : jamais vu en temps normal).
-	E, X ou R2 (téléphone : toucher le panneau) pour agir ; prioritaires pendant l'épreuve.
+	E, clic, X ou R2 (téléphone : toucher le panneau) pour agir ; les invites s'effacent pendant
+	l'épreuve (src/client/Touches : sinon « Crocheter » garde la touche E pour elle).
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Qte = require(ReplicatedStorage.Shared.Qte)
+local Touches = require(script.Parent:WaitForChild("Touches"))
 local Ui = script.Parent:WaitForChild("Ui")
 local Kit = require(Ui.Kit)
 local QteView = require(Ui.QteView)
@@ -72,6 +73,7 @@ function Epreuve.new(o: Options): Epreuve
 	local state: Qte.State? = nil
 	local running: RBXScriptConnection? = nil
 	local shake, messageUntil = 0, 0
+	local clickedAt = -math.huge
 	local finished: number? = nil -- os.clock de la dernière réussite : le serveur va fermer
 	local ACT, LEAVE = o.Name .. "Agir", o.Name .. "Lacher"
 
@@ -85,8 +87,8 @@ function Epreuve.new(o: Options): Epreuve
 			running = nil
 		end
 		QteView.setVisible(view, false)
-		ContextActionService:UnbindAction(ACT)
-		ContextActionService:UnbindAction(LEAVE)
+		Touches.unbind(ACT)
+		Touches.unbind(LEAVE)
 	end
 
 	local function leave()
@@ -130,17 +132,6 @@ function Epreuve.new(o: Options): Epreuve
 		o.OnPress(result ~= "Rate")
 	end
 
-	local function onAction(name: string, input: Enum.UserInputState): Enum.ContextActionResult
-		if input == Enum.UserInputState.Begin then
-			if name == ACT then
-				press()
-			else
-				leave()
-			end
-		end
-		return Enum.ContextActionResult.Sink
-	end
-
 	local function update(dt: number)
 		local s = state
 		if not s then
@@ -169,27 +160,22 @@ function Epreuve.new(o: Options): Epreuve
 		QteView.setMessage(Kit, view, "")
 		QteView.setVisible(view, true)
 		local priority = Enum.ContextActionPriority.High.Value + 20
-		ContextActionService:BindActionAtPriority(
-			ACT,
-			onAction,
-			false,
-			priority,
-			Enum.KeyCode.E,
-			Enum.KeyCode.ButtonX,
-			Enum.KeyCode.ButtonR2
-		)
-		ContextActionService:BindActionAtPriority(
-			LEAVE,
-			onAction,
-			false,
-			priority,
-			Enum.KeyCode.Backspace,
-			Enum.KeyCode.ButtonB
-		)
+		local K = Enum.KeyCode
+		Touches.bind(ACT, priority, function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				clickedAt = os.clock()
+			end
+			press()
+		end, K.E, K.ButtonX, K.ButtonR2, Enum.UserInputType.MouseButton1)
+		Touches.bind(LEAVE, priority, leave, K.Backspace, K.ButtonB)
 		running = RunService.RenderStepped:Connect(update)
 	end
 
-	view.Pull.Activated:Connect(press)
+	view.Pull.Activated:Connect(function()
+		if os.clock() - clickedAt > 0.5 then -- (sinon : le même clic, déjà compté)
+			press()
+		end
+	end)
 	view.Leave.Activated:Connect(leave)
 	return {
 		open = open,

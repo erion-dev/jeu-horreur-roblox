@@ -5,13 +5,15 @@
 	  - Possible quand l'Etat du joueur est « Prisonnier » ou « Sorti », pendant la partie,
 	    hors cinématique et avant l'écran de fin.
 	  - La caméra passe toute seule sur un coéquipier après Config.Spectateur.Delai s, sauf si
-	    on a choisi sa propre vue. Coéquipiers : Etat nil (libre) ou « Emporte », triés par nom.
+	    on a choisi sa propre vue, ou si on est en cage avec une épingle (on a sa serrure à
+	    crocheter : SpectateController.Home() ramène aussi à soi quand l'épreuve s'ouvre). Coéquipiers : Etat nil (libre) ou « Emporte », triés par nom.
 	  - Caméra derrière lui, un peu au-dessus, qui revient doucement dans son dos quand on ne la
 	    tourne plus ; elle s'approche quand un mur est entre lui et elle. Caché : on voit ce
 	    qu'il voit depuis sa cachette (attribut VueCachette).
 	  - S'il est mis en cage, on le garde Config.Spectateur.Changement s puis on passe au
 	    suivant ; plus personne : on revient à sa propre vue.
-	  - [Q] / [R] (LB / RB, flèches) : précédent, suivant. [E] (Y) : revenir à soi ou regarder.
+	  - [Q] / [R] (LB / RB, flèches) : précédent, suivant. [V] (Y) : revenir à soi ou regarder
+	    (pas E : en cage, l'invite de la serrure la garde pour elle).
 	    Sur la carte (Ui/SpectateView), chaque rappel est aussi un bouton.
 
 	Pendant qu'on regarde, la caméra a l'attribut « Spectateur » (le HUD cache son point de
@@ -207,9 +209,24 @@ local function toggle()
 	end
 end
 
+-- En cage avec une épingle à cheveux : il a mieux à faire que regarder les autres.
+local function busy(): boolean
+	local pins = player:GetAttribute("Epingles")
+	return player:GetAttribute("Etat") == "Prisonnier" and typeof(pins) == "number" and pins > 0
+end
+
+-- Retour à sa propre vue (l'épreuve de la serrure s'ouvre).
+function SpectateController.Home()
+	chosen = true
+	stop()
+end
+
 local function onAction(name: string, state: Enum.UserInputState, _: InputObject): Enum.ContextActionResult
 	if name ~= "SpectateurBasculer" and not watching then
 		return Enum.ContextActionResult.Pass -- Q et R gardent leur rôle hors du mode spectateur
+	end
+	if name == "SpectateurBasculer" and not watching and #candidates() == 0 then
+		return Enum.ContextActionResult.Pass -- personne à regarder : Y sert à la seconde chance
 	end
 	if state == Enum.UserInputState.Begin then
 		if name == "SpectateurBasculer" then
@@ -240,7 +257,7 @@ local function bind(on: boolean)
 		onAction,
 		false,
 		priority,
-		Enum.KeyCode.E,
+		Enum.KeyCode.V,
 		Enum.KeyCode.ButtonY
 	)
 	ContextActionService:BindActionAtPriority(
@@ -394,7 +411,7 @@ local function step(dt: number)
 				end
 			end
 		end
-	elseif not chosen and #list > 0 and now - (eligibleSince :: number) >= S.Delai then
+	elseif not chosen and not busy() and #list > 0 and now - (eligibleSince :: number) >= S.Delai then
 		start(list)
 	end
 

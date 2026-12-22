@@ -137,6 +137,7 @@ end
 function Moteur.new(options: any?): any
 	options = options or {}
 	local sim = {
+		prompts = {}, -- toutes les invites créées (touches du joueur local)
 		now = 0,
 		errors = {},
 		warnings = {},
@@ -644,6 +645,9 @@ function Moteur.new(options: any?): any
 
 	local function create(class: string, parent: any?): any
 		local self = setmetatable({ _c = class, _i = info(class), _p = {}, _ch = {}, _par = nil }, Meta)
+		if class == "ProximityPrompt" then
+			table.insert(sim.prompts, self)
+		end
 		if parent then
 			setParent(self, parent)
 		end
@@ -1399,6 +1403,49 @@ function Moteur.new(options: any?): any
 		end
 		return list
 	end
+	-- Boîte orientée contre les pièces (axes séparateurs).
+	function methods.GetPartBoundsInBox(_, cf, size, params)
+		refreshIndex()
+		local list, seen = {}, {}
+		local h = size / 2
+		local axes = { cf.RightVector, cf.UpVector, cf.ZVector }
+		local function overlap(box: any): boolean
+			local others = { box.CFrame.RightVector, box.CFrame.UpVector, box.CFrame.ZVector }
+			local tests = { axes[1], axes[2], axes[3], others[1], others[2], others[3] }
+			for _, u in axes do
+				for _, v in others do
+					local w = u:Cross(v)
+					if w.Magnitude > 1e-4 then
+						table.insert(tests, w.Unit)
+					end
+				end
+			end
+			local d = box.CFrame.Position - cf.Position
+			for _, n in tests do
+				local reach = math.abs(n:Dot(axes[1])) * h.X + math.abs(n:Dot(axes[2])) * h.Y
+				reach += math.abs(n:Dot(axes[3])) * h.Z + math.abs(n:Dot(others[1])) * box.Half.X
+				reach += math.abs(n:Dot(others[2])) * box.Half.Y + math.abs(n:Dot(others[3])) * box.Half.Z
+				if math.abs(d:Dot(n)) >= reach then
+					return false
+				end
+			end
+			return true
+		end
+		for ox = -1, 1 do
+			for oz = -1, 1 do
+				local x, z = math.floor(cf.X / CELL) + ox, math.floor(cf.Z / CELL) + oz
+				for part in grid[cellKey(x, z)] or {} do
+					if not seen[part] then
+						seen[part] = true
+						if overlap(placed[part]) and allowed(part, params) then
+							table.insert(list, part)
+						end
+					end
+				end
+			end
+		end
+		return list
+	end
 	function methods.GetServerTimeNow()
 		return 1_790_000_000 + sim.now
 	end
@@ -1651,6 +1698,9 @@ function Moteur.new(options: any?): any
 	function methods.GetLastInputType()
 		return lastInput
 	end
+	function methods.GetFocusedTextBox()
+		return nil
+	end
 	function methods.GetMouseDelta()
 		return Vector2.zero
 	end
@@ -1705,6 +1755,73 @@ function Moteur.new(options: any?): any
 			end
 		end
 	end
+	-- Les invites (ProximityPrompt) que le joueur local voit pour cette touche : toutes celles
+	-- « AlwaysShow » à portée, sinon la plus proche.
+	local held: { any } = {}
+	local function promptShown(prompt: any): number?
+		local root = sim.localPlayer and sim:root(sim.localPlayer)
+		local parent = prompt.Parent
+		if
+			not (root and parent)
+			or not prompt.Enabled
+			or service("ProximityPromptService").Enabled == false
+			or not prompt:IsDescendantOf(sim.workspace)
+		then
+			return nil
+		end
+		local at = if parent:IsA("Attachment") then parent.WorldPosition else parent:GetPivot().Position
+		local distance = (root.Position - at).Magnitude
+		return if distance <= prompt.MaxActivationDistance then distance else nil
+	end
+	local function holdPrompt(key: any, state: any): any
+		if state ~= Enum.UserInputState.Begin then
+			for i = #held, 1, -1 do
+				local h = held[i]
+				if h.Key == key then
+					table.remove(held, i)
+					emit(h.Prompt, "PromptButtonHoldEnded", sim.localPlayer)
+				end
+			end
+			return nil -- (le relâchement passe : une action peut l'attendre)
+		end
+		local always, nearest, best = {}, nil, math.huge
+		for _, prompt in sim.prompts do
+			if prompt.KeyboardKeyCode == key or prompt.GamepadKeyCode == key then
+				local distance = promptShown(prompt)
+				if distance and prompt.Exclusivity == Enum.ProximityPromptExclusivity.AlwaysShow then
+					table.insert(always, prompt)
+				elseif distance and distance < best then
+					nearest, best = prompt, distance
+				end
+			end
+		end
+		if nearest then
+			table.insert(always, nearest)
+		end
+		for _, prompt in always do
+			emit(prompt, "PromptButtonHoldBegan", sim.localPlayer)
+			if prompt.HoldDuration <= 0 then
+				emit(prompt, "Triggered", sim.localPlayer)
+			else
+				table.insert(held, { Prompt = prompt, Key = key, Since = sim.now })
+			end
+		end
+		return always[1]
+	end
+	-- Invites maintenues : elles se déclenchent au bout de HoldDuration, ou se perdent.
+	function sim:holdPrompts()
+		for i = #held, 1, -1 do
+			local h = held[i]
+			local shown = promptShown(h.Prompt) ~= nil
+			if not shown or sim.now - h.Since >= h.Prompt.HoldDuration then
+				table.remove(held, i)
+				emit(h.Prompt, "PromptButtonHoldEnded", sim.localPlayer)
+				if shown then
+					emit(h.Prompt, "Triggered", sim.localPlayer)
+				end
+			end
+		end
+	end
 	local function sendInput(key: any, state: any)
 		local isKey = string.find(tostring(key), "KeyCode", 1, true) ~= nil
 		local input = {
@@ -1715,6 +1832,15 @@ function Moteur.new(options: any?): any
 			Position = Vector3.new(640, 360, 0),
 			Delta = Vector3.zero,
 		}
+		local uis = service("UserInputService")
+		local event = if state == Enum.UserInputState.Begin then "InputBegan" else "InputEnded"
+		-- Comme le vrai Roblox : une invite affichée garde sa touche pour elle. Aucune action de
+		-- ContextActionService ne la reçoit, même prioritaire (UserInputService si, « processed »).
+		local prompt = holdPrompt(key, state)
+		if prompt then
+			emit(uis, event, input, true)
+			return `Invite {prompt.Name}`
+		end
 		for _, action in table.clone(actions) do
 			if table.find(action.Keys, key) then
 				local result
@@ -1722,10 +1848,12 @@ function Moteur.new(options: any?): any
 					result = action.Fn(action.Name, state, input)
 				end)
 				if result ~= Enum.ContextActionResult.Pass then
+					emit(uis, event, input, true)
 					return action.Name
 				end
 			end
 		end
+		emit(uis, event, input, false)
 		return nil
 	end
 	-- Clic (ou toucher) sur un bouton de l'interface, s'il est visible.
@@ -2251,6 +2379,7 @@ function Moteur.new(options: any?): any
 		moveFlying(dt)
 		solveWelds()
 		if options.client and self.localPlayer then
+			self:holdPrompts()
 			local head = self.localPlayer.Character and self.localPlayer.Character:FindFirstChild("Head")
 			if head and camera.CameraType ~= Enum.CameraType.Scriptable then
 				setProperty(camera, "CFrame", self.lookAt and CFrame.lookAt(head.Position, self.lookAt) or head.CFrame)
