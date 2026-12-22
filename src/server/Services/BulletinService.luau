@@ -203,6 +203,7 @@ local function grade(player: Player, kind: string, seconds: number, level: strin
 		Moyenne = average,
 		Mention = Bulletin.mention(B, average),
 		Appreciation = Bulletin.comment(mine, alone),
+		Conseil = Bulletin.tip(mine, alone, math.random),
 		Gain = gain,
 		Avant = math.min(before, data.Points),
 		Points = data.Points,

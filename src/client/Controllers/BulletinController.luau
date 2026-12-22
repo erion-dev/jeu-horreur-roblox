@@ -217,6 +217,7 @@ local function endSheet(data: any): (BulletinView.Sheet, number)
 		Cachet = data.Mention,
 		Texte = `« {data.Appreciation} »`,
 		Signature = "Le directeur",
+		Conseil = data.Conseil,
 		Gain = if gain.Total > 0 then `+ {gain.Total} bons points` else "Partie trop courte : 0 point",
 		Detail = if now > before
 			then `Nouveau grade : {grade} !`

@@ -11,6 +11,7 @@
 	  Bulletin.average(notes)           → moyenne (un chiffre après la virgule)
 	  Bulletin.mention(B, moyenne)      → « Tableau d'honneur »...
 	  Bulletin.comment(faits, seul)     → l'appréciation du directeur
+	  Bulletin.tip(faits, seul, hasard)  → un conseil sur ce qu'il n'a pas essayé cette nuit
 	  Bulletin.points(B, moyenne, faits, durée, difficulté, consigne) → bons points de la partie
 	  Bulletin.grade(B, points)         → n° du grade, grade, grade suivant (ou nil)
 	  Bulletin.daily(B, jour, seul?)    → les défis du jour (les mêmes pour tout le monde)
@@ -124,6 +125,29 @@ function Bulletin.comment(f: Facts, alone: boolean?): string
 		return "Se promène seul la nuit. Je ne le lui conseille pas."
 	end
 	return "Manque de discrétion. Moui, lui, est très satisfait."
+end
+
+-- Conseils : { fait qui montre qu'il connaît déjà, texte, à plusieurs seulement }.
+local TIPS: { { any } } = {
+	{ "Aveugle", "Un extincteur en pleine figure aveugle Moui. S’il porte quelqu’un, il le lâche." },
+	{ "Coffre", "Trois chiffres à la craie, et le coffre du directeur s’ouvre. Il y garde un double de la clé." },
+	{ "Reveil", "Un réveil lancé au bout du couloir occupe Moui un bon moment." },
+	{ "Evade", "Une épingle à cheveux ramassée par terre ouvre la serrure de ta propre cage." },
+	{ "Courant", "Quand la lumière saute, le groupe électrogène est au sous-sol, sous la cuisine." },
+	{ "Page", "Les feuilles qui luisent dans le noir racontent ce qui est arrivé à Marthe." },
+	{ "Signal", "Montre un endroit à tes coéquipiers sans un bruit : touche G, ou bouton SIGNAL.", true },
+	{ "Barreaux", "En cage, tape sur les barreaux : Moui accourt, et tes amis ont le champ libre.", true },
+	{ "Libere", "Un prisonnier se libère en ouvrant sa cage. Attends que Moui s’éloigne.", true },
+}
+
+function Bulletin.tip(f: Facts, alone: boolean, random: (number, number) -> number): string
+	local list = {}
+	for _, tip in TIPS do
+		if (f[tip[1]] or 0) == 0 and not (tip[3] and alone) then
+			table.insert(list, tip[2])
+		end
+	end
+	return if #list > 0 then list[random(1, #list)] else "Moui se souvient des cachettes où il t’a trouvé. Change."
 end
 
 function Bulletin.points(

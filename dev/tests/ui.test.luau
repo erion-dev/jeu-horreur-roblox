@@ -999,6 +999,7 @@ if out then
 		Cachet = "TABLEAU D’HONNEUR",
 		Texte = "« A vidé un extincteur sur Moui pour sauver un camarade. J’hésite entre la punition et la médaille. »",
 		Signature = "Le directeur",
+		Conseil = "Trois chiffres à la craie, et le coffre du directeur s’ouvre. Il y garde un double de la clé.",
 		Gain = "+ 142 bons points",
 		Detail = "partie +82, jour +25, série de 2 jours +5, défis +30",
 		Grade = "Demi-pensionnaire",

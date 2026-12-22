@@ -21,6 +21,7 @@ export type Sheet = {
 	Cachet: string?,
 	Texte: string,
 	Signature: string?,
+	Conseil: string?, -- sous les défis
 	Gain: string?, -- « + 96 bons points »
 	Detail: string?,
 	Grade: string,
@@ -245,6 +246,14 @@ function BulletinView.build(Kit, parent: Instance?)
 		view.Challenges[i] = { Frame = f, Label = label, Value = value, Box = box }
 	end
 
+	view.TipTitle = text(right, "TitreConseil", 20, {
+		FontFace = F.Gras,
+		TextSize = 11,
+		TextTransparency = 0.35,
+		Text = Kit.track("POUR LA PROCHAINE NUIT"),
+	})
+	view.Tip = text(right, "Conseil", 21, { TextSize = 14, LineHeight = 1.2 })
+
 	-- Cachet de la mention : encre rouge, de travers, à côté de la signature.
 	local stamp = Kit.make("Frame", {
 		Name = "Cachet",
@@ -329,6 +338,9 @@ function BulletinView.set(Kit, view: any, sheet: Sheet)
 			c.Box.BackgroundTransparency = if done then 0.1 else 1
 		end
 	end
+	view.Tip.Text = sheet.Conseil or ""
+	view.Tip.Visible = sheet.Conseil ~= nil
+	view.TipTitle.Visible = sheet.Conseil ~= nil
 	view.Stamp.Visible = sheet.Cachet ~= nil
 	view.StampText.Text = if sheet.Cachet then Kit.track(sheet.Cachet, Kit.Hair) else ""
 end

@@ -3739,7 +3739,7 @@ function Builder:honourBoard(cf: CFrame, lines: number)
 	local W, H, Y = 6.6, 5, 5.4
 	self:box(m, "Cadre", cf, Vector3.new(W + 0.5, H + 0.5, 0.16), 0, Y, 0, M.Wood, C.BoisSombre)
 	local board =
-		self:detail(m, "Panneau", cf, Vector3.new(W, H, 0.08), 0, Y, -0.1, M.Slate, Color3.fromRGB(28, 32, 30))
+		self:detail(m, "Panneau", cf, Vector3.new(W, H, 0.08), 0, Y, -0.1, M.SmoothPlastic, Color3.fromRGB(26, 31, 28))
 	board:AddTag("TableauHonneur")
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Craie"

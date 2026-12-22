@@ -365,6 +365,12 @@ elseif preset == "salon" then
 			Fov = 75,
 			Lamp = true,
 		},
+		{ -- le tableau d'honneur
+			Name = "salon_d",
+			CFrame = lookAt(Vector3.new(25, 5.5, -136), Vector3.new(36, 4.6, -132)),
+			Fov = 70,
+			Lamp = true,
+		},
 	})
 elseif preset == "fenetre" or preset == "parloir" then
 	local outside = Instance.new("Folder")

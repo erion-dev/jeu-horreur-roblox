@@ -100,4 +100,28 @@ check("série cassée", d4.Serie == 1 and g4.Serie == 0)
 local d5, g5 = Bulletin.apply(B, d4, { Faits = {}, Points = 0, Jour = day + 6 })
 check("une partie vide ne compte pas pour la série", d5.Jour == day + 5 and g5.Total == 0 and d5.Parties == 5)
 
+-- Conseils : ce qu'il n'a pas essayé ; rien sur l'équipe quand on joue seul.
+do
+	local textes = {}
+	for rang = 1, 9 do
+		textes[Bulletin.tip({}, false, function(_, max)
+			return math.min(rang, max)
+		end)] = true
+	end
+	local n = 0
+	for texte in textes do
+		n += 1
+		check(`conseil court ({n})`, utf8.len(texte) :: number <= 110, texte)
+	end
+	check("neuf conseils", n == 9, tostring(n))
+	local seul =
+		Bulletin.tip({ Aveugle = 1, Coffre = 1, Reveil = 1, Evade = 1, Courant = 1, Page = 2 }, true, math.random)
+	check("tout essayé, seul", string.find(seul, "cachettes") ~= nil, seul)
+	local reste = Bulletin.tip(
+		{ Aveugle = 1, Coffre = 1, Reveil = 1, Evade = 1, Courant = 1, Page = 2, Signal = 1, Libere = 1 },
+		false,
+		math.random
+	)
+	check("le seul qui reste", string.find(reste, "barreaux") ~= nil, reste)
+end
 Check.finish("Bulletin")
